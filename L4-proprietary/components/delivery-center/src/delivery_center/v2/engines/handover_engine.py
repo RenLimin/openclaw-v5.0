@@ -230,7 +230,12 @@ def build_revenue_handover_df(df_raw: pd.DataFrame, period: str = "202606") -> p
     if len(key_cols) == 3:
         def _is_blank(s):
             return pd.isna(s) or str(s).strip() == ""
-        mask = ~(df[key_cols[0]].apply(_is_blank) & df[key_cols[1]].apply(_is_blank) & df[key_cols[2]].apply(_is_blank))
+        # astype(bool) 必须显式：空表且列为 str/string dtype 时，apply 结果会被推断成
+        # str dtype，链式 & 会抛 TypeError: unsupported operand type(s) for &: 'StringArray'...
+        blank = pd.concat(
+            [df[c].apply(_is_blank).astype(bool) for c in key_cols], axis=1
+        )
+        mask = ~blank.all(axis=1)
         df = df[mask]
 
     # 按预期列顺序返回
@@ -407,7 +412,11 @@ def build_acceptance_handover_df(df_raw: pd.DataFrame, period: str = "202606") -
     if len(key_cols) == 3:
         def _is_blank(s):
             return pd.isna(s) or str(s).strip() == ""
-        mask = ~(df[key_cols[0]].apply(_is_blank) & df[key_cols[1]].apply(_is_blank) & df[key_cols[2]].apply(_is_blank))
+        # 同 build_revenue_handover_df：astype(bool) 兜底空表 str dtype 的链式 & 崩溃
+        blank = pd.concat(
+            [df[c].apply(_is_blank).astype(bool) for c in key_cols], axis=1
+        )
+        mask = ~blank.all(axis=1)
         df = df[mask]
 
     # 按预期列顺序返回（__part2__ → 唯一名，避免 pandas to_dict 覆盖重复列值）
