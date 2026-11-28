@@ -120,7 +120,8 @@
 | L-D-02 | ~~delivery-quality 闭环是否在跑~~ | **2026-11-28 澄清：按设计已接线，销账**。`record.py` 每次记录后默认 subprocess 调 `review.py`（内置触发，非 cron），AGENTS.md §交付质量反馈闭环明文要求「收到纠正即记录」；实测 `feedback.jsonl` 38 行、`reviews/` 9 份，链路与约定一致 |
 | L-D-03 | ~~P6 sha256 语义重复~~ | **2026-11-28 证伪，销账**：`archive.py` 中 `sha256_file()` 仅定义一次，两处调用分别作用于不同文件（`move.dst` 冲突检测 / `mv.src` 入 manifest），非重复实现；所谓「10 处」是把字段名与注释一并计入所致 |
 | L-D-04 | ~~kb collectors 重叠~~ | **2026-11-28 查实为伪缺口，销账**：三者职责不同且不重复——`kb_index` 做 frontmatter schema 校验+索引派生（扫 `docs/knowledge-base`）、`lane_d_tasks` 只扫 L2/L3/L4 的 `- [ ]` 未勾选项（不解析 frontmatter）、`system_full_audit` 做全系统计数体检且已复用 `kb_index --stats`；后者 ADR/EXP 计数路径（`KB_DIR/adr`、`KB_DIR/correct`）经核实指向真实目录。无需划边界 |
-| L-D-05 | P4 JSON Schema 校验器 | `VERIFICATION-P4` 自留 TODO：`$ref` / `oneOf` 等复杂关键字仍为最小实现 |
+| L-D-05 | ~~P4 JSON Schema 校验器~~ | **2026-11-28 已闭环，销账**：`_MiniJSONSchema` 已支持 `$ref`（本地 `#/definitions/*`、`#/$defs/*`）、`oneOf`/`anyOf`/`allOf`/`not`、布尔 schema、嵌套深度上限防自引用环；跨文件/URL `$ref` fail-closed。回归 `tests/test_mini_json_schema.py` 12 例 + 组件全量 187 passed。提交 `7ab7529`（原文 TODO 以变更指针保留） |
+| L-E-04 | P4 JSON Schema 校验器扩展 | 同 L-D-05（销账行），实施提交 `7ab7529` |
 | L-D-06 | 12 份自建 SKILL.md 无 `metadata.openclaw` 块 | dag-orchestrator / meeting-minutes / model-scheduling / ocr-digitalization / role-library / system-governor / system-health-check / web-ui-design / contract-approval / bdms-web-ui-design / fin-l4 / ones-browser-export；正文实测用到 openclaw/python3/bash/git/curl/playwright 等外部命令。需逐份判定哪些该升为 `requires`（风险：误加即致失格，见 L-B-02） |
 
 ## E 类 · 已闭环可销账
