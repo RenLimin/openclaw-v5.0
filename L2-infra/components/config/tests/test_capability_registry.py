@@ -422,6 +422,24 @@ def test_is_real_asset_dir_semantics(tmp_path):
         assert not cr.is_real_asset_dir(c / bad), bad
 
 
+def test_is_real_asset_dir_excludes_symlink_alias(tmp_path):
+    """别名符号链接（finance_engine → finance-engine）不是独立资产。
+
+    事故背景：补回 finance_engine 符号链接后，is_real_asset_dir 对 symlink
+    仍返回 True（Path.is_dir() 跟随链接），覆盖率门禁把别名当「未登记资产」
+    3 连挂（test_all_assets_registered / coverage_cli_exit_zero /
+    coverage_reports_exemptions）。
+    """
+    root = _fake_asset_root(tmp_path)
+    c = root / "L2-infra/components"
+    target = c / "real-target"
+    target.mkdir()
+    alias = c / "alias-link"
+    alias.symlink_to(target, target_is_directory=True)
+    assert cr.is_real_asset_dir(target) is True
+    assert cr.is_real_asset_dir(alias) is False
+
+
 def test_enumerate_assets_excludes_noise(tmp_path):
     """核心锁：枚举结果不含 .deprecated/node_modules/__pycache__/.git/隐藏目录。"""
     rows = cr.enumerate_assets(root=_fake_asset_root(tmp_path))

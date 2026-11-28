@@ -575,8 +575,12 @@ def is_real_asset_dir(p: Path) -> bool:
 
     判定必须过 ASSET_EXCLUDED_NAMES——此前只查 `.`/`__` 前缀，导致
     node_modules/dist 等被算成资产（常量定义了却无人引用 = 两套口径）。
+
+    另需排除**符号链接**：别名链接（如 L3-business/components/finance_engine
+    → finance-engine）不是独立资产，否则会被覆盖率门禁当「未登记」反复误报。
     """
     return (p.is_dir()
+            and not p.is_symlink()
             and not p.name.startswith((".", "__"))
             and p.name not in ASSET_EXCLUDED_NAMES)
 
