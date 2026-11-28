@@ -104,7 +104,11 @@ class TestLayoutMacro:
         """)
         html = tmpl.render()
         assert 'themeToggle' in html
-        assert '🌙 深色' in html
+        # v2.0 布局把主题按钮改为纯图标 + title 提示（id=themeToggleTop），
+        # 原「🌙 深色」文本形态已被 a3ab4c5/daa60c4 演进掉；此处锁当前契约。
+        assert 'id="themeToggleTop"' in html
+        assert 'title="切换深色/浅色模式"' in html
+        assert '<span class="theme-icon">🌙</span>' in html
 
     def test_base_layout_mobile_menu(self, env):
         tmpl = env.from_string("""
