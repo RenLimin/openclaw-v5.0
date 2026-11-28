@@ -9,7 +9,7 @@
 #   artifacts: 产出物清单(status: pending | in-progress | done)
 
 id: task-20260908-001
-name: Office Generation M2: L3新增Office业务维度
+name: "Office Generation M2: L3新增Office业务维度"
 status: done
 priority: high
 created_at: 2026-09-08T14:20:00+08:00

@@ -14,7 +14,7 @@ status: pending              # pending | in-progress | blocked | done | cancelle
 priority: medium             # low | medium | high | urgent
 created_at: YYYY-MM-DDTHH:MM:SS+08:00
 updated_at: YYYY-MM-DDTHH:MM:SS+08:00
-owner: <负责人: main-agent / subagent-xxx / rex>
+owner: "<负责人: main-agent / subagent-xxx / rex>"
 
 scope:
   project: <项目名>

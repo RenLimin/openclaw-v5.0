@@ -2,7 +2,9 @@
 Task Protocol 测试 — 任务初始化 + ID 校验 + 目标更新
 """
 import os
+from pathlib import Path
 import pytest
+import yaml
 from utils import validate_task_id, load_task_yaml, save_task_yaml
 from task_init import TaskInitializer
 
@@ -143,6 +145,44 @@ class TestTaskInitializer:
         assert data["scope"]["component"] == "report"
         assert data["scope"]["version"] == "v2.0"
         assert len(data["goals"]) == 1
+
+
+class TestYamlScalarQuoting:
+    """YAML 标量引号回归（真实缺陷类：含 `: ` 的未引号值会破坏解析）。
+
+    历史缺陷：`tasks/_templates/TASK.yml` 的 owner 写成
+    `<负责人: main-agent / subagent-xxx / rex>`、归档任务 name 写成
+    `Office Generation M2: L3新增Office业务维度`，均含 `: ` 却未加引号，
+    导致 `yaml.safe_load` 抛 `mapping values are not allowed here`，
+    `load_task_yaml` 对这类文件直接返回 (None, error)。
+    """
+
+    def test_task_name_with_colon_roundtrips(self, tmp_workspace):
+        ti = TaskInitializer()
+        ok, msg = ti.create_task(
+            task_id="task-20260910-colon",
+            name="M2: L3 维度新增",
+            owner="subagent-m2-l3-office",
+            scope_project="office-generation",
+            scope_component="office-business",
+            scope_version="v2.0",
+            goals=[{"id": "g1", "description": "目标: 含冒号", "status": "pending"}],
+        )
+        assert ok is True, msg
+        data, err = load_task_yaml("task-20260910-colon")
+        assert err == ""
+        assert data["name"] == "M2: L3 维度新增"
+        assert data["goals"][0]["description"] == "目标: 含冒号"
+
+    def test_workspace_template_is_valid_yaml(self):
+        """仓库 tasks/_templates/TASK.yml 必须可整文件解析。"""
+        ws_root = Path(__file__).resolve().parent.parent.parent.parent.parent
+        tpl = ws_root / "tasks" / "_templates" / "TASK.yml"
+        assert tpl.exists(), f"模板缺失: {tpl}"
+        data = yaml.safe_load(tpl.read_text(encoding="utf-8"))
+        assert isinstance(data, dict)
+        assert data["owner"] == "<负责人: main-agent / subagent-xxx / rex>"
+        assert data["status"] == "pending"
 
 
 class TestGoalUpdate:
