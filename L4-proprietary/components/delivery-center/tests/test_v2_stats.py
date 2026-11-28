@@ -510,13 +510,13 @@ class TestBoundaryCases:
 
     def test_malformed_date_strings(self):
         """格式错误的日期字符串：不崩溃，返回默认值"""
-        from scoring_engine import _parse_date, _calc_diff_days
+        from scoring_engine import _parse_date, _diff_days
 
         assert _parse_date("") is None
         assert _parse_date("not-a-date") is None
         assert _parse_date(None) is None
         assert _parse_date("2026/06/01") is None  # 格式不对
-        assert _calc_diff_days(None, None) is None
+        assert _diff_days(None, None) is None
 
     def test_empty_status_engine_df(self):
         """空 DataFrame 跑 add_status_columns"""
