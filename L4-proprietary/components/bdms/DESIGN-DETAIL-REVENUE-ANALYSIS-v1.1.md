@@ -866,3 +866,89 @@ engine 导入层按账期把 202606 源列投影为 202609 规范字母（`confi
 | **合计** | **499 passed, 16 skipped, 2 deselected = 517**（`--collect-only` 515/517 一致） |
 
 > 落盘日志：`/tmp/p2_reg_c1..c7.log`；每块 < 6min，规避 stale 误杀（见 `AGENTS.md` FB-20261118-01）。
+
+---
+
+## 16. P6 增量：图例重建 / 概览 / 导出收尾（2026-11-28）
+
+### 16.1 事实核查（动手前实测，修正计划前提）
+
+| 计划文本声称 | 实测结论 |
+|---|---|
+| `_build_legend` 硬编码 PM 名册 | 属实：`engine.py` 内置 `PM_ROWS` 34 行 + 本地 `DEV_STATUSES`/`DEV_REASONS`/`LAG_REASONS` |
+| 「图例重建唯一数据源 = md_reference」 | **前提偏差**：canonical 库 `md_reference` 仅 11 类交付月报字典（`project_manager` 33 / `sales_team` 18 / `assessment_rule` 20 / …），**不含** RA 专属枚举（偏差状态/原因、滞后验收、预算执行进度、团队、产线） |
+| `_build_summary` R20–R28 履约维度缺口 | **已实现且与 golden 一致**（ledger_perf 冻结优先，缺失走明细降级），非缺口 |
+| exporter 10 Sheet 单位/样式缺口 | **已实现**（Sheet 顺序、`#,##0.00`、`0.0000`、微软雅黑、布局收尾齐备），非缺口 |
+| service 无 `overview()` | 属实，F9 真实缺口 |
+| 长任务进度点 25/55/75/95/100 | 现状 read=`20→85`、generate=`20→40→75`、export=`5→95`，**不符** |
+| 无 P6 专项测试 | 属实 |
+
+### 16.2 数据源裁决（F8）
+
+| 图例段 | 唯一事实源 | 依据 |
+|---|---|---|
+| PM 名册（A/B/C 列） | `md_reference.data_type='project_manager'`（`enabled=1`，按 `sort_order`）+ 合成哨兵行 `("*","全部","全部")` | 实测 33 行可**逐格复现** golden PM 段（`dept`/`person_status` 在 `extra` JSON） |
+| 偏差状态 / 原因 / 滞后验收 | `config.RA_LEGEND_DEV_STATUS` / `RA_LEGEND_DEV_REASON` / `RA_LEGEND_LAG_REASON` | 不在 `md_reference`；集中到 config 单一真源，禁止 engine 内留副本 |
+| 预算执行进度 / 类别（L/M） | `config.RA_LEGEND_PROGRESS`（与 `TREND_STATUS`/`TREND_CATEGORY_MAP` 同源） | BU→BV 映射必须与趋势引擎同源，禁止另立映射（§15.6 红线） |
+| 团队 / 产线（N/O） | `config.RA_TEAM_VALUES` / `RA_PRODUCT_LINES` | 产线字典与 pivot 产线聚合同源 |
+
+**规则**：`_build_legend` 只做组装；engine 内不得保留任何名册/枚举副本。
+**降级口径（2026-11-28 修正，实测后定稿）**：`md_reference.project_manager` 为空 →
+回退 `config.RA_LEGEND_PM_SEED`（内容与 golden 逐格一致的 33 人种子），
+并由 `_pm_roster()` 返回 `source ∈ {"md_reference","config_seed"}` 供审计。
+不采用「硬失败」：空库下 ~40 个既有 RA 用例会全量回归失败，且种子内容与
+md_reference 播种值逐格相同（实测 0 差异）。这是**可审计降级**而非静默伪造——
+生产库（已播种 33 行，updated_at=2026-11-02）恒走 md_reference 分支。
+
+### 16.3 结构契约（golden 202606 实测）
+
+`out` = 1 表头行 + 34 数据行（33 PM + `*`），列宽 16。各字典段行位：
+
+| 列 | 段 | 项数 | golden body 非空 |
+|---|---|---|---|
+| E(4) | 偏差-状态/趋势 | 7 | 7 |
+| F(5)/G(6) | 偏差-原因类别/说明 | 11 | 11 / 3（仅 3 条有说明） |
+| I(8)/J(9) | 滞后验收原因/处置 | 5 | 5 / 5 |
+| L(11)/M(12) | 预算执行进度/类别 | 7 | 7 / 7 |
+| N(14) | 团队 | 5 | 5 |
+| O(15) | 产线 | 10 | 10 |
+
+### 16.4 F9 概览契约（新增）
+
+`RevenueAnalysisService.overview(period)` →
+
+```
+{period, unit:"万元",
+ summary:{locked,dynamic,difference}, caliber:{...},
+ buckets:{...}|{available:false,reason},
+ forecast:{...}|{available:false,reason},
+ alerts:[...], alerts_count:int, attribution:{...},
+ has_ledger_snapshot:bool, perf_block:{...}}
+```
+
+- **fail-closed**：`summary`（双口径）缺失 → `ValueError`（HTTP 400），不伪造。
+- 增量模块（buckets/forecast/attribution）不可用 → `available:false` + `reason`，不阻断概览。
+- 路由 `GET /api/revenue-analysis/overview/{period}`；CLI `revenue-analysis overview <period>`。
+
+### 16.5 A11 进度点契约
+
+| 路径 | 序列（终态恒 100） |
+|---|---|
+| `generate_with_job` read | 25 → 95 → 100 |
+| `generate_with_job` auto/regenerate | 25 → 55 → 75 → 95 → 100 |
+| `export_with_job` | 25 → 95 → 100 |
+
+### 16.6 A12 依赖契约
+
+P6 不新增第三方依赖：`engine/service/exporter/forecast_engine` 仅用标准库 + `bdms` 内部模块 + 既有 `openpyxl`。由 P6 测试静态扫描 import 把关。
+
+### 16.7 验收增量
+
+- **A10**：`_build_legend()` PM 段 33 行与 golden 逐格一致；各枚举列项数与 §16.3 表一致（差 ≤2）。
+- **A11**：真实 uvicorn HTTP 端到端；job 终态 `progress==100`；单测断言 `_progress` 精确序列。
+- **A12**：无数据 fail-closed（overview/summary → 400）；import 扫描零新增第三方依赖。
+
+### 16.8 参考
+
+DESIGN-DETAIL-REVENUE-ANALYSIS-v1.1 §7（10 Sheet 契约）、§9.3（样式规范）、§15.4/§15.6（规则覆盖与 BQ/BU/BV 投影）；IMPLEMENTATION-PLAN-REVENUE-ANALYSIS-v1.1 §P6。
+工程实践参照：OpenClaw `AGENTS.md`「禁止跳过设计直接写代码」「规则必须转为机器门禁，而非靠自觉」「禁止硬编码枚举（BU→BV 必须以图例 VLOOKUP 为准）」。

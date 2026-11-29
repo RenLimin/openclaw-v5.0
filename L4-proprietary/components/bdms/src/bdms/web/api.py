@@ -859,6 +859,19 @@ async def ra_buckets(period: str):
         raise HTTPException(500, str(e))
 
 
+@router.get("/revenue-analysis/overview/{period}")
+async def ra_overview(period: str):
+    """P6 单页概览（DESIGN v1.1 §16.4）：主口径 fail-closed，增量模块降级不阻断。"""
+    from bdms.modules.revenue_analysis.service import RevenueAnalysisService
+    p = normalize_month(period)
+    try:
+        return RevenueAnalysisService().overview(p)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+
 @router.get("/revenue-analysis/forecast/{period}")
 async def ra_forecast(period: str):
     """P7 预测快照（DESIGN v1.1 §8.3）：双口径 + future 桶 + 实际 + 差距 + 风险清单。"""

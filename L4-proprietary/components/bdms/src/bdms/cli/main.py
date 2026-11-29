@@ -168,6 +168,9 @@ def cmd_revenue_analysis(args) -> int:
     if args.action == "forecast":
         _print_json(svc.forecast(args.period))
         return 0
+    if args.action == "overview":
+        _print_json(svc.overview(args.period))
+        return 0
     if args.action == "annual-targets":
         if args.amount is not None:
             year = args.year or (int(args.period) if args.period and args.period.isdigit() else 2026)
@@ -285,7 +288,7 @@ def build_parser() -> argparse.ArgumentParser:
     rva = sub.add_parser("revenue-analysis", help="确收分析报告")
     rva.add_argument("action", choices=["import", "generate", "export",
                                         "summary", "caliber", "trend",
-                                        "buckets", "forecast",
+                                        "buckets", "forecast", "overview",
                                         "annual-targets", "snapshots"])
     rva.add_argument("period", nargs="?", default=None)
     rva.add_argument("--source", default=None)

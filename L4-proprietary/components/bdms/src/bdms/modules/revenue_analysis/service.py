@@ -314,6 +314,40 @@ class RevenueAnalysisService(BaseService):
         """已登记台账快照的账期（Q6 连续性检查用）。"""
         return self.engine.list_snapshot_periods()
 
+    def overview(self, period: str) -> dict:
+        """P6 单页概览（DESIGN v1.1 §16.4）。
+
+        主口径 fail-closed：双口径汇总缺失 → ValueError（HTTP 400），不伪造。
+        增量模块（caliber/buckets/forecast/attribution）不可用 → available:false
+        + reason，不阻断概览；台账快照缺失仅置 has_ledger_snapshot=false。
+        """
+        out: dict[str, Any] = {"period": period, "unit": "万元"}
+
+        # 主口径：fail-closed
+        out["summary"] = self.summary(period)
+
+        def _degrade(fn, *a):
+            try:
+                return fn(*a)
+            except (ValueError, Exception) as e:
+                return {"available": False, "reason": str(e)}
+
+        out["caliber"] = _degrade(self.caliber, period)
+        out["buckets"] = _degrade(self.buckets, period)
+        out["forecast"] = _degrade(self.forecast, period)
+        out["attribution"] = _degrade(self.attribution, period)
+
+        alerts = self.alerts(period)  # 契约：永不抛错
+        out["alerts"] = alerts
+        out["alerts_count"] = len(alerts)
+
+        snap = self.engine.load_ledger_snapshot(period)
+        out["has_ledger_snapshot"] = snap is not None
+        perf_record = (snap or {}).get("perf_record") or []
+        out["perf_block"] = (self.engine._perf_block_wan(perf_record)
+                             if perf_record else {})
+        return out
+
     # ─── 异步 job（Web UI 用） ───
 
     def generate_with_job(self, job_id: int, period: str,
@@ -348,19 +382,23 @@ class RevenueAnalysisService(BaseService):
             else:
                 action = "read" if has else "generated"
 
+            # 进度点契约 DESIGN v1.1 §16.5（A11）：
+            #   read        = 25 → 95 → 100
+            #   auto/re-gen = 25 → 55 → 75 → 95 → 100
             if action == "read":
-                _progress(20, "步骤 1/3：读取历史数据...")
+                _progress(25, "步骤 1/4：读取历史数据...")
                 data = self.engine.load(period)
                 counts = {k: len(v) for k, v in data.items()}
-                _progress(85, "数据加载完成，补齐快照...")
+                _progress(95, "步骤 2/4：补齐快照...")
             else:
-                _progress(20, "步骤 1/3：加载源表...")
-                _progress(40, "步骤 2/3：计算 10 Sheet + 快照...")
+                _progress(25, "步骤 1/4：加载源表...")
+                _progress(55, "步骤 2/4：计算 10 Sheet...")
                 computed = self.engine.compute(period)
-                _progress(75, "步骤 3/3：落盘...")
+                _progress(75, "步骤 3/4：落盘...")
                 counts = self.engine.persist(
                     period, computed,
                     overwrite=(mode == MODE_REGENERATE or has))
+                _progress(95, "步骤 4/4：快照校验...")
 
             total = sum(v for v in counts.values() if isinstance(v, (int, float)))
             # D3 兜底：read 模式下若 ra_caliber/ra_attribution/ra_alert 缺失则补
@@ -387,7 +425,7 @@ class RevenueAnalysisService(BaseService):
                 c.close()
 
         try:
-            _progress(5, "步骤 1/2：准备导出...")
+            _progress(25, "步骤 1/2：准备导出...")
             target = self.export(period)
             _progress(95, "步骤 2/2：写出 Excel...")
             conn = _db.get_connection(self.meta_db_path)

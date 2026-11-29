@@ -35,6 +35,9 @@ from .config import (
     BUDGET_COLUMNS, BUDGET_COLUMNS_202606,
     SUMMARY_TARGET_CONTRACT, SUMMARY_TARGET_PLAN, SUMMARY_TARGET_RATES,
     FILL_STATUS, TREND_STATUS, TREND_CATEGORY_MAP,
+    RA_LEGEND_DEV_STATUS, RA_LEGEND_DEV_REASON, RA_LEGEND_LAG_REASON,
+    RA_LEGEND_PROGRESS_ORDER, RA_LEGEND_TEAMS, RA_LEGEND_PRODUCT_LINES,
+    RA_LEGEND_PM_SEED, RA_LEGEND_PM_SENTINEL,
     PLAN_MONTHS, ACTUAL_MONTHS, TREND_ROWS,
     AMOUNT_UNIT_TREND,
     SUMMARY_FROZEN_RATE_202606,
@@ -1281,129 +1284,68 @@ class RevenueAnalysisEngine(BaseEngine):
 
     # ─── Sheet 8: 图例 ───
 
-    def _build_legend(self) -> list[list[Any]]:
-        """图例 Sheet（golden 202606 35 行有效数据结构）。
+    def _pm_roster(self) -> tuple[list[tuple[str, str, str]], str]:
+        """PM 名册（图例 A/B/C 列）：优先 md_reference，缺位回退 config 种子。
 
-        结构：
-          r1: 表头（16 列）
-          r2-r35: 35 行 PM 映射（项目经理 / 部门 / 备注 / 团队 / 产线）
-                  + 偏差状态/原因字典 + 滞后验收字典 + 预算进度字典
-        数据来源：
-          - PM/部门/备注/团队/产线：从 202606 golden 图例提取（项目经理维度 VLOOKUP 源）
-          - 偏差状态 / 原因 / 滞后验收 / 预算进度：与 TREND_STATUS 等常量对齐
+        唯一事实源 DESIGN v1.1 §16.2：md_reference.data_type='project_manager'
+        （enabled=1，按 sort_order）；extra JSON 提供 dept / person_status。
+        返回 (rows, source)；source ∈ {"md_reference", "config_seed"} 供审计。
         """
-        # 202606 golden 35 行 PM 映射（列：项目经理 / 部门 / 备注 / 团队 / 产线）
-        PM_ROWS = [
-            ("崔延章", "北区客户服务部", "已离职", "*", "*"),
-            ("王文博", "北区客户服务部", "", "大客户服务部", "0：综合产品/服务"),
-            ("张铭鑫", "北区客户服务部", "", "南区客户服务部", "1：安全保护产品线"),
-            ("商君玮", "北区客户服务部", "已离职", "北区客户服务部", "2：安全服务产品线"),
-            ("刘宏宇", "北区客户服务部", "已离职", "其他", "3：安全检测产品线"),
-            ("崔硕", "北区客户服务部", "已离职", "", "4：安全监测产品线"),
-            ("余壮", "北区客户服务部", "", "", "5：API安全产品线"),
-            ("牛素芹", "北区客户服务部", "", "", "6：物联网服务产品线"),
-            ("张辉", "大客户服务部", "", "", "7：内容安全产品线"),
-            ("李杨", "大客户服务部", "", "", "8：第三方产品/服务"),
-            ("刘瑞营", "大客户服务部", "", "", ""),
-            ("温泽辉", "大客户服务部", "已离职", "", ""),
-            ("倪焱川", "大客户服务部", "", "", ""),
-            ("代杭旅", "大客户服务部", "已转岗", "", ""),
-            ("申月移", "大客户服务部", "已离职", "", ""),
-            ("张梨", "大客户服务部", "", "", ""),
-            ("程涛", "大客户服务部", "", "", ""),
-            ("闫英健", "大客户服务部", "已离职", "", ""),
-            ("贾淇名", "大客户服务部", "已离职", "", ""),
-            ("张燕兰", "南区客户服务部", "", "", ""),
-            ("冯刚", "南区客户服务部", "", "", ""),
-            ("李平意", "南区客户服务部", "", "", ""),
-            ("孙康", "南区客户服务部", "已离职", "", ""),
-            ("林慧娟", "南区客户服务部", "", "", ""),
-            ("梁杨", "南区客户服务部", "", "", ""),
-            ("黄伟", "南区客户服务部", "已离职", "", ""),
-            ("徐亚东", "南区客户服务部", "", "", ""),
-            ("胡李鑫", "南区客户服务部", "", "", ""),
-            ("郭仕娜", "南区客户服务部", "", "", ""),
-            ("孙环环", "其他", "项目管理部", "", ""),
-            ("曲婷婷", "其他", "项目管理部", "", ""),
-            ("未立项", "其他", "未立项", "", ""),
-            ("已结项", "其他", "已结项", "", ""),
-            ("*", "全部", "全部", "", ""),
-        ]
-        # 偏差-状态/趋势字典（golden E 列 8 种）
-        DEV_STATUSES = [
-            "正常确收", "差异确收（当年可消除）", "差异确收（当年不可消除）",
-            "差异确收（当年可消除，整体未滞后）", "差异确收（异常项目）",
-            "预计确收", "提前确收",
-        ]
-        # 偏差-原因类别字典（golden F 列 11 种 + 说明）
-        DEV_REASONS = [
-            ("交付原因-延期", ""),
-            ("客户原因-延期", ""),
-            ("客户原因-终止", ""),
-            ("客户原因-变更履约项", ""),
-            ("产品原因-延期", ""),
-            ("综合原因-考核扣款", ""),
-            ("综合原因-结算差异", "特指据实结算/工作量结算未按合同上限结算，而引起的差异。"),
-            ("综合原因-项目异常", ""),
-            ("综合原因-贸易业务", ""),
-            ("综合原因-核算差异", "特指交付确认文件交接过程中，核算误差，将再下月核算中消除。"),
-            ("综合原因-分项金额调整", "特指合同履约项，因甲方签订补充协议或核算误差，重新调整合同各履约项所分摊的合同金额。"),
-        ]
-        # 滞后验收原因 / 处置措施字典（golden I/J 列 6 种）
-        LAG_REASONS = [
-            ("验收已完成", "N/A"),
-            ("正常验收", "正常交付，待合同约定验收时点验收"),
-            ("项目异常（待签补充协议/终止协议、客户失联）", "客户对接中、发催款函、签署补充协议/终止协议"),
-            ("应验未验", "项目经理追验收"),
-            ("验收审核中", "PMO跟进验收审核"),
-        ]
+        conn = _db.get_connection(self.db_path)
+        try:
+            rows = conn.execute(
+                "SELECT code, extra FROM md_reference "
+                "WHERE data_type='project_manager' AND enabled=1 "
+                "ORDER BY sort_order, id"
+            ).fetchall()
+        finally:
+            conn.close()
+        if rows:
+            out: list[tuple[str, str, str]] = []
+            for r in rows:
+                ex = json.loads(r["extra"]) if r["extra"] else {}
+                out.append((r["code"], ex.get("dept") or "",
+                            ex.get("person_status") or ""))
+            return out, "md_reference"
+        return [(a, b, c) for a, b, c in RA_LEGEND_PM_SEED], "config_seed"
 
+    def _build_legend(self) -> list[list[Any]]:
+        """图例 Sheet（DESIGN v1.1 §16.2/§16.3，golden 202606 实测）。
+
+        结构：1 表头行 + 34 数据行（33 PM + `*` 哨兵），宽 16。
+        数据契约（禁止在 engine 内留名册/枚举副本）：
+          - PM 名册：md_reference.project_manager → _pm_roster()
+          - E/F/G、I/J、L/M、N/O 各字典段：config.RA_LEGEND_* 单一真源
+          - L/M 类别经 TREND_CATEGORY_MAP 派生（BU→BV 单一映射，§15.6 红线）
+        """
+        pm_rows, _src = self._pm_roster()
+        sentinel = RA_LEGEND_PM_SENTINEL
         out: list[list[Any]] = []
         out.append(["项目经理", "部门", "备注", "", "偏差-状态/趋势", "偏差-原因类别",
                     "偏差-原因类别说明", "", "滞后验收原因", "滞后验收处置措施", "",
                     "预算执行进度", "预算执行进度类别", "", "团队", "产线"])
 
-        # PM 行（34 行数据 + 第 35 行 "*"）
-        for pm, dept, remark, team, prod in PM_ROWS:
+        for pm, dept, remark in pm_rows:
             out.append([pm, dept, remark, "", "", "", "", "", "", "", "",
-                        "", "", "", team, prod])
+                        "", "", "", "", ""])
+        out.append([sentinel[0], sentinel[1], sentinel[2], "", "", "", "", "",
+                    "", "", "", "", "", "", "", ""])
 
-        # 偏差字典行（紧跟 PM 行后，用空行分隔？golden 是连续的 E/F/G 列字典）
-        # golden 实证：r2-r9 前 8 行 PM 里同时填了偏差状态列，后面 27 行 PM 不填偏差
-        # 所以偏差字典其实是和前 8 行 PM 重叠在 E/F/G 列的
-        # 我们保持 golden 结构：前 8 行 PM 同时带偏差字典，后 26 行 PM 只填 A/B/C/N/O
-        # （上面 PM_ROWS 已按 golden 原样输出，偏差列全空——需要修正前 8 行）
+        def _fill(col: int, values: list[Any]) -> None:
+            for i, v in enumerate(values):
+                if i + 1 < len(out):
+                    out[i + 1][col] = v
 
-        # 修正：前 8 行同时填充偏差状态/原因（与 golden r2-r9 一致）
-        for i, status in enumerate(DEV_STATUSES):
-            if i + 1 < len(out):  # out[0] 是表头，out[1] = r2
-                out[i + 1][4] = status  # E 列
-        for i, (reason, desc) in enumerate(DEV_REASONS):
-            if i + 1 < len(out):
-                out[i + 1][5] = reason  # F 列
-                out[i + 1][6] = desc    # G 列
-        for i, (lag_reason, lag_action) in enumerate(LAG_REASONS):
-            if i + 1 < len(out):
-                out[i + 1][8] = lag_reason   # I 列
-                out[i + 1][9] = lag_action   # J 列
-
-        # 预算执行进度字典（L/M 列，与 golden r2-r9 对齐）
-        # golden 前 8 行的 L/M：异常中 / 异常中 / ... / 合同消失
-        # 用 TREND_STATUS + TREND_CATEGORY_MAP，但需对齐 golden 顺序
-        BUDGET_PROGRESS = [
-            ("已归档但未下单", "异常中"),
-            ("已下单但无法交付", "异常中"),
-            ("已交付但无法确收", "异常中"),
-            ("本年度正常可确收", "本年正常交付"),
-            ("未来可确收", "未来交付"),
-            ("之前年度已确收", "异常中"),
-            ("合同消失", "合同消失"),
-        ]
-        for i, (st, cat) in enumerate(BUDGET_PROGRESS):
-            if i + 1 < len(out):
-                out[i + 1][11] = st   # L 列
-                out[i + 1][12] = cat  # M 列
-
+        _fill(4, list(RA_LEGEND_DEV_STATUS))                          # E 偏差状态
+        _fill(5, [a for a, _b in RA_LEGEND_DEV_REASON])              # F 原因类别
+        _fill(6, [b for _a, b in RA_LEGEND_DEV_REASON])              # G 原因说明
+        _fill(8, [a for a, _b in RA_LEGEND_LAG_REASON])              # I 滞后验收
+        _fill(9, [b for _a, b in RA_LEGEND_LAG_REASON])              # J 处置措施
+        _fill(11, list(RA_LEGEND_PROGRESS_ORDER))                    # L 预算进度
+        _fill(12, [TREND_CATEGORY_MAP[s] for s in
+                   RA_LEGEND_PROGRESS_ORDER])                        # M 进度类别
+        _fill(14, list(RA_LEGEND_TEAMS))                             # N 团队
+        _fill(15, list(RA_LEGEND_PRODUCT_LINES))                     # O 产线
         return out
 
     # ─── Sheet 9: 月度汇总记录 ───
