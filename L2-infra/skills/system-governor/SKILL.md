@@ -1,3 +1,8 @@
+---
+name: system-governor
+description: "系统治理工作流技能入口（L2 基础设施层，薄编排层）。把既有 scan_errors / full_audit / tempclean / archive / guardian 能力统一为一个入口 + L0–L3 分级闸门 + 统一账本；不自带检测实现。用于定期巡检、故障排查、变更后验证、跑一次系统全量检测。"
+---
+
 # system-governor — 系统治理工作流技能入口
 
 > L2 基础设施层技能。**本体是工作流**（薄编排层），本 SKILL 只是它的调用入口与路由说明，

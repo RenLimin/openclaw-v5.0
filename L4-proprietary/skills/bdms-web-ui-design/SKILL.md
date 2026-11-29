@@ -1,3 +1,8 @@
+---
+name: bdms-web-ui-design
+description: "BDMS 交付月报 Web UI 前端设计开发最佳实践沉淀（L4 专有业务层）。含核心设计原则、UX/UI 设计规范与 BDMS 已对齐的开发规范（复用 web-common 共享组件库），用于后续 BDMS 项目优化。"
+---
+
 # BDMS 交付月报 Web UI 前端设计开发技能沉淀
 
 ## 技能目标

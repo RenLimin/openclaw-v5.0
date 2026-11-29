@@ -1,3 +1,8 @@
+---
+name: model-scheduling
+description: "模型调度与额度恢复技能（L2 基础设施层）。管理 model-scheduling 路由代理、exhausted 额度恢复（deepseek/longCat 402）、proxy 卡死处理、调度资产审计与 quota-restore 恢复验证。当出现模型路由异常、额度耗尽、proxy 卡死、需核查 scheduler-guard 防线时使用。"
+---
+
 # Model Scheduling — 模型调度与额度恢复技能
 
 > L2 基础设施层技能。管理 model-scheduling 代理、exhausted 额度恢复、调度资产审计。
