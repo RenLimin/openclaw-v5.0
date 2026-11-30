@@ -6,7 +6,7 @@
 | 版本 | v1.0（详细设计） |
 | 日期 | 2026-11-30 |
 | 作者 | Lane D（Jerry 立项执行） |
-| 状态 | **建设中**（P0 基准定标阻塞验收前置，见 §7） |
+| 状态 | **已闭环**（2026-11-30 建设完成，M-1~M-8 实测达标；见 VERIFICATION-v1.0.md） |
 | 前置 | `PRD-capability-routing-orchestration-layer-v1.0.md`、`DESIGN-OUTLINE-...v1.0.md`、`ADR-202611-037`（accepted） |
 | 关联 | `docs/architecture/intent-benchmark-20-calibration.md`（Q-2 定标待 Rex） |
 
