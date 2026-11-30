@@ -11,6 +11,16 @@ This folder is home. Treat it that way.
 查找业界最佳实践必须覆盖：AI Agent官方文档、AI Agent对应社区的方案、GitHub/Clawhub等相关开源网站的方案，不能只找本地已有或用户提供的个别案例。
 <!-- observed: 2026-10-10 | status: active -->
 
+### 批量脚本正则截断红线（事故 2026-11-30）
+
+- 现象：批量改 frontmatter 时用非贪婪正则 `re.match(r'\A(---\s*\n)(.*?)(\n---)', re.DOTALL)` 截取块，**正文里的 Markdown 分隔线 `---` 被误当结束符**，26 个文件正文被截断（3373 行删除）后提交。
+- 根因：`.*?` 非贪婪遇到正文第一个 `---` 就停；且脚本写回时用 `m.group(1)+fm+m.group(3)`，把「正文全部丢弃」当成了「只改 frontmatter」。
+- Always 批量改 Markdown frontmatter 时：**逐行精确锚定** `^---$`（文件首行 + 第一个闭合 `---` 行），绝不用非贪婪跨行正则；写回必须**保留正文**（`body_start` 之后的原始行）。
+- Always 批量脚本提交前先做**完整性校验**：对比每个改动文件与 HEAD~1 行数，任何文件行数减少即停（`git show HEAD~1:$f | wc -l` vs `wc -l < $f`）。
+- Always 提交信息出现异常大的删除量（如 3373 deletions）时，先 diff 核实再提交，不盲信「对账一致」。
+- 修复路径：坏提交未推送 → 隔离临时 index（`GIT_INDEX_FILE`）+ `read-tree HEAD` + 恢复文件到工作树 + `commit-tree`/`update-ref` 替换（守护旧哈希）；全程不碰共享 index、不动并行会话 WIP。
+<!-- observed: 2026-11-30 | status: active -->
+
 ### 资产生命周期闭环铁律（调研-设计-测试/验收标准-建设-测试-验收）
 
 所有系统资产（组件/skill）建设必须走完闭环，**且每一段都有机器门禁**：
