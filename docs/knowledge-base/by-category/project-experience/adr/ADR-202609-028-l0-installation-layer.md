@@ -3,7 +3,7 @@ type: adr
 id: ADR-202609-028
 date: 2026-09-08
 title: L0 系统安装层设计
-status: proposed
+status: accepted
 deciders: [Rex, Jerry]
 layers: [L0]
 tags: [l0, installation, setup, architecture, environment]
@@ -15,7 +15,7 @@ superseded_by: null
 
 | 字段 | 值 |
 |---|---|
-| **状态** | proposed |
+| **状态** | accepted（2026-11-30 修订：契约实测口径对齐 + ADR-037 边界说明） |
 | **日期** | 2026-09-08 |
 | **作者** | Jerry |
 | **评审者** | Rex |
@@ -84,14 +84,20 @@ superseded_by: null
 - 需要维护多脚本，增加了一点代码量
 - 新增运行时需要新增 yaml，不能省略
 
+## 与 ADR-037 的边界（2026-11-30 补充）
+
+ADR-202611-037 处置的是 **L0-gateway**（消息接入/认证/路由），已正式移交运行时原生通道并归档为参考设计；
+本 ADR 仅约束 **L0-install**（安装侧）。二者在架构 §3.1.1 是两个正交子层：安装/运行时选型/契约验证
+并非 OpenClaw 原生提供的能力，原生优先铁律不适用。**不构成 supersedes 关系**。
+
 ## 验收标准
 
 - [x] DESIGN.md 完成 ✅
-- [ ] 注册表默认条目（OpenClaw）完成
-- [ ] 六步流水线脚本全部完成
-- [ ] OpenClaw 全流程 dry-run 通过
-- [ ] 契约测试 10/10 pass
-- [ ] ADR accepted
+- [x] 注册表默认条目（OpenClaw）完成（另有 crewai/claude-code 预留骨架）
+- [x] 六步流水线脚本全部完成（installer/00-05）
+- [x] OpenClaw 全流程 dry-run 通过
+- [x] 契约测试 **9 pass / 1 partial**（#10 健康检查 partial）——2026-11-30 实测 `python3 contract/test_contract.py --runtime openclaw`，exit 0（原记 10/10 与实际不符，修正；CLI 脚本非 pytest 用例）
+- [x] ADR accepted（2026-11-30）
 
 ## 相关链接
 

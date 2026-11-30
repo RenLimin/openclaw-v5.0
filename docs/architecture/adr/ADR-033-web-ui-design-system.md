@@ -1,6 +1,6 @@
 # ADR-033：Web UI 设计开发能力体系建设
 
-> 状态：proposed
+> 状态：accepted
 > 日期：2026-10-17
 > 决策人：Rex
 

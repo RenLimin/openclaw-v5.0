@@ -3,7 +3,7 @@ type: adr
 id: ADR-202609-029
 date: 2026-09-08
 title: L3 Office 业务维度设计 — 通用知识 + 模板 + 角色
-status: proposed
+status: accepted
 deciders: [Rex]
 layers: [L3]
 stage: develop

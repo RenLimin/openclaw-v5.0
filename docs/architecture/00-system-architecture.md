@@ -723,7 +723,7 @@ L1 层除适配层外，还包含以下自建组件。这些组件**仅依赖 L1
 | 文档数字化(OCR) | `L2-infra/components/ocr-digitalization/` | ✅ | 多后端引擎 + 预处理管线 + 质量评分 + 后处理纠错 | ✅ 已上线 |
 | Office 文档生成 | `L2-infra/components/office-generation/` | ✅ | Word/Excel/PPT 统一 SDK + 6 库工具链 | ✅ 已上线 |
 | 日志管理 | `L2-infra/components/logs/` | ✅ | 骨架阶段（目录结构预留，observability 子目录） | 📐 骨架阶段 |
-| 会话边界护栏 | `L2-infra/components/session-boundary-guard/` | 📋 待建 | `before_tool_call` 插件：拦截 agent 向 pinned/live 会话注入消息/任务（FB-20261103-03） | 📋 设计态（ADR-202611-036） |
+| 会话边界护栏 | `L2-infra/components/session-boundary-guard/` | ✅ 已落地 | `before_tool_call` 插件：拦截 agent 向 pinned/live 会话注入消息/任务（FB-20261103-03），单测 13/13，生产 enabled（mode=approve） | ✅ 已落地（ADR-202611-036，2026-11-30 回写） |
 
 > **会话边界护栏**（2026-11-03，ADR-202611-036）：机制性兜底，与 session-isolation（上下文不可见）正交 —— 将隔离从"不可见"升级到"不可注入"。判据为 sessionKey 前缀（`dashboard:` = pinned 会话 → 拦截；`subagent:`/`cron:`/`wecom:` → 放行），不依赖运行时实时状态查询。
 
@@ -1279,7 +1279,10 @@ L4 专有业务
 | ADR-017 | L4 Bangcle PPT 模板系统(VI规范+页面类型模板) | 中 | ✅ accepted (2026-09-01) |
 | ADR-018 | L4 销售合同审批模块(SCA-001) | 高 | ✅ accepted (2026-09-02) |
 | ADR-026 | L3 家庭及个人理财通用框架(FIN) | 高 | ✅ accepted (2026-09-03) |
-| ADR-028 | L0 系统安装层（注册表+流水线+契约验证） | 高 | 📋 proposed (2026-09-07) |
+| ADR-024 | L2 会话隔离与共享（Task/State/Event 三协议 + L1 适配层） | 中 | ✅ accepted (2026-11-30，P0/P1 已落地，P2 plugin 化 deferred) |
+| ADR-028 | L0 系统安装层（注册表+流水线+契约验证） | 高 | ✅ accepted (2026-11-30 修订：契约实测 9 pass/1 partial；与 ADR-037 正交——本件仅约束 L0-install 安装侧) |
+| ADR-029 | L3 Office 业务维度（knowledge+11 模板+2 角色） | 中 | ✅ accepted (2026-11-30，已落地) |
+| ADR-033 | Web UI 设计开发能力体系（Tokens+视觉回归+Checklist+角色） | 中 | ✅ accepted (2026-11-30，五模块已落地) |
 | ADR-035 | Agent Prompt 规则体系（P0-P3 纵切层）与应答契约治理 | 高 | ✅ accepted (2026-10-30) |
 | ADR-037 | 能力路由与编排层（并入 L2 `capability-router`）+ L0-gateway 移交运行时原生通道 | 高 | ✅ accepted (2026-11-27，原编号 ADR-202611-036 因跨目录撞号改 037) |
 

@@ -3,7 +3,7 @@ type: adr
 id: ADR-202609-024
 date: 2026-09-02
 title: L2 会话隔离与共享 — 跨会话状态协作机制
-status: proposed
+status: accepted
 deciders: [Rex]
 layers: [L2]
 stage: design
@@ -48,7 +48,7 @@ Agent 运行时存在多种会话(主会话、子代理、cron 运行、探测),
 
 理由:
 1. **符合 ADR-012**: L2 只依赖 L1 抽象契约,不绑定具体运行时
-2. **可移植**: L3 协议层(纯文件/数据结构)可跨框架复用
+2. **可移植**: L2 协议层(纯文件/数据结构)可跨框架复用
 3. **职责正交**: 与 ADR-013(清理) / ADR-018(溢出) / ADR-014(错误) 不重叠
 4. **零耦合优先**: 共享状态用纯文件/数据结构,机制本身不依赖 LLM 驱动
 
@@ -75,15 +75,15 @@ Agent 运行时存在多种会话(主会话、子代理、cron 运行、探测),
 - [x] 组件目录创建
 - [x] DESIGN.md
 - [x] 本 ADR
-- [ ] `tasks/` 目录 + TASK.yml 模板
-- [ ] 迁移当前 BDMS 任务做验证
+- [x] `tasks/` 目录 + TASK.yml 模板
+- [x] 迁移当前 BDMS 任务做验证
 
 ### P1: 半自动(脚本驱动)
-- [ ] `scripts/session_isolation/` 工具集(task_init / state_reducer / event_logger)
-- [ ] 适配层扩展 `adapters/openclaw/`(L1 接口)
-- [ ] 手动触发 hook 同步
+- [x] `scripts/` 工具集(task_init / state_reducer / event_logger)
+- [x] 适配层扩展 `adapters/openclaw/`(L1 接口)
+- [x] 手动触发 hook 同步
 
-### P2: 全自动(plugin 驱动)
+### P2: 全自动(plugin 驱动，待推进，非阻塞)
 - [ ] OpenClaw plugin 化(适配层内)
 - [ ] 完整 reducer + 子代理 supervisor
 - [ ] 跨框架可移植验证

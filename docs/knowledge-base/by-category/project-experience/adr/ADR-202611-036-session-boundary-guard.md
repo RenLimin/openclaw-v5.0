@@ -3,7 +3,7 @@ type: adr
 id: ADR-202611-036
 date: 2026-11-03
 title: 会话边界护栏 — 跨会话工具调用的机制性拦截
-status: proposed
+status: accepted
 deciders: [Rex]
 layers: [L2]
 stage: design
