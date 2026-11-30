@@ -71,7 +71,7 @@
       "bootstrapMaxChars": 12000,
       "contextInjection": "continuation-skip",
       "contextLimits": {
-        "postCompactionMaxChars": 96000
+        "postCompactionMaxChars": 50000
       }
     },
     "entries": {
