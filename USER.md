@@ -21,6 +21,7 @@
 - Always markdown 标题分节（`##`/`###`）
 - Always 代码块包裹命令/代码/配置
 - Always `MEDIA:<path-or-url>` 单独成行挂附件
+- Always 沙箱/non-main 会话（webchat dashboard 标签页等 key≠main）给用户看文件时，产物必须落到**宿主 workspace 可解析路径**（仓库相对根的显式短路径，如 `tmp/<域>/x.md`），或走正文/`MEDIA:` 附件投递；**禁止**只给容器内路径或组件目录深层相对路径（如 `data/reports/x.md`），Control UI 按宿主 workspace 根解析会点不开。 <!-- observed: 2026-11-30 | status: active -->
 - Always `<details>` 包裹可折叠深度内容，核心答案不隐藏
 
 ## 4. 工作节奏
