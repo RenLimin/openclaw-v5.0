@@ -1,0 +1,26 @@
+name: 系统健康检查
+description: 并行检查交付中心/BDMS/OA/企微四个系统可用性
+tasks:
+  - id: check_delivery_center
+    name: 检查交付中心
+    agent: health-checker
+    action: check_http
+    outputs: [dc_status]
+
+  - id: check_bdms
+    name: 检查 BDMS
+    agent: health-checker
+    action: check_http
+    outputs: [bdms_status]
+
+  - id: check_oa
+    name: 检查泛微 OA
+    agent: health-checker
+    action: check_http
+    outputs: [oa_status]
+
+  - id: check_wecom
+    name: 检查企业微信
+    agent: health-checker
+    action: check_http
+    outputs: [wecom_status]

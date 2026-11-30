@@ -1,0 +1,24 @@
+name: 数据质量审计
+description: 串行执行数据抽取、校验与审计报告
+tasks:
+  - id: extract_data
+    name: 抽取源数据
+    agent: data-auditor
+    action: extract
+    outputs: [raw_data]
+
+  - id: validate_data
+    name: 校验数据质量
+    agent: data-auditor
+    action: validate
+    inputs: [raw_data]
+    outputs: [validation_result]
+    depends_on: [extract_data]
+
+  - id: generate_report
+    name: 生成审计报告
+    agent: data-auditor
+    action: generate_audit_report
+    inputs: [validation_result]
+    outputs: [audit_report]
+    depends_on: [validate_data]

@@ -1,0 +1,38 @@
+name: 确收月报生成
+description: 采集确收/验收凭证并生成确收月报
+tasks:
+  - id: collect_revenue
+    name: 采集确收凭证
+    agent: data-collector
+    action: collect_revenue_vouchers
+    outputs: [revenue_data]
+
+  - id: collect_acceptance
+    name: 采集验收凭证
+    agent: data-collector
+    action: collect_acceptance_vouchers
+    outputs: [acceptance_data]
+
+  - id: join_data
+    name: 关联确收与验收
+    agent: data-analyst
+    action: join_sources
+    inputs: [revenue_data, acceptance_data]
+    outputs: [joined_data]
+    depends_on: [collect_revenue, collect_acceptance]
+
+  - id: analyze
+    name: 分析确收达成
+    agent: data-analyst
+    action: analyze_revenue
+    inputs: [joined_data]
+    outputs: [analysis_result]
+    depends_on: [join_data]
+
+  - id: generate_report
+    name: 生成确收月报
+    agent: report-generator
+    action: generate_revenue_report
+    inputs: [analysis_result]
+    outputs: [report_file]
+    depends_on: [analyze]
