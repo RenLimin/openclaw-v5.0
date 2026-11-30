@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import os
+import re
 from typing import Any, Dict, List, Optional
 
 
@@ -53,6 +54,167 @@ def _has_extractor(cp_mod: Any, category: str) -> bool:
     return hasattr(cp_mod, "_extract_clause_%s" % category)
 
 
+# ============================================================
+# 缺失判定二次确认闸（DESIGN-DETAIL-contract-parse-reliability-v1.0 §3.1）
+# ------------------------------------------------------------
+# 提取器没抽出 ≠ 合同真缺：L3 多个提取器把「条号」写死（知产找第七条、
+# 保密找第四条、授权签署找第十三条），不同合同条号一变即漏抽。
+# 因此 required 类别未抽出时，对**全文**做确定性语义确认：
+#   - 命中章节标题或强语义词 → confirmation="extractor_missed"（疑似漏抽，转人工，
+#     不当「条款缺失」、不抬风险），并附原文证据片段；
+#   - 全文确无该语义        → confirmation="confirmed_absent"（真缺，维持 low 缺失提示）。
+# 纯本地确定性规则，不调公网 LLM（合同原文不外发红线）。
+# 覆盖不足时保守落 extractor_missed（宁可转人工，不可误报真缺失）。
+# ============================================================
+
+# 每类：heading=条标题同义写法；body=正文强信号（命中其一即视为「全文确有」）
+_CN_NUM = r'[一二三四五六七八九十百\d]+'
+CONFIRM_RULES: Dict[str, Dict[str, List[str]]] = {
+    "主体信息": {
+        "heading": [r'甲方', r'乙方', r'发包人', r'承包人', r'买受人', r'出卖人'],
+        "body": [r'法定代表人', r'统一社会信用代码', r'住所地'],
+    },
+    "合同标的": {
+        "heading": [r'合同标的', r'授权产品', r'产品名称', r'服务内容', r'采购内容', r'项目内容'],
+        "body": [r'标的物', r'服务范围'],
+    },
+    "价款与报酬": {
+        "heading": [r'合同金额', r'合同总价', r'合同价款', r'价款', r'报酬', r'费用'],
+        "body": [r'人民币', r'大写', r'元整'],
+    },
+    "履行期限": {
+        "heading": [r'履行期限', r'服务期限', r'授权(?:使用)?期限', r'有效期限', r'合同期限', r'交付时间'],
+        "body": [r'\d{4}\s*[年.\-/]\s*\d{1,2}\s*[月.\-/]\s*\d{1,2}'],
+    },
+    "验收标准": {
+        "heading": [r'验收标准', r'验收方法', r'交付与验收', r'产品验收'],
+        "body": [r'验收合格', r'验收确认'],
+    },
+    "付款条件": {
+        "heading": [r'付款条件', r'付款方式', r'支付方式', r'结算方式'],
+        "body": [r'工作日内?(?:支付|付款)', r'分期'],
+    },
+    "发票条款": {
+        "heading": [r'发票'],
+        "body": [r'增值税专用发票', r'增值税普通发票'],
+    },
+    "违约责任": {
+        "heading": [r'违约责任', r'违约条款'],
+        "body": [r'违约金', r'每逾期一日', r'赔偿损失'],
+    },
+    "争议解决": {
+        "heading": [r'争议解决', r'争议处理'],
+        "body": [r'人民法院', r'仲裁委员会', r'管辖'],
+    },
+    "知识产权": {
+        "heading": [r'第' + _CN_NUM + r'条[^\n]{0,12}知识产权'],
+        "body": [r'知识产权', r'著作权(?:（版权）)?', r'不侵犯第三方知识产权'],
+    },
+    "保密条款": {
+        "heading": [r'第' + _CN_NUM + r'条[^\n]{0,12}保密'],
+        "body": [r'保密信息', r'保密义务', r'承担保密', r'保密责任',
+                 r'秘密资料', r'机密', r'不得[^。；\n]{0,12}泄露', r'保密'],
+    },
+    "合同生效": {
+        "heading": [r'第' + _CN_NUM + r'条[^\n]{0,12}(?:生效|其他)'],
+        "body": [r'(?:签字|盖章|签署)[^。；\n]{0,20}生效', r'生效[^。；\n]{0,20}(?:签字|盖章|签署)'],
+    },
+    "授权签署": {
+        "heading": [r'授权(?:代表|签署)', r'法定代表人'],
+        "body": [r'授权代表[^。；\n]{0,8}(?:签字|签章)', r'法定代表人[^。；\n]{0,8}(?:签字|签章)',
+                 r'(?:签字|盖章)[^。；\n]{0,12}(?:日期|年\s*月\s*日)'],
+    },
+}
+
+
+# 各类别「标题核心词」：不依赖具体编号风格。
+# 兼容三种标题：第八条 X / 八、X / 8.1 X（886377「八、保密条款」实测）。
+TITLE_KEYWORDS: Dict[str, List[str]] = {
+    "主体信息": ["合同当事人", "双方基本情况", "当事人信息"],
+    "合同标的": ["合同标的", "采购内容", "项目内容", "服务内容", "产品名称"],
+    "价款与报酬": ["合同金额", "合同价款", "合同总价", "价款", "报酬", "费用及支付"],
+    "履行期限": ["履行期限", "服务期限", "授权期限", "有效期限", "合同期限", "交付时间"],
+    "验收标准": ["验收标准", "验收方法", "交付与验收", "产品验收", "验收"],
+    "付款条件": ["付款条件", "付款方式", "支付方式", "结算方式", "费用支付"],
+    "发票条款": ["发票"],
+    "违约责任": ["违约责任", "违约条款"],
+    "争议解决": ["争议解决", "争议处理"],
+    "知识产权": ["知识产权"],
+    "保密条款": ["保密"],
+    "合同生效": ["合同生效", "生效条件", "其他"],
+    "授权签署": ["授权签署", "签署"],
+}
+
+# 三种编号标题前缀：第X条 / X、或X.（中文数）/ 8 或 8.1（阿拉伯）
+_TITLE_PREFIX = (r'(?:^|\n)\s*'
+                 r'(?:第' + _CN_NUM + r'条|'
+                 r'[一二三四五六七八九十百]+[、.．]|'
+                 r'\d+(?:\.\d+)*)'
+                 r'[\s、.．:：]*[^\n]{0,10}')
+
+
+def _match_titled_keyword(category: str, full_text: str):
+    """在「编号标题位」匹配类别核心词，命中返回 match 对象，否则 None。"""
+    for kw in TITLE_KEYWORDS.get(category, []):
+        m = re.search(_TITLE_PREFIX + kw, full_text)
+        if m:
+            return m
+    return None
+
+
+def _evidence_snippet(text: str, idx: int, width: int = 90) -> str:
+    start = max(0, idx - width // 3)
+    return text[start:start + width].replace("\n", " ").replace("", " ").strip()
+
+
+def _line_snippet(text: str, m, width: int = 90) -> str:
+    """取正则命中**所在行**的原文（标题命中用，避免回退窗口落到上一条款）。"""
+    # 跳过匹配前导换行/空白，定位真正内容起点
+    i = m.start()
+    while i < len(text) and text[i] in "\n\r \t":
+        i += 1
+    ls = text.rfind("\n", 0, i) + 1
+    le = text.find("\n", m.end())
+    if le < 0:
+        le = len(text)
+    return text[ls:le].replace("\x07", " ").strip()[:width]
+
+
+def confirm_clause_present(category: str, full_text: str) -> Dict[str, Any]:
+    """对未抽出的 required 类别做全文二次确认。
+
+    Returns:
+        {"confirmation": "extractor_missed" | "confirmed_absent",
+         "evidence": "<原文片段或空>", "matched": "<命中的正则>"}
+    """
+    rules = CONFIRM_RULES.get(category)
+    if rules is None:
+        # 未配规则：保守转人工（设计：覆盖不足时不臆断真缺）
+        return {"confirmation": "extractor_missed", "evidence": "", "matched": "no_rule_default_manual"}
+
+    # 0) 多编号风格标题确认（第八条 / 八、 / 8.1）
+    tm = _match_titled_keyword(category, full_text)
+    if tm:
+        return {"confirmation": "extractor_missed",
+                "evidence": _line_snippet(full_text, tm),
+                "matched": "title_keyword"}
+    # 1) 章节标题确认（条号无关：任意「第X条 + 类别标题词」）
+    for pat in rules.get("heading", []):
+        m = re.search(pat, full_text)
+        if m:
+            return {"confirmation": "extractor_missed",
+                    "evidence": _evidence_snippet(full_text, m.start()),
+                    "matched": "heading:%s" % pat}
+    # 2) 正文强信号确认
+    for pat in rules.get("body", []):
+        m = re.search(pat, full_text)
+        if m:
+            return {"confirmation": "extractor_missed",
+                    "evidence": _evidence_snippet(full_text, m.start()),
+                    "matched": "body:%s" % pat}
+    return {"confirmation": "confirmed_absent", "evidence": "", "matched": ""}
+
+
 def _clause_to_dict(clause: Any, *, max_text: int = 600) -> Dict[str, Any]:
     text = (getattr(clause, "original_text", "") or "").replace("\n", " ").strip()
     return {
@@ -78,7 +240,8 @@ def extract_clauses(
           "title": str,
           "party_a": {...}, "party_b": {...},
           "clauses": [ {...} ],              # 已抽出的条款
-          "missing_required": [ {"category","law","description"} ],
+          "missing_required": [ {"category","law","description",
+                                  "confirmation","evidence","matched"} ],
           "unsupported_categories": [ ... ], # 无提取器，不参与缺失判定
           "stats": {"categories_total","extracted","required_total","missing_required"},
         }
@@ -91,6 +254,7 @@ def extract_clauses(
 
     missing: List[Dict[str, Any]] = []
     unsupported: List[str] = []
+    full_text = text or ""
     for cat, meta in categories.items():
         if cat in got:
             continue
@@ -98,10 +262,15 @@ def extract_clauses(
             unsupported.append(cat)
             continue
         if meta.get("required"):
+            # 二次确认闸（§3.1）：提取器漏抽 ≠ 合同真缺
+            verdict = confirm_clause_present(cat, full_text)
             missing.append({
                 "category": cat,
                 "law": meta.get("law", ""),
                 "description": meta.get("description", ""),
+                "confirmation": verdict["confirmation"],  # extractor_missed | confirmed_absent
+                "evidence": verdict["evidence"],
+                "matched": verdict["matched"],
             })
 
     required_total = sum(1 for m in categories.values() if m.get("required"))

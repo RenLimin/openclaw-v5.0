@@ -215,11 +215,18 @@ def _render_clauses_section(clause_data: Dict[str, Any]) -> str:
         rep._clauses_table_md(clause_data.get("clauses") or []),
     ]
     missing = clause_data.get("missing_required") or []
-    if missing:
-        lines += ["必备条款缺失："]
-        for i, m in enumerate(missing, 1):
+    absent = [m for m in missing if m.get("confirmation") != "extractor_missed"]
+    missed = [m for m in missing if m.get("confirmation") == "extractor_missed"]
+    if absent:
+        lines += ["", "必备条款全文未检出（真缺失，建议补充）："]
+        for i, m in enumerate(absent, 1):
             lines.append("%d. %s（%s）— %s" % (i, m.get("category"), m.get("law", "-"),
                                               m.get("description", "")))
+    if missed:
+        lines += ["", "必备条款疑似抽取漏检（全文已见，转人工确认，勿当缺失）："]
+        for i, m in enumerate(missed, 1):
+            ev = (m.get("evidence") or "").replace("\n", " ")[:50]
+            lines.append("%d. %s（%s）— 证据：%s" % (i, m.get("category"), m.get("law", "-"), ev or "-"))
     return "\n".join(lines)
 
 

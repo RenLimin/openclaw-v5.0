@@ -225,7 +225,7 @@ def test_build_contract_review_real_sample():
         if p["source"] == "CLAUSE_MISSING":
             assert p["level"] == "low" and p["status"] == "missing"
         else:
-            assert p["source"] == "L3_CHECK_RULES"
+            assert p["source"] in ("L3_CHECK_RULES", "CLAUSE_MISSED")
 
 
 def test_remark_r3_section_and_contract_gate(form):

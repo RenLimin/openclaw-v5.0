@@ -94,21 +94,38 @@ def build_risk_points(
     except Exception as exc:  # noqa: BLE001
         degraded.append("L3_RULES: %s" % exc)
 
-    # ---- B. 条款缺失维度（L3 规则引擎没有的）----
+    # ---- B. 必备条款维度（二次确认后区分「真缺失」与「疑似漏抽」）----
+    # 设计 §3.1：提取器漏抽 ≠ 合同真缺。
+    #   confirmed_absent  → CLAUSE_MISSING / missing（low，真缺，提示补条款）
+    #   extractor_missed  → CLAUSE_MISSED  / warning（low，疑似漏抽，转人工，不抬风险、不计缺失）
     try:
         parsed = extract_clauses(text, l3_component_root=l3_component_root)
         for m in parsed["missing_required"]:
-            points.append({
-                "source": "CLAUSE_MISSING",
-                "rule_id": "C-%s" % m["category"],
-                "category": m["category"],
-                "item": "必备条款未检出（%s）" % m["description"],
-                "level": "low",
-                "status": "missing",
-                "law": m.get("law", ""),
-                "evidence": "全文未检出该条款表述",
-                "suggestion": "人工确认是否确缺该条款；若为 OCR/抽取漏检请补原文后复核",
-            })
+            confirmation = m.get("confirmation", "extractor_missed")
+            if confirmation == "confirmed_absent":
+                points.append({
+                    "source": "CLAUSE_MISSING",
+                    "rule_id": "C-%s" % m["category"],
+                    "category": m["category"],
+                    "item": "必备条款全文未检出（%s）" % m["description"],
+                    "level": "low",
+                    "status": "missing",
+                    "law": m.get("law", ""),
+                    "evidence": "全文二次确认未检出该条款表述",
+                    "suggestion": "人工确认是否确缺该条款；如合同确无，建议补充",
+                })
+            else:
+                points.append({
+                    "source": "CLAUSE_MISSED",
+                    "rule_id": "C-%s" % m["category"],
+                    "category": m["category"],
+                    "item": "必备条款疑似抽取漏检（%s）" % m["description"],
+                    "level": "low",
+                    "status": "warning",
+                    "law": m.get("law", ""),
+                    "evidence": m.get("evidence") or "全文命中相关表述但提取器未结构化",
+                    "suggestion": "全文已见该条款（疑似 OCR/条号差异导致漏抽），人工确认即可，勿当缺失",
+                })
     except ClauseExtractError as exc:
         degraded.append("CLAUSE_EXTRACT: %s" % exc)
     except Exception as exc:  # noqa: BLE001

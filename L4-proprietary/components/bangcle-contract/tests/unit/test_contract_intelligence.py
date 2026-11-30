@@ -145,12 +145,17 @@ def test_risk_points_structure_and_law():
     pts_obj = build_risk_points(DigitizedText(full_text=SAMPLE, method="txt"))
     pts = pts_obj["points"]
     for p in pts:
-        assert p["source"] in ("L3_CHECK_RULES", "CLAUSE_MISSING")
+        assert p["source"] in ("L3_CHECK_RULES", "CLAUSE_MISSING", "CLAUSE_MISSED")
         assert p["level"] in ("high", "medium", "low")
         if p["source"] == "CLAUSE_MISSING":
             assert p["rule_id"].startswith("C-"), p["rule_id"]
             assert p["category"] == p["rule_id"][2:]
             assert p["status"] == "missing"
+            assert p["level"] == "low"
+        if p["source"] == "CLAUSE_MISSED":
+            assert p["rule_id"].startswith("C-"), p["rule_id"]
+            assert p["category"] == p["rule_id"][2:]
+            assert p["status"] == "warning", "疑似漏抽应为提示而非缺失"
             assert p["level"] == "low"
     assert pts_obj["rule_set_version"], "应带受控规则库版本"
     for p in pts:

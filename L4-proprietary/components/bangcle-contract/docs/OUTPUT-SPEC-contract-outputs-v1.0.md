@@ -3,10 +3,10 @@
 | 项 | 值 |
 |---|---|
 | 文档 | OUTPUT-SPEC |
-| 版本 | v1.0 |
+| 版本 | v1.1（2026-11-30 实现批次，与 DESIGN-DETAIL v1.0 对应） |
 | 层级 | L4 专有业务层 |
 | 组件编码 | bangcle-contract |
-| 状态 | 🔶 规范（待审核，与 DESIGN-DETAIL-contract-parse-reliability-v1.0 同批） |
+| 状态 | ✅ 规范已实现（对应实现：L3 contract-parser-v1.1 / L4 RULE_SET_VERSION v1.1） |
 | 依据 | 实测生成代码 `report.py` / `remark.py` / `clause_extract.py` / `orchestrator.py` + ADR-035 应答契约门禁 |
 
 > 适用范围：本组件所有面向 OA 审批与人工复核的产出。规范与代码一一对应，改动代码必须先改本规范。
@@ -43,7 +43,7 @@
 **证据回链铁律**（业界 CUAD/XBSTACK 共识 + ADR-035）：
 - 每条风险点**必须**挂 `law`（仅来自 L3 受控库）+ `evidence`（原文片段，或明确写「未检出」）。
 - 禁止无证据结论；禁止外造法条；法条一律回溯 L3 受控库。
-- 条款缺失项必须带 `confirmation` 字段（修复后）：`confirmed_absent`（真缺）或 `extractor_missed`（疑似漏抽，转人工）。
+- 条款缺失项必须带 `confirmation` 字段（已实现）：`confirmed_absent`（真缺）/ `extractor_missed`（疑似漏抽，转人工）+ `evidence`（原文证据）+ `matched`（命中方式）。
 
 ### 1.2 `clauses-<rid>.json` 数据契约（与 `extract_clauses` 返回值一致）
 
@@ -54,7 +54,7 @@
     "clauses": [
       {"category": "", "law": "", "summary": "", "original_text": "", "key_terms": {}, "issues": [], "suggestions": []}
     ],
-    "missing_required": [{"category": "", "law": "", "description": "", "confirmation": "", "evidence": ""}],
+    "missing_required": [{"category": "", "law": "", "description": "", "confirmation": "", "evidence": "", "matched": ""}],
     "unsupported_categories": [],
     "stats": {"categories_total": 0, "extracted": 0, "required_total": 0, "missing_required": 0}
   },
@@ -65,6 +65,7 @@
 ```
 
 **诚实性规范**：
+- 风险点 `source` 三值：`L3_CHECK_RULES`（受控规则）/ `CLAUSE_MISSING`（条款真缺，status=missing）/ `CLAUSE_MISSED`（疑似漏抽，status=warning，转人工，**不计**入缺失统计）。
 - `degraded` 非空 = 数据源降级，输出必须显式标注，**不得**伪装为「无风险」。
 - `unsupported_categories`（无提取器类别）**不参与缺失判定**，须随报告展示，供人工知晓覆盖盲区。
 - 修复后：`missing_required` 每项必带 `confirmation`（`confirmed_absent` / `extractor_missed`）与 `evidence`。
@@ -86,8 +87,8 @@
 R1 履约义务：<判定>（ONES 实时 <时点>）        ← 降级须附原因（非「无风险」）
 R2 概算一致性：<判定>（概算 <x> / 本单 <y>）
 R1b 历史交付盘点：<判定>（命中 <n> 行 / 风险点 <m> 条）   ← 未收录≠正常，须显式说明
-R3 合同全文风险点：<overall>（条款 <a>/<b> 类｜风险 <n> 条：高x/中y/低z｜必备缺失 <k>）
-  1. [level] category — evidence       ← 仅高/中风险（最多 3 条）
+R3 合同全文风险点：<overall>（条款 <a>/<b> 类｜风险 <n> 条：高x/中y/低z｜必备真缺 <k1>｜疑似漏抽 <k2>）
+  1. [level] category — evidence       ← 仅高/中风险（最多 3 条）；疑似漏抽类（CLAUSE_MISSED）默认转人工，不抬风险
   （完整条款表+风险点见 contract-review-<rid>.md）
 ⚠️ 数据源降级：<R1=ONES 实时、R1b=BDMS 快照…>；以上结论绑定 requestid+读取时间，需人工复核。  ← 仅降级时
 ```
@@ -119,7 +120,8 @@ R3 合同全文风险点：<overall>（条款 <a>/<b> 类｜风险 <n> 条：高
 | G2 | R3 段与契约脚注必须同时存在（有原文时） | `test_remark_r3_section_and_contract_gate` |
 | G3 | 真实样本回归：条款/风险点数据与 `clauses-<rid>.json` 一致 | `test_build_contract_review_real_sample` |
 | G4 | 无原文时 L2 转人工、R3 显式「未执行（未提供原文）」 | `test_l2_without_contract_text_is_manual` |
-| G5 | 新增回归（本设计批次）：888385 误报率=0、违约金分槽、附件归并、confirmation 字段 | 待实现（DESIGN §4 AC1-AC4） |
+| G6 | 受控库版本可追溯：L3 `PARSER_VERSION` 与 L4 `RULE_SET_VERSION` 递增同步 | 版本常量 + 脚注 rule_set 校验 |
+| G5 | 888385 误报率=0、违约金分槽、点分日期、confirmation 三态 | 已实现：L4 `tests/unit/test_contract_parse_reliability.py`（8 用例）+ L3 `tests/test_penalty_period_reliability.py`（7 用例） |
 
 **修改纪律**：任何改变产物结构/字段/措辞口径的改动，必须同步更新本 OUTPUT-SPEC 并递增版本；`check_answer_contract` 类门禁对新产出全 PASS 后方可提交。
 

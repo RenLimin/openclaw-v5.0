@@ -16,7 +16,7 @@ from typing import Optional
 from .digitize import DigitizedText
 
 # L3 规则库版本（与 L3 组件保持一致的受控标识）
-RULE_SET_VERSION = "L3-contract-management-v1.0"
+RULE_SET_VERSION = "L3-contract-management-v1.1"  # 2026-11-30 P2/P3：违约分槽+点分日期
 
 
 def _default_l3_component_root() -> str:

@@ -97,11 +97,13 @@ def _risk_points_table_md(points: List[Dict[str, Any]]) -> str:
         "| 来源 | 编号 | 类别 | 检查项 | 级别 | 状态 | 法条 | 证据 | 建议 |",
         "|---|---|---|---|---|---|---|---|---|",
     ]
+    _src_label = {"L3_CHECK_RULES": "受控规则", "CLAUSE_MISSING": "条款真缺",
+                  "CLAUSE_MISSED": "疑似漏抽"}
     for p in points:
         ev = (p.get("evidence") or "").replace("\n", " ")[:60] or "-"
         sg = (p.get("suggestion") or "").replace("\n", " ")[:40] or "-"
         lines.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (
-            p.get("source", ""), p.get("rule_id", ""), p.get("category", ""),
+            _src_label.get(p.get("source", ""), p.get("source", "")), p.get("rule_id", ""), p.get("category", ""),
             p.get("item", ""), p.get("level", ""), _STATUS_LABEL_MD.get(p.get("status"), p.get("status", "")),
             p.get("law", "") or "-", ev, sg))
     return "\n".join(lines) + "\n"

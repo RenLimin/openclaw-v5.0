@@ -33,6 +33,9 @@ class ParsedContract:
     raw_text: str = ""
 
 
+# 受控解析器版本：条款提取规则变更必须递增（L4 依赖此标识写审计脚注）
+PARSER_VERSION = "L3-contract-parser-v1.1"
+
 # ============================================================
 # 条款类别定义（基于《民法典》合同编）
 # ============================================================
@@ -490,6 +493,86 @@ def _split_articles(text: str) -> dict:
             articles[art_num] = full
     return articles
 
+# 日违约金告警阈值（百分比/日）：严格高于千分之一/日（年化≈36.5%）才提示
+DAILY_RATE_WARN_PERCENT = 0.1
+
+# 中文费率片段（万分之X / 千分之X / 百分之X）
+_CN_RATE = r'(?:万分之|千分之|百分之)[一二两三四五六七八九十百\d]+'
+# 任意费率片段（中文 或 N%）
+_ANY_RATE = r'(?:' + _CN_RATE + r'|\d+(?:\.\d+)?\s*%)'
+
+
+def _cn_rate_to_percent(expr: str) -> Optional[float]:
+    """把「万分之X / 千分之X / 百分之X」（X 为中文/阿拉伯数字）换算为百分比数值。
+
+    万分之一 = 0.01(%)；千分之一 = 0.1(%)；百分之五 = 5(%)。无法解析返回 None。
+    """
+    m = re.match(r'^(万分之|千分之|百分之)([一二两三四五六七八九十百零\d.]+)$', expr.strip())
+    if not m:
+        return None
+    unit, num = m.group(1), m.group(2)
+    cn = {'零':0,'一':1,'二':2,'两':2,'三':3,'四':4,'五':5,'六':6,
+          '七':7,'八':8,'九':9}
+    if num.replace('.', '').isdigit():
+        val = float(num)
+    elif num == '十':
+        val = 10.0
+    else:
+        if '十' in num:
+            a, _, b = num.partition('十')
+            tens = cn.get(a, 1) if a else 1
+            ones = cn.get(b, 0) if b else 0
+            val = float(tens * 10 + ones)
+        else:
+            val = float(cn.get(num, -1))
+            if val < 0:
+                return None
+    denom = {'万分之': 10000.0, '千分之': 1000.0, '百分之': 100.0}[unit]
+    return val / denom * 100.0
+
+
+def _rate_percent(raw: str) -> Optional[float]:
+    """费率片段 → 百分比数值（中文或 N%）。"""
+    if re.match(_CN_RATE, raw):
+        return _cn_rate_to_percent(raw)
+    mm = re.search(r'(\d+(?:\.\d+)?)\s*%', raw)
+    return float(mm.group(1)) if mm else None
+
+
+def _split_daily_cap_rates(original: str) -> dict:
+    """把违约条款里的费率拆成三个语义槽，根治「累计上限」被当「日费率」。
+
+    返回 {daily:[{raw,percent,span}], cap:[...], fixed:[...]}，span 为原文区间，
+    用于精确去重（同一费率片段不会同时进多个槽）。
+    """
+    slots = {"daily": [], "cap": [], "fixed": []}
+    used_spans = []
+
+    def _scan(key, pat):
+        for m in re.finditer(pat, original):
+            raw = m.group(1)
+            slots[key].append({"raw": raw, "percent": _rate_percent(raw),
+                               "span": m.span(1)})
+            used_spans.append(m.span(1))
+
+    _scan("daily", r'每逾期一日[^。；\n]{0,30}?(' + _ANY_RATE + r')')
+    _scan("cap", r'最高不超过[^。；\n]{0,24}?(' + _ANY_RATE + r')')
+
+    def _inside_used(span):
+        for a, b in used_spans:
+            if span[0] >= a and span[1] <= b:
+                return True
+        return False
+
+    for m in re.finditer(_ANY_RATE, original):
+        sp = m.span(0)
+        if not _inside_used(sp):
+            raw = m.group(0)
+            slots["fixed"].append({"raw": raw, "percent": _rate_percent(raw),
+                                   "span": sp})
+    return slots
+
+
 def _find_article_by_keyword(text: str, keywords: list) -> str:
     """通过关键词查找条款内容
     先按第X条拆分，然后在标题里搜关键词
@@ -705,38 +788,57 @@ def _extract_clause_价款与报酬(text: str) -> Optional[ContractClause]:
 
 
 def _extract_clause_履行期限(text: str) -> Optional[ContractClause]:
-    """提取履行期限条款（通用版）"""
-    key_terms = {}
-    summary_parts = []
+    """提取履行期限条款（通用版）。
+
+    2026-11-30 增强（P3）：支持点分/斜杠日期（2027.01.01-2027.12.31）与
+    「YYYY年M月D日 至 …」两类，精确日期范围**优先**于宽泛「期限为：(片段)」，
+    避免「维保期和授权期限一致，本项目服务终止」这类非日期片段抢匹配。
+    """
+    key_terms: dict = {}
+    summary_parts: list = []
     original = ""
-    
-    # 找期限相关条款
-    art_text = _find_article_by_keyword(text, ["履行期限", "服务期限", "有效期限", "授权期限", "合同期限", "质保期", "交付时间"])
-    
-    # 全文搜索日期范围
-    date_patterns = [
-        r'授权使用期限[为：:]?\s*(.+?)(?:\n到期|；|。)',
-        r'合同期限[为：:]?\s*(.+?)(?:；|。)',
-        r'服务期限[为：:]?\s*(.+?)(?:；|。)',
-        r'有效期限[为：:]?\s*(.+?)(?:；|。)',
-        r'(\d{4}年\d{1,2}月\d{1,2}日\s*至\s*\d{4}年\d{1,2}月\d{1,2}日)',
+
+    art_text = _find_article_by_keyword(
+        text, ["履行期限", "服务期限", "有效期限", "授权期限",
+               "合同期限", "质保期", "交付时间"])
+
+    # 归一化点分/斜杠日期为「YYYY年M月D日」便于统一匹配
+    def _norm_date(m):
+        return "%s年%s月%s日" % (m.group(1), int(m.group(2)), int(m.group(3)))
+    norm_text = re.sub(r'(\d{4})[.\-/](\d{1,2})[.\-/](\d{1,2})', _norm_date, text)
+
+    # 精确日期范围优先：「起 至 止」「-」「~」「至」
+    CN_D = r'\d{4}年\d{1,2}月\d{1,2}日'
+    range_patterns = [
+        r'(' + CN_D + r')\s*(?:起)?\s*[至到\-~—–]+\s*(' + CN_D + r')',
+        r'(' + CN_D + r')\s*至\s*(' + CN_D + r')',
     ]
     period_text = ""
-    period_label = ""
-    for pat in date_patterns:
-        m = re.search(pat, text)
+    period_label = "履行期限"
+    for pat in range_patterns:
+        m = re.search(pat, norm_text)
         if m:
-            period_text = m.group(1).strip().replace('\n', '')
-            if "授权" in pat: period_label = "授权期限"
-            elif "服务" in pat: period_label = "服务期限"
-            elif "有效" in pat: period_label = "有效期限"
-            elif "合同" in pat: period_label = "合同期限"
-            else: period_label = "履行期限"
+            period_text = "%s 至 %s" % (m.group(1), m.group(2))
             break
-    
+
+    # 退而求其次：标签 + 片段（必须确含日期，拒绝非日期片段抢匹配）
+    if not period_text:
+        label_patterns = [
+            (r'授权(?:使用)?期限[为：:]?\s*(.+?)(?:\n到期|；|。)', "授权期限"),
+            (r'合同期限[为：:]?\s*(.+?)(?:；|。)', "合同期限"),
+            (r'服务期限[为：:]?\s*(.+?)(?:；|。)', "服务期限"),
+            (r'有效期限[为：:]?\s*(.+?)(?:；|。)', "有效期限"),
+        ]
+        for pat, label in label_patterns:
+            m = re.search(pat, norm_text)
+            if m and re.search(CN_D, m.group(1)):
+                period_text = m.group(1).strip().replace('\n', '')
+                period_label = label
+                break
+
     if period_text:
         key_terms[period_label] = period_text
-        summary_parts.append(f"{period_label}：{period_text[:50]}")
+        summary_parts.append("%s：%s" % (period_label, period_text[:50]))
         if art_text:
             original = art_text[:500]
         else:
@@ -745,7 +847,7 @@ def _extract_clause_履行期限(text: str) -> Optional[ContractClause]:
         summary_parts.append("未提取到履行期限")
         if art_text:
             original = art_text[:500]
-    
+
     return ContractClause(
         category="履行期限",
         law_article="§511",
@@ -753,6 +855,7 @@ def _extract_clause_履行期限(text: str) -> Optional[ContractClause]:
         summary="；".join(summary_parts),
         key_terms=key_terms,
     )
+
 
 
 def _extract_clause_履行方式(text: str) -> Optional[ContractClause]:
@@ -871,61 +974,53 @@ def _extract_clause_发票条款(text: str) -> Optional[ContractClause]:
 
 
 def _extract_clause_违约责任(text: str) -> Optional[ContractClause]:
-    """提取违约责任条款（通用版）"""
+    """提取违约责任条款（通用版）。
+
+    2026-11-30 重构（DESIGN-DETAIL-contract-parse-reliability-v1.0 P2）：
+    费率必须分槽——日费率(daily) / 累计上限(cap) / 固定比例(fixed)。
+    旧实现把条款内所有百分比塞进同一槽、把「最高不超过5%」当日费率，
+    对 888385 报出「日违约金5%（年化1825%）」硬错误。
+    """
     art_text = _find_article_by_keyword(text, ["违约责任", "违约条款", "违约"])
-    
+
     original = ""
-    key_terms = {}
-    issues = []
-    
+    key_terms: dict = {}
+    issues: list = []
+
     if art_text:
         original = art_text[:800]
     else:
-        # 兜底找含"违约"的段落
         penalty_matches = re.findall(r'第[一二三四五六七八九十\d]+条[^\n]*\n.*?违约.*?\n', text)
         if penalty_matches:
             original = "\n".join(penalty_matches)[:800]
-    
-    # 提取违约金比例（支持阿拉伯数字% 和中文"千分之X/百分之X"）
-    penalty_rates = re.findall(r'(\d+(?:\.\d+)?)\s*%', original)
-    # 中文数字比例：千分之一/千分之五/百分之X
-    cn_rates = re.findall(r'千分之[一二三四五六七八九十百\d]+', original)
-    if cn_rates:
-        penalty_rates.extend(cn_rates)
-    pct_rates = re.findall(r'百分之[一二三四五六七八九十百\d]+', original)
-    if pct_rates:
-        penalty_rates.extend(pct_rates)
-    if penalty_rates:
-        key_terms["违约金比例"] = penalty_rates
-    
-    # 检查日违约金
-    daily_penalty = re.findall(r'每逾期一日.*?(\d+(?:\.\d+)?)\s*%', original)
-    if not daily_penalty:
-        # 中文数字的日违约金
-        daily_cn = re.findall(r'每逾期一日.*?千分之[一二三四五六七八九十]+', original)
-        if daily_cn:
-            key_terms["日违约金比例"] = daily_cn
-    if daily_penalty:
-        key_terms["日违约金比例"] = daily_penalty
-        for rate in daily_penalty:
-            try:
-                if float(rate) > 0.5:
-                    issues.append(f"日违约金{rate}%偏高（年化{float(rate)*365:.0f}%），建议降至0.3%以下")
-            except ValueError:
-                pass
-    
-    # 检查上限
-    cap_match = re.search(r'最高不超过合同总额的(\d+)%', original)
-    if cap_match:
-        key_terms["违约金上限"] = f"{cap_match.group(1)}%"
-    
-    rates_display = key_terms.get('违约金比例', [])
-    if rates_display:
-        rates_str = '、'.join(str(r) for r in rates_display[:3])
-    else:
-        rates_str = '未约定'
-    summary = f"违约金比例：{rates_str}；上限：{key_terms.get('违约金上限', '未约定')}"
-    
+
+    if not original:
+        return None
+
+    slots = _split_daily_cap_rates(original)
+
+    daily = slots["daily"]
+    cap = slots["cap"]
+    fixed = slots["fixed"]
+
+    if daily:
+        key_terms["日违约金比例"] = [d["raw"] for d in daily]
+        for d in daily:
+            pct = d.get("percent")
+            # 仅严格高于千分之一/日（年化≈36.5%）才提示；万分之一=0.01% 正常
+            if pct is not None and pct > DAILY_RATE_WARN_PERCENT:
+                issues.append(
+                    "日违约金%s（%.4f%%/日，年化%.0f%%）偏高，建议降至千分之一/日以下"
+                    % (d["raw"], pct, pct * 365))
+    if cap:
+        key_terms["违约金上限"] = [c["raw"] for c in cap]
+    if fixed:
+        key_terms["其他违约金比例"] = [f["raw"] for f in fixed]
+
+    daily_str = "、".join(d["raw"] for d in daily) if daily else "未约定"
+    cap_str = "、".join(c["raw"] for c in cap) if cap else "未约定"
+    summary = "日违约金比例：%s；累计上限：%s" % (daily_str, cap_str)
+
     return ContractClause(
         category="违约责任",
         law_article="§577-585",

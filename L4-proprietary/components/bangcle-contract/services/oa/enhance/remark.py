@@ -165,13 +165,17 @@ def render_remark(
         _pts = rp.get("points") or []
         _hi = [x for x in _pts if x.get("level") == "high"]
         _mid = [x for x in _pts if x.get("level") == "medium"]
+        # 二次确认后区分：confirmed_absent=真缺；extractor_missed=疑似漏抽（转人工，不当缺失）
+        _miss = cl.get("missing_required") or []
+        _n_absent = sum(1 for m in _miss if m.get("confirmation") != "extractor_missed")
+        _n_missed = sum(1 for m in _miss if m.get("confirmation") == "extractor_missed")
         lines.append("R3 合同全文风险点：%s（条款 %s/%s 类｜风险 %d 条：高%d/中%d/低%d｜"
-                     "必备缺失 %d）" % (
+                     "必备真缺 %d｜疑似漏抽 %d）" % (
                          rp.get("overall_risk", "unknown"),
                          _stats.get("extracted", 0), _stats.get("categories_total", 0),
                          len(_pts), len(_hi), len(_mid),
                          sum(1 for x in _pts if x.get("level") == "low"),
-                         _stats.get("missing_required", 0)))
+                         _n_absent, _n_missed))
         for i, x in enumerate((_hi + _mid)[:3], 1):
             lines.append("%d. [%s] %s — %s" % (
                 i, x.get("level", ""), x.get("category") or x.get("item", ""),

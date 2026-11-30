@@ -43,6 +43,17 @@ def _check_penalty_reasonable(text: str) -> bool:
     return True
 
 
+def _count_dates(text: str) -> int:
+    """统计合同中出现的日期个数，兼容「年月日」与点分/斜杠（2027.01.01 / 2027-01-01）。
+
+    2026-11-30 P3：旧实现只数「\\d{4}年\\d{1,2}月\\d{1,2}日」，
+    对点分日期（888385 附件一 2027.01.01-2027.12.31）误判「服务期限不明确」。
+    """
+    cn = re.findall(r'\d{4}年\d{1,2}月\d{1,2}日', text)
+    dotted = re.findall(r'\d{4}[.\-/]\d{1,2}[.\-/]\d{1,2}', text)
+    return len(cn) + len(dotted)
+
+
 # ============================================================
 # 22 条风险检查规则
 # ============================================================
@@ -63,7 +74,7 @@ CHECK_RULES: List[RiskRule] = [
     RiskRule("2.1", "合同标的", "服务内容描述清晰", "high", "§470",
              lambda t: "服务内容" in t or "服务目标" in t or "技术服务" in t),
     RiskRule("2.4", "合同标的", "服务期限/起止日期明确", "medium", "§511",
-             lambda t: len(re.findall(r'\d{4}年\d{1,2}月\d{1,2}日', t)) >= 2),
+             lambda t: _count_dates(t) >= 2),
 
     # 三、金额与支付
     RiskRule("3.1", "金额与支付", "合同金额大小写", "high", "—",
