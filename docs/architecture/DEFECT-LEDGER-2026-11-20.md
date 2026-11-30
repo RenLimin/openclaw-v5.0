@@ -102,13 +102,13 @@
 |---|---|---|---|
 | L-B-01 | capability-router 建设 | `ADR-202611-037` 已 accepted，但代码未建；`dag-orchestrator` 有完整执行引擎却**零生产调用方**（引用仅落在自身目录 / registry / 描述性提及） | 🟡 已立项（2026-11-30，提交 `15785c4`）：骨架 + DESIGN-v1.0 + router-policy.yaml + 架构登记；P0 基准集待 Q-2 定标；P1-P4 建设中（owner=主会话） |
 | L-B-02 | 自建 SKILL.md 依赖门禁未声明 | **口径已修正（2026-11-28）**：顶层 `bins:`/`env:` 并非 SKILL.md 字段，真身是 `metadata.openclaw.requires.{bins,env}`（官方 docs/tools/skills.md §Optional frontmatter keys）。实测 28 份中 16 份有 `metadata.openclaw`、其中仅 8 份声明 `requires`；另 12 份完全无 metadata 块 | **不在本轮盲改**：`requires.bins` 会使缺失二进制的 skill 直接失格（加载期硬门禁），误加会把现有可用 skill 弄成不可见，须逐份核实真实外部依赖后再加。降为 D 类核验项（见 L-D-06） |
-| L-B-03 | ones-browser-export 真实 E2E | 同 D-11：仍受登录态 / CDP 阻塞，离线契约已过 | 待专用 CDP 环境，可与其他 E2E 合并排期 |
+| L-B-03 | ones-browser-export 真实 E2E | 同 D-11：仍受登录态 / CDP 阻塞，离线契约已过 | 待专用 CDP 环境，可与其他 E2E 合并排期 | **owner=主会话**（2026-11-30 默认承接）；待专用 CDP 环境，可与其他 E2E 合并排期（P3） |
 
 ## C 类 · 外部 / 环境阻塞（留证即可）
 
 | ID | 事项 | 判定 |
 |---|---|---|
-| L-C-01 | deepseek 两模型 HTTP 402 | 同 E-03：账户额度问题，脚本判定正确，非代码缺陷 |
+| L-C-01 | deepseek 两模型 HTTP 402 | 同 E-03：账户额度问题，脚本判定正确，非代码缺陷 | **owner=主会话**（2026-11-30 默认承接，P4：额度恢复后验证） |
 | L-C-02 | visual 端口撞号 / 服务缺失误报 | E-01、E-06 均已治理，可销账 |
 | L-C-03 | openpyxl / pydantic / PyPDF2 弃用告警 | E-05，依赖告警非失败 |
 
@@ -116,7 +116,7 @@
 
 | ID | 事项 | 待核实点 |
 |---|---|---|
-| L-D-01 | **dreaming 管线「只进不出」**（2026-11-28 定性，真实缺陷） | 实测（md5 逐篇去重）：`light` 83 篇均有内容，含 **7599 条 `- Candidate:` 且全部 `status: staged`**；`deep` 83 篇仅 **3 种内容**（80 篇同一 md5 的固定句「Ranked 0 candidate(s)…Promoted 0…」）；`rem` 83 篇仅 **68 种内容**（16 篇同 md5 的「No strong patterns surfaced.」）。旧记「7499 staged」与实测 7599 为同批数字（口径漂移非矛盾），但「staged 从不 promote」属实 | 待决策：dreaming 的 deep/rem 两层产出高度模板化、且候选无晋级通道——需先定机制（谁来 rank/promote、阈值、去重）再动；属新组件建设，须走完整生命周期 |
+| L-D-01 | **dreaming 管线「只进不出」**（2026-11-28 定性，真实缺陷） | 实测（md5 逐篇去重）：`light` 83 篇均有内容，含 **7599 条 `- Candidate:` 且全部 `status: staged`**；`deep` 83 篇仅 **3 种内容**（80 篇同一 md5 的固定句「Ranked 0 candidate(s)…Promoted 0…」）；`rem` 83 篇仅 **68 种内容**（16 篇同 md5 的「No strong patterns surfaced.」）。旧记「7499 staged」与实测 7599 为同批数字（口径漂移非矛盾），但「staged 从不 promote」属实 | 待决策：dreaming 的 deep/rem 两层产出高度模板化、且候选无晋级通道——需先定机制（谁来 rank/promote、阈值、去重）再动；属新组件建设，须走完整生命周期。**owner=主会话**（2026-11-30 默认承接，P1：先出机制方案交 Limin Ren 拍板） |
 | L-D-02 | ~~delivery-quality 闭环是否在跑~~ | **2026-11-28 澄清：按设计已接线，销账**。`record.py` 每次记录后默认 subprocess 调 `review.py`（内置触发，非 cron），AGENTS.md §交付质量反馈闭环明文要求「收到纠正即记录」；实测 `feedback.jsonl` 38 行、`reviews/` 9 份，链路与约定一致 |
 | L-D-03 | ~~P6 sha256 语义重复~~ | **2026-11-28 证伪，销账**：`archive.py` 中 `sha256_file()` 仅定义一次，两处调用分别作用于不同文件（`move.dst` 冲突检测 / `mv.src` 入 manifest），非重复实现；所谓「10 处」是把字段名与注释一并计入所致 |
 | L-D-04 | ~~kb collectors 重叠~~ | **2026-11-28 查实为伪缺口，销账**：三者职责不同且不重复——`kb_index` 做 frontmatter schema 校验+索引派生（扫 `docs/knowledge-base`）、`lane_d_tasks` 只扫 L2/L3/L4 的 `- [ ]` 未勾选项（不解析 frontmatter）、`system_full_audit` 做全系统计数体检且已复用 `kb_index --stats`；后者 ADR/EXP 计数路径（`KB_DIR/adr`、`KB_DIR/correct`）经核实指向真实目录。无需划边界 |
