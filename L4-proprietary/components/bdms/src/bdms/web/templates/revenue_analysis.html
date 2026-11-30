@@ -44,12 +44,12 @@
 {% endcall %}
 
 {% call dashboard_grid() %}
-  {{ stat_card('锁定口径合计', '<span id="ra-stat-locked">-</span>', '', '万元') }}
-  {{ stat_card('动态口径合计', '<span id="ra-stat-dynamic">-</span>', '', '万元') }}
-  {{ stat_card('两口径差异', '<span id="ra-stat-diff">-</span>', '', '万元') }}
-  {{ stat_card('自动归因', '<span id="ra-stat-auto">-</span>', '', '行') }}
-  {{ stat_card('待人工核实', '<span id="ra-stat-pending">-</span>', '', '行') }}
-  {{ stat_card('规则/人工冲突', '<span id="ra-stat-conflict">-</span>', '', '行，需人工核实') }}
+  <div class="stat-card"><div class="stat-label">锁定口径合计</div><div class="stat-value "><span id="ra-stat-locked">-</span></div><div class="stat-sub">万元</div></div>
+  <div class="stat-card"><div class="stat-label">动态口径合计</div><div class="stat-value "><span id="ra-stat-dynamic">-</span></div><div class="stat-sub">万元</div></div>
+  <div class="stat-card"><div class="stat-label">两口径差异</div><div class="stat-value "><span id="ra-stat-diff">-</span></div><div class="stat-sub">万元</div></div>
+  <div class="stat-card"><div class="stat-label">自动归因</div><div class="stat-value "><span id="ra-stat-auto">-</span></div><div class="stat-sub">行</div></div>
+  <div class="stat-card"><div class="stat-label">待人工核实</div><div class="stat-value "><span id="ra-stat-pending">-</span></div><div class="stat-sub">行</div></div>
+  <div class="stat-card"><div class="stat-label">规则/人工冲突</div><div class="stat-value "><span id="ra-stat-conflict">-</span></div><div class="stat-sub">行，需人工核实</div></div>
 {% endcall %}
 
 {% call card(title="双口径汇总") %}
@@ -86,7 +86,10 @@
 let RA_PERIOD = '';
 let RA_ATTR = null;
 
-const fmtWan = v => (v == null || isNaN(v)) ? '-' : (v).toLocaleString('zh-CN',{maximumFractionDigits:2}) + ' 万';
+const _numFmt = v => (v == null || isNaN(v)) ? '-' : Number(v).toLocaleString('zh-CN',{maximumFractionDigits:2});
+// 单位红线（§16.9）：trend *_amount_wan 已是万元直接渲染；summary total / ra_caliber 为元，须 /10000
+const fmtWan = v => _numFmt(v) === '-' ? '-' : _numFmt(v) + ' 万';
+const fmtYuan = v => _numFmt(v) === '-' ? '-' : _numFmt(Number(v) / 10000) + ' 万';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 
 function setProgress(step, pct) {
@@ -201,13 +204,13 @@ async function loadSummary(p) {
   try {
     const d = await (await fetch(`/api/revenue-analysis/summary/${p}`)).json();
     const L = (d.locked||{}).total, D = (d.dynamic||{}).total, F = d.difference;
-    document.getElementById('ra-stat-locked').textContent = fmtWan(L);
-    document.getElementById('ra-stat-dynamic').textContent = fmtWan(D);
-    document.getElementById('ra-stat-diff').textContent = fmtWan(F);
+    document.getElementById('ra-stat-locked').textContent = fmtYuan(L);
+    document.getElementById('ra-stat-dynamic').textContent = fmtYuan(D);
+    document.getElementById('ra-stat-diff').textContent = fmtYuan(F);
     let h = '<table class="table"><thead><tr><th>口径</th><th>合计</th></tr></thead><tbody>'
-      + `<tr><td>锁定预算</td><td>${fmtWan(L)}</td></tr>`
-      + `<tr><td>动态预估</td><td>${fmtWan(D)}</td></tr>`
-      + `<tr><td>差异</td><td>${fmtWan(F)}</td></tr></tbody></table>`;
+      + `<tr><td>锁定预算</td><td>${fmtYuan(L)}</td></tr>`
+      + `<tr><td>动态预估</td><td>${fmtYuan(D)}</td></tr>`
+      + `<tr><td>差异</td><td>${fmtYuan(F)}</td></tr></tbody></table>`;
     box.innerHTML = h;
   } catch (e) { box.innerHTML = '<div class="text-muted">暂无汇总数据</div>'; }
 }

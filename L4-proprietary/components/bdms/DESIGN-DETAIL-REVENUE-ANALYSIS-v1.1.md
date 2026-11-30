@@ -995,3 +995,18 @@ DESIGN-DETAIL-REVENUE-ANALYSIS-v1.1 §7（10 Sheet 契约）、§9.3（样式规
 | 分桶分布（新增面板） | `buckets.total`/`needs_review`/`budget_trend_dist`（含「之前年度已确收」）/`budget_fill_dist` | 渲染各桶计数 + needs_review 计数；「之前年度已确收」桶标注须人工审核（A1） |
 
 **验收**：真实 uvicorn + httpx 逐面板断言渲染字段非空、冲突行/需人工审核标记可见（§16.7 A11 扩展）。
+
+**模板渲染安全约束（2026-11-30 真浏览器 E2E 发现）**：
+共享 macro `stat_card(value=...)` 内部以 `{{ value }}` 输出并启用 Jinja autoescape——
+**禁止**把 `<span id=...>` 等 HTML 作为 `value` 传入（会被转义成文本，
+DOM 无该元素 → `getElementById().textContent=` 对 null 赋值抛错，被 try/catch 吞掉，
+导致汇总卡空白 + 归因 render 不执行；API 仍 200，仅真浏览器可现）。
+需要 JS 回填的 KPI 卡：在模板内**字面书写** `<div class="stat-card">…<span id="…">`，
+不得经 macro 形参传 HTML（也不得对共享 macro 关闭转义，以免影响纯文本调用方的 XSS 防护）。
+验收：真浏览器断言 `document.getElementById('ra-stat-locked')` 存在且汇总/归因渲染非空。
+
+**前端金额单位映射（2026-11-30 真浏览器 E2E 发现，财务红线）**：
+后端字段单位不一致，前端禁止用单个 fmt 函数混用——
+- `summary.locked/dynamic/difference.total` 与 `ra_caliber` 快照为**元** → 界面须 `/10000` 显示万元（202606 锁定 119,085,304.74 元 = 11,908.53 万元）；
+- 趋势行 `*_amount_wan`、future 桶金额字段名已含 `_wan`，**本就是万元**，直接渲染、不得再除（golden R7=7190.00 万元，再除成 0.72 即错）。
+验收：真浏览器断言锁定卡显示「11,908.53 万」量级（非「119,085,304.74 万」），趋势 R7 仍为 7190.00 万量级。

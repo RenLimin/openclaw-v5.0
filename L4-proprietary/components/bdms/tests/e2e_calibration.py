@@ -5,6 +5,8 @@
   - Playwright 驱动真实 Chromium 点按钮/填对话框，不跳过 UI
   - 覆盖：E-01 问题清单校准、E-04 数据浏览单元格校准、E-06 动态 Sheet
 运行：python3 -m pytest tests/e2e_calibration.py
+注：月报页 tab 重构后「数据浏览(browse)」并入「数据校准(calibrate)」，
+    2026-11-30 选择器 browse→calibrate（实质断言不变）。
 """
 import os
 import socket
@@ -137,7 +139,7 @@ def page(request, server):
 
 def test_e12_issue_cells_highlighted_in_browse(page):
     """E-12：待审核单元格在数据浏览中高亮+⚠角标，悬浮显示原因（供结合上下文判断）。"""
-    page.click('.tabs-tab[data-tab="browse"]')
+    page.click('.tabs-tab[data-tab="calibrate"]')
     page.wait_for_selector('#data-table-container table tbody tr')
     # fixture：签约行0 销售合同编号空(null) + 行1 立项日期非法(type_date) → 本页 2 处
     page.wait_for_function(
@@ -184,7 +186,7 @@ def test_e01_calibrate_from_issues(page):
     page.wait_for_function(
         """() => {
           const trs = document.querySelectorAll('#review-issues-list table tbody tr');
-          return [...trs].some(tr => tr.innerText.includes('confirmed'));
+          return [...trs].some(tr => tr.innerText.includes('已确认'));
         }""")
     # 仍剩 1 条 pending（行1 bad-date）
     body = page.locator('#review-issues-stats').inner_text()
@@ -197,7 +199,7 @@ def test_e06_dynamic_sheet_dropdown(page, server):
     import urllib.request
     with urllib.request.urlopen(server + "/api/report/sheets/202610") as r:
         sheets = json.load(r)["sheets"]
-    page.click('.tabs-tab[data-tab="browse"]')
+    page.click('.tabs-tab[data-tab="calibrate"]')
     page.wait_for_function(
         """(n) => {
           const sel = document.getElementById('view-sheet');
@@ -210,7 +212,7 @@ def test_e06_dynamic_sheet_dropdown(page, server):
 
 def test_e04_calibrate_from_browse_cell(page):
     """E-04：数据浏览点单元格发起校准并保存（行1 bad-date 修正）。"""
-    page.click('.tabs-tab[data-tab="browse"]')
+    page.click('.tabs-tab[data-tab="calibrate"]')
     page.wait_for_selector('#data-table-container table tbody tr')
     # 第二数据行（0-based 行1）的「立项日期」列单元格：用表头定位列号
     page.wait_for_function(
@@ -238,7 +240,7 @@ def test_e04_calibrate_from_browse_cell(page):
 
 def test_e11_enum_select_from_browse(page):
     """E-11：数据浏览「异常项目.状态」单元格 → 校准框渲染 <select> 8 项 → 选合法值保存。"""
-    page.click('.tabs-tab[data-tab="browse"]')
+    page.click('.tabs-tab[data-tab="calibrate"]')
     page.wait_for_selector('#data-table-container table tbody tr')
     # 切到异常项目 sheet（value 匹配，option 文本含行数后缀）
     page.select_option('#view-sheet', value='异常项目')

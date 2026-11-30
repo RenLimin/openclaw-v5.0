@@ -108,6 +108,17 @@ def test_page_renders(server):
                   "ra-trend", "ra-alerts", "ra-buckets", "确收分析"):
         assert token in body, f"页面缺少 {token}"
 
+    # §16.9 防回归门禁（真浏览器 E2E 2026-11-30 发现）：
+    # 1) KPI 卡 <span> 必须是真实 DOM 元素，禁止被 Jinja autoescape 当文本转义
+    #    （转义会让 getElementById 返回 null，汇总卡空白 + 归因 render 不执行；API 仍 200）
+    assert '<span id="ra-stat-locked">-</span>' in body, "锁定口径 span 被转义/缺失"
+    assert '<span id="ra-stat-conflict">-</span>' in body, "冲突计数 span 被转义/缺失"
+    assert "&lt;span id=" not in body, "存在被 autoescape 转义的 span"
+    # 2) 金额单位红线：summary（元）走 fmtYuan(/10000)；trend *_amount_wan（已是万元）走 fmtWan 不除
+    assert "const fmtYuan" in body, "缺 fmtYuan（元→万元）"
+    assert "fmtYuan(L)" in body and "fmtYuan(D)" in body, "汇总未用 fmtYuan（会放大 1 万倍）"
+    assert "fmtWan(r.init_amount_wan)" in body, "趋势金额误用（*_wan 已是万元不得再除）"
+
 
 def test_periods_empty_returns_list(server):
     client, _ = server
