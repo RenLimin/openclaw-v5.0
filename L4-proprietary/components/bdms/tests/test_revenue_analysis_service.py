@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 
+from bdms.core import db as _db
 from bdms.modules.revenue_analysis.service import RevenueAnalysisService
 
 REAL_REPORT = Path(
@@ -32,7 +33,41 @@ pytestmark = pytest.mark.skipif(
 
 @pytest.fixture()
 def svc(tmp_path):
-    return RevenueAnalysisService(tmp_path / "ra_test.db")
+    s = RevenueAnalysisService(tmp_path / "ra_test.db")
+    _reg_delivery(s.engine.db_path, "202609")
+    return s
+
+
+def _reg_delivery(db_path, month):
+    """A3：确收分析依赖当月交付月报，测试库需先登记。"""
+    conn = _db.get_connection(db_path)
+    try:
+        _db.register_month(conn, "delivery_report", month)
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def test_generate_fail_closed_without_delivery_report(tmp_path):
+    """A3（Rex 2026-11-30）：当月交付月报未编制 → generate fail-closed 报错不伪造。"""
+    from bdms.modules.base import ImportError_
+    svc = RevenueAnalysisService(tmp_path / "a3fc.db")
+    with pytest.raises(ImportError_) as ei:
+        svc.generate("202609", "auto")
+    assert "交付月报未编制" in str(ei.value)
+
+
+def test_sources_available_requires_delivery_report(tmp_path):
+    """A3：sources_available 纳入交付月报依赖（has_delivery_report）。"""
+    svc = RevenueAnalysisService(tmp_path / "a3src.db")
+    src = svc.engine.check_sources("202609")
+    assert src["has_delivery_report"] is False
+    assert svc.engine.sources_available("202609") is False
+    # 登记交付月报后依赖满足（宽表仍缺，整体仍 False）
+    _reg_delivery(svc.engine.db_path, "202609")
+    src = svc.engine.check_sources("202609")
+    assert src["has_delivery_report"] is True
+
 
 
 def test_generate_three_modes_idempotent(svc):

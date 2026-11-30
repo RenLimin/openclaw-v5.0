@@ -981,6 +981,7 @@ CREATE TABLE IF NOT EXISTS ra_trend_row (
     note TEXT,
     routing_audit TEXT,               -- JSON 审计
     amount_pending TEXT,
+    needs_review INTEGER DEFAULT 0,  -- 1=须人工审核（规则自动产出/已知差额）
     UNIQUE(period, row_index)
 );
 CREATE INDEX IF NOT EXISTS idx_ra_trend_period ON ra_trend_row(period);
@@ -1024,6 +1025,7 @@ CREATE TABLE IF NOT EXISTS ra_bucket (
     matched_oa INTEGER DEFAULT 0,
     matched_ones INTEGER DEFAULT 0,
     week_status TEXT,
+    needs_review INTEGER DEFAULT 0,  -- 1=须人工审核（规则自动产出）
     created_at TEXT,
     UNIQUE(period, perf_id)
 );

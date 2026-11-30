@@ -81,18 +81,25 @@ class RevenueAnalysisEngine(BaseEngine):
         conn = _db.get_connection(self.db_path)
         try:
             sheets = _db.list_sheets(conn, period, prefix=PREFIX)
+            # A3（Rex 2026-11-30）：确收偏差分析报告逻辑依赖当月交付月报，
+            # 先编制交付月报再完成确收分析 → 缺失即 fail-closed。
+            dr = _db.get_month_status(conn, "delivery_report", period)
             return {
                 "period": period,
                 "sheets": sheets,
                 "has_budget": SHEET_BUDGET in sheets,
                 "has_draft": SHEET_DRAFT in sheets,
+                "has_delivery_report": dr is not None,
+                "delivery_report_generated_at": (
+                    dr.get("generated_at") if dr else None),
             }
         finally:
             conn.close()
 
     def sources_available(self, period: str) -> bool:
         src = self.check_sources(period)
-        return src["has_budget"] and src["has_draft"]
+        return (src["has_budget"] and src["has_draft"]
+                and src["has_delivery_report"])
 
     def import_source(self, period: str, excel_path: Optional[Path] = None) -> dict:
         if excel_path is None:
@@ -1167,6 +1174,10 @@ class RevenueAnalysisEngine(BaseEngine):
         }
         if legacy is not None:
             audit.update(legacy_audit)
+        # D1 15 格差额（Rex 2026-11-24 拍板 A 接受差额、2026-11-30 要求系统标记须人工审核）：
+        # 影响 R9「之前年度已确收」、R10「递延合计」、R18「（递延+新签）共计」三行。
+        d1_rows = {(9, "递延", "之前年度已确收"), (10, "递延", "合计"),
+                   (18, "全部", "合计")}
         for line in lines:
             line["amount_unit"] = AMOUNT_UNIT_TREND
             line["amount_pending"] = (
@@ -1175,7 +1186,15 @@ class RevenueAnalysisEngine(BaseEngine):
             line_audit = dict(audit)
             line_audit["unplanned_count"] = line.get("unplanned_count") or 0
             line_audit["planned_count"] = line.get("planned_count") or 0
+            is_d1 = (line.get("group"), line.get("row_label")) in {
+                (g, st) for (_i, g, st) in d1_rows}
+            if is_202606 and is_d1:
+                line_audit["needs_review"] = 1
+                line_audit["needs_review_reason"] = (
+                    "D1：源表「之前年度已确收」当前 4 条 vs golden 历史快照 6 条"
+                    "（2 行 BV 历史变更，金额守恒 39723.72 元）→ 差额须人工校准")
             line["routing_audit"] = line_audit
+            line["needs_review"] = line_audit.get("needs_review", 0)
 
         return lines
     def _trend_total(self, group: str, lines: list[dict]) -> dict:
@@ -1599,8 +1618,8 @@ class RevenueAnalysisEngine(BaseEngine):
                     disappear_count, disappear_amount_wan,
                     future_count, future_amount_wan,
                     check_count, check_amount,
-                    note, routing_audit, amount_pending)
-                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    note, routing_audit, amount_pending, needs_review)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (period, r["row_index"], r["category_group"], r["status"],
                  r["init_count"], r["init_amount_wan"],
                  r["normal_count"], r["normal_amount_wan"],
@@ -1611,7 +1630,8 @@ class RevenueAnalysisEngine(BaseEngine):
                  r["note"],
                  json.dumps(r["routing_audit"], ensure_ascii=False)
                  if r.get("routing_audit") else None,
-                 r.get("amount_pending")),
+                 r.get("amount_pending"),
+                 r.get("needs_review", 0)),
             )
         for c in cells:
             conn.execute(
@@ -1881,6 +1901,17 @@ class RevenueAnalysisEngine(BaseEngine):
         finally:
             conn.close()
 
+    def _bucket_needs_review(self, period: str, perf_id: str) -> bool:
+        """该分桶是否标记为须人工审核（needs_review=1）。"""
+        conn = _db.get_connection(self.db_path)
+        try:
+            row = conn.execute(
+                "SELECT needs_review FROM ra_bucket WHERE period = ? "
+                "AND perf_id = ?", (period, perf_id)).fetchone()
+            return bool(row and row["needs_review"])
+        finally:
+            conn.close()
+
     # ─── §3.5/§3.6 外部信号装载（OA 下单标志 / ONES 履约匹配）───
 
     def _read_oa_order_map(self, db_candidates) -> Optional[dict]:
@@ -2107,7 +2138,10 @@ class RevenueAnalysisEngine(BaseEngine):
                     cands.append((4, self.BUCKET_FUTURE, "bx_after_year"))
                 elif ybx == y:
                     cands.append((6, self.BUCKET_NORMAL, "bx_in_year"))
-            # 注：§3.3「之前年度已确收」Rex 未给规则 → BU 不产出该桶（留空）
+                else:
+                    # Rex 2026-11-30：按既定逻辑补 BX < 本年度 → 之前年度已确收，
+                    # 并标记 needs_review（规则自动产出，须人工审核）。
+                    cands.append((5, self.BUCKET_PRIOR_YEAR, "bx_before_year"))
         else:
             ys = [self._year_of(x) for x in (plan_start, plan_end, plan_finish)]
             if y is not None and any(v == y for v in ys):
@@ -2120,11 +2154,14 @@ class RevenueAnalysisEngine(BaseEngine):
                 cands.append((5, self.BUCKET_PRIOR_YEAR, "plan_before_year"))
 
         if not cands:
-            return {"bucket": None, "rule": "unresolved",
+            return {"bucket": None, "rule": "unresolved", "needs_review": 0,
                     "missing_signals": sorted(set(missing))}
         cands.sort(key=lambda t: t[0])
         _, bucket, rule = cands[0]
-        return {"bucket": bucket, "rule": rule,
+        # 「之前年度已确收」为规则自动产出（Rex 2026-11-30 补规则），
+        # 须人工审核；其余规则维持既有 manual_review 口径。
+        needs_review = 1 if rule in ("bx_before_year", "plan_before_year") else 0
+        return {"bucket": bucket, "rule": rule, "needs_review": needs_review,
                 "missing_signals": sorted(set(missing))}
 
     def save_bucket_entry(self, period: str, perf_id: str, *,
@@ -2133,7 +2170,8 @@ class RevenueAnalysisEngine(BaseEngine):
                           rule: Optional[str] = None,
                           matched_oa: Optional[bool] = None,
                           matched_ones: Optional[bool] = None,
-                          week_status: Optional[str] = None) -> None:
+                          week_status: Optional[str] = None,
+                          needs_review: Optional[int] = None) -> None:
         """写入/更新单条分桶（upsert，COALESCE 不覆盖已存在值）。"""
         source = f"rule:{rule}" if rule else "manual"
         # 双列溯源（§3.6）：本行只写实际传入的那一列的来源，另一列保持不变
@@ -2145,8 +2183,8 @@ class RevenueAnalysisEngine(BaseEngine):
                 """INSERT INTO ra_bucket
                    (period, perf_id, budget_fill, budget_trend, bucket_source,
                     budget_fill_source, matched_oa, matched_ones, week_status,
-                    created_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    needs_review, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                    ON CONFLICT(period, perf_id) DO UPDATE SET
                      budget_fill=COALESCE(excluded.budget_fill, ra_bucket.budget_fill),
                      budget_trend=COALESCE(excluded.budget_trend, ra_bucket.budget_trend),
@@ -2154,9 +2192,11 @@ class RevenueAnalysisEngine(BaseEngine):
                      budget_fill_source=COALESCE(excluded.budget_fill_source, ra_bucket.budget_fill_source),
                      matched_oa=COALESCE(excluded.matched_oa, ra_bucket.matched_oa),
                      matched_ones=COALESCE(excluded.matched_ones, ra_bucket.matched_ones),
-                     week_status=COALESCE(excluded.week_status, ra_bucket.week_status)""",
+                     week_status=COALESCE(excluded.week_status, ra_bucket.week_status),
+                     needs_review=MAX(COALESCE(excluded.needs_review, 0),
+                                      COALESCE(ra_bucket.needs_review, 0))""",
                 (period, perf_id, fill, trend, trend_source, fill_source,
-                 matched_oa, matched_ones, week_status,
+                 matched_oa, matched_ones, week_status, needs_review,
                  datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
             conn.commit()
         finally:
@@ -2221,14 +2261,20 @@ class RevenueAnalysisEngine(BaseEngine):
                           else {"trend": j["bucket"]})
                 self.save_bucket_entry(period, pid, rule=j["rule"],
                                        matched_ones=(ones_matched or {}).get(cid),
-                                       week_status=sig.get("bf"), **val_kw)
+                                       week_status=sig.get("bf"),
+                                       needs_review=j.get("needs_review", 0),
+                                       **val_kw)
             else:
                 stats["unresolved"] = stats.get("unresolved", 0) + 1
                 unresolved.append({"perf_id": pid, "contract": cid,
-                                   "missing_signals": j["missing_signals"]})
+                                   "missing_signals": j["missing_signals"],
+                                   "needs_review": 1})
 
+        review_ids = [pid for pid in results
+                      if self._bucket_needs_review(period, pid)]
         return {"period": period, "year": y, "column": col, "total": len(order),
                 "newly_bucketed": len(results), "stats": stats,
+                "needs_review": len(review_ids),
                 "unresolved": unresolved, "results": results}
 
     # ─── Q8 年度目标（§8.2） ───

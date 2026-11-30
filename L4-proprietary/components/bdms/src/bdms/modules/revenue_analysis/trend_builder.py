@@ -76,6 +76,7 @@ class TrendBuilder:
                     "note": self._note(line),
                     "routing_audit": line.get("routing_audit"),
                     "amount_pending": line.get("amount_pending"),
+                    "needs_review": line.get("needs_review", 0),
                 })
                 continue
             rows.append({
@@ -97,6 +98,7 @@ class TrendBuilder:
                 "note": self._note(line),
                 "routing_audit": line.get("routing_audit"),
                 "amount_pending": line.get("amount_pending"),
+                "needs_review": line.get("needs_review", 0),
             })
 
         # 按 row_index 排序（R4..R19）

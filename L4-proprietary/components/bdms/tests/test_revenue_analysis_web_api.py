@@ -211,7 +211,14 @@ def test_e2e_import_generate_and_read(server):
     svc = pytest.importorskip("bdms.modules.revenue_analysis.service")
     from bdms.modules.revenue_analysis.service import RevenueAnalysisService
 
-    st = RevenueAnalysisService(db_path).import_source("202606", REAL_SOURCE)
+    svc = RevenueAnalysisService(db_path)
+    conn = _db.get_connection(db_path)
+    try:
+        _db.register_month(conn, "delivery_report", "202606")
+        conn.commit()
+    finally:
+        conn.close()
+    st = svc.import_source("202606", REAL_SOURCE)
     assert st, "导入未返回统计"
 
     r = client.post("/api/revenue-analysis/generate",

@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 
 from bdms.modules.base import ImportError_
+from bdms.core import db as _db
 from bdms.modules.revenue_analysis.engine import RevenueAnalysisEngine
 from bdms.modules.revenue_analysis.forecast_engine import (
     ForecastEngine,
@@ -254,6 +255,7 @@ def test_cli_accepts_forecast_action():
 @pytest.mark.skipif(not REAL_202606.exists(), reason="真实 202606 源未就位")
 def test_integration_202606_caliber_zero_diff(tmp_path):
     svc = RevenueAnalysisService(tmp_path / "it06.db")
+    _reg_delivery(svc.engine.db_path, "202606")
     svc.import_source("202606", REAL_202606)
     svc.generate("202606", "regenerate")
     snap = svc.summary("202606")
@@ -276,9 +278,20 @@ def test_integration_202606_caliber_zero_diff(tmp_path):
 @pytest.mark.skipif(not REAL_202609.exists(), reason="真实 202609 源未就位")
 def test_integration_202609_runs(tmp_path):
     svc = RevenueAnalysisService(tmp_path / "it09.db")
+    _reg_delivery(svc.engine.db_path, "202609")
     svc.import_source("202609", REAL_202609)
     svc.generate("202609", "regenerate")
     f = svc.forecast("202609")
     assert f["has_data"] is True
     assert f["calibers"]["locked"]["total_wan"] > 0
     assert isinstance(f["risks"], list)
+
+
+def _reg_delivery(db_path, month):
+    """A3：确收分析依赖当月交付月报，测试库需先登记。"""
+    conn = _db.get_connection(db_path)
+    try:
+        _db.register_month(conn, "delivery_report", month)
+        conn.commit()
+    finally:
+        conn.close()

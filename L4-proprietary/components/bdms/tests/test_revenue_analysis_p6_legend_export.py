@@ -126,7 +126,18 @@ def svc(tmp_path):
     from bdms.modules.revenue_analysis.service import RevenueAnalysisService
     db_path = tmp_path / "p6job.db"
     _db.init_db(db_path)
+    _reg_delivery(db_path, "202606")
     return RevenueAnalysisService(db_path)
+
+
+def _reg_delivery(db_path, month):
+    """A3：确收分析依赖当月交付月报，测试库需先登记。"""
+    conn = _db.get_connection(db_path)
+    try:
+        _db.register_month(conn, "delivery_report", month)
+        conn.commit()
+    finally:
+        conn.close()
 
 
 def _progress_spy(monkeypatch):
@@ -247,6 +258,7 @@ def _wait_up(url: str, timeout: float = 25) -> bool:
 def server(tmp_path):
     db_path = tmp_path / "p6_web.db"
     _db.init_db(db_path)
+    _reg_delivery(db_path, "202606")
     port = _free_port()
     env = dict(os.environ, BDMS_DB=str(db_path), PYTHONPATH=str(_SRC))
     proc = subprocess.Popen(

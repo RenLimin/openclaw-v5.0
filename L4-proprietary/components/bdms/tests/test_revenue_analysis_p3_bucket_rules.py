@@ -51,10 +51,12 @@ def test_bu_normal_when_bx_in_year(eng):
     assert j["bucket"] == "本年度正常可确收" and j["rule"] == "bx_in_year"
 
 
-def test_bu_prior_year_rule_not_defined(eng):
-    """§3.3「之前年度已确收」Rex 未给规则 → 留空，不得推断。"""
+def test_bu_prior_year_rule(eng):
+    """Rex 2026-11-30：BU「之前年度已确收」按既定逻辑补规则（BX < 本年度），
+    并标记 needs_review（规则自动产出，须人工审核）。"""
     j = eng.judge_bucket("BU", bx=202501, year=2026)
-    assert j["bucket"] is None and j["rule"] == "unresolved"
+    assert j["bucket"] == "之前年度已确收" and j["rule"] == "bx_before_year"
+    assert j["needs_review"] == 1
 
 
 def test_bu_missing_bx_is_fail_closed(eng):
@@ -78,6 +80,14 @@ def test_bq_unordered_unmatched(eng):
 def test_bq_delivered_exception(eng):
     j = eng.judge_bucket("BQ", ones_matched=True, bf="3：交付异常", year=2026)
     assert j["bucket"] == "已交付但无法确收"
+
+
+def test_bq_prior_year_needs_review(eng):
+    """BQ 侧「之前年度已确收」同样标记须人工审核（规则自动产出）。"""
+    j = eng.judge_bucket(
+        "BQ", plan_start=202501, plan_end=202512, plan_finish=202512, year=2026)
+    assert j["bucket"] == "之前年度已确收"
+    assert j["needs_review"] == 1
 
 
 def test_bq_plan_date_rules(eng):

@@ -22,6 +22,7 @@ from pathlib import Path
 
 import pytest
 
+from bdms.core import db as _db
 from bdms.modules.revenue_analysis.engine import RevenueAnalysisEngine
 from bdms.modules.revenue_analysis.service import RevenueAnalysisService
 from bdms.modules.revenue_analysis.trend_builder import TrendBuilder
@@ -248,6 +249,7 @@ def test_q4_attribution_pending_alerts(eng):
 def test_persist_and_service_roundtrip(tmp_path):
     """generate → ra_attribution / ra_alert 落盘 → service 读回。"""
     svc = RevenueAnalysisService(tmp_path / "rt.db")
+    _reg_delivery(svc.engine.db_path, "202606")
     svc.import_source("202606", GOLDEN_202606)
     svc.generate("202606", "auto")
 
@@ -287,3 +289,13 @@ def test_202609_amount_redline(tmp_path):
     r18 = idx[18]
     assert r18["init_amount_wan"] is None
     assert r18["amount_pending"] and "J/K/L" in r18["amount_pending"]
+
+
+def _reg_delivery(db_path, month):
+    """A3：确收分析依赖当月交付月报，测试库需先登记。"""
+    conn = _db.get_connection(db_path)
+    try:
+        _db.register_month(conn, "delivery_report", month)
+        conn.commit()
+    finally:
+        conn.close()

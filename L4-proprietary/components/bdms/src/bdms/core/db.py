@@ -226,6 +226,8 @@ def _migrate_columns(conn: sqlite3.Connection) -> None:
         ("dr_review_status", "rejected_at", "TEXT"),
         ("dr_review_status", "reject_reason", "TEXT"),
         ("ra_bucket", "budget_fill_source", "TEXT"),
+        ("ra_bucket", "needs_review", "INTEGER DEFAULT 0"),
+        ("ra_trend_row", "needs_review", "INTEGER DEFAULT 0"),
     ]
     for table, column, coldef in migrations:
         try:
