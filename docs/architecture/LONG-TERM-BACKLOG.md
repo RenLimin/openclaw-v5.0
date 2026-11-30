@@ -16,14 +16,15 @@
 
 | 账本 ID | 事项 | Owner | 优先级 | 当前状态 / 卡点 | 下一步 |
 |---|---|---|---|---|---|
-| L-A-01 | Q-2 意图基准集 20 条定标 | **Rex 裁定** → 主会话执行 | **P0** | 定标文档已备（`intent-benchmark-20-calibration.md`），4 项争议待 Rex 拍板；YAML fixture 未生成 | Rex 裁 B-1/B-4/B-7/A-4 → 主会话冻结 fixture |
+| L-A-01 | Q-2 意图基准集 20 条定标 | **已定标（2026-11-30 Rex 全按 Jerry 建议）**：B-1=a（rectification 非竞品）、B-4=a（governor 优于 dag）、B-7=b（组件直达优先）、A-4=c（自建优先 plugin 兜底）；fixture 已冻结 `9feee24` | P0 解锁，M-1/M-2/F-5 可验收 |
 | L-B-01 | capability-router 建设 | **主会话** | **P1** | 已立项骨架（`15785c4`：DESIGN-v1.0 + router-policy.yaml + 架构登记）；P0 基准集卡 Q-2 | P1/P3/P4 不依赖定标可先行；P0 命中率随 Q-2 |
 | L-D-01 | dreaming 管线「只进不出」（7599 staged 永不 promote；deep/rem 高度模板化） | **主会话** | **P1** | 真实缺陷已定性；机制未定（谁 rank/promote、阈值、去重），属新组件须走完整生命周期 | 先出机制 DESIGN 交 Rex 拍板，再建设 |
-| L-D-07 | delivery-center v2 剩余 26 failed | **BDMS系统建设会话**（主会话已转交） | **P2** | 分类锁定（#N/A 传播 8 / KeyError 5 / …），根因提交 `20f2824`；转交审批 3 次超时 | 需 Rex 在 Control UI 批准转交，或直接到 BDMS 会话下达 |
-| L-B-03 | ones-browser-export 真实 E2E | **主会话** | **P3** | 离线契约已过；受登录态 / CDP 环境阻塞 | 待专用 CDP 环境，与其他 E2E 合并排期 |
-| L-A-02（残余） | 会话中断根因：`keepRecentTokens` 上调 + transcript 按 task_id 分文件 | **主会话** | **P3** | `postCompactionMaxChars` 40000→96000 已执行（`2f844a7`）；另两项单独立项 | 观察 96000 效果后评估 keepRecentTokens；transcript 分文件立项 |
-| L-C-04 | bdms 默认回归耗时长（24m43s，零失败） | **主会话** | **P3** | 已证伪「挂死」：大黄金 xlsx IO + 预测模型耗时；非缺陷 | 全量回归按 ≥25min 预算；考虑 slow 标记细化 |
-| L-C-01 | deepseek 两模型 HTTP 402 | **主会话** | **P4** | 外部额度问题；**2026-11-30 coding-plan 额度已恢复** | 择机跑一次两模型调用验证恢复 |
+| L-D-07 | delivery-center v2 剩余 26 failed | **Rex 2026-11-30 指令：忽略**（非本会话任务，不再转交/跟进） | 关闭 | |
+| L-B-03 | ones-browser-export 真实 E2E | **非本会话任务**（Rex 2026-11-30：P3 项不属于本会话） | 转出 | |
+| L-A-02（残余） | 会话中断根因：`keepRecentTokens` 上调 + transcript 按 task_id 分文件 | **非本会话任务**（Rex 2026-11-30：P3 项不属于本会话）；`postCompactionMaxChars` 40000→96000 已执行 `2f844a7` 留档 | 转出 |
+| L-C-04 | bdms 默认回归耗时长（24m43s，零失败） | **非本会话任务**（Rex 2026-11-30：P3 项不属于本会话） | 转出 |
+| L-C-01 | deepseek 两模型 HTTP 402 | **非本会话任务**（外部额度，留证即可） | 转出 |
+| —— | **coding-plan 额度恢复**（Rex 2026-11-30 指正：P4 指此） | **主会话**验证：额度恢复后实测一次模型调用（见本次建设记录） | P4 |
 
 ## 已闭环（本期销账，不再占 owner）
 
