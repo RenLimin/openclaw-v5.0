@@ -1,4 +1,15 @@
-# ADR-034：Workspace 临时资产标记与系统级定期清理
+---
+type: adr
+id: ADR-202610-034
+status: accepted
+date: 2026-10-29
+deciders: [Rex]
+layers: [L2]
+stage: manage
+tags: [cleanup, workspace, lifecycle, adr]
+---
+
+# ADR-202610-034：Workspace 临时资产标记与系统级定期清理
 
 > 状态：accepted
 > 日期：2026-10-29

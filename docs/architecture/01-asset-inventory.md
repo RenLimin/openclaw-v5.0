@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-11-30 14:18 UTC+08:00
+最后生成：2026-11-30 15:30 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -48,82 +48,19 @@
 
 ## L2 — 插件资产 (Plugins)
 
-**总计** 72 个（启用 9） · bundled 64 · config 2 · global 6
-
-> 内置（bundled）插件随 OpenClaw 版本提供，多为按需激活的模型 provider。下表只列**主动安装**或**实际提供工具**的插件。
-
-| ID | 来源 | 提供的工具 | 提供的能力 |
-|---|---|---|---|
-| `context-guardian` | config | — | — |
-| `deepseek` | global | — | model-provider: deepseek |
-| `llama-cpp` | global | — | model-provider: llama-cpp |
-| `longcat` | global | — | model-provider: longcat |
-| `memory-core` | bundled | `intent`, `memory_get`, `memory_search` | — |
-| `openclaw-weixin` | global | — | channel: openclaw-weixin |
-| `session-boundary-guard` | config | — | — |
-| `tavily` | global | `tavily_search`, `tavily_extract` | web-search: tavily |
-| `wecom-openclaw-plugin` | global | `wecom-cli`, `wecom_mcp` | channel: wecom |
+⚠️ 数据源不可用
 
 ## L2 — 技能资产 (Skills)
 
-**总计** 122 个（可用 111）
-
-| 来源 | 数量 | 说明 |
-|---|---|---|
-| `openclaw-bundled` | 49 | OpenClaw 内置（随版本升级） |
-| `openclaw-custodian` | 4 | — |
-| `openclaw-extra` | 43 | 插件附带技能 |
-| `openclaw-managed` | 26 | 已安装的托管技能 |
-
-### 自建技能（按层分布）
-
-| 层级 | 名称 | 描述 | 路径 |
-|---|---|---|---|
-| L4 专有业务 | `bangcle-ppt` | Bangcle PPT 模板系统，提供梆梆安全官方 VI 规范的 PPT 生成能力 | `L4-proprietary/skills/bangcle-ppt` |
-| L4 专有业务 | `bangcle-project-manager-expert` | Bangcle 项目管理专家 — L4 层 Bangcle 项目管理相关的统一入口。识别项目管理意图并路由协调：交付实施台账、履约义务... | `L4-proprietary/skills/bangcle-project-manager-expert` |
-| L4 专有业务 | `bdms-revenue-forecast` | BDMS 确收预算预测（Revenue Forecast）— 基于已提供财报（上一账期收入预算执行对比表）实时/动态确认收入预估的 L... | `L4-proprietary/skills/bdms-revenue-forecast` |
-| L4 专有业务 | `bdms-web-ui-design` | BDMS 交付月报 Web UI 前端设计开发最佳实践沉淀（L4 专有业务层）。含核心设计原则、UX/UI 设计规范与 BDMS 已对... | `L4-proprietary/skills/bdms-web-ui-design` |
-| L4 专有业务 | `contract-manager-expert` | Bangcle 合同管理专家 — L4 层 Bangcle 合同管理相关的统一入口。合同智能审查（全文扫描/数字化/22 条风险规则）... | `L4-proprietary/skills/contract-manager-expert` |
-| L4 专有业务 | `customer-delivery-intelligence` | Bangcle 客户交付智能工作流（L4）统一入口：输入客户官方名/周期/受众，工作流确定性地经已建成的 OA、ONES 自动化直接取... | `L4-proprietary/skills/customer-delivery-intelligence` |
-| L4 专有业务 | `fin-l4` | 家庭及个人理财管理系统 FIN-L4：记账、预算、贷款、保险、投资、报表、导出。数据全本地 SQLite，Web UI + CLI +... | `L4-proprietary/skills/fin-l4` |
-| L4 专有业务 | `ones-browser-export` | ONES 数据获取：浏览器自动化导出 CSV + GraphQL API 查询。支持签约项目统计/POC统计/异常处置等视图导出，以及... | `L4-proprietary/skills/ones-browser-export` |
-| L4 专有业务 | `product-kb` | Bangcle 产品知识库 — 产品信息查询、合同标的匹配、文档知识检索；OA 产品中心文档自动增量同步（水位过滤/一键编排） | `L4-proprietary/skills/product-kb` |
-| L4 专有业务 | `product-manager-expert` | Bangcle 产品管理专家 — L4 层 Bangcle 产品相关的统一入口。产品咨询解答、跨产品组合方案、产品知识库检准与维护、O... | `L4-proprietary/skills/product-manager-expert` |
-| L4 专有业务 | `wecomcli-contact` | 企业微信通讯录查询：按姓名/关键词检索成员及其所属部门（QueryUserOpenUserInfo.departments），用于判定... | `L4-proprietary/skills/wecomcli-contact` |
-| L3 通用业务 | `bangcle-customer-profile` | Bangcle 客户画像分析：业务目标是制定客户画像，基于项目工作项/评论/附件与知识库，输出客户画像，重点为客户环境（云/OS/CP... | `L3-business/skills/bangcle-customer-profile` |
-| L3 通用业务 | `bangcle-obligation-summary` | Bangcle 项目履约义务汇总：业务目标是为指定的项目经理服务，参考历史项目的交付情况，按最终用户/客户检索全部项目履约义务工作项，... | `L3-business/skills/bangcle-obligation-summary` |
-| L3 通用业务 | `bangcle-project-report` | Bangcle 项目汇报材料生成：输入「客户 + 周期 + 受众」，从 ONES/合同台账取数，经完整取数→口径清洗→多维汇总→目标闭... | `L3-business/skills/bangcle-project-report` |
-| L3 通用业务 | `bangcle-project-retrospective` | Bangcle 项目复盘建议：业务目标是对项目或项目集（Program）做复盘，输出产品差异/优化空间与项目管理复盘（含责任方建议），... | `L3-business/skills/bangcle-project-retrospective` |
-| L3 通用业务 | `bangcle-project-summary` | Bangcle 项目信息汇总：业务目标是汇总项目交付实施情况，从 ONES 等系统汇总客户名下全部项目/产品/工作项/交付物/责任人，... | `L3-business/skills/bangcle-project-summary` |
-| L3 通用业务 | `contract-approval` | 销售合同审批工作流：起草、分级审批、风险扫描、合同生成、归档。基于《民法典》合同编 + CLM 7 阶段方法论。L3 纯逻辑核心，L4... | `L3-business/skills/contract-approval` |
-| L3 通用业务 | `customer-rectification-report` | 客户《项目复盘与整改报告》正式 Word 交付物编制：把客户现场反馈的 N 条问题，编制成固定六章四附件、逐条含整改措施/责任方/时限... | `L3-business/skills/customer-rectification-report` |
-| L2 基础设施 | `dag-orchestrator` | DAG 工作流编排器。将复杂任务分解为有向无环图（DAG），支持并行执行和变量传递。 | `L2-infra/skills/dag-orchestrator` |
-| L2 基础设施 | `meeting-minutes` | 把会议录音转写/速记提炼为结构化、可溯源、术语统一的正式纪要，支持会后材料合并与多格式交付。触发：整理会议纪要、会议记录、校订智能纪要... | `L2-infra/skills/meeting-minutes` |
-| L2 基础设施 | `model-scheduling` | 模型调度与额度恢复技能（L2 基础设施层）。管理 model-scheduling 路由代理、exhausted 额度恢复（deeps... | `L2-infra/skills/model-scheduling` |
-| L2 基础设施 | `ocr-digitalization` | L2 OCR 文档数字化组件 — 扫描件/图片 → 高精度文本 + 签名/印章自动检测 | `L2-infra/skills/ocr-digitalization` |
-| L2 基础设施 | `ontology-identity-gate` | 为 Agent 运营本体（Proposal Gate）提供 run-scoped 身份令牌（HMAC-SHA256，零第三方依赖）+ ... | `L2-infra/skills/ontology-identity-gate` |
-| L2 基础设施 | `pdf-toolkit` | Page-level PDF operations: merge multiple PDFs into one, split into... | `L2-infra/skills/pdf-toolkit` |
-| L2 基础设施 | `role-library` | 标准化 Agent 角色库。支持按角色执行任务，覆盖数据分析、报告生成、系统运维、文档管理等场景。 | `L2-infra/skills/role-library` |
-| L2 基础设施 | `system-governor` | 系统治理工作流技能入口（L2 基础设施层，薄编排层）。把既有 scan_errors / full_audit / tempclean... | `L2-infra/skills/system-governor` |
-| L2 基础设施 | `system-health-check` | 系统全量检测技能（L2 基础设施层）。一键运行健康检查并输出结构化报告：含系统全量检查（配置完整性 / 组件健康，8 大类约 30 项... | `L2-infra/skills/system-health-check` |
-| L2 基础设施 | `web-ui-design` | Web UI 设计开发系统级最佳实践沉淀（L2 基础设施层）。覆盖内容分层、视觉层次、一致性、简化任务等通用现代 Web UI 设计原... | `L2-infra/skills/web-ui-design` |
-
-_自建技能总计: 28 个（L2: 10, L3: 7, L4: 11, 根目录: 0）_
+⚠️ 数据源不可用
 
 ## L2 — Agent 资产
 
-| ID | 身份 | 模型 | Workspace | 默认 |
-|---|---|---|---|---|
-| `main` | 🦞 main | `model-scheduling/auto` | `/Users/bangcle/.openclaw/workspace` | ✅ |
+⚠️ 数据源不可用
 
 ## L2 — 工具策略资产
 
-| 配置项 | 值 |
-|---|---|
-| `tools.profile` | `full` |
-| `tools.alsoAllow` | `tavily_search`, `tavily_extract`, `message`, `group:messaging`, `wecom-cli`, `wecom-openclaw-plugin`, `imap` |
-
-> `alsoAllow` 是 profile 之上的显式例外，理由见 [EXP-20260821-001](../knowledge-base/by-category/project-experience/correct/EXP-20260821-001-tavily-tools-also-allow.md)。
+⚠️ 数据源不可用
 
 ## L2 — 凭据资产 (仅元信息，不含凭据值)
 
@@ -145,11 +82,7 @@ _自建技能总计: 28 个（L2: 10, L3: 7, L4: 11, 根目录: 0）_
 
 ### 文件式 SecretRef Providers（辅助）
 
-| 别名 | source | path |
-|---|---|---|
-| `gatewayauthtoken` | `__OPENCLAW_REDACTED__` | `__OPENCLAW_REDACTED__` |
-| `llamacpp` | `__OPENCLAW_REDACTED__` | `__OPENCLAW_REDACTED__` |
-| `memorysearchkey` | `__OPENCLAW_REDACTED__` | `__OPENCLAW_REDACTED__` |
+_(未配置文件式 provider)_
 
 ### 凭据文件
 
@@ -271,12 +204,12 @@ _自建技能总计: 28 个（L2: 10, L3: 7, L4: 11, 根目录: 0）_
 
 | 文件 | 状态 |
 |---|---|
-| [`ADR-032-context-overflow-auto-recovery`](../architecture/adr/ADR-032-context-overflow-auto-recovery.md) | accepted |
-| [`ADR-033-web-ui-design-system`](../architecture/adr/ADR-033-web-ui-design-system.md) | accepted |
-| [`ADR-034-workspace-temp-cleanup`](../architecture/adr/ADR-034-workspace-temp-cleanup.md) | accepted |
-| [`ADR-035-prompt-rule-system`](../architecture/adr/ADR-035-prompt-rule-system.md) | accepted |
 | [`ADR-202609-030-fin-l4-split-l3-l4`](../architecture/adr/ADR-202609-030-fin-l4-split-l3-l4.md) | accepted |
 | [`ADR-202609-031-contract-approval-l3-l4-boundary`](../architecture/adr/ADR-202609-031-contract-approval-l3-l4-boundary.md) | accepted |
+| [`ADR-202610-032-context-overflow-auto-recovery`](../architecture/adr/ADR-202610-032-context-overflow-auto-recovery.md) | accepted |
+| [`ADR-202610-033-web-ui-design-system`](../architecture/adr/ADR-202610-033-web-ui-design-system.md) | accepted |
+| [`ADR-202610-034-workspace-temp-cleanup`](../architecture/adr/ADR-202610-034-workspace-temp-cleanup.md) | accepted |
+| [`ADR-202610-035-prompt-rule-system`](../architecture/adr/ADR-202610-035-prompt-rule-system.md) | accepted |
 | [`ADR-202611-037-capability-routing-orchestration-layer`](../architecture/adr/ADR-202611-037-capability-routing-orchestration-layer.md) | accepted |
 
 ### 经验卡片清单
@@ -321,8 +254,8 @@ _自建技能总计: 28 个（L2: 10, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `15785c4` |
-| Commit 数 | 859 |
+| HEAD | `faa71e9` |
+| Commit 数 | 862 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -387,7 +320,7 @@ _自建技能总计: 28 个（L2: 10, L3: 7, L4: 11, 根目录: 0）_
 | `.deprecated` | 24 | 0 | 0 | `L4-proprietary/components/.deprecated` |
 | `bangcle-contract` | 117 | 24 | 3 | `L4-proprietary/components/bangcle-contract` |
 | `bangcle-ppt` | 32 | 0 | 6 | `L4-proprietary/components/bangcle-ppt` |
-| `bdms` | 193 | 12 | 39 | `L4-proprietary/components/bdms` |
+| `bdms` | 194 | 12 | 39 | `L4-proprietary/components/bdms` |
 | `cissp-trainer` | 24 | 0 | 9 | `L4-proprietary/components/cissp-trainer` |
 | `customer-delivery-intelligence` | 21 | 7 | 1 | `L4-proprietary/components/customer-delivery-intelligence` |
 | `delivery-center` | 81 | 0 | 16 | `L4-proprietary/components/delivery-center` |

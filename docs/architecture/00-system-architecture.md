@@ -15,7 +15,7 @@
 | 文档版本 | 6.1 (2026-11-27 — ADR-037：能力路由与编排层并入 L2 `capability-router`；L0-gateway 正式移交运行时原生通道并归档为参考设计，§3.1 状态更新 + §8 ADR-037 + §12 变更) |
 | 文档状态 | active |
 | 运行时 cron | 1 active (Memory Dreaming Promotion) + 2 disabled (Heartbeat/Skill Review) |
-| 决策状态 | 5 层架构已锁定(ADR-012); 32 份 ADR accepted; L3 全部资产 5 件套完成; L4 组件已上线（见 §4 资产清单）; Prompt 规则体系 P0-P3 纵切层已定(ADR-035) |
+| 决策状态 | 5 层架构已锁定(ADR-012); 32 份 ADR accepted; L3 全部资产 5 件套完成; L4 组件已上线（见 §4 资产清单）; Prompt 规则体系 P0-P3 纵切层已定(ADR-202610-035) |
 | 配套文档 | `../knowledge-base/README.md` |
 | 待办 | 详见演进路线各阶段（L3 已完成，知识库自建系统 0/7 触发条件暂缓） |
 
@@ -467,7 +467,7 @@ L1 层除适配层外，还包含以下自建组件。这些组件**仅依赖 L1
      - `bootstrapMaxChars: 15000`
    - contextWindow 校准(实测二分探边界):
      - ark-code-latest: 229376(224k) / deepseek-v4-flash: 1048576 / glm-5.3: 1M / minimax-m3: 1M
-   - 文档: `components/context-management/DESIGN.md` / ADR-032
+   - 文档: `components/context-management/DESIGN.md` / ADR-202610-032
 
 2. **配置管理** (2026-08-22)
    - 组件 ID: `L2-infra/components/config/config.sh` + `config-snapshots/`
@@ -853,7 +853,7 @@ L4 专有业务
 | **成本** | 资源使用、API 调用、外部服务计费 | 架构预留 | 📋 |
 | **组织协作** | 文档、决策记录、知识沉淀 | 已上线(知识库 + ADR + EXP) | ✅ |
 | **知识管理** | 知识库分层、经验沉淀、ADR | 已上线(轻量方案) | ✅ |
-| **Prompt 治理** | 应答契约(P0-P3)、证据分级、数据时效、降级规则、实体归一 | 已上线(ADR-035, 2026-10-30) | ✅ |
+| **Prompt 治理** | 应答契约(P0-P3)、证据分级、数据时效、降级规则、实体归一 | 已上线(ADR-202610-035, 2026-10-30) | ✅ |
 
 ---
 
@@ -1283,8 +1283,8 @@ L4 专有业务
 | ADR-024 | L2 会话隔离与共享（Task/State/Event 三协议 + L1 适配层） | 中 | ✅ accepted (2026-11-30，P0/P1 已落地，P2 plugin 化 deferred) |
 | ADR-028 | L0 系统安装层（注册表+流水线+契约验证） | 高 | ✅ accepted (2026-11-30 修订：契约实测 9 pass/1 partial；与 ADR-037 正交——本件仅约束 L0-install 安装侧) |
 | ADR-029 | L3 Office 业务维度（knowledge+11 模板+2 角色） | 中 | ✅ accepted (2026-11-30，已落地) |
-| ADR-033 | Web UI 设计开发能力体系（Tokens+视觉回归+Checklist+角色） | 中 | ✅ accepted (2026-11-30，五模块已落地) |
-| ADR-035 | Agent Prompt 规则体系（P0-P3 纵切层）与应答契约治理 | 高 | ✅ accepted (2026-10-30) |
+| ADR-202610-033 | Web UI 设计开发能力体系（Tokens+视觉回归+Checklist+角色） | 中 | ✅ accepted (2026-11-30，五模块已落地) |
+| ADR-202610-035 | Agent Prompt 规则体系（P0-P3 纵切层）与应答契约治理 | 高 | ✅ accepted (2026-10-30) |
 | ADR-037 | 能力路由与编排层（并入 L2 `capability-router`）+ L0-gateway 移交运行时原生通道 | 高 | ✅ accepted (2026-11-27，原编号 ADR-202611-036 因跨目录撞号改 037) |
 
 ---
@@ -1335,7 +1335,7 @@ L4 专有业务
 | 组件文档 | `v<major>.<minor>`，小修订 `v1.1`，大版本 `v2.0` | `PRD-v1.0.md` → `PRD-v1.1.md` |
 | 组件编码 | 不变更（编码标识身份，不随版本变化） | `CLM-GEN-001` |
 | Release 标签 | `v<组件>-<版本>`，git tag 管理 | `vbangcle-contract-1.0` |
-| ADR | 递增序号，状态 accepted/proposed/superseded | `ADR-034` |
+| ADR | 递增序号，状态 accepted/proposed/superseded | `ADR-202610-034` |
 
 ### 10.2 Release 流程（组件级）
 
@@ -1394,9 +1394,9 @@ L4 专有业务
 | 日期 | 版本 | 变更 |
 |---|---|---|
 | 2026-11-27 | **6.1** | **能力路由与编排层 + L0-gateway 处置（ADR-037，Rex 拍板）**：① 新增 L2 基础设施组件 `capability-router`（模块：index_builder / intent / retriever / injector / planner / dag_bridge / registry_client；复用 `dag-orchestrator` 引擎不自建，降级回退现状），PRD + DESIGN-OUTLINE + ADR 三件套已出；② **L0-gateway 三组件正式移交运行时原生通道**（原生优先铁律 §1.3；§3.2.3 映射表逐条 ✅），归档为参考设计，§3.1.1 / §3.1.2 状态由 📐 骨架 → 📋 架构预留，骨架代码保留；③ ADR 原编号 ADR-202611-036 与 `docs/knowledge-base/.../ADR-202611-036-session-boundary-guard.md` 撞号，按 §10.1 递增序号规范改为 **ADR-037**；④ 新增 §8 ADR-037 行、§12 本行。 |
-| 2026-10-30 | **6.0** | **Agent Prompt 规则体系（ADR-035）**：① 确立 Prompt 规则为贯穿 L0~L4 的正交纵切层，内部 P0 身份宪法 / P1 通用应答契约 / P2 域应答契约 / P3 能力技能四级；② 明确「规则即代码」与「规则即指令」边界（22 条 CHECK_RULES 等确定性规则留代码层，证据/维度/定级等约束进 P1/P2）；③ 新增 P1 spec（L2-infra/prompts/answer-spec-base.md）+ P2 三域 spec（L3-business/prompts/project-answer-spec.md、contract-answer-spec.md；L4-proprietary/prompts/product-answer-spec.md）；④ 9 个 skill（4 项目子 skill + contract-approval + product-kb + 3 入口）补「应答规范」强制引用；⑤ 新增 §4 Prompt 治理行、§8 ADR-035、§12 本行；资产清单补 Prompt 资产分类。 |
+| 2026-10-30 | **6.0** | **Agent Prompt 规则体系（ADR-202610-035）**：① 确立 Prompt 规则为贯穿 L0~L4 的正交纵切层，内部 P0 身份宪法 / P1 通用应答契约 / P2 域应答契约 / P3 能力技能四级；② 明确「规则即代码」与「规则即指令」边界（22 条 CHECK_RULES 等确定性规则留代码层，证据/维度/定级等约束进 P1/P2）；③ 新增 P1 spec（L2-infra/prompts/answer-spec-base.md）+ P2 三域 spec（L3-business/prompts/project-answer-spec.md、contract-answer-spec.md；L4-proprietary/prompts/product-answer-spec.md）；④ 9 个 skill（4 项目子 skill + contract-approval + product-kb + 3 入口）补「应答规范」强制引用；⑤ 新增 §4 Prompt 治理行、§8 ADR-202610-035、§12 本行；资产清单补 Prompt 资产分类。 |
 | 2026-10-30 | **5.9** | **L4 专家统一入口命名约定（方案 A）**：§7.4.1 明确——`*-manager-expert` / `*-expert` 类**统一入口属于 skill**（`L4-proprietary/skills/`），与 `L4-proprietary/components/` 下 Bangcle 专有组件区分，**不强制 `bangcle-` 前缀**，以业务角色命名即可；PME-001 `product-manager-expert`、CME-001 `contract-manager-expert`、PJME-001 `bangcle-project-manager-expert` 三种写法均合规，不重命名、不动引用。解决三入口前缀不统一的历史疑问。 |
-| 2026-10-29 | **5.8** | **INFRA-CLN-001 建设完成转已上线**：① 实现 `tempcleanctl`（4 子命令 dry-run/clean/list/verify + 退出码 0/1/2/3；识别器/判定器/报告器/执行器；fail-closed：未标记不删、只 trash 禁 rm、trash 缺失中止、越界拒绝、symlink 不跟随）；② 13 个测试全绿（真实文件系统 + 真实 trash + 黄金基准）；③ 注册 cron isolated 每日 03:30 `clean --yes`，实删 announce WeCom 1313，无删除静默；④ `verify` 自检接入错误扫描（每 30m）；⑤ 立 **ADR-034**。 |
+| 2026-10-29 | **5.8** | **INFRA-CLN-001 建设完成转已上线**：① 实现 `tempcleanctl`（4 子命令 dry-run/clean/list/verify + 退出码 0/1/2/3；识别器/判定器/报告器/执行器；fail-closed：未标记不删、只 trash 禁 rm、trash 缺失中止、越界拒绝、symlink 不跟随）；② 13 个测试全绿（真实文件系统 + 真实 trash + 黄金基准）；③ 注册 cron isolated 每日 03:30 `clean --yes`，实删 announce WeCom 1313，无删除静默；④ `verify` 自检接入错误扫描（每 30m）；⑤ 立 **ADR-202610-034**。 |
 | 2026-10-29 | **5.7** | **立项 L2 Workspace 临时清理 + 临时资产统一约定**：① 新增 L2 组件 `workspace-temp-cleanup`（INFRA-CLN-001，📐 规划态）——临时资产标记约定 + cron isolated 系统级定期清理（trash、只删已标记、dry-run 先行）；② §7.4 新增 **§7.4.5 临时/工作产物统一约定**：统一临时区（analysis_output / scripts/tmp / tmp / scratch）、双标记方式（目录命名 + `.openclaw-temp.json`）、默认 TTL（中间数据 7 天 / 台账报表 30 天）、正式交付物直接 commit 不进清理。本版本仅登记+约定，不含实现。 |
 | 2026-10-29 | **5.6** | **Bangcle 合同管理专家统一入口**：① 新增 L4 技能 `contract-manager-expert`（CME-001），确立为 L4 层 Bangcle「合同管理相关」统一入口（核心职责=合同智能审查/风险/标的参照直接产出，路由 `bangcle-contract`；审批框架→`contract-approval` L3；通用纯逻辑/规则库→`contract-management` L3；Office 审批流→`office-contract`；标的匹配→`product-kb`；产品/PPT/项目/收入列入边界外）；② `bangcle-contract`（CLM-BANGCLE-001）状态 🚧建设中 → ✅已上线（P8 验收通过，125 passed/覆盖率95%）；③ L3 `contract-management`（CLM-GEN-001）状态 → 已上线（73 passed，核心纯逻辑建成）；④ L4 技能表补 CME-001；⑤ §7.6 覆盖表补 bangcle-contract 5 件套 + contract-management。 |
 | 2026-10-29 | **5.5** | **Bangcle 项目管理专家统一入口**：① 新增 L4 技能 `bangcle-project-manager-expert`（PJME-001），确立为 L4 层 Bangcle「项目管理相关」统一入口（路由表：交付台账/履约义务/项目复盘/客户画像 → L3 四技能；交付月报/工时/交接 → delivery-center；ONES 数据 → ones-browser-export；产品/合同/PPT 列入边界外）；② 架构文档首次补登 **L3 层技能表**（项目管理四技能 + contract-approval）；③ L3 四技能 SKILL.md 加统一入口反向指针；④ PME 边界表中项目管理四行收敛为指向 PJME-001 单行。 |

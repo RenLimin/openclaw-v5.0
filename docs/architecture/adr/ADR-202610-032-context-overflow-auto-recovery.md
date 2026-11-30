@@ -1,9 +1,20 @@
-# ADR-032：上下文溢出自动恢复 — 四层防护体系
+---
+type: adr
+id: ADR-202610-032
+status: accepted
+date: 2026-10-10
+deciders: [Rex]
+layers: [L1, L2]
+stage: manage
+tags: [context, compaction, reliability, adr]
+---
+
+# ADR-202610-032：上下文溢出自动恢复 — 四层防护体系
 
 > **状态**：accepted
 > **日期**：2026-10-10
 > **decider**：Rex
-> **相关**：ADR-014 错误自动处理 / ADR-012 运行时抽象 / 上下文管理组件 v3.0
+> **相关**：ADR-2016-014 错误自动处理 / ADR-202608-012 运行时抽象 / 上下文管理组件 v3.0
 
 ---
 

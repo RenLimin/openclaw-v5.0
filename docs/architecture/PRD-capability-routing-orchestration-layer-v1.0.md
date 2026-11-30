@@ -8,7 +8,7 @@
 | 作者 | Lane D（能力路由与编排层设计） |
 | 状态 | **待 Rex 评审** |
 | 前置 | `00-system-architecture.md` §1 设计原则 / §3.2 L1 / §3.3 L2；`L1_runtime/components/agent-registry/`；`L2-infra/skills/dag-orchestrator/`；`L0-gateway/DESIGN.md` |
-| 关联 | `ADR-202609-031-contract-approval-l3-l4-boundary.md`、`docs/architecture/adr/ADR-035-prompt-rule-system.md`、`L2-infra/components/config/capability-registry/registry.yaml`（84 条目，Lane A/B 处理中） |
+| 关联 | `ADR-202609-031-contract-approval-l3-l4-boundary.md`、`docs/architecture/adr/ADR-202610-035-prompt-rule-system.md`、`L2-infra/components/config/capability-registry/registry.yaml`（84 条目，Lane A/B 处理中） |
 
 > 本文只定义「做什么、做到什么程度算做成」，不含实现结构（见同批 `DESIGN-OUTLINE-*`）与决策留痕（见同批 `ADR-*`）。
 

@@ -1,6 +1,6 @@
 # DESIGN-DETAIL — OA 销售合同审查增强 v1.0（待评审）
 
-> 元信息：本文档由 Jerry 于 2026-11-18 生成；应答契约版本 ADR-035 P1 v1.2 / P2 contract-answer-spec；归属 Bangcle 合同管理域（L4 CME-001）；数据基准 2026-11-18。
+> 元信息：本文档由 Jerry 于 2026-11-18 生成；应答契约版本 ADR-202610-035 P1 v1.2 / P2 contract-answer-spec；归属 Bangcle 合同管理域（L4 CME-001）；数据基准 2026-11-18。
 >
 > 上游：`PRD-oa-contract-review-enhance-v1.0.md`、`DESIGN-OUTLINE-oa-contract-review-enhance-v1.0.md`。
 > 本文件定**接口契约 + 数据模型 + 技术方案**；Rex 拍板项见 OUTLINE §8。
@@ -235,7 +235,7 @@ python3 cli/contractctl.py --out-dir <dir> oa-enhance --requestid 886377 \
 - ❌ 不伪造：无记录/无权限显式 skip 留证。
 - ❌ 不重造 OA/ONES 自动化（复用 `oa_workflow_ones.py` / `CubeClient`）。
 - ✅ 提交一律隔离临时 index（`GIT_INDEX_FILE`）。
-- ✅ 报告遵循 ADR-035 应答契约（含溯源链 + 时间戳 + 降级标注）。
+- ✅ 报告遵循 ADR-202610-035 应答契约（含溯源链 + 时间戳 + 降级标注）。
 
 ## 质量信号
 

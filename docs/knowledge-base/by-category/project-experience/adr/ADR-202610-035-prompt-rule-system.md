@@ -10,9 +10,11 @@ stage: develop
 tags: [prompt, governance, answer-spec, adr]
 supersedes: null
 superseded_by: null
+# 权威稿：architecture/adr/ADR-202610-035-prompt-rule-system.md 为镜像副本（copy_of 指向本文件）。
+canonical: true
 ---
 
-# ADR-035：Agent Prompt 规则体系（P0-P3 纵切层）与应答契约治理
+# ADR-202610-035：Agent Prompt 规则体系（P0-P3 纵切层）与应答契约治理
 
 > 状态：accepted
 > 日期：2026-10-30
@@ -90,8 +92,8 @@ Prompt 治理不能只靠前置闸门，还需从真实交付的**用户纠正**
 
 ## 影响与落地
 
-1. `00-system-architecture.md`：§4 横切关注点新增 Prompt 治理行；§8 ADR 表补 ADR-035；§12 变更历史 v5.9 → v6.0。
-2. `01-asset-inventory.md`：新增「Prompt 资产」分类登记 P0~P3 全部文件；ADR 清单补 ADR-035。
+1. `00-system-architecture.md`：§4 横切关注点新增 Prompt 治理行；§8 ADR 表补 ADR-202610-035；§12 变更历史 v5.9 → v6.0。
+2. `01-asset-inventory.md`：新增「Prompt 资产」分类登记 P0~P3 全部文件；ADR 清单补 ADR-202610-035。
 3. 新建 4 个 spec 文件（P1×1 + P2×3）。
 4. 6 个子 skill（bangcle-project-summary / obligation-summary / project-retrospective / customer-profile / contract-approval / product-kb）+ 3 个入口 skill（PJME/CME/PME）加「应答规范」引用节。
 5. 用茅台案例回跑验证口径一致性。

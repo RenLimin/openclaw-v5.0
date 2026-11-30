@@ -1,4 +1,15 @@
-# ADR-037：能力路由与编排层（Capability Routing & Orchestration Layer）
+---
+type: adr
+id: ADR-202611-037
+status: accepted
+date: 2026-11-27
+deciders: [Rex]
+layers: [L2]
+stage: manage
+tags: [routing, orchestration, capability, adr]
+---
+
+# ADR-202611-037：能力路由与编排层（Capability Routing & Orchestration Layer）
 
 > 状态：**accepted**（2026-11-27 Rex 拍板；原编号 ADR-202611-036，因与 `docs/knowledge-base/by-category/project-experience/adr/ADR-202611-036-session-boundary-guard.md` 撞号，按 `00-system-architecture.md` §10.1「ADR 递增序号」规范改为 037）
 > 日期：2026-11-27

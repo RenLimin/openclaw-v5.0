@@ -5,7 +5,7 @@ stage: manage
 tags: [oa, contract-management, workflow, approval, sales, clm, bangcle]
 id: EXP-20261118-001
 ---
-> 元信息：本文档由 Jerry 于 2026-11-18 生成；应答契约版本 ADR-035 P1 v1.2 / P2 contract-answer-spec；归属 Bangcle 合同管理域（L4 CME-001）；数据基准 2026-11-18（单据 872777 导出件 + 2022 历史台账）。
+> 元信息：本文档由 Jerry 于 2026-11-18 生成；应答契约版本 ADR-202610-035 P1 v1.2 / P2 contract-answer-spec；归属 Bangcle 合同管理域（L4 CME-001）；数据基准 2026-11-18（单据 872777 导出件 + 2022 历史台账）。
 >
 > 本文按 `oa-project-implementation-workflows.md` 的同一固化形态编写（侦察式固化：
 > 流程路由 → 字段结构 → 审批链特征 → 处理口径 → 固化建议）。

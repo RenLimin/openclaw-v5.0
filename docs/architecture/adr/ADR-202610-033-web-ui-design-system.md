@@ -1,4 +1,15 @@
-# ADR-033：Web UI 设计开发能力体系建设
+---
+type: adr
+id: ADR-202610-033
+status: accepted
+date: 2026-10-17
+deciders: [Rex]
+layers: [L2]
+stage: manage
+tags: [ui, design-system, visual-testing, adr]
+---
+
+# ADR-202610-033：Web UI 设计开发能力体系建设
 
 > 状态：accepted
 > 日期：2026-10-17

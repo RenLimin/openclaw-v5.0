@@ -1,6 +1,6 @@
 # DESIGN-OUTLINE — OA 销售合同审查增强 v1.0（待评审）
 
-> 元信息：本文档由 Jerry 于 2026-11-18 生成；应答契约版本 ADR-035 P1 v1.2 / P2 contract-answer-spec；归属 Bangcle 合同管理域（L4 CME-001）；数据基准 2026-11-18。
+> 元信息：本文档由 Jerry 于 2026-11-18 生成；应答契约版本 ADR-202610-035 P1 v1.2 / P2 contract-answer-spec；归属 Bangcle 合同管理域（L4 CME-001）；数据基准 2026-11-18。
 >
 > 上游：`PRD-oa-contract-review-enhance-v1.0.md`。本文件只定**整体架构 + 模块划分 + 复用边界**，接口契约见后续 DESIGN-DETAIL。
 

@@ -1,6 +1,6 @@
 # DESIGN-DETAIL — OA 销售合同审批：触发 + 编排 + 标准审批备注 v1.0（待评审）
 
-> 元信息：本文档由 Jerry 于 2026-11-19 生成；应答契约版本 ADR-035 P1 v1.2 / P2 contract-answer-spec；归属 Bangcle 合同管理域（L4 CME-001）；数据基准 2026-11-19。
+> 元信息：本文档由 Jerry 于 2026-11-19 生成；应答契约版本 ADR-202610-035 P1 v1.2 / P2 contract-answer-spec；归属 Bangcle 合同管理域（L4 CME-001）；数据基准 2026-11-19。
 >
 > 【已验证 2026-11-19｜oa_todo_dist.py 实跑 + 单据 886377 raw 只读】本设计所有结论均可复现。
 

@@ -7,13 +7,13 @@ deciders: [Rex]
 layers: [L0, L1, L2, L3, L4]
 stage: develop
 tags: [prompt, governance, answer-spec, adr]
-# 本文件是架构目录下的历史短号副本；知识库同名 ADR 为本决策的**权威稿**
+# 本文件是架构目录下的镜像副本；知识库同名 ADR 为本决策的**权威稿**
 # （内容为本文超集：多「数据闭环层 delivery-quality」与「输出格式契约」两节）。
 canonical: false
 copy_of: ../../knowledge-base/by-category/project-experience/adr/ADR-202610-035-prompt-rule-system.md
 ---
 
-# ADR-035：Agent Prompt 规则体系（P0-P3 纵切层）与应答契约治理
+# ADR-202610-035：Agent Prompt 规则体系（P0-P3 纵切层）与应答契约治理
 
 > 状态：accepted
 > 日期：2026-10-30
@@ -71,8 +71,8 @@ Prompt 规则**不构成独立层**，而是贯穿 L0~L4 的纵切约束（与 �
 
 ## 影响与落地
 
-1. `00-system-architecture.md`：§4 横切关注点新增 Prompt 治理行；§8 ADR 表补 ADR-035；§12 变更历史 v5.9 → v6.0。
-2. `01-asset-inventory.md`：新增「Prompt 资产」分类登记 P0~P3 全部文件；ADR 清单补 ADR-035。
+1. `00-system-architecture.md`：§4 横切关注点新增 Prompt 治理行；§8 ADR 表补 ADR-202610-035；§12 变更历史 v5.9 → v6.0。
+2. `01-asset-inventory.md`：新增「Prompt 资产」分类登记 P0~P3 全部文件；ADR 清单补 ADR-202610-035。
 3. 新建 4 个 spec 文件（P1×1 + P2×3）。
 4. 6 个子 skill（bangcle-project-summary / obligation-summary / project-retrospective / customer-profile / contract-approval / product-kb）+ 3 个入口 skill（PJME/CME/PME）加「应答规范」引用节。
 5. 用茅台案例回跑验证口径一致性。
