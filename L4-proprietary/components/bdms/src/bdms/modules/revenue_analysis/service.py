@@ -227,6 +227,10 @@ class RevenueAnalysisService(BaseService):
                 d = dict(r)
                 d.pop("id", None)
                 d["context"] = json.loads(d["context"]) if d.get("context") else {}
+                # D4 拍板（2026-11-24）：「标记进人工核实清单」的消费方 = Web/导出，
+                # manual_review 提升为行顶层字段（§16.9 契约）；审计留痕仍在 context._audit
+                d["manual_review"] = int(
+                    (d.get("context") or {}).get("_audit", {}).get("manual_review") or 0)
                 out_rows.append(d)
             auto = sum(1 for r in out_rows if r.get("auto_filled"))
             return {

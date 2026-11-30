@@ -72,6 +72,10 @@
 <div id="ra-attribution"></div>
 {% endcall %}
 
+{% call card(title="分桶分布（预算趋势）") %}
+<div id="ra-buckets"></div>
+{% endcall %}
+
 {% call card(title="Q4 预警清单") %}
 <div id="ra-alerts"></div>
 {% endcall %}
@@ -189,7 +193,7 @@ async function doExport() {
 async function loadAll() {
   const p = RA_PERIOD;
   if (!p) return;
-  await Promise.all([loadSummary(p), loadTrend(p), loadAttribution(p), loadAlerts(p)]);
+  await Promise.all([loadSummary(p), loadTrend(p), loadAttribution(p), loadAlerts(p), loadBuckets(p)]);
 }
 
 async function loadSummary(p) {
@@ -214,10 +218,12 @@ async function loadTrend(p) {
     const d = await (await fetch(`/api/revenue-analysis/trend/${p}`)).json();
     const rows = d.rows || [];
     if (!rows.length) { box.innerHTML = '<div class="text-muted">暂无趋势数据</div>'; return; }
-    let h = '<div class="table-wrapper"><table class="table"><thead><tr><th>#</th><th>分类</th><th>标签</th><th>合计</th></tr></thead><tbody>';
+    let h = '<div class="table-wrapper"><table class="table"><thead><tr><th>#</th><th>分类</th><th>标签</th><th>合计</th><th>人工审核</th></tr></thead><tbody>';
     for (const r of rows) {
-      h += `<tr><td>${esc(r.row_index)}</td><td>${esc(r.group_name || r.category || '')}</td>`
-         + `<td>${esc(r.label || r.trend_label || '')}</td><td>${fmtWan(r.total_amount)}</td></tr>`;
+      const label = (r.status || '') + (r.note ? '（' + r.note + '）' : '');
+      const mark = r.needs_review ? '<span class="badge badge-warning">⚠️ 须人工审核</span>' : '';
+      h += `<tr><td>${esc(r.row_index)}</td><td>${esc(r.category_group || '')}</td>`
+         + `<td>${esc(label)}</td><td>${fmtWan(r.init_amount_wan)}</td><td>${mark}</td></tr>`;
     }
     box.innerHTML = h + '</tbody></table></div>';
   } catch (e) { box.innerHTML = '<div class="text-muted">暂无趋势数据</div>'; }
@@ -248,8 +254,8 @@ function renderAttribution() {
       + '<th>履约ID</th><th>状态</th><th>原因</th><th>来源</th><th>人工核实</th></tr></thead><tbody>';
   for (const r of rows.slice(0, 500)) {
     const mark = r.manual_review ? '⚠️ 规则/人工冲突' : (r.auto_filled ? '自动' : '');
-    h += `<tr><td>${esc(r.perf_id)}</td><td>${esc(r.status_value)}</td>`
-       + `<td>${esc(r.reason_value)}</td><td>${r.auto_filled ? '规则' : '留空'}</td><td>${mark}</td></tr>`;
+    h += `<tr><td>${esc(r.perf_id)}</td><td>${esc(r.status)}</td>`
+       + `<td>${esc(r.reason)}</td><td>${r.auto_filled ? '规则' : '留空'}</td><td>${mark}</td></tr>`;
   }
   box.innerHTML = h + '</tbody></table></div>'
     + (rows.length > 500 ? `<div class="text-muted mt-2">仅显示前 500 行，共 ${rows.length} 行</div>` : '');
@@ -264,10 +270,30 @@ async function loadAlerts(p) {
     let h = '<div class="table-wrapper"><table class="table"><thead><tr><th>履约ID</th><th>类型</th><th>说明</th></tr></thead><tbody>';
     for (const r of a.slice(0, 500)) {
       h += `<tr><td>${esc(r.perf_id)}</td><td>${esc(r.alert_type || r.type || '')}</td>`
-         + `<td>${esc(r.message || r.description || '')}</td></tr>`;
+         + `<td>${esc((r.context && r.context.note) || r.message || r.description || '')}</td></tr>`;
     }
     box.innerHTML = h + '</tbody></table></div>';
   } catch (e) { box.innerHTML = '<div class="text-muted">暂无预警数据</div>'; }
+}
+
+async function loadBuckets(p) {
+  const box = document.getElementById('ra-buckets');
+  try {
+    const d = (await (await fetch(`/api/revenue-analysis/buckets/${p}`)).json()).buckets || {};
+    if (!d.total) { box.innerHTML = '<div class="text-muted">暂无分桶数据</div>'; return; }
+    const dist = d.budget_trend_dist || {};
+    const order = ['本年度正常可确收', '未来可确收', '之前年度已确收', '已下单但无法交付',
+                   '已交付但无法确收', '合同消失', '(空)'];
+    let h = `<div class="text-muted mb-2">共 ${d.total} 行，其中 <strong>${d.needs_review}</strong> 行标记须人工审核</div>`
+      + '<div class="table-wrapper"><table class="table"><thead><tr><th>预算趋势桶</th><th>行数</th><th>人工审核</th></tr></thead><tbody>';
+    for (const k of order) {
+      if (!(k in dist)) continue;
+      const mark = (k === '之前年度已确收' || k === '合同消失')
+        ? '<span class="badge badge-warning">⚠️ 须人工审核</span>' : '';
+      h += `<tr><td>${esc(k)}</td><td>${dist[k]}</td><td>${mark}</td></tr>`;
+    }
+    box.innerHTML = h + '</tbody></table></div>';
+  } catch (e) { box.innerHTML = '<div class="text-muted">暂无分桶数据</div>'; }
 }
 
 document.getElementById('ra-period').addEventListener('change', function () {

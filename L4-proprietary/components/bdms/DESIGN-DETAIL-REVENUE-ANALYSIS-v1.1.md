@@ -735,6 +735,10 @@ bdms revenue-analysis target get 2026
 - 2026-11-09: v1.0 Detail r1 — 初始版本：10 Sheet + 双口径 + 计算列
 - 2026-11-12: v1.1 增补 §7.3 — Rex 明确台账快照权威口径（历史月报冻结、不从明细重算、历史行原样导入、当期明细后补）；撤销「按 U>0 重算台账实际」的误用口径
 - 2026-11-12: v1.1 — 固化 Rex 2026-11-11 确认的 8 项业务逻辑；新增归因/分桶/台账快照/年度目标设计；补齐 202606 93 列权威映射；实测特征矩阵（106 触发行）入文档
+- 2026-11-30: v1.1 §16.9 Web 界面契约 — 真实 uvicorn+httpx 人工操作模拟 E2E（22 项断言）发现
+  前后端字段错配：归因表 manual_review 埋于 context._audit（界面恒 0）、趋势/归因渲染字段名不符、
+  A1 分桶无面板。修复：service 将 manual_review 提升行顶层字段（D4 清单消费方=Web/导出），
+  前端四面板字段映射对齐后端实测字段 + 新增分桶面板（A1「之前年度已确收」/needs_review 可见）
 - 2026-11-30: v1.1 A1/A2/A3/C4 定案回写 — A1 BU「之前年度已确收」补规则（BX<本年度 + needs_review=1）；
   A2 §2.3 注明归因规则仅 3 条 owner 明确、其余留空人工；A3 generate 入口交付月报 fail-closed 门禁 +
   check_sources/sources_available 依赖字段；C4 D1 15 格差额 needs_review 标记落盘；
@@ -976,3 +980,18 @@ P6 不新增第三方依赖：`engine/service/exporter/forecast_engine` 仅用�
 
 DESIGN-DETAIL-REVENUE-ANALYSIS-v1.1 §7（10 Sheet 契约）、§9.3（样式规范）、§15.4/§15.6（规则覆盖与 BQ/BU/BV 投影）；IMPLEMENTATION-PLAN-REVENUE-ANALYSIS-v1.1 §P6。
 工程实践参照：OpenClaw `AGENTS.md`「禁止跳过设计直接写代码」「规则必须转为机器门禁，而非靠自觉」「禁止硬编码枚举（BU→BV 必须以图例 VLOOKUP 为准）」。
+
+### 16.9 Web 界面契约（前端字段映射，2026-11-30 定案）
+
+> 来源：真实 uvicorn + httpx 人工操作模拟 E2E 发现前后端字段错配，
+> 逐面板实测后端返回字段后定案。**单一事实源在后端**，前端只做字段映射渲染，禁止前端自造口径。
+
+| 面板 | 后端字段（service/API 实测） | 前端渲染字段（修订） |
+|---|---|---|
+| 双口径汇总 | `locked.total`/`dynamic.total`/`difference` | 同左（已正确） |
+| 预算趋势 19 行 | `row_index`/`category_group`/`status`/`note`/`init_amount_wan`（=合计，期初+正常+异常+未来+消失守恒）/`normal_amount_wan`/`exception_amount_wan`/`future_amount_wan`/`disappear_amount_wan`/`needs_review` | 分类=`category_group`、标签=`status`(+note)、合计=`init_amount_wan`；`needs_review=1` 行渲染 ⚠️ 人工审核徽标 |
+| 偏差归因 | 行：`perf_id`/`status`/`reason`/`auto_filled`/`context._audit.manual_review`；汇总：`triggered`/`auto_filled`/`pending` | 状态=`status`、原因=`reason`、来源=`auto_filled`；**`manual_review` 由 service 提升为行顶层字段**（D4 拍板「标记进人工核实清单」的清单消费方 = Web/导出，顶层字段为必要契约）；冲突行渲染 ⚠️ 规则/人工冲突 |
+| Q4 预警 | `perf_id`/`alert_type`/`amount`/`contract_no`/`resolved`/`context.note` | 说明=`context.note`（无则 `amount`），类型=`alert_type` |
+| 分桶分布（新增面板） | `buckets.total`/`needs_review`/`budget_trend_dist`（含「之前年度已确收」）/`budget_fill_dist` | 渲染各桶计数 + needs_review 计数；「之前年度已确收」桶标注须人工审核（A1） |
+
+**验收**：真实 uvicorn + httpx 逐面板断言渲染字段非空、冲突行/需人工审核标记可见（§16.7 A11 扩展）。

@@ -105,7 +105,7 @@ def test_page_renders(server):
     assert r.status_code == 200, r.text[:300]
     body = r.text
     for token in ("ra-period", "ra-gen-btn", "ra-exp-btn", "ra-attribution",
-                  "ra-trend", "ra-alerts", "确收分析"):
+                  "ra-trend", "ra-alerts", "ra-buckets", "确收分析"):
         assert token in body, f"页面缺少 {token}"
 
 

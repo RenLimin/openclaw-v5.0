@@ -257,6 +257,14 @@ def test_persist_and_service_roundtrip(tmp_path):
     assert attr["triggered"] == 109
     assert attr["auto_filled"] == 9
     assert len(attr["pending_rows"]) == 100
+    # §16.9 契约：D4 冲突行 manual_review 提升为行顶层字段（Web/导出消费方）
+    conflicts = [r for r in attr["rows"] if r.get("manual_review")]
+    assert len(conflicts) == 3, f"D4 冲突行应 3，实际 {len(conflicts)}"
+    auto_rows = [r for r in attr["rows"] if r.get("auto_filled")]
+    assert all(r.get("status") and r.get("reason") for r in auto_rows)
+    # 冲突行审计留痕仍在 context._audit（rule_value / human_value 双方取值）
+    c0 = conflicts[0]["context"]["_audit"]
+    assert c0["manual_review"] == 1 and "rule_value" in c0 and "human_value" in c0
 
     alerts = svc.alerts("202606")
     assert len([a for a in alerts
