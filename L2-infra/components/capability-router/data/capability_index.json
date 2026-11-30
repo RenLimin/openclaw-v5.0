@@ -1,0 +1,522 @@
+[
+  {
+    "id": "bangcle-customer-profile",
+    "name": "bangcle-customer-profile",
+    "description": "Bangcle 客户画像分析：业务目标是制定客户画像，基于项目工作项/评论/附件与知识库，输出客户画像，重点为客户环境（云/OS/CPU/中间件/数据库/网络）、客户要求、定制要求、安全等级及安全需求。当用户要求制定/分析客户画像、部署环境、客户需求与安全等级、为售前/方案/适配评估提供客户侧输入时使用。",
+    "capability_tags": [
+      "customer",
+      "profile",
+      "skill"
+    ],
+    "trigger_hints": [],
+    "entry_ref": "L3-business/skills/bangcle-customer-profile/SKILL.md",
+    "runtime_requirement": "openclaw",
+    "source": "self-built-skill",
+    "layer": "L3-business",
+    "domain": "project",
+    "authority": "overlap"
+  },
+  {
+    "id": "bangcle-obligation-summary",
+    "name": "bangcle-obligation-summary",
+    "description": "Bangcle 项目履约义务汇总：业务目标是为指定的项目经理服务，参考历史项目的交付情况，按最终用户/客户检索全部项目履约义务工作项，罗列所属产线、标题、状态，下钻子交付/子验收任务并展示标题与状态，从子任务文本或授权开通工作项提取授权/维保到期日期。当用户（通常是项目经理）要求结合历史交付情况汇总某客户/某在手项目的履约义务、授权/维保到期时间、履约子任务清单时使用。",
+    "capability_tags": [
+      "obligation",
+      "summary",
+      "skill"
+    ],
+    "trigger_hints": [],
+    "entry_ref": "L3-business/skills/bangcle-obligation-summary/SKILL.md",
+    "runtime_requirement": "openclaw",
+    "source": "self-built-skill",
+    "layer": "L3-business",
+    "domain": "project",
+    "authority": "overlap"
+  },
+  {
+    "id": "bangcle-ppt",
+    "name": "bangcle-ppt",
+    "description": "Bangcle PPT 模板系统，提供梆梆安全官方 VI 规范的 PPT 生成能力",
+    "capability_tags": [
+      "ppt",
+      "template",
+      "skill"
+    ],
+    "trigger_hints": [],
+    "entry_ref": "L4-proprietary/skills/bangcle-ppt/SKILL.md",
+    "runtime_requirement": "openclaw",
+    "source": "self-built-skill",
+    "layer": "L4-proprietary",
+    "domain": "",
+    "authority": "authoritative"
+  },
+  {
+    "id": "bangcle-project-manager-expert",
+    "name": "bangcle-project-manager-expert",
+    "description": "Bangcle 项目管理专家 — L4 层 Bangcle 项目管理相关的统一入口。识别项目管理意图并路由协调：交付实施台账、履约义务与授权维保到期、项目/项目集复盘、客户画像、交付月报（BDMS）、ONES 数据导出。当用户提出项目交付情况汇总、履约义务、项目复盘、客户画像、交付月报/工时/交接、项目数据导出等需求时使用。产品咨询、合同审批、PPT 生成不属于本入口。",
+    "capability_tags": [
+      "project",
+      "manager",
+      "expert",
+      "skill",
+      "router"
+    ],
+    "trigger_hints": [],
+    "entry_ref": "L4-proprietary/skills/bangcle-project-manager-expert/SKILL.md",
+    "runtime_requirement": "openclaw",
+    "source": "self-built-skill",
+    "layer": "L4-proprietary",
+    "domain": "project",
+    "authority": "overlap"
+  },
+  {
+    "id": "bangcle-project-report",
+    "name": "bangcle-project-report",
+    "description": "Bangcle 项目汇报材料生成：输入「客户 + 周期 + 受众」，从 ONES/合同台账取数，经完整取数→口径清洗→多维汇总→目标闭环→溯源审计→受众适配，产出数字可点账、结论可溯源的项目汇报材料（Markdown，可导出 docx）。当用户要求生成/整理某客户或项目集的年度/季度汇报材料、服务情况汇报、交付总结时使用。",
+    "capability_tags": [
+      "project",
+      "report",
+      "skill"
+    ],
+    "trigger_hints": [],
+    "entry_ref": "L3-business/skills/bangcle-project-report/SKILL.md",
+    "runtime_requirement": "openclaw",
+    "source": "self-built-skill",
+    "layer": "L3-business",
+    "domain": "project",
+    "authority": "overlap"
+  },
+  {
+    "id": "bangcle-project-retrospective",
+    "name": "bangcle-project-retrospective",
+    "description": "Bangcle 项目复盘建议：业务目标是对项目或项目集（Program）做复盘，输出产品差异/优化空间与项目管理复盘（含责任方建议），用于优化后续项目的交付方案与项目计划。当用户要求项目/项目集复盘、lessons learned、分析产品与标准差异、项目管理可优化空间、改进后续交付方案或项目计划、Program/重复POC治理时使用。",
+    "capability_tags": [
+      "project",
+      "retrospective",
+      "skill"
+    ],
+    "trigger_hints": [],
+    "entry_ref": "L3-business/skills/bangcle-project-retrospective/SKILL.md",
+    "runtime_requirement": "openclaw",
+    "source": "self-built-skill",
+    "layer": "L3-business",
+    "domain": "project",
+    "authority": "overlap"
+  },
+  {
+    "id": "bangcle-project-summary",
+    "name": "bangcle-project-summary",
+    "description": "Bangcle 项目信息汇总：业务目标是汇总项目交付实施情况，从 ONES 等系统汇总客户名下全部项目/产品/工作项/交付物/责任人，输出结构化交付台账（Excel/Markdown）。当用户要求整理、汇总、导出某客户或项目的实施交付记录、交付历史、交付现状时使用。",
+    "capability_tags": [
+      "project",
+      "summary",
+      "skill"
+    ],
+    "trigger_hints": [],
+    "entry_ref": "L3-business/skills/bangcle-project-summary/SKILL.md",
+    "runtime_requirement": "openclaw",
+    "source": "self-built-skill",
+    "layer": "L3-business",
+    "domain": "project",
+    "authority": "overlap"
+  },
+  {
+    "id": "bdms-revenue-forecast",
+    "name": "bdms-revenue-forecast",
+    "description": "BDMS 确收预算预测（Revenue Forecast）— 基于已提供财报（上一账期收入预算执行对比表）实时/动态确认收入预估的 L4 统一入口。财报上传解析、col3 交付预计完成时间混合值分类（10 类）、双口径预估（锁定 1.38 亿 / 动态 1.71 亿黄金基准）、按月分布、计划 vs 预估差异、风险/排除/跨年清单、Excel 导出。Part B（ONES 实时动态）仅占位 not_configured。当用户提出确收预算预测、收入预估、确收缺口分析、确收风险清单等需求时使用。合同管理、产品咨询、项目交付管理不属于本入口。",
+    "capability_tags": [
+      "bdms",
+      "revenue",
+      "forecast",
+      "skill"
+    ],
+    "trigger_hints": [],
+    "entry_ref": "L4-proprietary/skills/bdms-revenue-forecast/SKILL.md",
+    "runtime_requirement": "openclaw",
+    "source": "self-built-skill",
+    "layer": "L4-proprietary",
+    "domain": "finance",
+    "authority": "overlap"
+  },
+  {
+    "id": "bdms-web-ui-design",
+    "name": "bdms-web-ui-design",
+    "description": "BDMS 交付月报 Web UI 前端设计开发最佳实践沉淀（L4 专有业务层）。含核心设计原则、UX/UI 设计规范与 BDMS 已对齐的开发规范（复用 web-common 共享组件库），用于后续 BDMS 项目优化。",
+    "capability_tags": [
+      "bdms",
+      "web",
+      "ui",
+      "design",
+      "skill"
+    ],
+    "trigger_hints": [],
+    "entry_ref": "L4-proprietary/skills/bdms-web-ui-design/SKILL.md",
+    "runtime_requirement": "openclaw",
+    "source": "self-built-skill",
+    "layer": "L4-proprietary",
+    "domain": "finance",
+    "authority": "overlap"
+  },
+  {
+    "id": "contract-approval",
+    "name": "contract-approval",
+    "description": "销售合同审批工作流：起草、分级审批、风险扫描、合同生成、归档。基于《民法典》合同编 + CLM 7 阶段方法论。L3 纯逻辑核心，L4 持久化编排。",
+    "capability_tags": [
+      "contract",
+      "approval",
+      "skill"
+    ],
+    "trigger_hints": [],
+    "entry_ref": "L3-business/skills/contract-approval/SKILL.md",
+    "runtime_requirement": "openclaw",
+    "source": "self-built-skill",
+    "layer": "L3-business",
+    "domain": "contract",
+    "authority": "overlap"
+  },
+  {
+    "id": "contract-manager-expert",
+    "name": "contract-manager-expert",
+    "description": "Bangcle 合同管理专家 — L4 层 Bangcle 合同管理相关的统一入口。合同智能审查（全文扫描/数字化/22 条风险规则）、合同标的产品知识库参照、泛微 OA Cube 合同拉取、销售合同审批工作流（OCR/条款拆解/分级审批/合同生成）的意图识别与路由协调。当用户提出 Bangcle 合同审查、合同风险、合同标的匹配、销售合同审批、OA 合同拉取等需求时使用。产品咨询、PPT 生成、项目交付管理、收入确认不属于本入口。",
+    "capability_tags": [
+      "contract",
+      "manager",
+      "expert",
+      "skill",
+      "router"
+    ],
+    "trigger_hints": [],
+    "entry_ref": "L4-proprietary/skills/contract-manager-expert/SKILL.md",
+    "runtime_requirement": "openclaw",
+    "source": "self-built-skill",
+    "layer": "L4-proprietary",
+    "domain": "contract",
+    "authority": "overlap"
+  },
+  {
+    "id": "customer-delivery-intelligence",
+    "name": "customer-delivery-intelligence",
+    "description": "Bangcle 客户交付智能工作流（L4）统一入口：输入客户官方名/周期/受众，工作流确定性地经已建成的 OA、ONES 自动化直接取原始文件，强制两道人工闸，产出项目汇总、签约项目汇总（含合同条款）、履约义务汇总、验收条件核查表、验收单草稿、回款跟踪，并渲染 Markdown+PPTX+DOCX 交付包。当用户要求按客户汇总项目/合同条款、推进验收与回款、生成客户交付汇报包时使用。确收预算预测、合同审批、产品/PPT 单独制作不属于本入口。",
+    "capability_tags": [
+      "cdi",
+      "delivery",
+      "intelligence",
+      "skill",
+      "router"
+    ],
+    "trigger_hints": [],
+    "entry_ref": "L4-proprietary/skills/customer-delivery-intelligence/SKILL.md",
+    "runtime_requirement": "openclaw",
+    "source": "self-built-skill",
+    "layer": "L4-proprietary",
+    "domain": "project",
+    "authority": "overlap"
+  },
+  {
+    "id": "customer-rectification-report",
+    "name": "customer-rectification-report",
+    "description": "客户《项目复盘与整改报告》正式 Word 交付物编制：把客户现场反馈的 N 条问题，编制成固定六章四附件、逐条含整改措施/责任方/时限/验收标准的对外承诺型报告；内置日期一致性、对外脱敏（ONES 剥离）、字体版式、修订残留等 fail-closed 机器门禁，区分内部版/对外版。当用户要针对某客户项目复盘出整改报告/整改承诺/问题整改措施表/对外复盘 Word 正式件时使用。",
+    "capability_tags": [
+      "project",
+      "rectification",
+      "report",
+      "word",
+      "skill"
+    ],
+    "trigger_hints": [],
+    "entry_ref": "L3-business/skills/customer-rectification-report/SKILL.md",
+    "runtime_requirement": "openclaw",
+    "source": "self-built-skill",
+    "layer": "L3-business",
+    "domain": "",
+    "authority": "authoritative"
+  },
+  {
+    "id": "dag-orchestrator",
+    "name": "dag-orchestrator",
+    "description": "DAG 工作流编排器。将复杂任务分解为有向无环图（DAG），支持并行执行和变量传递。",
+    "capability_tags": [
+      "dag",
+      "workflow",
+      "orchestrator",
+      "skill"
+    ],
+    "trigger_hints": [
+      "生成交付月报",
+      "\"生成交付月报\"",
+      "分析销售数据",
+      "\"分析销售数据\"",
+      "系统健康检查",
+      "\"系统健康检查\""
+    ],
+    "entry_ref": "L2-infra/skills/dag-orchestrator/SKILL.md",
+    "runtime_requirement": "openclaw",
+    "source": "self-built-skill",
+    "layer": "L2-infra",
+    "domain": "",
+    "authority": "authoritative"
+  },
+  {
+    "id": "fin-l4",
+    "name": "fin-l4",
+    "description": "家庭及个人理财管理系统 FIN-L4：记账、预算、贷款、保险、投资、报表、导出。数据全本地 SQLite，Web UI + CLI + OpenClaw 三通道。",
+    "capability_tags": [
+      "fin",
+      "finance",
+      "skill"
+    ],
+    "trigger_hints": [],
+    "entry_ref": "L4-proprietary/skills/fin-l4/SKILL.md",
+    "runtime_requirement": "openclaw",
+    "source": "self-built-skill",
+    "layer": "L4-proprietary",
+    "domain": "finance",
+    "authority": "overlap"
+  },
+  {
+    "id": "meeting-minutes",
+    "name": "meeting-minutes",
+    "description": "把会议录音转写/速记提炼为结构化、可溯源、术语统一的正式纪要，支持会后材料合并与多格式交付。触发：整理会议纪要、会议记录、校订智能纪要、纪要修订。",
+    "capability_tags": [
+      "meeting",
+      "minutes",
+      "transcript",
+      "skill"
+    ],
+    "trigger_hints": [
+      "录音转写、智能纪要",
+      "调整篇幅"
+    ],
+    "entry_ref": "L2-infra/skills/meeting-minutes/SKILL.md",
+    "runtime_requirement": "openclaw",
+    "source": "self-built-skill",
+    "layer": "L2-infra",
+    "domain": "",
+    "authority": "authoritative"
+  },
+  {
+    "id": "model-scheduling",
+    "name": "model-scheduling",
+    "description": "模型调度与额度恢复技能（L2 基础设施层）。管理 model-scheduling 路由代理、exhausted 额度恢复（deepseek/longCat 402）、proxy 卡死处理、调度资产审计与 quota-restore 恢复验证。当出现模型路由异常、额度耗尽、proxy 卡死、需核查 scheduler-guard 防线时使用。",
+    "capability_tags": [
+      "model",
+      "scheduling",
+      "skill"
+    ],
+    "trigger_hints": [],
+    "entry_ref": "L2-infra/skills/model-scheduling/SKILL.md",
+    "runtime_requirement": "openclaw",
+    "source": "self-built-skill",
+    "layer": "L2-infra",
+    "domain": "",
+    "authority": "authoritative"
+  },
+  {
+    "id": "ocr-digitalization",
+    "name": "ocr-digitalization",
+    "description": "L2 OCR 文档数字化组件 — 扫描件/图片 → 高精度文本 + 签名/印章自动检测",
+    "capability_tags": [
+      "ocr",
+      "digitize",
+      "skill"
+    ],
+    "trigger_hints": [],
+    "entry_ref": "L2-infra/skills/ocr-digitalization/SKILL.md",
+    "runtime_requirement": "openclaw",
+    "source": "self-built-skill",
+    "layer": "L2-infra",
+    "domain": "",
+    "authority": "authoritative"
+  },
+  {
+    "id": "ones-browser-export",
+    "name": "ones-browser-export",
+    "description": "ONES 数据获取：浏览器自动化导出 CSV + GraphQL API 查询。支持签约项目统计/POC统计/异常处置等视图导出，以及工作项/用户/字段等结构化查询。",
+    "capability_tags": [
+      "ones",
+      "export",
+      "browser",
+      "skill"
+    ],
+    "trigger_hints": [
+      "需要从 ONES 导出筛选器数据"
+    ],
+    "entry_ref": "L4-proprietary/skills/ones-browser-export/SKILL.md",
+    "runtime_requirement": "openclaw",
+    "source": "self-built-skill",
+    "layer": "L4-proprietary",
+    "domain": "",
+    "authority": "authoritative"
+  },
+  {
+    "id": "ontology-identity-gate",
+    "name": "ontology-identity-gate",
+    "description": "为 Agent 运营本体（Proposal Gate）提供 run-scoped 身份令牌（HMAC-SHA256，零第三方依赖）+ 两阶段提交治理：agent 只到 validated，commit 仅由 human 令牌触发；含指纹审计、scope 授权与 fail-closed 渐进启用。v1.1 增补对象级权限（mandatory Markings 行级 Visibility + clearance，单一 PolicyEvaluator 全入口 enforce）。触发：运营动作身份治理、agent-as-tool 消费编排、提案门禁 fail-open 收敛、决策指纹审计、对象/行级 ABAC 访问控制、PII/区域隔离。",
+    "capability_tags": [
+      "ontology",
+      "identity",
+      "gate",
+      "hmac",
+      "skill"
+    ],
+    "trigger_hints": [],
+    "entry_ref": "L2-infra/skills/ontology-identity-gate/SKILL.md",
+    "runtime_requirement": "openclaw",
+    "source": "self-built-skill",
+    "layer": "L2-infra",
+    "domain": "",
+    "authority": "authoritative"
+  },
+  {
+    "id": "pdf-toolkit",
+    "name": "pdf-toolkit",
+    "description": "Page-level PDF operations: merge multiple PDFs into one, split into per-page files, rotate pages, extract page ranges. Use when the user asks to combine/merge/整合/合并 PDF files, or do page-level ops (split/拆分, rotate/旋转, extract pages/提取页面). Not for content editing (use nano-pdf) or summarization (use summarize).",
+    "capability_tags": [
+      "pdf",
+      "merge",
+      "split",
+      "rotate",
+      "skill"
+    ],
+    "trigger_hints": [],
+    "entry_ref": "python3 L2-infra/skills/pdf-toolkit/scripts/pdf_ops.py merge a.pdf b.pdf -o out.pdf",
+    "runtime_requirement": "openclaw",
+    "source": "self-built-skill",
+    "layer": "L2-infra",
+    "domain": "",
+    "authority": "authoritative"
+  },
+  {
+    "id": "product-kb",
+    "name": "product-kb",
+    "description": "Bangcle 产品知识库 — 产品信息查询、合同标的匹配、文档知识检索；OA 产品中心文档自动增量同步（水位过滤/一键编排）",
+    "capability_tags": [
+      "product",
+      "kb",
+      "skill"
+    ],
+    "trigger_hints": [],
+    "entry_ref": "L4-proprietary/skills/product-kb/SKILL.md",
+    "runtime_requirement": "openclaw",
+    "source": "self-built-skill",
+    "layer": "L4-proprietary",
+    "domain": "product",
+    "authority": "overlap"
+  },
+  {
+    "id": "product-manager-expert",
+    "name": "product-manager-expert",
+    "description": "Bangcle 产品管理专家 — L4 层 Bangcle 产品相关的统一入口。产品咨询解答、跨产品组合方案、产品知识库检准与维护、OA 产品中心文档增量同步、产品/SKU/价格/合同标的匹配查询路由（product-kb）。当用户提出 Bangcle 产品、功能、方案、价格、标的匹配相关需求，或要求检准产品知识库时使用。合同审批、PPT、项目交付管理不属于本入口。",
+    "capability_tags": [
+      "product",
+      "manager",
+      "expert",
+      "skill",
+      "router"
+    ],
+    "trigger_hints": [],
+    "entry_ref": "L4-proprietary/skills/product-manager-expert/SKILL.md",
+    "runtime_requirement": "openclaw",
+    "source": "self-built-skill",
+    "layer": "L4-proprietary",
+    "domain": "product",
+    "authority": "overlap"
+  },
+  {
+    "id": "role-library",
+    "name": "role-library",
+    "description": "标准化 Agent 角色库。支持按角色执行任务，覆盖数据分析、报告生成、系统运维、文档管理等场景。",
+    "capability_tags": [
+      "role",
+      "library",
+      "skill"
+    ],
+    "trigger_hints": [
+      "以数据分析师的角色分析这份数据",
+      "以项目经理的角色制定计划",
+      "以系统管理员的角色检查健康",
+      "以报告生成器的角色生成月报"
+    ],
+    "entry_ref": "L2-infra/skills/role-library/SKILL.md",
+    "runtime_requirement": "openclaw",
+    "source": "self-built-skill",
+    "layer": "L2-infra",
+    "domain": "",
+    "authority": "authoritative"
+  },
+  {
+    "id": "system-governor",
+    "name": "system-governor",
+    "description": "系统治理工作流技能入口（L2 基础设施层，薄编排层）。把既有 scan_errors / full_audit / tempclean / archive / guardian 能力统一为一个入口 + L0–L3 分级闸门 + 统一账本；不自带检测实现。用于定期巡检、故障排查、变更后验证、跑一次系统全量检测。",
+    "capability_tags": [
+      "governor",
+      "audit",
+      "skill"
+    ],
+    "trigger_hints": [],
+    "entry_ref": "L2-infra/skills/system-governor/SKILL.md",
+    "runtime_requirement": "openclaw",
+    "source": "self-built-skill",
+    "layer": "L2-infra",
+    "domain": "",
+    "authority": "authoritative"
+  },
+  {
+    "id": "system-health-check",
+    "name": "system-health-check",
+    "description": "系统全量检测技能（L2 基础设施层）。一键运行健康检查并输出结构化报告：含系统全量检查（配置完整性 / 组件健康，8 大类约 30 项）与服务健康检测（常驻服务存活 + 业务路径验证 + 自动修复）。用于定期巡检、故障排查、变更后验证、环境确认。",
+    "capability_tags": [
+      "health",
+      "check",
+      "system",
+      "skill"
+    ],
+    "trigger_hints": [],
+    "entry_ref": "python3 L2-infra/skills/system-health-check/scripts/health_check.py",
+    "runtime_requirement": "openclaw",
+    "source": "self-built-skill",
+    "layer": "L2-infra",
+    "domain": "",
+    "authority": "authoritative"
+  },
+  {
+    "id": "web-ui-design",
+    "name": "web-ui-design",
+    "description": "Web UI 设计开发系统级最佳实践沉淀（L2 基础设施层）。覆盖内容分层、视觉层次、一致性、简化任务等通用现代 Web UI 设计原则与规范，为所有项目的设计开发提供统一参考。",
+    "capability_tags": [
+      "web",
+      "ui",
+      "design",
+      "skill"
+    ],
+    "trigger_hints": [],
+    "entry_ref": "L2-infra/skills/web-ui-design/SKILL.md",
+    "runtime_requirement": "openclaw",
+    "source": "self-built-skill",
+    "layer": "L2-infra",
+    "domain": "",
+    "authority": "authoritative"
+  },
+  {
+    "id": "wecomcli-contact",
+    "name": "wecomcli-contact",
+    "description": "企业微信通讯录查询：按姓名/关键词检索成员及其所属部门（QueryUserOpenUserInfo.departments），用于判定人员部门归属（如项目经理指派分流任立民/冯刚）。底层复用 wecom-cli contact users search（机器人需开通「通讯录」权限）。当需要查企微通讯录、人员部门归属、组织架构判定、按部门分流指派时使用。",
+    "capability_tags": [
+      "wecom",
+      "contact",
+      "通讯录",
+      "department",
+      "org",
+      "skill"
+    ],
+    "trigger_hints": [
+      "需要按部门判定人员归属"
+    ],
+    "entry_ref": "python3 L4-proprietary/skills/wecomcli-contact/scripts/wecom_contact.py --name <姓名>",
+    "runtime_requirement": "openclaw",
+    "source": "self-built-skill",
+    "layer": "L4-proprietary",
+    "domain": "",
+    "authority": "authoritative"
+  }
+]
