@@ -724,6 +724,7 @@ L1 层除适配层外，还包含以下自建组件。这些组件**仅依赖 L1
 | Office 文档生成 | `L2-infra/components/office-generation/` | ✅ | Word/Excel/PPT 统一 SDK + 6 库工具链 | ✅ 已上线 |
 | 日志管理 | `L2-infra/components/logs/` | ✅ | 骨架阶段（目录结构预留，observability 子目录） | 📐 骨架阶段 |
 | 会话边界护栏 | `L2-infra/components/session-boundary-guard/` | ✅ 已落地 | `before_tool_call` 插件：拦截 agent 向 pinned/live 会话注入消息/任务（FB-20261103-03），单测 13/13，生产 enabled（mode=approve） | ✅ 已落地（ADR-202611-036，2026-11-30 回写） |
+| 能力路由与编排 | `L2-infra/components/capability-router/` | 🚧 建设中 | 7 模块（index_builder / intent / retriever / injector / planner / dag_bridge / registry_client）；复用 dag-orchestrator 引擎 + registry 打分；降级=全量注入=现状；ADR-037 accepted | 🚧 建设中（P0 基准定标待 Rex，P1/P3 先行） |
 
 > **会话边界护栏**（2026-11-03，ADR-202611-036）：机制性兜底，与 session-isolation（上下文不可见）正交 —— 将隔离从"不可见"升级到"不可注入"。判据为 sessionKey 前缀（`dashboard:` = pinned 会话 → 拦截；`subagent:`/`cron:`/`wecom:` → 放行），不依赖运行时实时状态查询。
 

@@ -1,0 +1,24 @@
+# capability-router 策略配置
+# v1.0 首版默认值：inject-only 灰度，先验证注入零副作用再切 full-route
+
+enabled: true
+mode: inject-only          # inject-only | full-route
+k: 5                        # top-k 召回数
+max_inject_per_session: 64  # 每会话注入能力上限
+fallback_policy: full-directory-injection   # 降级 = 现状行为
+
+# 精排
+ranking:
+  # 复用 capability-registry match_score / rank_query_hits
+  # （不复制第三套打分口径）
+  reuse_registry_scoring: true
+
+# 降级开关（单项独立控制，便于灰度定位故障）
+features:
+  index_builder: true
+  intent: true
+  retriever: true
+  injector: true
+  planner: true
+  dag_bridge: true
+  registry_client: true
