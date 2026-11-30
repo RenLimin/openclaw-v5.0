@@ -1,13 +1,13 @@
 # 意图基准集 20 条 · 冻结版（Q-2 定标完成）
-
-> 定标人：**Rex**（gateway-owner / Limin Ren）
-> 定标结论（2026-11-30）：**全部按 Jerry 建议方案执行**
-> - B-1 = a：top1=`bangcle-project-retrospective`（rectification 属对外承诺型整改，产出物形态不同，不算竞品）
-> - B-4 = a：top1=`system-governor`（dag-orchestrator 是执行引擎，不产出治理结论，精排降权）
-> - B-7 = b：查询类意图组件直达优先（top1=`product-kb`）；全局精排规则：`*-manager-expert` 入口类仅在意图不确定时加权
-> - A-4 = c：自建 `wecomcli-contact` 优先，同名 plugin skill 作降级兜底
-> 用途：capability-router M-1/M-2/F-5 验收基准（PRD §4.2 / DESIGN-OUTLINE fixtures）
-> schema：`expected_top1`（应当排第一）/ `expected_set`（允许进候选集）/ `expected_mode`（skill|agent|dag）
+#
+# 定标人：Rex（gateway-owner / Limin Ren）
+# 定标结论（2026-11-30）：全部按 Jerry 建议方案执行
+# - B-1 = a：top1=bangcle-project-retrospective（rectification 属对外承诺型整改，产出物形态不同，不算竞品）
+# - B-4 = a：top1=system-governor（dag-orchestrator 是执行引擎，不产出治理结论，精排降权）
+# - B-7 = b：查询类意图组件直达优先（top1=product-kb）；全局精排规则：*-manager-expert 入口类仅在意图不确定时加权
+# - A-4 = c：自建 wecomcli-contact 优先，同名 plugin skill 作降级兜底
+# 用途：capability-router M-1/M-2/F-5 验收基准（PRD §4.2 / DESIGN-OUTLINE fixtures）
+# schema：expected_top1（应当排第一）/ expected_set（允许进候选集）/ expected_mode（skill|agent|dag）
 
 fixtures:
   # ── A 类 · 单 skill 直达 ──
