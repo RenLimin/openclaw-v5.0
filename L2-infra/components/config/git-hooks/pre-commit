@@ -13,6 +13,7 @@
 #   6. 覆盖率校验 —— 所有组件/skill 必须已在 registry.yaml 登记 (未登记=会被重复建设)
 #   7. 注册表自校验 —— entry 路径存在性 + 可执行性 (fitness function)
 #   8. 资产生命周期 —— 新增资产必须带设计/调研文档 (闭环门禁, 仅对真正新增目录)
+#   9. SKILL.md frontmatter 门禁 —— 缺 FM/缺 description/YAML 坏 = skill 完全不可见 (事故 2026-11-29)
 #   3/3b 命中阻塞性错误时阻塞提交
 
 set -euo pipefail
@@ -182,6 +183,22 @@ if [ -f "$REGISTRY" ]; then
         echo "    动手前先查: python3 $REGISTRY --query <关键词>；调研渠道: AI Agent 官方文档 / 社区 / GitHub / Clawhub。"
         echo "    应急跳过: --lifecycle --require-health --skip-health-requirement（需在 PR 说明）。"
         exit 1
+    fi
+
+    # --- 9. SKILL.md frontmatter 门禁 (事故 2026-11-29) ---
+    #      L1 加载器 loadSingleSkillDirectory 是硬门禁: 无 frontmatter / YAML 解析失败 /
+    #      缺 `description` 均 return null —— skill 在 list/check/info/会话全部查无,
+    #      不是降级而是资产消失。5 份自建 SKILL.md 曾因此不可见, 当时无任何门禁可拦。
+    #      口径与 L1 源码一致 (description 硬门禁; name 缺省回退目录名故仅提示)。
+    SKILL_FM_CHECK="L2-infra/components/config/skill_frontmatter_check.py"
+    if [ -f "$SKILL_FM_CHECK" ]; then
+        if ! python3 "$SKILL_FM_CHECK" --staged; then
+            echo ""
+            echo "❌ pre-commit 拦截: SKILL.md frontmatter 不合格 —— 该 skill 无法被 L1 加载"
+            echo "    修法: 顶部补最小 frontmatter (name + description)。勿盲加 requires.bins"
+            echo "           (加载期硬门禁字段需逐份核实外部命令, 见台账 L-B-02)。"
+            exit 1
+        fi
     fi
 fi
 
