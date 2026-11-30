@@ -15,7 +15,7 @@ superseded_by: null
 # [ADR-202609-024] L2 会话隔离与共享
 
 ## 1. 状态
-**proposed** — 2026-09-02
+**accepted** — 2026-09-02 提案；2026-11-30 定性 accepted（5 份 proposed ADR 统一收口，提交 `4ac248c`）
 
 ## 2. 背景
 
@@ -106,3 +106,4 @@ Agent 运行时存在多种会话(主会话、子代理、cron 运行、探测),
 ## 9. 变更历史
 
 - 2026-09-02: proposed(组件 + DESIGN.md 同步创建)
+- 2026-11-30: accepted（历史状态漏回写；同期修正 L3→L2 笔误，P2 plugin 化 deferred）

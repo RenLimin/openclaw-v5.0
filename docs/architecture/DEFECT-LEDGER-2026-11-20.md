@@ -102,13 +102,13 @@
 |---|---|---|---|
 | L-B-01 | capability-router 建设 | `ADR-202611-037` 已 accepted，但代码未建；`dag-orchestrator` 有完整执行引擎却**零生产调用方**（引用仅落在自身目录 / registry / 描述性提及） | 🟡 已立项（2026-11-30，提交 `15785c4`）：骨架 + DESIGN-v1.0 + router-policy.yaml + 架构登记；P0 基准集待 Q-2 定标；P1-P4 建设中（owner=主会话） |
 | L-B-02 | 自建 SKILL.md 依赖门禁未声明 | **口径已修正（2026-11-28）**：顶层 `bins:`/`env:` 并非 SKILL.md 字段，真身是 `metadata.openclaw.requires.{bins,env}`（官方 docs/tools/skills.md §Optional frontmatter keys）。实测 28 份中 16 份有 `metadata.openclaw`、其中仅 8 份声明 `requires`；另 12 份完全无 metadata 块 | **不在本轮盲改**：`requires.bins` 会使缺失二进制的 skill 直接失格（加载期硬门禁），误加会把现有可用 skill 弄成不可见，须逐份核实真实外部依赖后再加。降为 D 类核验项（见 L-D-06） |
-| L-B-03 | ones-browser-export 真实 E2E | 同 D-11：仍受登录态 / CDP 阻塞，离线契约已过 | 待专用 CDP 环境，可与其他 E2E 合并排期 | **owner=主会话**（2026-11-30 默认承接）；待专用 CDP 环境，可与其他 E2E 合并排期（P3） |
+| L-B-03 | ones-browser-export 真实 E2E | 同 D-11：仍受登录态 / CDP 阻塞，离线契约已过 | **owner=主会话**（2026-11-30 默认承接，P3）；待专用 CDP 环境，可与其他 E2E 合并排期 |
 
 ## C 类 · 外部 / 环境阻塞（留证即可）
 
 | ID | 事项 | 判定 |
 |---|---|---|
-| L-C-01 | deepseek 两模型 HTTP 402 | 同 E-03：账户额度问题，脚本判定正确，非代码缺陷 | **owner=主会话**（2026-11-30 默认承接，P4：额度恢复后验证） |
+| L-C-01 | deepseek 两模型 HTTP 402 | 同 E-03：账户额度问题，脚本判定正确，非代码缺陷。**owner=主会话**（2026-11-30 默认承接，P4：额度恢复后验证） |
 | L-C-02 | visual 端口撞号 / 服务缺失误报 | E-01、E-06 均已治理，可销账 |
 | L-C-03 | openpyxl / pydantic / PyPDF2 弃用告警 | E-05，依赖告警非失败 |
 
