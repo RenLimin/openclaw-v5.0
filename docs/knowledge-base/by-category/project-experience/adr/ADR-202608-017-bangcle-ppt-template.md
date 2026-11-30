@@ -5,6 +5,7 @@ status: accepted
 date: 2026-09-01
 deciders: Rex
 layers: [L4]
+stage: manage
 component_id: CPT-012
 component_name: Bangcle PPT 模板系统
 tags: [adr, design-system, ppt, bangcle-vi, L4]

@@ -1,5 +1,6 @@
 ---
 type: correct
+stage: manage
 id: EXP-20260915-016
 date: 2026-09-15
 title: L2+L4 分层 Web UI 组件库的构建经验

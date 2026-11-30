@@ -1,5 +1,6 @@
 ---
 type: correct
+stage: manage
 id: EXP-20260915-014
 date: 2026-09-15
 title: 财务系统的浮点精度陷阱 — Decimal 全链路实践

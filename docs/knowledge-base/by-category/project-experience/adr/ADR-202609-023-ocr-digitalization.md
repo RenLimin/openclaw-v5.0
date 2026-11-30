@@ -5,6 +5,7 @@ status: accepted
 date: 2026-09-02
 deciders: Rex
 layers: L2
+stage: manage
 # 权威位置：本文件即权威稿。docs/architecture/components/ocr-digitalization/
 # 下的同名文件是组件本地镜像，已声明 copy_of 指向本文件。
 canonical: true

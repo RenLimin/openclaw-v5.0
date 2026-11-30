@@ -158,3 +158,69 @@ def test_broken_relative_link_still_flagged(tmp_path, capsys):
     )
     rc, out = _run(tmp_path, mod, capsys)
     assert "相对链接失效" in out, out
+
+
+# ── 2026-11-30：导入库/人格文件 id 豁免（149 警告收敛） ────────────────
+
+BUSINESS_IMPORT_DOC = """\
+    ---
+    title: 业务导入文档
+    dimension: after-sales
+    sub_area: knowledge
+    tags: [a]
+    ---
+
+    # 业务导入文档
+"""
+
+ROLE_FILE = """\
+    ---
+    title: 人格文件
+    dimension: software-development
+    sub_area: role-definition
+    tags: [a]
+    ---
+
+    # 人格文件
+"""
+
+KNOWLEDGE_CARD = """\
+    ---
+    title: 知识卡
+    layers: [L2]
+    stage: design
+    category: industry-practice
+    tags: [a]
+    ---
+
+    # 知识卡
+"""
+
+
+def test_business_import_without_id_not_flagged(tmp_path, capsys):
+    """业务导入库（by-category/business，dimension 体系）缺 id 不报——
+    其 id 体系与 KB 三字段不同，属导入库自有规范（2026-11-30 定标）。"""
+    mod = _load()
+    _write(tmp_path, "by-category/business/after-sales/knowledge/doc.md", BUSINESS_IMPORT_DOC)
+    rc, out = _run(tmp_path, mod, capsys)
+    assert rc == 0, out
+    assert "缺 id" not in out, out
+
+
+def test_role_file_without_id_not_flagged(tmp_path, capsys):
+    """人格文件（by-layer/*/roles/*，AGENTS/IDENTITY/SOUL）缺 id 不报——
+    人格文件有 dimension 体系但 id 非其 schema。"""
+    mod = _load()
+    _write(tmp_path, "by-layer/L2-infrastructure/roles/frontend-engineer/AGENTS.md", ROLE_FILE)
+    rc, out = _run(tmp_path, mod, capsys)
+    assert rc == 0, out
+    assert "缺 id" not in out, out
+
+
+def test_own_knowledge_card_without_id_still_flagged(tmp_path, capsys):
+    """自家知识卡（by-layer/*/knowledge/KB-*.md）缺 id 仍须报——
+    它们是自建资产，id 是 KB 三字段必需项，不能随导入库一起豁免。"""
+    mod = _load()
+    _write(tmp_path, "by-layer/L2-infrastructure/knowledge/KB-001.md", KNOWLEDGE_CARD)
+    rc, out = _run(tmp_path, mod, capsys)
+    assert "缺 id" in out, out

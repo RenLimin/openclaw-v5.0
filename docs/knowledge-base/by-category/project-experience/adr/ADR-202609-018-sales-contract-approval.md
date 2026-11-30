@@ -5,6 +5,7 @@ status: accepted
 date: 2026-09-02
 deciders: Rex
 layers: [L4]
+stage: manage
 component_id: SCA-001
 component_name: 销售合同审批模块
 tags: [adr, contract, approval, sales, L4, skill]

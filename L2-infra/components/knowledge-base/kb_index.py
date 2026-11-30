@@ -271,7 +271,19 @@ def validate(docs: list[Doc]) -> int:
             drift.append(f"{d.path}: {w}")
 
         if not d.doc_id:
-            soft.append(f"{d.path}: 缺 id")
+            # 导入库/人格文件有自己的 id 体系，不强制 KB 三字段 id（2026-11-30 定标）
+            #  - by-category/business + by-category/industry：业务导入库，dimension 体系，id 非其 schema
+            #  - by-layer/*/roles/*（AGENTS/IDENTITY/SOUL）：人格文件，dimension 有但 id 非其 schema
+            if not (
+                d.dimension
+                or ("knowledge-base/by-category/business" in d.path)
+                or ("knowledge-base/by-category/industry" in d.path)
+                or (
+                    "knowledge-base/by-layer" in d.path
+                    and "/roles/" in d.path
+                )
+            ):
+                soft.append(f"{d.path}: 缺 id")
         if not d.title:
             hard.append(f"{d.path}: 缺 title")
         # 业务知识库不需要 layers/stage（有自己的维度体系）

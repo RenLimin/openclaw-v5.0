@@ -1,5 +1,6 @@
 ---
 title: 个人/家庭财务仪表盘设计
+id: KB-L3-001
 layers: [L3]
 stage: design
 category: industry-practice

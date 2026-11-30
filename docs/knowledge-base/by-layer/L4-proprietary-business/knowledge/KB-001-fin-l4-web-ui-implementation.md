@@ -1,5 +1,6 @@
 ---
 title: FIN-L4 Web UI 美化实现记录
+id: KB-L4-001
 layers: [L4]
 stage: develop
 category: project-experience

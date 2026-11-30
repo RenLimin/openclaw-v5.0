@@ -1,10 +1,13 @@
 ---
 title: "Subagent 输出截断问题的规避方案"
+id: EXP-20260902-001
 description: "subagent 通过 sessions_history 返回大文本时被 display-cap 截断，改用'写文件+主agent读取'模式规避"
 source: "OpenClaw sessions_history 工具 + subagent 实测"
 version: "2026"
 category: "project-experience"
 type: "correct"
+layers: [L2]
+stage: manage
 tags: ["subagent", "truncation", "display-cap", "workflow"]
 last_reviewed: "2026-09-02"
 ---
