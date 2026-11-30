@@ -6,6 +6,7 @@ title: L0 系统安装层设计
 status: accepted
 deciders: [Rex, Jerry]
 layers: [L0]
+stage: manage
 tags: [l0, installation, setup, architecture, environment]
 supersedes: null
 superseded_by: null
