@@ -1,5 +1,6 @@
 ---
 title: 微交互设计模式
+id: KB-L2-003
 layers: [L2]
 stage: design
 category: industry-practice
