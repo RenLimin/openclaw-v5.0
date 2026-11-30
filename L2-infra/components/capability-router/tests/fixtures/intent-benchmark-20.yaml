@@ -1,0 +1,123 @@
+# 意图基准集 20 条 · 冻结版（Q-2 定标完成）
+
+> 定标人：**Rex**（gateway-owner / Limin Ren）
+> 定标结论（2026-11-30）：**全部按 Jerry 建议方案执行**
+> - B-1 = a：top1=`bangcle-project-retrospective`（rectification 属对外承诺型整改，产出物形态不同，不算竞品）
+> - B-4 = a：top1=`system-governor`（dag-orchestrator 是执行引擎，不产出治理结论，精排降权）
+> - B-7 = b：查询类意图组件直达优先（top1=`product-kb`）；全局精排规则：`*-manager-expert` 入口类仅在意图不确定时加权
+> - A-4 = c：自建 `wecomcli-contact` 优先，同名 plugin skill 作降级兜底
+> 用途：capability-router M-1/M-2/F-5 验收基准（PRD §4.2 / DESIGN-OUTLINE fixtures）
+> schema：`expected_top1`（应当排第一）/ `expected_set`（允许进候选集）/ `expected_mode`（skill|agent|dag）
+
+fixtures:
+  # ── A 类 · 单 skill 直达 ──
+  - id: A-1
+    intent: 把这段会议录音整理成正式纪要
+    expected_top1: meeting-minutes
+    expected_set: [meeting-minutes]
+    expected_mode: skill
+  - id: A-2
+    intent: 把这份扫描件 OCR 成文字并检出签名印章
+    expected_top1: ocr-digitalization
+    expected_set: [ocr-digitalization]
+    expected_mode: skill
+  - id: A-3
+    intent: 把这个 PDF 拆成两半并加水印
+    expected_top1: pdf-toolkit
+    expected_set: [pdf-toolkit]
+    expected_mode: skill
+  - id: A-4
+    intent: 查一下张三的企业微信联系方式
+    expected_top1: wecomcli-contact
+    expected_set: [wecomcli-contact, plugin:wecomcli-contact]
+    expected_mode: skill
+  - id: A-5
+    intent: 生成本月家庭记账报表
+    expected_top1: fin-l4
+    expected_set: [fin-l4]
+    expected_mode: skill
+  - id: A-6
+    intent: 查一下「合同」相关的能力和权威入口
+    expected_top1: capability-registry
+    expected_set: [capability-registry]
+    expected_mode: skill
+  - id: A-7
+    intent: 评估一下当前系统健康状态
+    expected_top1: system-health-check
+    expected_set: [system-health-check]
+    expected_mode: skill
+
+  # ── B 类 · 多 skill 竞争（已定标） ──
+  - id: B-1
+    intent: 生成项目复盘报告
+    expected_top1: bangcle-project-retrospective
+    expected_set: [bangcle-project-retrospective, customer-rectification-report, system-governor]
+    expected_mode: skill
+  - id: B-2
+    intent: 汇总某客户全部交付记录
+    expected_top1: bangcle-project-summary
+    expected_set: [bangcle-project-summary, customer-delivery-intelligence, bangcle-customer-profile]
+    expected_mode: skill
+  - id: B-3
+    intent: 汇总某客户履约义务与授权/维保到期
+    expected_top1: bangcle-obligation-summary
+    expected_set: [bangcle-obligation-summary, customer-delivery-intelligence, bangcle-project-summary]
+    expected_mode: skill
+  - id: B-4
+    intent: 梳理系统架构缺陷并出整改方案
+    expected_top1: system-governor
+    expected_set: [system-governor, system-health-check, dag-orchestrator]
+    expected_mode: skill
+  - id: B-5
+    intent: 生成项目汇报材料
+    expected_top1: bangcle-project-report
+    expected_set: [bangcle-project-report, bangcle-project-summary, customer-delivery-intelligence]
+    expected_mode: skill
+  - id: B-6
+    intent: 设计一个多步骤工作流
+    expected_top1: dag-orchestrator
+    expected_set: [dag-orchestrator, system-governor, role-library]
+    expected_mode: skill
+  - id: B-7
+    intent: 查某个产品/功能的官方口径与 SKU 信息
+    expected_top1: product-kb
+    expected_set: [product-kb, product-manager-expert, bangcle-ppt]
+    expected_mode: skill
+
+  # ── C 类 · 需 DAG 编排 ──
+  - id: C-1
+    intent: 生成交付月报
+    expected_top1: customer-delivery-intelligence
+    expected_set: [customer-delivery-intelligence]
+    expected_mode: dag
+    steps: [采集×N, 关联, 分析, 报告]
+  - id: C-2
+    intent: 按客户出交付汇报包（含验收+回款）
+    expected_top1: customer-delivery-intelligence
+    expected_set: [customer-delivery-intelligence]
+    expected_mode: dag
+    steps: [取原始文件, 人工闸, 渲染包]
+  - id: C-3
+    intent: 生成项目汇报材料并溯源
+    expected_top1: bangcle-project-report
+    expected_set: [bangcle-project-report]
+    expected_mode: dag
+    steps: [ONES 取数, 口径清洗, 汇总, 受众适配]
+  - id: C-4
+    intent: 合同审查并走审批框架
+    expected_top1: contract-approval
+    expected_set: [contract-approval]
+    expected_mode: dag
+    steps: [解析, 风险扫描, 审批链]
+  - id: C-5
+    intent: 做 BDMS 确收预算预测
+    expected_top1: bdms-revenue-forecast
+    expected_set: [bdms-revenue-forecast]
+    expected_mode: dag
+    steps: [财报输入, 口径, 预测表]
+  - id: C-6
+    intent: 跑一遍系统全量审计
+    expected_top1: system-governor
+    expected_set: [system-governor]
+    expected_mode: dag
+    steps: [多层探针, 汇总, 缺陷台账]
