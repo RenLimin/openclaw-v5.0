@@ -171,6 +171,36 @@ def check_plist_hygiene(plists=None) -> list[dict]:
     return problems
 
 
+# ─── 孤儿调度检测（2026-12-01 事故沉淀）────────────────────────────
+# 背景：memory-promotion-gate 的 promote.py「建了没接线」——组件闭环验收全绿、
+#       资产清单已登记，但**没有 plist 也没有 manifest 条目**。scheduler-guard
+#       只审计 manifest 里登记过的脚本，对漏登记对象完全不可见 → 假绿。
+#       更糟的是 audit.py 自身也从未登记进 manifest（自审盲区）。
+# 因此：反向扫描所有 LaunchAgent plist 引用的脚本，凡 manifest 未登记的一律
+#       报 orphan（gateway 的 service-env wrapper 由 openclaw 托管，豁免）。
+
+
+def find_orphan_scripts() -> list[dict]:
+    """发现「被 plist 调度但 manifest 未登记」的脚本。返回问题列表（空=干净）。"""
+    manifest = load_manifest()
+    manifest_scripts = {Path(e["script"]).name for e in manifest.get("entries", [])}
+    orphans = []
+    for script_name, plist_path in sorted(get_plist_scripts().items()):
+        if script_name in manifest_scripts:
+            continue
+        if script_name.endswith("-env-wrapper.sh"):
+            # OpenClaw gateway install 托管的 service-env wrapper，不适用自维护清单
+            continue
+        orphans.append({
+            "script": script_name,
+            "plist": plist_path,
+            "kind": "unregistered_schedule",
+            "detail": f"脚本被 {plist_path} 调度但未登记进 manifest.yaml "
+                      "（人工登记遗漏 → audit 不可见 → 假绿）",
+        })
+    return orphans
+
+
 def audit() -> dict:
     manifest = load_manifest()
     loaded = get_loaded_jobs()
@@ -219,6 +249,7 @@ def audit() -> dict:
         })
 
     hygiene = check_plist_hygiene()
+    orphans = find_orphan_scripts()
 
     return {
         "total": len(results),
@@ -227,6 +258,7 @@ def audit() -> dict:
         "plist_not_loaded": sum(1 for r in results if r["actual_status"] == "plist_exists_not_loaded"),
         "inconsistent": sum(1 for r in results if not r["consistent"]),
         "hygiene_problems": hygiene,
+        "orphan_scripts": orphans,
         "results": results,
     }
 
@@ -244,7 +276,8 @@ def main():
     # 若此处无条件 return 0，则 launchctl last_exit 永远为 0，门禁形同虚设。
     blocking = bool(report.get("hygiene_problems")) \
         or report["inconsistent"] > 0 \
-        or report["unscheduled"] > 0
+        or report["unscheduled"] > 0 \
+        or len(report.get("orphan_scripts") or []) > 0
 
     if args.json:
         print(json.dumps(report, indent=2, ensure_ascii=False))
@@ -257,6 +290,15 @@ def main():
           f"未调度: {report['unscheduled']} | plist未加载: {report['plist_not_loaded']} | "
           f"不一致: {report['inconsistent']}")
     print()
+
+    orph = report.get("orphan_scripts") or []
+    if orph:
+        print(f"⚠️  孤儿调度（被 plist 引用但 manifest 未登记）: {len(orph)}")
+        for o in orph:
+            print(f"  [{o['kind']}] {o['script']} <- {o['plist']}")
+        print()
+    else:
+        print("✅ 无孤儿调度（所有 plist 引用均已在 manifest 登记）\n")
 
     hyg = report.get("hygiene_problems") or []
     if hyg:

@@ -97,3 +97,13 @@ entries:
   schedule: 每 15min
   status: scheduled
   note: 2026-11-26 补齐调度落地——通道网络定责探针（只读采样 DNS/TCP/TLS/代理，异常才落盘 incident）
+- script: /Users/bangcle/.openclaw/workspace/L2-infra/components/memory-promotion-gate/scripts/scheduled_promote.sh
+  plist: /Users/bangcle/Library/LaunchAgents/ai.openclaw.memory-promotion.plist
+  schedule: 每天 03:30
+  status: scheduled
+  note: 2026-12-01 补齐调度落地——记忆蒸馏定时晋升（修「建了没接线」）；包装 promote.py --apply，fail-closed(exit 2)=安全空转归一为 0，真异常透出交 error-scan；launchd kickstart 实测通过
+- script: /Users/bangcle/.openclaw/workspace/L2-infra/components/scheduler-guard/audit.py
+  plist: /Users/bangcle/Library/LaunchAgents/ai.openclaw.scheduler-guard.plist
+  schedule: 每 6h + RunAtLoad
+  status: scheduled
+  note: 2026-12-01 补登记——scheduler-guard 审计一切却从未登记自己（自审盲区）；新增孤儿检测：被 plist 引用但 manifest 未登记的脚本一律报 unregistered_schedule，阻断退出
