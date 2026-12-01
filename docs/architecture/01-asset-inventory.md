@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-11-30 18:58 UTC+08:00
+最后生成：2026-12-01 12:45 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -321,8 +321,8 @@ _自建技能总计: 28 个（L2: 10, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `e596342` |
-| Commit 数 | 881 |
+| HEAD | `9343113` |
+| Commit 数 | 887 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -356,7 +356,7 @@ _自建技能总计: 28 个（L2: 10, L3: 7, L4: 11, 根目录: 0）_
 | `office-generation` | 16 | 0 | 6 | `L2-infra/components/office-generation` |
 | `persistence` | 8 | 0 | 1 | `L2-infra/components/persistence` |
 | `sandbox` | 9 | 0 | 1 | `L2-infra/components/sandbox` |
-| `scheduler-guard` | 3 | 0 | 1 | `L2-infra/components/scheduler-guard` |
+| `scheduler-guard` | 4 | 0 | 2 | `L2-infra/components/scheduler-guard` |
 | `session-boundary-guard` | 0 | 0 | 0 | `L2-infra/components/session-boundary-guard` |
 | `session-isolation` | 17 | 0 | 6 | `L2-infra/components/session-isolation` |
 | `session-recovery` | 13 | 0 | 5 | `L2-infra/components/session-recovery` |
@@ -385,7 +385,7 @@ _自建技能总计: 28 个（L2: 10, L3: 7, L4: 11, 根目录: 0）_
 | 组件 | Python 模块 | 文档 | 测试 | 路径 |
 |---|---|---|---|---|
 | `.deprecated` | 24 | 0 | 0 | `L4-proprietary/components/.deprecated` |
-| `bangcle-contract` | 118 | 25 | 3 | `L4-proprietary/components/bangcle-contract` |
+| `bangcle-contract` | 119 | 27 | 3 | `L4-proprietary/components/bangcle-contract` |
 | `bangcle-ppt` | 32 | 0 | 6 | `L4-proprietary/components/bangcle-ppt` |
 | `bdms` | 194 | 12 | 39 | `L4-proprietary/components/bdms` |
 | `cissp-trainer` | 24 | 0 | 9 | `L4-proprietary/components/cissp-trainer` |
