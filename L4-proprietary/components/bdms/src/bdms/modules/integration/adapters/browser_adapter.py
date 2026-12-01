@@ -1,6 +1,6 @@
 """Unified browser automation adapter - Playwright CDP + IAM Cookie pool.
 
-Aligns with DESIGN-OUTLINE-BROWSER-AUTOMATION-TECH-SELECTION-v1.0.md section 4.1.
+Aligns with docs/archive/DESIGN-OUTLINE-BROWSER-AUTOMATION-TECH-SELECTION-v1.0.md section 4.1.
 Unifies OA/ONES/timesheet browser automation, reusing oa_collector.py best practices.
 
 Key design:

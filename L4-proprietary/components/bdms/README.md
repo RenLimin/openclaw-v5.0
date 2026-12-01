@@ -46,6 +46,26 @@ python3 -m uvicorn bdms.web.main:app --host 127.0.0.1 --port 8000
 # 打开 http://127.0.0.1:8000/forecast
 ```
 
+## 资产 → 唯一文档索引（2026-12-01 版本对齐）
+
+> 按版本管理规范：每个资产族只保留**一个最终版**；旧版归档 `L4-proprietary/components/.deprecated/bdms/`（保留审计链），
+> 历史流程件归 `docs/archive/`。冲突处一律以索引列出的唯一版为准。
+
+| 资产族 | 唯一权威文档（最终版） | 说明 |
+|---|---|---|
+| revenue_analysis（确收分析） | `DESIGN-DETAIL-REVENUE-ANALYSIS-v1.1.md` | v1.0 基体 + v1.1 增量已**合并为单一终版**（Part I=基体 / Part II=增量，冲突以 v1.1 为准）；旧 v1.0 已归档 `.deprecated/bdms/` |
+| revenue_analysis 操作 | `OPERATIONS-REVENUE-ANALYSIS-WEB-v1.1.md` | 现行 Web 逐点验收操作单（2026-12-01）；旧 CLI 版 `OPERATIONS-REVENUE-ANALYSIS-v1.0` 已归档 |
+| revenue_analysis 需求 | `PRD-REVENUE-ANALYSIS-v1.1.md` + `GAP-ANALYSIS-REVENUE-ANALYSIS-v1.1.md` + `LOGIC-CONFIRMATION-REVENUE-ANALYSIS-20261111.md` | 口径附件长期保留 |
+| revenue_analysis 其它 | `DESIGN-OUTLINE-REVENUE-ANALYSIS-v1.0.md` / `IMPLEMENTATION-PLAN-REVENUE-ANALYSIS-v1.1.md` / `VERIFICATION-REVENUE-ANALYSIS-v1.0.md` | 单一版本，保留 |
+| revenue_forecast（动态预估） | `PRD/OUTLINE/DETAIL/IMPL/OPERATIONS/VERIFICATION-REVENUE-FORECAST-v1.0` 六件套 | 单一版本，保留 |
+| revenue（旧确收汇总，活模块） | v2.1 套件：`PRD-v2.1` / `DESIGN-OUTLINE-v2.1` / `DESIGN-DETAIL-REVENUE-v2.1` | 与 revenue_analysis 是**两个不同活模块**，均保留 |
+| 交付月报 / 合同 / 项目 / 利润 / 驾驶舱 / 集成 / 基础数据 | `DESIGN-DETAIL-*-v2.1`（7 份） | 单一版本，保留 |
+| 手动校准（calibration） | `docs/` 下 `*-MANUAL-CALIBRATION-v1.0` 六件套 | 单一版本，保留 |
+| 历史流程件 | `docs/archive/`（TASK-STATE×2、ACCEPTANCE-CHECKLIST、BDMS-REBUILD、DEVELOPMENT-TRACKING、INTEGRATION-DEVELOPMENT-TRACKING、BROWSER-AUTOMATION-TECH-SELECTION） | 非资产规格，归档保留 |
+
+**已知技术债（登记不合并）**：`revenue` 与 `revenue_analysis` 各有一套同源 Excel 摄取器（`import_budget_exec/import_plan_draft/import_all`），
+吃同一份「预算执行表 + 计划确收底稿」但落库模型不同（旧表 vs 新宽表 `rr_sheet_row`）——确属重复建设，合并已立项待评审。
+
 ## 测试
 
 ```bash

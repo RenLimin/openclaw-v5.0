@@ -1,7 +1,7 @@
 """revenue_analysis — 确收分析报告（Revenue Analysis）模块。
 
 链路：importer → validator → engine → builders → exporter → service/CLI。
-以 DESIGN-DETAIL-REVENUE-ANALYSIS-v1.0 为实施基线；202609 实测表头为准。
+以 DESIGN-DETAIL-REVENUE-ANALYSIS-v1.1 为实施基线；202609 实测表头为准。
 
 🔒 NO_TOKEN — 纯代码，零 AI 依赖。
 """

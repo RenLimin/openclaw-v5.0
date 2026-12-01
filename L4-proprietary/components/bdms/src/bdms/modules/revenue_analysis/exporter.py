@@ -1,6 +1,6 @@
 """exporter — 确收分析 Excel 导出（10 Sheet + 样式规范）。
 
-契约：DESIGN-DETAIL-REVENUE-ANALYSIS-v1.0 §9.3 / §10：
+契约：DESIGN-DETAIL-REVENUE-ANALYSIS-v1.1 §9.3 / §10：
   - 输出 output/确认收入分析_{period}.xlsx；
   - Sheet 顺序：预算执行表 → 计划确收底稿 → 汇总 → 汇总分析 →
     预算趋势分析 → 确收差异分析 → 重拆履约 → 图例 → 月度汇总记录 → 履约汇总记录；

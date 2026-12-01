@@ -754,7 +754,7 @@ CREATE INDEX IF NOT EXISTS idx_int_fm_target ON int_field_mapping(target_module,
 > **拉取方式：浏览器自动化**（已通过之前开发验证，复用 `ones-browser-export` 技能）
 
 > ✅ **实现状态**：浏览器自动化已实现（Playwright CDP 自动新开 Chrome，含还原视图+导出）。
-> **CLI 子命令 / 幂等写入 / 企微 API 方案**：待建设（见 INTEGRATION-DEVELOPMENT-TRACKING.md）。
+> **CLI 子命令 / 幂等写入 / 企微 API 方案**：待建设（见 docs/archive/INTEGRATION-DEVELOPMENT-TRACKING.md）。
 
 #### 5.1.1 概述
 
@@ -1340,7 +1340,7 @@ def validate_fetch_result(self, raw_data: list[dict], month: str) -> dict:
 > 4. **企微 API**（待授权）：wecom-cli（doc search + sheet get + sheet ranges get mode=csv；853007 权限需重新授权时自动降级）
 > 5. **浏览器自动化**（已实现可用）：Playwright CDP 连接已登录 Chrome（9222）+ `.tab-bar-item` 切 Sheet + Cmd+A/Cmd+C 剪贴板全选复制 + 表头定位/脏行过滤；确收 527 行 / 验收 530 行，与黄金数据 ID 100% 对齐。详见 `docs/architecture/components/browser-automation-wecom-doc.md` v1.1
 
-> **CLI 子命令 / 幂等写入**：待建设（见 INTEGRATION-DEVELOPMENT-TRACKING.md）。
+> **CLI 子命令 / 幂等写入**：待建设（见 docs/archive/INTEGRATION-DEVELOPMENT-TRACKING.md）。
 >
 > **当前验证状态**：
 > - wecom-cli 已配置并可用，支持文档列表、文档内容、智能表格操作（⚠️ 853007 文档权限需重新授权时自动降级）
@@ -2358,7 +2358,7 @@ class FileParser:
 
 ## 11. 浏览器自动化集成
 
-> **⚠️ 统一方案声明**：BDMS 浏览器自动化已统一为 **Playwright CDP + IAM Cookie Pool** 方案（详见 `docs/DESIGN-OUTLINE-BROWSER-AUTOMATION-TECH-SELECTION-v1.0.md`）。本章节聚焦 integration 模块的具体实现。
+> **⚠️ 统一方案声明**：BDMS 浏览器自动化已统一为 **Playwright CDP + IAM Cookie Pool** 方案（详见 `docs/archive/DESIGN-OUTLINE-BROWSER-AUTOMATION-TECH-SELECTION-v1.0.md`）。本章节聚焦 integration 模块的具体实现。
 
 ### 11.0 统一技术选型
 

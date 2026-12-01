@@ -1,6 +1,6 @@
 """caliber_builder — 双口径构建器（锁定/动态）。
 
-契约：DESIGN-DETAIL-REVENUE-ANALYSIS-v1.0 §6（黄金锚点 202609）：
+契约：DESIGN-DETAIL-REVENUE-ANALYSIS-v1.1 §6（黄金锚点 202609）：
   - 锁定 = 预算执行表 AB「2026年预计」按 A 分类（新签/递延）求和，按月 ΣP..AA；
   - 动态 = 底稿 AQ「2026年及以后计划确收」按 C 列权威分类（复用 revenue_forecast
     classifier），DUE_2026 按月份归月，IN_PIPELINE 独立桶；

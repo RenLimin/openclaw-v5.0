@@ -1,6 +1,6 @@
 """trend_builder — 预算趋势分析构建器（19 行 → ra_trend_row/ra_trend_cell）。
 
-契约：DESIGN-DETAIL-REVENUE-ANALYSIS-v1.0 §5 / §8.1：
+契约：DESIGN-DETAIL-REVENUE-ANALYSIS-v1.1 §5 / §8.1：
   - 行结构 19 行：R4-R9 递延 6 状态 + R10 递延合计 + R12-R16 新签 5 状态
     + R17 新签合计 + R18 共计 + R19 新签预计确收率；
   - engine.compute_budget_trend() 输出 15 条 line（行标签/分组/四桶计数/审计），

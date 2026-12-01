@@ -1,6 +1,6 @@
 """service — 确收分析服务层（幂等编排）。
 
-契约：DESIGN-DETAIL-REVENUE-ANALYSIS-v1.0 §9.2：
+契约：DESIGN-DETAIL-REVENUE-ANALYSIS-v1.1 §9.2：
   - generate(period, mode) 三模式幂等（auto/read/regenerate）+ job 记录；
   - import_source / summary / caliber / trend / sources_available / list_periods；
   - caliber/trend 读 ra_caliber / ra_trend_row（结构化快照），无数据 fail-closed。

@@ -1,6 +1,6 @@
 """engine — 确收分析核心计算引擎。
 
-以 DESIGN-DETAIL-REVENUE-ANALYSIS-v1.0 §4/§5/§6 为契约：
+以 DESIGN-DETAIL-REVENUE-ANALYSIS-v1.1 §4/§5/§6 为契约：
   - compute() → 10 Sheet 结构化数据（纯函数）
   - compute_budget_trend() → 19 行预算趋势交叉表
   - compute_dual_caliber() → 锁定/动态双口径

@@ -1,6 +1,6 @@
 """revenue_analysis Phase 3 — 双口径构建器 + 趋势构建器 + ra_* 落盘单元测试。
 
-覆盖（DESIGN-DETAIL-REVENUE-ANALYSIS-v1.0 §5/§6/§8.1 + VERIFICATION 红线）：
+覆盖（DESIGN-DETAIL-REVENUE-ANALYSIS-v1.1 §5/§6/§8.1 + VERIFICATION 红线）：
   - CaliberBuilder：锁定 by_group/by_month、动态权威分类、字符串日期归一化、
     by_group 关联（H 现行键 / I 预算键兜底）、MISSING 不计入口径
   - TrendBuilder：19 行 row_index 映射、R19 特殊单元格、合计行路由、未知行跳过

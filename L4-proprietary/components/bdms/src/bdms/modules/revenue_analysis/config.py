@@ -1,6 +1,6 @@
 """config — 确收分析（Revenue Analysis）配置常量。
 
-以 202609 实测表头（DESIGN-DETAIL-REVENUE-ANALYSIS-v1.0 §4.1/§4.2）为准：
+以 202609 实测表头（DESIGN-DETAIL-REVENUE-ANALYSIS-v1.1 §4.1/§4.2）为准：
   - 预算执行表：45 原始列（A–AS）+ 5 计算列（AT–AX）＝ 50 列
   - 计划确收底稿：52 列（A–AZ），38,055 数据行
   - 汇总/汇总分析/预算趋势分析/确收差异分析/重拆履约/图例/月度汇总/履约汇总

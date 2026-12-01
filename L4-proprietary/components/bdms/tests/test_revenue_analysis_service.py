@@ -1,6 +1,6 @@
 """revenue_analysis Phase 5 — Service 层 + CLI 链路单元测试。
 
-覆盖（DESIGN-DETAIL-REVENUE-ANALYSIS-v1.0 §9.2 / §9.6）：
+覆盖（DESIGN-DETAIL-REVENUE-ANALYSIS-v1.1 §9.2 / §9.6）：
   - RevenueAnalysisService.generate 三模式幂等（auto/read/regenerate）
   - summary / caliber / trend 读 ra_* 快照（fail-closed 无数据报错）
   - export 生成 10 Sheet 工作簿
