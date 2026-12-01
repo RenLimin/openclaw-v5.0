@@ -133,6 +133,79 @@ def _external_emails(window: str) -> List[str]:
     return [e for e in _EMAIL_RE.findall(window)
             if not e.lower().endswith(_BANGGLE_DOMAIN)]
 
+# ---- 2026-12-01 校准新增：专名一致性 / 技术服务验收 ----
+_REGION_PREFIX = ("北京", "上海", "广东", "浙江", "江苏", "山东", "四川", "湖北",
+                  "湖南", "河南", "河北", "福建", "安徽", "陕西", "天津", "重庆",
+                  "深圳", "广州", "杭州", "苏州", "南京", "武汉", "成都", "中国")
+_NAME_CORE_RE = re.compile(r"(科技|银行|集团|公司|研究院|保险|租赁|证券|信托|基金|控股)")
+
+
+def _name_core(name: str) -> str:
+    """公司/项目专名归一核：去空白、去地域前缀、截到首个组织词。"""
+    n = re.sub(r"\s+", "", name or "")
+    for r in _REGION_PREFIX:
+        if n.startswith(r) and len(n) > len(r):
+            n = n[len(r):]
+            break
+    m = _NAME_CORE_RE.search(n)
+    if m:
+        n = n[:m.end()]
+    return n
+
+
+def _extract_party_a(text: str) -> str:
+    """合同甲方名称（甲方：X 行首提取）。"""
+    m = re.search(r"甲方[：:]\s*([^\n]{2,40})", text or "")
+    return m.group(1).strip() if m else ""
+
+
+def _lev1(a: str, b: str) -> bool:
+    """等长单字符差异（欧数 vs 欧树）。"""
+    if not a or not b or len(a) != len(b):
+        return False
+    return sum(1 for i in range(len(a)) if a[i] != b[i]) == 1
+
+
+def _find_name_typo(text: str) -> Optional[Dict[str, Any]]:
+    """检测合同内专名一字之差变体（多数派≥3、少数派≥1 才报，防误伤）。"""
+    cands: List[str] = []
+    for m in re.finditer(r"[【\[]([^】\]]{2,30})[】\]]", text or ""):
+        cands.append(m.group(1))
+    m_pa = re.search(r"甲方[：:]\s*([^\n]{2,40})", text or "")
+    if m_pa:
+        cands.append(m_pa.group(1).strip())
+    m_eu = re.search(r"最终(?:客户|用户)[为是：:][^。；\n]{0,40}", text or "")
+    if m_eu:
+        cands.append(m_eu.group(0).split("为", 1)[-1].split("是", 1)[-1].strip())
+    title = re.search(r"^\s*[《（(]?([^《（(\n]{4,40})[）》)]?\s*$", (text or "").split("\n")[0])
+    cores = [(_name_core(c), c) for c in cands if _name_core(c)]
+    core_map: Dict[str, int] = {}
+    for core, _ in cores:
+        core_map[core] = core_map.get(core, 0) + 1
+    uniq = [c for c in core_map if len(c) >= 3]
+    best = None
+    for i in range(len(uniq)):
+        for j in range(i + 1, len(uniq)):
+            a, b = uniq[i], uniq[j]
+            if _lev1(a, b):
+                an, bn = core_map[a], core_map[b]
+                major, minor = ((a, an), (b, bn)) if an >= bn else ((b, bn), (a, an))
+                if major[1] >= 3 and minor[1] >= 1:
+                    if best is None or major[1] > best[1]:
+                        best = (major, minor)
+    if not best:
+        return None
+    (ma, man, mi, minn) = best[0] + best[1]
+    return {"major": ma, "major_n": man, "minor": mi, "minor_n": minn,
+            "evidence": "%s（%d 次）vs %s（%d 次）" % (ma, man, mi, minn)}
+
+
+_ACCEPTANCE_IMPLICIT_RE = re.compile(
+    r"(\d+)\s*(?:工作日|日|天)\s*(?:后|内|之)?[^。\n]{0,30}?"
+    r"(?:未|没有)\s*(?:反馈|回复|异议|提出|确认)[^。\n]{0,40}?(?:视为|视作|视同)")
+_SERVICE_KEYWORDS = ("服务名称", "技术服务", "测评", "服务交付物", "服务内容",
+                     "服务描述", "项目实施", "驻场", "咨询")
+
 
 def run_fixed_checks(
     form: OrderForm,
@@ -223,8 +296,11 @@ def run_fixed_checks(
             evidence="已有合同原文，全文未检出「向甲方…邮箱」等授权邮箱条款"))
 
     # L2-b 最终用户信息表（11.6 声明为附件）
+    # 2026-12-01 校准（F4）：旧版全文无「最终用户信息表」四字即转人工，
+    # 对不涉及转售/不声明该附件的合同（如 889422/889421）过度转人工。
+    # 新三态：声明且随附→pass；声明未随附→block；未声明时正文已载明
+    # 最终客户/最终用户，或最终用户=合同甲方（自用无转售）→pass；其余→manual。
     if "最终用户信息表" in text:
-        # 声明为附件：正文含该表内容（出现「序号/产品名称」表格）→ pass；仅声明 → block
         has_table_body = bool(re.search(r"最终用户信息表[\s\S]{0,400}?(序号|产品名称)", text))
         if has_table_body:
             results.append(CheckResult(
@@ -236,23 +312,66 @@ def run_fixed_checks(
                 "合同 11.6 声明附件「最终用户信息表」但未随附",
                 evidence="11.6 本合同附件：最终用户信息表", source="contract_text"))
     else:
-        results.append(_manual(
-            "end_user_table", "未检索到最终用户信息表条款，转人工",
-            evidence="已有合同原文，全文未检出「最终用户信息表」表述"))
+        m_eu = re.search(r"最终(?:客户|用户)[为是：:][^。；\n]{0,40}", text)
+        if m_eu:
+            results.append(CheckResult(
+                "end_user_table", "pass", "未声明最终用户信息表，但正文已载明最终用户",
+                evidence=m_eu.group(0).replace("\n", " ").strip(), source="contract_text"))
+        else:
+            eu = (getattr(form, "end_user", "") or "").strip()
+            pa = _extract_party_a(text)
+            if eu and pa and _name_core(eu) == _name_core(pa):
+                results.append(CheckResult(
+                    "end_user_table", "pass", "未声明最终用户信息表；最终用户=合同甲方（自用，无转售）",
+                    evidence="form 最终用户 %s / 合同甲方 %s" % (eu, pa),
+                    source="contract_text"))
+            else:
+                results.append(_manual(
+                    "end_user_table", "未检索到最终用户信息表条款，转人工",
+                    evidence="已有合同原文，全文未检出「最终用户信息表」表述且未载明最终用户"))
+
 
     # L2-c 版本描述一致性（流程分项标准服务内容 vs 合同正文）
     item_desc = " ".join(
         (getattr(i, "product_name", "") or "") for i in form.items
     )
-    plus_flag = "增强版" in body_text or "PLUS" in body_text.upper()
-    license_flag = "许可版" in text
-    if plus_flag and license_flag:
+    # 2026-12-01 校准（F3）：旧版把「许可增强版」误判为「许可版+增强版」冲突
+    # （该词同时含两子串）；PLUS 也可能仅存在于 SKU 编码。现按档位一致性判定：
+    #   流程分项为高档（增强版/PLUS/许可增强版）且正文含高档词 → 一致 pass；
+    #   流程分项高档但正文只有低档（许可版/标准版）→ 冲突 warn。
+    body_up = body_text.upper()
+    b_hi = ("增强版" in body_text or "PLUS" in body_up
+            or "许可增强版" in body_text)
+    t_hi = ("增强版" in text or "许可增强版" in text)
+    t_lo = ("许可版" in text or "标准版" in text)
+    if b_hi and not t_hi and t_lo:
         results.append(CheckResult(
             "version_desc", "warn",
-            "版本描述不一致（流程分项含「增强版/PLUS」，合同正文为「许可版」）",
-            evidence="分项 vs 正文版本措辞不一致", source="contract_text"))
+            "版本描述不一致（流程分项含「增强版/PLUS」，合同正文仅见「许可版/标准版」）",
+            evidence="分项含增强档 vs 正文仅低档", source="contract_text"))
     else:
         results.append(CheckResult(
             "version_desc", "pass", "版本描述未见冲突",
-            evidence="分项/正文版本措辞一致", source="contract_text"))
+            evidence="分项/正文版本档位一致（含复合词「许可增强版」不再自碰撞）",
+            source="contract_text"))
+
+    # L2-d 合同内专名一致性（错别字）——2026-12-01 新增（N1，人工批注「请修改错别字」）
+    typo = _find_name_typo(text)
+    if typo:
+        results.append(CheckResult(
+            "name_consistency", "block",
+            "合同内专名疑似错别字：「%s」出现 %d 次 vs「%s」出现 %d 次（多数派≥3，建议确认更正）"
+            % (typo["major"], typo["major_n"], typo["minor"], typo["minor_n"]),
+            evidence=typo["evidence"], source="contract_text"))
+
+    # L2-e 技术服务验收方式（默示验收）——2026-12-01 新增（N2，人工批注「请明确技术服务验收方式」）
+    m_acc = _ACCEPTANCE_IMPLICIT_RE.search(text)
+    has_service = any(k in text for k in _SERVICE_KEYWORDS)
+    if m_acc and has_service:
+        results.append(CheckResult(
+            "service_acceptance", "block",
+            "技术服务验收方式未明确：默认『%s日未反馈/未异议即视为交付完成』，"
+            "需明确客户确认验收（外部验收应取得客户确认，邮件需双方公司邮箱并抄送证据邮箱/纸质签字盖章）"
+            % m_acc.group(1),
+            evidence=m_acc.group(0)[:120], source="contract_text"))
     return results

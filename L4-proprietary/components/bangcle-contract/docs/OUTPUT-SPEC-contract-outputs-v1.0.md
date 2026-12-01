@@ -3,10 +3,10 @@
 | 项 | 值 |
 |---|---|
 | 文档 | OUTPUT-SPEC |
-| 版本 | v1.1（2026-11-30 实现批次，与 DESIGN-DETAIL v1.0 对应） |
+| 版本 | v1.2（2026-12-01 校准批次：新增 name_consistency / service_acceptance 检查；rule_set=L3-contract-management-v1.2） |
 | 层级 | L4 专有业务层 |
 | 组件编码 | bangcle-contract |
-| 状态 | ✅ 规范已实现（对应实现：L3 contract-parser-v1.1 / L4 RULE_SET_VERSION v1.1） |
+| 状态 | ✅ 规范已实现（对应实现：L3 risk-engine-v1.2 / L4 RULE_SET_VERSION v1.2） |
 | 依据 | 实测生成代码 `report.py` / `remark.py` / `clause_extract.py` / `orchestrator.py` + ADR-035 应答契约门禁 |
 
 > 适用范围：本组件所有面向 OA 审批与人工复核的产出。规范与代码一一对应，改动代码必须先改本规范。

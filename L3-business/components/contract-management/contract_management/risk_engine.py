@@ -43,6 +43,17 @@ def _check_penalty_reasonable(text: str) -> bool:
     return True
 
 
+_REL_PERIOD_RE = re.compile(r"(\d+\s*(?:年|个月|年期|周|天|日))|(一|两|三|四|五|六|七|八|九|十|半)\s*(?:年|个月)")
+
+def _count_relative_periods(text: str) -> int:
+    """统计相对期限表述（1年 / 12个月 / 1年期 / 一年），兼容中文数字。
+
+    2026-12-01 校准（F2）：软件授权合同多用相对期限「1年/1年期」，
+    旧 2.4 只数绝对日期导致「服务期限不明确」误报。
+    """
+    return len(_REL_PERIOD_RE.findall(text))
+
+
 def _count_dates(text: str) -> int:
     """统计合同中出现的日期个数，兼容「年月日」与点分/斜杠（2027.01.01 / 2027-01-01）。
 
@@ -53,6 +64,8 @@ def _count_dates(text: str) -> int:
     dotted = re.findall(r'\d{4}[.\-/]\d{1,2}[.\-/]\d{1,2}', text)
     return len(cn) + len(dotted)
 
+
+RISK_ENGINE_VERSION = "L3-risk-engine-v1.2"  # 2026-12-01 校准：2.1 词库扩展+2.4 相对期限
 
 # ============================================================
 # 22 条风险检查规则
@@ -72,9 +85,12 @@ CHECK_RULES: List[RiskRule] = [
 
     # 二、合同标的
     RiskRule("2.1", "合同标的", "服务内容描述清晰", "high", "§470",
-             lambda t: "服务内容" in t or "服务目标" in t or "技术服务" in t),
+             lambda t: any(k in t for k in (
+                 "服务内容", "服务目标", "技术服务", "产品名称", "产品/服务名称",
+                 "服务名称", "授权软件", "软件产品", "合同标的", "货物名称",
+                 "采购内容", "项目内容"))),
     RiskRule("2.4", "合同标的", "服务期限/起止日期明确", "medium", "§511",
-             lambda t: _count_dates(t) >= 2),
+             lambda t: _count_dates(t) + _count_relative_periods(t) >= 2),
 
     # 三、金额与支付
     RiskRule("3.1", "金额与支付", "合同金额大小写", "high", "—",
