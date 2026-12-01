@@ -272,6 +272,8 @@ BU(预算趋势) = 按「履约 ID」继承上期差异表对应桶 + 本期人�
 `delivery_report_generated_at` 字段，`sources_available()` 纳入该依赖。
 引擎 `compute()` 为纯计算层，不设此门禁（可被 `_ensure_snapshots` 等内部路径复用）。
 
+**A3-HTTP（2026-12-01 补）**：`GET /api/revenue-analysis/sources/{period}` 除布尔 `available` 外，必须回传 `check_sources()` 的依赖明细——`has_budget`/`has_draft`/`has_delivery_report`/`delivery_report_generated_at`，供前端精确提示「先编制交付月报」，禁止前端只凭 `available=false` 猜测卡点；字段为只读事实，缺失即 `false`/`null`，不伪造。
+
 ---
 
 ## 5. Q4 消失金额口径

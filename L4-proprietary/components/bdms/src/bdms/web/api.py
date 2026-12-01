@@ -686,8 +686,17 @@ async def ra_sources(period: str):
     from bdms.modules.revenue_analysis.service import RevenueAnalysisService
     resolved = normalize_month(period)
     try:
-        return {"period": resolved,
-                "available": RevenueAnalysisService().sources_available(resolved)}
+        svc = RevenueAnalysisService()
+        detail = svc.engine.check_sources(resolved)
+        # A3-HTTP：除 available 外回传依赖明细，前端据此精确提示卡点（如交付月报未编制）
+        return {
+            "period": resolved,
+            "available": svc.sources_available(resolved),
+            "has_budget": detail["has_budget"],
+            "has_draft": detail["has_draft"],
+            "has_delivery_report": detail["has_delivery_report"],
+            "delivery_report_generated_at": detail["delivery_report_generated_at"],
+        }
     except Exception as e:
         raise HTTPException(400, str(e))
 

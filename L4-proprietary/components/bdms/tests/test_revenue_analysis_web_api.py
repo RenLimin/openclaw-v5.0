@@ -147,6 +147,47 @@ def test_alerts_empty_is_legal_result(server):
     assert r.json()["alerts"] == []
 
 
+def test_sources_exposes_delivery_report_dependency(server):
+    """A3-HTTP：/sources 暴露依赖明细，空库三项缺、available=false（不伪造）。"""
+    client, _ = server
+    d = client.get("/api/revenue-analysis/sources/202606").json()
+    assert d["period"] == "202606"
+    assert d["available"] is False
+    assert d["has_budget"] is False
+    assert d["has_draft"] is False
+    assert d["has_delivery_report"] is False
+    assert d["delivery_report_generated_at"] is None
+
+
+def test_sources_flips_after_delivery_report_registered(server):
+    """登记当月交付月报后 has_delivery_report 翻 true，available 仍受宽表约束。"""
+    client, db_path = server
+    conn = _db.get_connection(db_path)
+    try:
+        _db.register_month(conn, "delivery_report", "202606")
+        conn.commit()
+    finally:
+        conn.close()
+    d = client.get("/api/revenue-analysis/sources/202606").json()
+    assert d["has_delivery_report"] is True
+    assert d["delivery_report_generated_at"] is not None
+    # 仅月报就绪、宽表未导入 → 整体仍不可用（fail-closed，不臆造可生成）
+    assert d["available"] is False
+
+
+def test_generate_job_failed_without_delivery_report(server):
+    """A3 真实 HTTP：缺月报触发生成 → job 终态 failed/progress=0，message 指明先编月报。"""
+    client, _ = server
+    r = client.post("/api/revenue-analysis/generate",
+                    json={"period": "202606", "mode": "auto"})
+    assert r.status_code in (200, 202), r.text[:300]
+    job_id = r.json()["job_id"]
+    final = _poll(client, job_id)
+    assert final["status"] == "failed", final
+    assert final["progress"] == 0
+    assert "交付月报" in (final.get("message") or "")
+
+
 def test_progress_not_found(server):
     client, _ = server
     d = client.get("/api/revenue-analysis/progress/999999").json()
