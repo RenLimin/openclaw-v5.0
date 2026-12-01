@@ -90,29 +90,22 @@ NO_CONFIDENTIAL = """技术服务合同
 # ----------------------------- P1 二次确认闸 -----------------------------
 
 def test_article_title_positioning_extracts_shifted_clauses():
-    """L3 v1.3 根治：陷阱合同条号错位（知产=第五条、保密=第七条），仍须按标题抽出。"""
+    """L3 v1.3/v1.4：错位条号 + 生效同义短语，知产/保密/授权签署/生效均须抽出。"""
     d = extract_clauses(TRAP_CONTRACT)
     got = {c["category"] for c in d["clauses"]}
-    for cat in ("知识产权", "保密条款", "授权签署"):
+    for cat in ("知识产权", "保密条款", "授权签署", "合同生效"):
         assert cat in got, "%s 应已按标题语义结构化抽出，实际类别=%s" % (cat, sorted(got))
 
 
 def test_confirmation_gate_no_false_missing_on_trap():
-    """888385 陷阱合同：真缺 0；L3 v1.3 已抽出知产/保密/授权签署，合同生效仍由二次确认闸兜底。"""
+    """888385 陷阱合同：真缺 0；v1.3/v1.4 已抽出知产/保密/授权签署/生效，missing 为空。"""
     d = extract_clauses(TRAP_CONTRACT)
     missing = {m["category"]: m for m in d["missing_required"]}
 
-    # 已被 L3 标题定位结构化抽出的类别，不再进入 missing_required
-    for cat in ("知识产权", "保密条款", "授权签署"):
+    # 四类均已结构化抽出（条号错位靠标题定位；生效靠句级同义短语），不再进 missing
+    for cat in ("知识产权", "保密条款", "授权签署", "合同生效"):
         assert cat not in missing, "%s 已结构化抽出，不应再判缺失/漏抽" % cat
-
-    # 合同生效仍是全文精确正则（非条号硬编码），措辞「签字并加盖公章之日起生效」
-    # 未结构化 → 二次确认闸判「疑似漏抽」（全文确有），不得误报真缺
-    m = missing.get("合同生效")
-    assert m is not None, "合同生效应出现在 missing_required（提取器未结构化）"
-    assert m["confirmation"] == "extractor_missed", (
-        "合同生效应判 extractor_missed，实际 %s" % m["confirmation"])
-    assert m.get("evidence"), "合同生效必须携带原文证据"
+    assert not missing, "陷阱合同不应有任何缺失/漏抽: %s" % sorted(missing)
 
     # 误报率=0：无任何 confirmed_absent
     absent = [m for m in d["missing_required"] if m["confirmation"] == "confirmed_absent"]
@@ -188,11 +181,11 @@ def test_risk_point_24_dotted_dates_pass():
 # ----------------------------- 汇总口径 -----------------------------
 
 def test_risk_points_summary_no_bogus_missing():
-    """888385 陷阱合同：overall=low、真缺失 0；L3 v1.3 后疑似漏抽仅合同生效 1 项（转提示）。"""
+    """888385 陷阱合同：overall=low、真缺 0；v1.3/v1.4 四类全抽出，无缺失/漏抽点。"""
     rp = build_risk_points(DigitizedText(full_text=TRAP_CONTRACT, method="txt"))
     assert rp["overall_risk"] == "low"
-    assert rp["summary"]["missing"] == 0, "疑似漏抽不得计入缺失"
-    missed = [p for p in rp["points"] if p.get("source") == "CLAUSE_MISSED"]
-    assert missed and all(p["level"] in ("medium", "low", "warning") for p in missed),         "合同生效疑似漏抽应转提示，不应计缺失"
+    assert rp["summary"]["missing"] == 0, "不得有误报缺失"
+    assert not [p for p in rp["points"] if p.get("source") in ("CLAUSE_MISSING", "CLAUSE_MISSED")], \
+        "四类条款已结构化抽出，不应再有缺失/漏抽点"
     for p in rp["points"]:
         assert p["source"] in ("L3_CHECK_RULES", "CLAUSE_MISSING", "CLAUSE_MISSED")

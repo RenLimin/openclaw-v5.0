@@ -213,14 +213,21 @@ def test_build_contract_review_real_sample():
 
     st = cr["clauses"]["stats"]
     assert st["extracted"] > 0
-    assert cr["clauses"]["missing_required"], "必备缺失应被检出"
-    # 无提取器的类别不得计入缺失
+    # parser v1.4：886377 的 11.3 主合同生效句已可结构化抽出，missing 允许为空；
+    # 这里只校验不变式（无提取器类别不计缺失），不绑定具体漏抽数量。
     uns = set(cr["clauses"]["unsupported_categories"])
     miss = {m["category"] for m in cr["clauses"]["missing_required"]}
     assert not (uns & miss)
+    # 合同生效应已被结构化抽出（不再依赖二次确认闸）
+    assert "合同生效" in {c["category"] for c in cr["clauses"]["clauses"]}
 
+    # 法条回溯 L3：抽出的条款须携带法条锚点（§条）
+    laws = {c.get("law", "") for c in cr["clauses"]["clauses"]}
+    assert any(x.startswith("§") for x in laws), f"条款应回溯 L3 法条: {laws}"
+
+    # 纯文本 R3：parser v1.4 抽齐必备条款且 L3 引擎全 pass 时，风险点允许为空（不伪造）。
+    # 886377 的真实风险（version_desc/end_user）来自 OA 表单交叉核对，不在纯文本 R3。
     pts = cr["risk_points"]["points"]
-    assert pts, "应有风险点"
     for p in pts:
         if p["source"] == "CLAUSE_MISSING":
             assert p["level"] == "low" and p["status"] == "missing"

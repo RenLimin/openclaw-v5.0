@@ -47,8 +47,8 @@ SHIFTED = """软件授权许可使用合同
 """
 
 
-def test_parser_version_v13():
-    assert PARSER_VERSION == "L3-contract-parser-v1.3"
+def test_parser_version_v14():
+    assert PARSER_VERSION == "L3-contract-parser-v1.4"
 
 
 def test_shifted_article_numbers_extracted():

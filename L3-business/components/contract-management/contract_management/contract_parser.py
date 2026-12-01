@@ -34,7 +34,7 @@ class ParsedContract:
 
 
 # 受控解析器版本：条款提取规则变更必须递增（L4 依赖此标识写审计脚注）
-PARSER_VERSION = "L3-contract-parser-v1.3"  # 2026-12-01 条款按标题语义定位（去条号硬编码）
+PARSER_VERSION = "L3-contract-parser-v1.4"  # 2026-12-01 条款按标题语义定位（去条号硬编码）
 
 # ============================================================
 # 条款类别定义（基于《民法典》合同编）
@@ -1302,19 +1302,86 @@ def _extract_clause_合同份数(text: str) -> Optional[ContractClause]:
     return None
 
 
-def _extract_clause_合同生效(text: str) -> Optional[ContractClause]:
-    """提取合同生效条款"""
-    effect_match = re.search(r'本合同经双方签字盖章后生效', text)
+# ---- 合同生效：句级语义（v1.4，去精确短语依赖）----
+_EFFECT_SPLIT_RE = re.compile(r"[。；;\n]")
+_EFFECT_WORD_RE = re.compile(r"生效")
+_SIGN_WORDS = ("签字", "签名", "签署", "签章")
+_SEAL_WORDS = ("加盖公章", "合同专用章", "盖章", "公章")
+_MAIN_CONTRACT_WORDS = ("本合同", "本协议")
+# 干扰主题：讲补充/修改/承诺书/通知送达的「生效」，不是主合同生效条件
+_EFFECT_NOISE_TOPICS = (
+    "修改及补充", "补充及修改", "修改或补充", "补充协议", "补充合同",
+    "承诺书", "通知", "送达", "终止协议", "解除协议",
+)
 
-    if effect_match:
-        return ContractClause(
-            category="合同生效",
-            law_article="§490",
-            original_text=effect_match.group(0),
-            summary="经双方签字盖章后生效",
-            key_terms={"生效条件": "双方签字盖章"},
-        )
-    return None
+
+def _effect_sentence_candidates(text: str):
+    """切句并返回含「生效」的去空白候选句（保序去重）。"""
+    seen = set()
+    out = []
+    for raw in _EFFECT_SPLIT_RE.split(text):
+        sent = raw.strip()
+        if not sent or not _EFFECT_WORD_RE.search(sent):
+            continue
+        key = sent[:40]
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(sent)
+    return out
+
+
+def _pick_effect_sentence(text: str) -> Optional[str]:
+    """定位主合同生效句（v1.4）。
+
+    规则：句须含「生效」+ 签署/盖章动作，且主语锚定本合同（排除
+    「通知自送达…生效」「补充协议…生效」等干扰句）。优先独立生效条款段。
+    """
+    scope = _find_article_by_title(text, "合同生效") or text
+    cands = _effect_sentence_candidates(scope)
+    if not cands and scope is not text:
+        cands = _effect_sentence_candidates(text)
+
+    def is_effect(sent: str) -> bool:
+        has_sign = any(w in sent for w in _SIGN_WORDS)
+        has_seal = any(w in sent for w in _SEAL_WORDS)
+        return has_sign or has_seal
+
+    def is_noise(sent: str) -> bool:
+        return any(w in sent for w in _EFFECT_NOISE_TOPICS)
+
+    # 首选：锚定本合同 + 签署/盖章动作 + 非补充/通知类干扰句
+    main = [
+        s for s in cands
+        if is_effect(s) and any(w in s for w in _MAIN_CONTRACT_WORDS) and not is_noise(s)
+    ]
+    if main:
+        return main[0]
+    # 兜底：含签署动作但省略主语（自由文本/短条款），仍排除干扰主题（fail-closed：须有签署动作）
+    bare = [s for s in cands if is_effect(s) and not is_noise(s)]
+    return bare[0] if bare else None
+
+
+def _extract_clause_合同生效(text: str) -> Optional[ContractClause]:
+    """提取合同生效条款（v1.4：句级同义短语，兼容精确旧串）。"""
+    sent = _pick_effect_sentence(text)
+    if not sent:
+        return None
+
+    key_terms = {
+        "需签字": any(w in sent for w in _SIGN_WORDS),
+        "需盖章": any(w in sent for w in _SEAL_WORDS),
+    }
+    cond = "+".join(
+        label for label, on in (("签字", key_terms["需签字"]), ("盖章", key_terms["需盖章"])) if on
+    ) or "签署"
+    return ContractClause(
+        category="合同生效",
+        law_article="§490",
+        original_text=sent[:300],
+        summary=f"经双方{cond}后生效",
+        key_terms={"生效条件": f"双方{cond}", **key_terms},
+    )
 
 
 def _extract_clause_项目联系人(text: str) -> Optional[ContractClause]:
