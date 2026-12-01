@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-01 15:35 UTC+08:00
+最后生成：2026-12-01 22:18 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -321,8 +321,8 @@ _自建技能总计: 28 个（L2: 10, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `cf01154` |
-| Commit 数 | 896 |
+| HEAD | `b59dd91` |
+| Commit 数 | 907 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -387,13 +387,13 @@ _自建技能总计: 28 个（L2: 10, L3: 7, L4: 11, 根目录: 0）_
 | `.deprecated` | 24 | 0 | 0 | `L4-proprietary/components/.deprecated` |
 | `bangcle-contract` | 119 | 27 | 3 | `L4-proprietary/components/bangcle-contract` |
 | `bangcle-ppt` | 32 | 0 | 6 | `L4-proprietary/components/bangcle-ppt` |
-| `bdms` | 195 | 8 | 40 | `L4-proprietary/components/bdms` |
+| `bdms` | 195 | 7 | 42 | `L4-proprietary/components/bdms` |
 | `cissp-trainer` | 24 | 0 | 9 | `L4-proprietary/components/cissp-trainer` |
 | `customer-delivery-intelligence` | 21 | 7 | 1 | `L4-proprietary/components/customer-delivery-intelligence` |
 | `delivery-center` | 81 | 0 | 16 | `L4-proprietary/components/delivery-center` |
 | `fin-l4` | 57 | 0 | 14 | `L4-proprietary/components/fin-l4` |
 | `office-contract` | 14 | 0 | 3 | `L4-proprietary/components/office-contract` |
-| `product-kb` | 15 | 14 | 3 | `L4-proprietary/components/product-kb` |
+| `product-kb` | 17 | 15 | 4 | `L4-proprietary/components/product-kb` |
 | `revenue-recognition` | 21 | 0 | 0 | `L4-proprietary/components/revenue-recognition` |
 
 ---
@@ -455,7 +455,7 @@ _自建技能总计: 28 个（L2: 10, L3: 7, L4: 11, 根目录: 0）_
 |---|---|---|---|
 | bangcle-contract | — | `L4-proprietary/components/bangcle-contract` | `VERIFICATION-oa-project-management-asset-v1.0.md`, `OPERATIONS-v1.0.md`, `VERIFICATION-oa-attachment-auto-v1.0.md` |
 | Bangcle PPT 模板系统 | 基于梆梆安全官方 VI 规范的 PPT 模板生成系统，提供 DSL + 模板引擎 + 34 个预置模板，一键生成符... | `L4-proprietary/components/bangcle-ppt` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
-| BDMS — Bangcle 交付管理系统 | — | `L4-proprietary/components/bdms` | `VERIFICATION-REVENUE-ANALYSIS-v1.0.md`, `OPERATIONS-REVENUE-ANALYSIS-WEB-v1.1.md`, `VERIFICATION-REVENUE-FORECAST-v1.0.md` |
+| BDMS — Bangcle 交付管理系统 | — | `L4-proprietary/components/bdms` | `VERIFICATION-REVENUE-ANALYSIS-v1.0.md`, `VERIFICATION-IMPORTER-MERGE-20261201.md`, `OPERATIONS-REVENUE-ANALYSIS-WEB-v1.1.md` |
 | CISSP Trainer — CISSP 学习系统 v2 | 1. **安全基础入门** — 域 1、2 达到 50% 掌握度 | `L4-proprietary/components/cissp-trainer` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 | customer-delivery-intelligence | — | `L4-proprietary/components/customer-delivery-intelligence` | `OPERATIONS-customer-delivery-intelligence-v1.0.md`, `VERIFICATION-customer-delivery-intelligence-v1.0.md` |
 | BDMS — 交付月报系统 (Delivery Report Management System) | BDMS (Bangcle Delivery Monthly Statement) — 面向交付团队的自动化月报生... | `L4-proprietary/components/delivery-center` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
@@ -489,7 +489,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 > 维护：`L2-infra/components/config/capability-registry/registry.yaml`
 > 门禁：pre-commit `--check --staged`（重复家族脚本命中即阻断并指出权威入口）
 
-**共 85 项能力**（更新于 2026-12-01）
+**共 86 项能力**（更新于 2026-12-01）
 
 | 能力 ID | 名称 | 层 | 权威入口 |
 |---|---|---|---|
@@ -522,6 +522,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 | `workspace-temp-cleanup` | 工作区临时文件清理 | L2 | `python3 L2-infra/components/workspace-temp-cleanup/scripts/tempcleanctl.py dry-run` |
 | `wecom-ax-collector` | 企业微信 macOS AX 采集（只读无障碍，零注入） | L2 | `python3 L2-infra/components/wecom-ax-collector/scripts/wecom_collector.py --config L2-infra/c...` |
 | `memory-promotion-gate` | 记忆晋升门禁（dreaming 死锁旁路 / 召回信号累积） | L2 | `python3 L2-infra/components/memory-promotion-gate/scripts/promote.py --dry-run` |
+| `capability-router` | 能力路由（意图检索/注入编排，P0→P4 全闭环） | L2 | `python3 L2-infra/components/capability-router/scripts/router.py` |
 | `contract-approval` | 合同审批（L3 纯逻辑核心） | L3 | `python3 -c "from contract_approval import *; print('OK')"` |
 | `contract-management` | 合同管理（解析 / 审查 / 风险扫描 / 本体适配） | L3 | `python3 L3-business/components/contract-management/contract_management/contract_auditor.py` |
 | `delivery-management-framework` | 交付管理框架（DMS CLI） | L3 | `python3 L3-business/components/delivery-management-framework/dms_cli.py --help` |

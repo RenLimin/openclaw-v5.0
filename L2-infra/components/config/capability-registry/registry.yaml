@@ -426,6 +426,21 @@ capabilities:
     supersedes: []
 
   # ══════════ L3 通用业务组件 ══════════
+  - id: capability-router
+    name: 能力路由（意图检索/注入编排，P0→P4 全闭环）
+    layer: L2
+    authority: authoritative
+    interfaces: [router, intent, capability, retrieval, inject, orchestrator, registry]
+    entry:
+      - "python3 L2-infra/components/capability-router/scripts/router.py"
+      - "python3 L2-infra/components/capability-router/scripts/index_builder.py"
+      - "python3 -m pytest L2-infra/components/capability-router/tests/"
+    docs:
+      - "L2-infra/components/capability-router/DESIGN-v1.0.md"
+      - "L2-infra/components/capability-router/VERIFICATION-v1.0.md"
+    notes: "Q-2 基准定标 20 条冻结；M-1 Hit@5 100% / M-2 误召回 0% / M-3 token 降 0.22×；registry_client.py 复用 registry 打分；默认 inject-only 灰度零副作用。2026-11-30 全闭环（9 提交，49 测试），VERIFICATION-v1.0 入册。scheduling: on_demand（会话内按需调用）"
+    supersedes: []
+
   - id: contract-approval
     name: 合同审批（L3 纯逻辑核心）
     layer: L3

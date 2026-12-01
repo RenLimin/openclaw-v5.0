@@ -154,9 +154,9 @@ def test_adr_status_variants():
 
     root = mod.REPO_ROOT
     cases = {
-        "ADR-202611-036-session-boundary-guard": "proposed",
+        "ADR-202611-036-session-boundary-guard": "accepted",  # 4ac248c 定性 accepted（组件实建）
         "ADR-202611-037-capability-routing-orchestration-layer": "accepted",
-        "ADR-032-context-overflow-auto-recovery": "accepted",
+        "ADR-202610-032-context-overflow-auto-recovery": "accepted",  # 文件名带 202610- 前缀
     }
     for stem, expected in cases.items():
         hits = list((root / "docs").rglob(stem + ".md"))
