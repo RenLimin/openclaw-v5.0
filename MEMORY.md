@@ -130,3 +130,12 @@
 - Session: 2026-10-26 15:34:38 Asia/Shanghai: **Source**: webchat  (evidence: memory/2026-10-26-1534.md:5-5; recalls=0; score=0.3269)
 <!-- dream-promoted: 35c6490df89c -->
 - Session: 2026-10-27 20:50:13 Asia/Shanghai: **Session Key**: agent:main:dashboard:b669ddb2-3b01-4583-b4bd-3f8932dc59e9  (evidence: memory/2026-10-27-2050.md:3-3; recalls=0; score=0.3269)
+
+## Dreaming 晋升（自动 · memory-promotion-gate）
+
+<!-- dream-promoted: d69b970aee4b -->
+- 结论：不是插件 bug，是「从 agent turn 内部重载插件」的自我死锁: 日志实证（gateway.log）： > 对照 `2026-10-10T17:47:27` 成功：那次同样 queued behind 2，但 60s 内 settle → `17:47:33 applied`。 → **不是永久死锁，是 turn 级占用**。  (evidence: memory/2026-11-17-1700.md:16-17; recalls=2; score=0.5527)
+<!-- dream-promoted: f0137cae9d69 -->
+- 本次现场: 配置已落盘并解析成功：`{effectiveContextWindow:196608, microCompactMaxChars:5000, warnThreshold:0.3, debug:true}`  (evidence: memory/2026-11-17-1700.md:28-28; recalls=1; score=0.4693)
+<!-- dream-promoted: 69e867567167 -->
+- L4 组件结构统一 ✅: | 组件 | 重构前 | 测试 | |------|--------|------| | cissp-trainer | src/ + web/ 分离 | 155 ✅ | | bangcle-ppt | 多目录混根 | 249 ✅ (1 skipped) |  (evidence: memory/2026-09-11.md:20-23; recalls=1; score=0.4186)

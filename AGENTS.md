@@ -21,6 +21,29 @@ This folder is home. Treat it that way.
 - 修复路径：坏提交未推送 → 隔离临时 index（`GIT_INDEX_FILE`）+ `read-tree HEAD` + 恢复文件到工作树 + `commit-tree`/`update-ref` 替换（守护旧哈希）；全程不碰共享 index、不动并行会话 WIP。
 <!-- observed: 2026-11-30 | status: active -->
 
+### 定时任务接线红线（事故 2026-12-01，同类第二次）
+
+- 现象：memory-promotion-gate 按资产生命周期全闭环（DESIGN→测试→VERIFICATION→registry 入册→资产清单），
+  **但 promote.py 从未接入 launchd/cron** → 验收后 4 天零运行，MEMORY.md 晋升停滞。
+  组件在 registry/清单里「看似已交付」，实际是哑资产。
+- 前科：2026-11-08 check_quota_and_restore.py 写好但从未被调度（16 个「自动」脚本仅 1 个被调度）——同类根因第二次。
+- 根因：**scheduler-guard 只审计 manifest.yaml 内登记过的脚本**；漏登记对象对审计完全不可见 → 全绿假象。
+  而 manifest 登记靠人工自觉，必然漏。更糟的是 audit.py 自身也从未登记（自审盲区）。
+- Always 组件闭环验收项必须包含「**存在可持续触发机制**」：
+  需自动运行的脚本必须有 launchd/cron 调度 + scheduler-guard manifest 登记，两者齐备才算闭环。
+- Always 新增/变更 plist 后同步三处：`~/Library/LaunchAgents/` + `scheduler-guard/LaunchAgent/` 模板库 + `manifest.yaml`。
+- 机器门禁：scheduler-guard 新增 `find_orphan_scripts()`——反向扫描所有 plist 引用，
+  凡 manifest 未登记的一律报 `unregistered_schedule` 并阻断退出（tests/test_orphan_scripts.py 5 用例）。
+- 二次根治（2026-12-01 DESIGN-v1.1）：孤儿检测只抓「有 plist 但没登记」，抓不住「既无 plist 也未登记」
+  ——registry 增加 `scheduling:` 调度意图声明维度（on_demand/scheduled/event），
+  新增资产必须显式表态（`--lifecycle --require-scheduling` 门禁）；
+  scheduler-guard 新增 `find_unwired_intents()` 双向对账：声明 scheduled 必须 manifest 有条目
+  + plist 真实加载，三缺一即 `intent_not_wired` 阻断（tests/test_schedule_intent.py 9 用例）。
+  关键词猜意图不可行（原型实测 23/32 误报），意图必须作者登记时拍板。
+- 验证口径：launchd 任务用 `launchctl bootstrap/kickstart` 真实触发验证，
+  禁止仅凭 `ls plist` 或 `launchctl list` 存在就当已生效。
+<!-- observed: 2026-12-01 | status: active -->
+
 ### 资产生命周期闭环铁律（调研-设计-测试/验收标准-建设-测试-验收）
 
 所有系统资产（组件/skill）建设必须走完闭环，**且每一段都有机器门禁**：
