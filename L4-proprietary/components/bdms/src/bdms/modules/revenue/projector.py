@@ -32,6 +32,8 @@ from bdms.modules.revenue_analysis.config import (
     PLAN_MONTHS,
     SHEET_BUDGET,
     SHEET_DRAFT,
+    SHEET_MONTHLY_RECORD,
+    SHEET_PERF_RECORD,
 )
 
 # ─── budget_exec 目标字段（revenue-recognition schema，见 DESIGN-MERGE §6.1）───
@@ -340,6 +342,9 @@ class RevenueSemanticProjector:
                 )
             """)
             conn.execute("CREATE INDEX IF NOT EXISTS idx_budget_contract ON budget_exec(contract_no)")
+            # schema 演进：既有库可能是外部 v1 旧 DDL（budget_exec 仅 a202601-a202606），
+            # 补列自愈后 INSERT 全目标字段才成立。
+            RevenueSemanticProjector._ensure_columns(conn, table)
         elif table == "plan_draft":
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS plan_draft (
@@ -364,8 +369,165 @@ class RevenueSemanticProjector:
                 )
             """)
             conn.execute("CREATE INDEX IF NOT EXISTS idx_draft_contract ON plan_draft(contract_no)")
+            # schema 演进（切生产委托前必查）：现役生产 plan_draft 由外部 v1 importer
+            # 建表（47 列，无 comparison_source），而投影目标含该列；新库 DDL 自带。
+            # 统一按「缺列即 ALTER 补列」自愈，保证旧库/新库行为一致（ALTER 幂等）。
+            RevenueSemanticProjector._ensure_columns(conn, table)
+        elif table == "monthly_summary":
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS monthly_summary (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    stat_period TEXT NOT NULL,
+                    contract_period TEXT NOT NULL,
+                    new_amount REAL, new_plan_rev REAL, new_actual_rev REAL,
+                    def_plan_rev REAL, def_actual_rev REAL,
+                    total_plan_rev REAL, total_actual_rev REAL,
+                    adj_plan REAL, adj_actual REAL,
+                    created_at TEXT DEFAULT (datetime('now')),
+                    UNIQUE(stat_period, contract_period)
+                )
+            """)
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_ms_stat ON monthly_summary(stat_period)")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_ms_contract ON monthly_summary(contract_period)")
+        elif table == "performance_summary":
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS performance_summary (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    stat_period TEXT NOT NULL,
+                    category TEXT NOT NULL,
+                    new_value REAL, deferred_value REAL, total_value REAL,
+                    note TEXT,
+                    created_at TEXT DEFAULT (datetime('now')),
+                    UNIQUE(stat_period, category)
+                )
+            """)
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_ps_stat ON performance_summary(stat_period)")
+
+    # ─── 月度汇总记录投影（纯位置映射；宽表键 '0'..'10'）───
+    # 对齐 revenue-recognition/v1/importer.import_monthly_summary：
+    #   xlsx row1=大标题 row2=列头 row3+=数据（1-based）；
+    #   宽表 row_index 0=分组标题 1=列头 2+=数据（0-based）→ 取 row_index>=2。
+    MONTHLY_FIELDS = [
+        "stat_period", "contract_period", "new_amount", "new_plan_rev",
+        "new_actual_rev", "def_plan_rev", "def_actual_rev",
+        "total_plan_rev", "total_actual_rev", "adj_plan", "adj_actual",
+    ]
+
+    def project_monthly_summary(self, period: str) -> dict:
+        rows = self._wide_rows(period, SHEET_MONTHLY_RECORD)
+        out = []
+        skipped = 0
+        for r in rows:
+            d = self._data_of(r)
+            # 不依赖物理行号（canonical 宽表含大标题/列头；重摄取宽表 row_index 重编）：
+            # 仅保留 A 列为数字期间（YYYYMM）的数据行，列头「统计期间」/空标题自然排除。
+            stat = self._period_or_none(d.get("0"))
+            if stat is None:
+                skipped += 1
+                continue
+            rec = {"stat_period": stat,
+                   "contract_period": self._norm_period(d.get("1"))}
+            for i, fld in enumerate(self.MONTHLY_FIELDS[2:], start=2):
+                rec[fld] = _to_float(d.get(str(i)))
+            # 口径中性（DESIGN-MERGE §8 公式列）：adj_plan/adj_actual 在源 xlsx 是
+            # 公式（J==D+F-H, K==E+G-I）。现役 v1 importer 用不带 data_only 的读法，
+            # 读到公式串 → 转 float 失败 → 恒落 NULL；宽表 data_only 读到缓存值 0。
+            # 合并以「行为零变更」为先，复刻现役 NULL；真值 0 的口径修正须 owner 单独拍板。
+            rec["adj_plan"] = None
+            rec["adj_actual"] = None
+            out.append(rec)
+        self._write_snapshot("monthly_summary", self.MONTHLY_FIELDS, out)
+        return {"table": "monthly_summary", "period": period,
+                "rows": len(out), "skipped": skipped}
+
+    # ─── 履约汇总记录投影（纯位置映射；宽表键 '0'..'5'）───
+    # 对齐 import_performance_summary：xlsx row1=列头 row2+=数据（1-based）；
+    # 宽表 row_index 0=列头 1+=数据（0-based）→ 取 row_index>=1。
+    PERF_FIELDS = [
+        "stat_period", "category", "new_value", "deferred_value",
+        "total_value", "note",
+    ]
+
+    def project_performance_summary(self, period: str) -> dict:
+        rows = self._wide_rows(period, SHEET_PERF_RECORD)
+        out = []
+        skipped = 0
+        for r in rows:
+            d = self._data_of(r)
+            stat = self._period_or_none(d.get("0"))
+            if stat is None:
+                skipped += 1
+                continue
+            rec = {"stat_period": stat, "category": _to_str(d.get("1")),
+                   "new_value": _to_float(d.get("2")),
+                   "deferred_value": _to_float(d.get("3")),
+                   "total_value": _to_float(d.get("4")),
+                   "note": _to_str(d.get("5"))}
+            out.append(rec)
+        self._write_snapshot("performance_summary", self.PERF_FIELDS, out)
+        return {"table": "performance_summary", "period": period,
+                "rows": len(out), "skipped": skipped}
+
+    @staticmethod
+    def _norm_period(v: Any) -> Optional[str]:
+        """期间规范化：纯数字去小数（'202606.0'→'202606'）；空→None。对齐 v1 importer。"""
+        s = _to_str(v)
+        if s is None:
+            return None
+        if s.isdigit():
+            return str(int(s))
+        # 形如 202606.0 的浮点串
+        try:
+            f = float(s)
+            if f == int(f):
+                return str(int(f))
+        except (TypeError, ValueError):
+            pass
+        return s
+
+    @staticmethod
+    def _period_or_none(v: Any) -> Optional[str]:
+        """仅当规范化结果为纯数字期间（YYYYMM）时返回，否则 None（排除列头/标题/空行）。"""
+        s = RevenueSemanticProjector._norm_period(v)
+        return s if (s is not None and s.isdigit()) else None
+
+    @staticmethod
+    def _ensure_columns(conn: sqlite3.Connection, table: str) -> None:
+        """缺列自愈：目标字段中表内不存在的列一律 ALTER 补上（幂等）。
+
+        现役生产 plan_draft 无 comparison_source（外部 v1 旧 DDL）；
+        投影目标字段含之。补列让幂等覆盖（DELETE WHERE comparison_source）
+        与 INSERT 在新旧库都成立。文本列 TEXT、数值列 REAL。
+        """
+        fields = BUDGET_TARGET_FIELDS if table == "budget_exec" else DRAFT_TARGET_FIELDS
+        text = BUDGET_TEXT_FIELDS if table == "budget_exec" else DRAFT_TEXT_FIELDS
+        exist = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
+        for fld in fields:
+            if fld in exist or fld == "id":
+                continue
+            typ = "TEXT" if fld in text else "REAL"
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {fld} {typ}")
+
+    def _write_snapshot(self, table: str, fields: list[str],
+                        rows: list[dict]) -> None:
+        """全表快照覆盖（monthly/performance 无 comparison_source，
+        UNIQUE(stat_period, ...)，与现役 importer 的 DELETE 全表 + INSERT OR REPLACE 一致）。"""
+        conn = sqlite3.connect(self.semantic_db)
+        try:
+            self._ensure_table(conn, table)
+            conn.execute(f"DELETE FROM {table}")
+            placeholders = ",".join("?" for _ in fields)
+            sql = (f"INSERT OR REPLACE INTO {table} "
+                   f"({','.join(fields)}) VALUES ({placeholders})")
+            conn.executemany(sql, [[r.get(c) for c in fields] for r in rows])
+            conn.commit()
+        finally:
+            conn.close()
 
     def project_all(self, period: str) -> dict:
         budget = self.project_budget(period)
         draft = self.project_draft(period)
-        return {"budget": budget, "draft": draft}
+        monthly = self.project_monthly_summary(period)
+        perf = self.project_performance_summary(period)
+        return {"budget": budget, "draft": draft,
+                "monthly": monthly, "performance": perf}

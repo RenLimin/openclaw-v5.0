@@ -133,3 +133,49 @@
 - 黄金对账：49/55 零 mismatch；forecast_category 5/5；P 列 2634 行
 - 旧 importer 映射：`revenue/importer.py` BUDGET_FIELDS/PLAN_FIELDS/NUMERIC_FIELDS
 - config 双表：`revenue_analysis/config.py` BUDGET_COLUMNS(_202606)/DRAFT_COLUMNS(_202606)/BUDGET_EXTRA_FROM_202606
+
+---
+
+## 11. 变更落点修正（v1.1，2026-12-01 建设期实测）
+
+> 初版（§1）基于「bdms 内 AdaptiveImporter 是重复实现」的假设设计委托。建设期全链路实证推翻该假设，落点必须修正：
+
+### 11.1 真实重复链路（v1.1 裁定）
+
+| 事实 | 证据 |
+|---|---|
+| bdms 内 `AdaptiveImporter`/`UnifiedRevenueImporter` 是**死代码** | 全仓 grep：除 `__init__.py` 导出外零调用（含测试） |
+| 真实导入链路 = Web/CLI → `RevenueService` → `RevenueEngineAdapter.import_source` | `service.py:135` / `engine.py:75` / `api.py:530` |
+| 该链路解析 = 外部组件 `revenue-recognition/v1/importer.py`（4 函数直灌语义表） | `engine.py:1-40` sys.path 注入 `parents[5]/revenue-recognition/src` |
+| 重复解析 = 外部 v1（语义表） vs `revenue_analysis/importer.py`（宽表） | 同源 xlsx 两套实现 |
+
+**结论**：合并落点改为 `RevenueEngineAdapter.import_source`，旧 v1 链路保留为**显式后备**（backend=fallback_legacy，绝不静默回退）。bdms 内死代码 AdaptiveImporter 不并入（无调用者，删除属独立清理项，不在本任务）。
+
+### 11.2 合并链路（v1.1 实施）
+
+```
+xlsx → RevenueAnalysisImporter（rr_sheet_row 宽表，单一解析；import_budget_exec/import_plan_draft/import_ledgers）
+     → RevenueSemanticProjector（投影 4 语义表：budget_exec/plan_draft/monthly_summary/performance_summary）
+     → revenue.db（旧消费端 dashboard//api/revenue/*/summary_engine 零改动）
+```
+
+### 11.3 v1.1 新增决策
+
+1. **台账两表投影**（月度汇总记录/履约汇总记录）：纯位置映射（键 `'0'..'10'` / `'0'..'5'`），行判定**内容驱动**（A 列规范化为数字 YYYYMM 期间），不依赖物理 row_index（两种宽表布局 row_index 语义不同：canonical 含标题行、重摄取重编）。
+2. **adj_plan/adj_actual 公式列口径中性**：源 xlsx 这两列是公式（`J==D+F-H`）；现役 v1 importer 不带 data_only 读到公式串→恒 NULL；宽表 data_only 读到缓存 0。**合并复刻现役 NULL**（行为零变更）；0 为 Excel 真值，口径修正单独报 owner 拍板。
+3. **schema 自愈**：`_ensure_table` + `_ensure_columns` 缺列即 `ALTER TABLE ADD COLUMN`（幂等）。生产 plan_draft 47 列（无 comparison_source）、旧 budget_exec 仅 a202601-a202606——投影 INSERT 前自动补列，新旧库行为一致。
+4. **init_db 移入 fallback**：合并链路不初始化 v1 schema，只有回退才 init（避免污染语义库表结构）。
+5. `import_source(month, excel_path, wide_db_path=None)`：wide_db_path 供测试注入 tmp 库，生产默认 canonical bdms.db。
+
+### 11.4 v1.1 验收证据（实测）
+
+- 端到端（源 xlsx → 重摄取宽表 → 投影）：4 表行数 8985/36397/264/125，对生产库行列集合差 0、cell mismatch 0
+- 旧 schema 库自愈：生产 revenue.db 副本投影后 plan_draft 47→48 列，4 表 parity
+- `tests/test_revenue_projector.py` 9 passed；`tests/test_revenue_engine_merge.py` 2 passed（真实 xlsx 全链路）
+- 消费端 `test_revenue.py`+`test_dashboard.py` 零破坏（22 passed 汇总）
+- fail-closed 红线：映射缺字段即 KeyError 阻断，禁静默置空
+
+### 11.5 待 owner 拍板（v1.1 遗留）
+
+- [ ] adj_plan/adj_actual 口径：保持 NULL（现役行为）或修正为 Excel 真值 0（需单独确认，涉及金额口径）
+- [ ] bdms 内死代码 AdaptiveImporter/UnifiedRevenueImporter 是否独立清理（本任务未删，防误伤）

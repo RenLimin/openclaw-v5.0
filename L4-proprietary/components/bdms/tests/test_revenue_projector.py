@@ -266,3 +266,79 @@ def test_unknown_field_fails_closed():
                 {"I": 800, "B": "X"}, {"B": "X"}, "202606", layout="202606")
     finally:
         proj_mod.BUDGET_SEMANTIC_TO_LETTER = saved
+
+
+# ─── monthly_summary / performance_summary 黄金对账（对生产 revenue.db 只读）───
+
+def _close(a, b):
+    if a is None and b is None:
+        return True
+    if a is None or b is None:
+        return False
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return abs(a - b) < 0.01
+    return str(a) == str(b)
+
+
+def test_monthly_summary_parity(projector_tmp):
+    """月度汇总投影 vs 现役 revenue.db.monthly_summary：行数/键集合/逐列全 parity。"""
+    proj, sem_db = projector_tmp
+    res = proj.project_monthly_summary("202606")
+    assert res["rows"] == 264, f"monthly rows={res['rows']} ≠ 264"
+
+    cols = ["stat_period", "contract_period", "new_amount", "new_plan_rev",
+            "new_actual_rev", "def_plan_rev", "def_actual_rev",
+            "total_plan_rev", "total_actual_rev", "adj_plan", "adj_actual"]
+    def load(uri):
+        c = sqlite3.connect(f"file:{uri}?mode=ro", uri=True)
+        c.row_factory = sqlite3.Row
+        d = {(r["stat_period"], r["contract_period"]): r
+             for r in c.execute(f"SELECT {','.join(cols)} FROM monthly_summary")}
+        c.close()
+        return d
+    golden = load(CANONICAL_REVENUE)
+    c2 = sqlite3.connect(sem_db); c2.row_factory = sqlite3.Row
+    new = {(r["stat_period"], r["contract_period"]): r
+           for r in c2.execute(f"SELECT {','.join(cols)} FROM monthly_summary")}
+    c2.close()
+    assert set(golden) == set(new), f"键集合差: 新独有{list(set(new)-set(golden))[:3]} 黄金独有{list(set(golden)-set(new))[:3]}"
+    mm = [(k, col, golden[k][col], new[k][col])
+          for k in new for col in cols[2:] if not _close(golden[k][col], new[k][col])]
+    assert not mm, f"monthly cell mismatch（前5）: {mm[:5]}"
+
+
+def test_performance_summary_parity(projector_tmp):
+    """履约汇总投影 vs 现役 revenue.db.performance_summary：行数/键集合/逐列全 parity。"""
+    proj, sem_db = projector_tmp
+    res = proj.project_performance_summary("202606")
+    assert res["rows"] == 125, f"performance rows={res['rows']} ≠ 125"
+
+    cols = ["stat_period", "category", "new_value", "deferred_value",
+            "total_value", "note"]
+    def load(uri):
+        c = sqlite3.connect(f"file:{uri}?mode=ro", uri=True)
+        c.row_factory = sqlite3.Row
+        d = {(r["stat_period"], r["category"]): r
+             for r in c.execute(f"SELECT {','.join(cols)} FROM performance_summary")}
+        c.close()
+        return d
+    golden = load(CANONICAL_REVENUE)
+    c2 = sqlite3.connect(sem_db); c2.row_factory = sqlite3.Row
+    new = {(r["stat_period"], r["category"]): r
+           for r in c2.execute(f"SELECT {','.join(cols)} FROM performance_summary")}
+    c2.close()
+    assert set(golden) == set(new), f"键集合差: 新独有{list(set(new)-set(golden))[:3]} 黄金独有{list(set(golden)-set(new))[:3]}"
+    mm = [(k, col, golden[k][col], new[k][col])
+          for k in new for col in cols[2:] if not _close(golden[k][col], new[k][col])]
+    assert not mm, f"performance cell mismatch（前5）: {mm[:5]}"
+
+
+def test_period_normalization():
+    """期间规范化：数字串/浮点串去小数，空→None。"""
+    f = RevenueSemanticProjector._norm_period
+    assert f("202606") == "202606"
+    assert f(202606) == "202606"
+    assert f("202606.0") == "202606"
+    assert f(None) is None
+    assert f("  ") is None
+    assert f("ABC") == "ABC"

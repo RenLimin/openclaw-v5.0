@@ -72,8 +72,14 @@ class RevenueEngineAdapter:
 
     # ─── 导入（原始 xlsx → DB）───
 
-    def import_source(self, month: str, excel_path: Optional[Path] = None) -> dict:
-        """导入原始确收对比表到 DB。"""
+    def import_source(self, month: str, excel_path: Optional[Path] = None,
+                      wide_db_path: Optional[Path] = None) -> dict:
+        """导入原始确收对比表到 DB。
+
+        合并链路（v1.0）：xlsx → 宽表 rr_sheet_row（单一解析）→ 投影回语义表。
+        旧 v1 链路为显式后备（backend=fallback_legacy，绝不静默回退）。
+        wide_db_path 供测试注入 tmp 库；生产默认 canonical bdms.db。
+        """
         if not _HAS_REVENUE:
             raise RuntimeError(f"无法加载 revenue-recognition: {_REVENUE_IMPORT_ERROR}")
 
@@ -82,21 +88,54 @@ class RevenueEngineAdapter:
             raise FileNotFoundError(f"{month} 找不到确收对比表")
 
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        # 初始化原实现的 schema
-        _rr_db.init_db(self.db_path)
 
-        counts = {}
-        for name, fn in [
-            ("plan_draft", _rr_importer.import_plan_draft),
-            ("budget_exec", _rr_importer.import_budget_exec),
-            ("monthly_summary", _rr_importer.import_monthly_summary),
-            ("performance_summary", _rr_importer.import_performance_summary),
-        ]:
-            try:
-                counts[name] = fn(Path(path), self.db_path)
-            except Exception as e:
-                counts[name] = f"error: {str(e)[:100]}"
-        return counts
+        # 合并链路（DESIGN-DETAIL-IMPORTER-MERGE v1.0，2026-12-01）：
+        #   单一解析：RevenueAnalysisImporter（xlsx → rr_sheet_row 宽表）
+        #   + 投影：RevenueSemanticProjector（宽表 → revenue.db 语义表）。
+        # 旧 revenue-recognition v1 双解析保留为显式后备（绝不静默回退）。
+        wide_db = Path(wide_db_path) if wide_db_path else _db.DB_PATH
+        try:
+            counts = self._import_via_wide(month, path, wide_db)
+            counts["backend"] = "wide_projector"
+            return counts
+        except Exception as e:
+            # 旧 v1 链路需要 v1 schema（budget_exec 仅 a202601-a202606 六列）：
+            # 仅在回退路径初始化，避免污染合并链路的语义库表结构。
+            _rr_db.init_db(self.db_path)
+            counts = {}
+            for name, fn in [
+                ("plan_draft", _rr_importer.import_plan_draft),
+                ("budget_exec", _rr_importer.import_budget_exec),
+                ("monthly_summary", _rr_importer.import_monthly_summary),
+                ("performance_summary", _rr_importer.import_performance_summary),
+            ]:
+                try:
+                    counts[name] = fn(Path(path), self.db_path)
+                except Exception as e2:
+                    counts[name] = f"error: {str(e2)[:100]}"
+            counts["backend"] = "fallback_legacy"
+            counts["fallback_reason"] = str(e)[:200]
+            return counts
+
+    def _import_via_wide(self, month: str, path: Path, wide_db: Path) -> dict:
+        """宽表单一摄取 + 语义表投影（合并链路核心，供 import_source 使用）。"""
+        from bdms.modules.revenue_analysis.importer import RevenueAnalysisImporter
+        from bdms.modules.revenue.projector import RevenueSemanticProjector
+
+        imp = RevenueAnalysisImporter(db_path=wide_db)
+        imp.import_budget_exec(path, month)
+        imp.import_plan_draft(path, month)
+        imp.import_ledgers(path, month)
+
+        proj = RevenueSemanticProjector(wide_db=wide_db, semantic_db=self.db_path)
+        res = proj.project_all(month)
+        # 归一化返回结构（兼容旧 counts：plan_draft/budget_exec/monthly_summary/performance_summary）
+        return {
+            "plan_draft": {"rows": res["draft"]["rows"]},
+            "budget_exec": {"rows": res["budget"]["rows"]},
+            "monthly_summary": {"rows": res["monthly"]["rows"]},
+            "performance_summary": {"rows": res["performance"]["rows"]},
+        }
 
     # ─── 计算 ───
 

@@ -55,3 +55,46 @@ tests/test_revenue.py + test_dashboard.py: 11 passed, 16 skipped (既有 skip) i
 1. 设计文档 `DESIGN-DETAIL-IMPORTER-MERGE-v1.0.md` 审核（当前 DRAFT）
 2. `AdaptiveImporter` 退役方式：委托投影器 or 标记 deprecated（二选一）
 3. 本批 3 文件 + VERIFICATION 是否纳入版本库（隔离提交 + 推送授权）
+
+---
+
+## 7. 第二轮验收（v1.1：切生产委托，2026-12-01 建设期追加）
+
+> 依据「按推荐方案继续」授权，完成从「纯投影器」到「真实导入链路合并」的完整闭环。
+
+### 7.1 v1.1 交付增量
+
+| 文件 | 变更 |
+|---|---|
+| `src/bdms/modules/revenue/engine.py` | `import_source` 切合并链路（宽表摄取+投影），旧 v1 链路保留为显式后备；`init_db` 移入 fallback |
+| `src/bdms/modules/revenue/projector.py` | +monthly/performance 两表投影；内容驱动行判定；schema 自愈 `_ensure_columns`；adj 公式列口径中性 |
+| `tests/test_revenue_engine_merge.py` | 新增 engine 级端到端验收（2 用例） |
+| `tests/test_revenue_projector.py` | +3 用例（monthly/perf parity、期间规范化）共 9 用例 |
+
+### 7.2 关键实测证据
+
+1. **端到端单解析**：源 xlsx → tmp 宽表重摄取 → 投影，4 表行数 8985/36397/264/125，对生产库**行列集合差 0、cell mismatch 0**
+2. **旧 schema 库自愈**：生产 revenue.db 副本（plan_draft 47 列无 comparison_source）投影后自动补列 → 48 列，4 表 parity
+3. **公式列口径**：adj_plan/adj_actual 源为公式（`J==D+F-H`），现役 NULL vs 宽表缓存 0；合并复刻现役 NULL（行为零变更），真值 0 修正待 owner 拍板
+4. **死代码澄清**：bdms 内 AdaptiveImporter 零调用者（非真链路），真重复在外部 v1 vs 宽表摄取器；合并落点修正为 engine.import_source
+
+### 7.3 v1.1 测试统计
+
+```
+tests/test_revenue_projector.py:       9 passed
+tests/test_revenue_engine_merge.py:    2 passed（真实 xlsx 全链路 40s）
+tests/test_revenue.py + test_dashboard.py: 22 passed, 16 skipped（消费端零破坏）
+```
+
+### 7.4 红线合规（v1.1）
+
+- ✅ 金额口径零变更（adj 复刻 NULL；其余列 parity 全验证）
+- ✅ 旧消费端零改动（dashboard//api/revenue/*/summary_engine 未动）
+- ✅ 未删外部组件/旧 importer（仅新增路径，显式后备）
+- ✅ tmp 库验证，canonical 零污染
+- ✅ fail-closed：映射缺字段即阻断
+
+### 7.5 遗留待 owner 拍板
+
+- [ ] adj_plan/adj_actual 口径：NULL（现役） or 0（Excel 真值）
+- [ ] bdms 内死代码 AdaptiveImporter 独立清理（本任务未删）
