@@ -23,7 +23,7 @@ for arg in "$@"; do
 done
 
 echo "===== [1/3] OA 增量抓取 ====="
-python3 "$SCRIPT_DIR/oa_incremental_sync.py" --root "$KB_ROOT" "${EXTRA_ARGS[@]}" || exit 1
+python3 "$SCRIPT_DIR/oa_incremental_sync.py" --root "$KB_ROOT" ${EXTRA_ARGS+"${EXTRA_ARGS[@]}"} || exit 1
 if [ -n "$DRY_RUN" ]; then
   echo "（dry-run：跳过入库与索引）"
   exit 0
