@@ -177,5 +177,12 @@ xlsx → RevenueAnalysisImporter（rr_sheet_row 宽表，单一解析；import_b
 
 ### 11.5 待 owner 拍板（v1.1 遗留）
 
-- [ ] adj_plan/adj_actual 口径：保持 NULL（现役行为）或修正为 Excel 真值 0（需单独确认，涉及金额口径）
-- [ ] bdms 内死代码 AdaptiveImporter/UnifiedRevenueImporter 是否独立清理（本任务未删，防误伤）
+- [x] adj_plan/adj_actual 口径：owner 2026-12-01 拍板与 Excel 一致，投影公式缓存值（见 §12）
+- [x] bdms 内死代码 AdaptiveImporter/UnifiedRevenueImporter 已独立清理（见 §12）
+
+---
+
+## 12. owner 决策落地（v1.2，2026-12-01 17:48）
+
+1. **adj_plan/adj_actual 口径 = 与 Excel 一致**：投影器使用宽表摄取阶段 `openpyxl(data_only=True)` 保存的公式缓存值，不再复刻旧 v1 importer 读公式串导致的 NULL。202606 实测 264 行均有缓存值，数值为 0 或 ±1e-12 浮点残差。
+2. **清理死代码**：删除 bdms 内 `src/bdms/modules/revenue/importer.py`（`AdaptiveImporter` / `UnifiedRevenueImporter`），并移除 `src/bdms/modules/revenue/__init__.py` 导出。全仓引用核查：生产/测试代码零调用，仅历史文档与包导出引用；真实链路保持 `RevenueEngineAdapter.import_source` → 宽表摄取 → 投影器，外部 revenue-recognition v1 仅作显式后备。

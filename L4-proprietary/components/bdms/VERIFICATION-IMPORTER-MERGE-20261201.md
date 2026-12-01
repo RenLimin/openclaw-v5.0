@@ -96,5 +96,21 @@ tests/test_revenue.py + test_dashboard.py: 22 passed, 16 skipped（消费端零�
 
 ### 7.5 遗留待 owner 拍板
 
-- [ ] adj_plan/adj_actual 口径：NULL（现役） or 0（Excel 真值）
-- [ ] bdms 内死代码 AdaptiveImporter 独立清理（本任务未删）
+- [x] adj_plan/adj_actual 口径：owner 拍板与 Excel 一致（公式缓存值，见 §8）
+- [x] bdms 内死代码 AdaptiveImporter/UnifiedRevenueImporter 已删除（见 §8）
+
+---
+
+## 8. v1.2 owner 决策验收（2026-12-01 17:48）
+
+### 8.1 adj_plan/adj_actual 与 Excel 一致
+
+- 数据源：`rr_sheet_row.data` 中「月度汇总记录」J/K 列（键 `9`/`10`），摄取器用 `openpyxl(data_only=True)` 保存公式缓存值。
+- 202606 实测：264 个数据行均非 NULL；值为 `0` 或 ±1e-12 浮点残差。
+- 测试更新：`test_monthly_summary_excel_adj_and_non_adj_parity` 对非公式列继续全 parity；单独断言 adj_* 为 Excel 缓存值口径，不再错误地把旧库 NULL 当黄金值。
+
+### 8.2 死代码清理
+
+- 删除：`src/bdms/modules/revenue/importer.py`（`AdaptiveImporter` / `UnifiedRevenueImporter`）。
+- 更新：`src/bdms/modules/revenue/__init__.py` 仅导出仍在使用的 `RevenueReportExporter`。
+- 删除前全仓 grep 核查：生产/测试代码零引用；真实链路为 `RevenueEngineAdapter.import_source`；外部 v1 importer 保留为显式后备。

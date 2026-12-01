@@ -306,7 +306,7 @@ class RevenueSemanticProjector:
         conn = sqlite3.connect(self.semantic_db)
         try:
             self._ensure_table(conn, table)
-            conn.execute(f"DELETE FROM {table} WHERE comparison_source = ?", (period,))
+            self._delete_period_or_legacy_snapshot(conn, table, period)
             cols = [c for c in fields if c != "id"]
             placeholders = ",".join("?" for _ in cols)
             sql = f"INSERT INTO {table} ({','.join(cols)}) VALUES ({placeholders})"
@@ -314,6 +314,27 @@ class RevenueSemanticProjector:
             conn.commit()
         finally:
             conn.close()
+
+    @staticmethod
+    def _delete_period_or_legacy_snapshot(conn: sqlite3.Connection, table: str,
+                                          period: str) -> None:
+        """删除当前期投影范围，兼容旧版无 comparison_source 的单期快照库。
+
+        - 新口径库：只删 comparison_source=period，不碰其他期次。
+        - 旧版库首次迁移：全表没有任何非空 comparison_source，旧 NULL 行代表
+          即将被当前期替换的单期快照；删除 NULL 旧行，避免投影后翻倍。
+        """
+        tagged = conn.execute(
+            f"SELECT COUNT(*) FROM {table} "
+            "WHERE comparison_source IS NOT NULL AND TRIM(comparison_source) <> ''"
+        ).fetchone()[0]
+        if tagged == 0:
+            conn.execute(
+                f"DELETE FROM {table} "
+                "WHERE comparison_source IS NULL OR TRIM(COALESCE(comparison_source,'')) = ''"
+            )
+        else:
+            conn.execute(f"DELETE FROM {table} WHERE comparison_source = ?", (period,))
 
     @staticmethod
     def _ensure_table(conn: sqlite3.Connection, table: str) -> None:
@@ -427,14 +448,11 @@ class RevenueSemanticProjector:
                 continue
             rec = {"stat_period": stat,
                    "contract_period": self._norm_period(d.get("1"))}
+            # owner 2026-12-01 拍板：adj_plan/adj_actual 与 Excel 保持一致。
+            # 宽表由 openpyxl data_only=True 摄取，公式列保留 xlsx 缓存结果；
+            # 不使用旧 v1 importer 的公式串→NULL 降级行为。
             for i, fld in enumerate(self.MONTHLY_FIELDS[2:], start=2):
                 rec[fld] = _to_float(d.get(str(i)))
-            # 口径中性（DESIGN-MERGE §8 公式列）：adj_plan/adj_actual 在源 xlsx 是
-            # 公式（J==D+F-H, K==E+G-I）。现役 v1 importer 用不带 data_only 的读法，
-            # 读到公式串 → 转 float 失败 → 恒落 NULL；宽表 data_only 读到缓存值 0。
-            # 合并以「行为零变更」为先，复刻现役 NULL；真值 0 的口径修正须 owner 单独拍板。
-            rec["adj_plan"] = None
-            rec["adj_actual"] = None
             out.append(rec)
         self._write_snapshot("monthly_summary", self.MONTHLY_FIELDS, out)
         return {"table": "monthly_summary", "period": period,

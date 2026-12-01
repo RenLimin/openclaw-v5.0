@@ -78,7 +78,7 @@ def test_import_source_wide_merge(tmp_env):
         "plan_draft": ["contract_no", "perf_id", "perf_amount", "confirm_amount",
                        "contract_amount", "archive_month", "customer"],
         "monthly_summary": ["stat_period", "contract_period", "new_amount",
-                            "total_actual_rev", "adj_plan"],
+                            "total_actual_rev", "adj_plan", "adj_actual"],
         "performance_summary": ["stat_period", "category", "new_value", "total_value"],
     }
     for t, cols in specs.items():

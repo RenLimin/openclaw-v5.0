@@ -280,8 +280,8 @@ def _close(a, b):
     return str(a) == str(b)
 
 
-def test_monthly_summary_parity(projector_tmp):
-    """月度汇总投影 vs 现役 revenue.db.monthly_summary：行数/键集合/逐列全 parity。"""
+def test_monthly_summary_excel_adj_and_non_adj_parity(projector_tmp):
+    """月度汇总投影：非公式列对现役库 parity；adj_* 按 owner 拍板取 Excel 缓存值。"""
     proj, sem_db = projector_tmp
     res = proj.project_monthly_summary("202606")
     assert res["rows"] == 264, f"monthly rows={res['rows']} ≠ 264"
@@ -289,6 +289,8 @@ def test_monthly_summary_parity(projector_tmp):
     cols = ["stat_period", "contract_period", "new_amount", "new_plan_rev",
             "new_actual_rev", "def_plan_rev", "def_actual_rev",
             "total_plan_rev", "total_actual_rev", "adj_plan", "adj_actual"]
+    compare_cols = cols[2:-2]
+
     def load(uri):
         c = sqlite3.connect(f"file:{uri}?mode=ro", uri=True)
         c.row_factory = sqlite3.Row
@@ -303,8 +305,19 @@ def test_monthly_summary_parity(projector_tmp):
     c2.close()
     assert set(golden) == set(new), f"键集合差: 新独有{list(set(new)-set(golden))[:3]} 黄金独有{list(set(golden)-set(new))[:3]}"
     mm = [(k, col, golden[k][col], new[k][col])
-          for k in new for col in cols[2:] if not _close(golden[k][col], new[k][col])]
-    assert not mm, f"monthly cell mismatch（前5）: {mm[:5]}"
+          for k in new for col in compare_cols if not _close(golden[k][col], new[k][col])]
+    assert not mm, f"monthly 非公式列 mismatch（前5）: {mm[:5]}"
+
+    # Excel 口径：264 行全部有公式缓存值；值来自 J==D+F-H / K==E+G-I，允许浮点残差。
+    adj_non_null = [r for r in new.values() if r["adj_plan"] is not None and r["adj_actual"] is not None]
+    assert len(adj_non_null) == 264
+    assert all(abs(r["adj_plan"]) < 1e-9 for r in new.values())
+    assert all(abs(r["adj_actual"]) < 1e-9 for r in new.values())
+    # canonical 已在 2026-12-01 按 owner 决策迁移到 Excel 口径；旧库 NULL 不再是基准。
+    golden_adj = [r for r in golden.values() if r["adj_plan"] is not None and r["adj_actual"] is not None]
+    assert len(golden_adj) == 264
+    assert all(abs(r["adj_plan"]) < 1e-9 for r in golden.values())
+    assert all(abs(r["adj_actual"]) < 1e-9 for r in golden.values())
 
 
 def test_performance_summary_parity(projector_tmp):
@@ -342,3 +355,25 @@ def test_period_normalization():
     assert f(None) is None
     assert f("  ") is None
     assert f("ABC") == "ABC"
+
+
+def test_legacy_untagged_snapshot_delete_policy():
+    """旧版单期快照库首次迁移：无任何 source 标记时删除旧 NULL 快照，不允许翻倍。"""
+    proj = RevenueSemanticProjector(wide_db=CANONICAL, semantic_db=Path(":memory:"))
+    conn = sqlite3.connect(":memory:")
+    try:
+        proj._ensure_table(conn, "budget_exec")
+        conn.execute("INSERT INTO budget_exec (contract_no, comparison_source) VALUES ('LEGACY', NULL)")
+        conn.commit()
+        proj._delete_period_or_legacy_snapshot(conn, "budget_exec", "202606")
+        assert conn.execute("SELECT COUNT(*) FROM budget_exec WHERE contract_no='LEGACY'").fetchone()[0] == 0
+
+        # 已进入 source 口径后，只删除当前期；其他期次和旧 NULL（若外部遗留）均不能误删。
+        conn.execute("INSERT INTO budget_exec (contract_no, comparison_source) VALUES ('KEEP-OTHER', '202609')")
+        conn.execute("INSERT INTO budget_exec (contract_no, comparison_source) VALUES ('CURRENT', '202606')")
+        conn.commit()
+        proj._delete_period_or_legacy_snapshot(conn, "budget_exec", "202606")
+        kept = {r[0] for r in conn.execute("SELECT contract_no FROM budget_exec")}
+        assert kept == {"KEEP-OTHER"}
+    finally:
+        conn.close()
