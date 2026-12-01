@@ -107,6 +107,7 @@ SOUL.md · AGENTS.md · MEMORY.md · docs/knowledge-base/
 - Always 独立 Chrome 实例**用后自动关闭**（任务收尾即 kill 主进程并确认端口释放），不长期驻留。 <!-- observed: 2026-11-19 | status: active -->
 
 ## 提交授权与时机（2026-11-27 Rex 拍板）
-- Always 任务收尾的提交**按既定规则直接执行，不必逐次询问**；仅在「push 到远端」「force/rewrite 历史」「跨仓动他人分支」等不可逆外发动作前才需拍板。 <!-- observed: 2026-11-27 | status: active -->
+- Always 任务收尾的提交**按既定规则直接执行，不必逐次询问**；仅在「force/rewrite 历史」「跨仓动他人分支」等不可逆外发动作前才需拍板。 <!-- observed: 2026-11-27 | status: active -->
+- Always 验证通过后的代码**默认推送**（2026-12-01 owner 明令，取代「push 前需拍板」）；推送前仍 fetch 确认 fast-forward，遇静默数据分叉停手不自动 merge。 <!-- observed: 2026-12-01 | status: active -->
 - Always 提交仍走隔离临时 index（`GIT_INDEX_FILE` + `update-ref` 旧值守卫），只含本任务文件；共享 `.git/index` 里他线 staged 内容原样不动、不 unstage。 <!-- observed: 2026-11-27 | status: active -->
 - Always 判定真实改动量以 **HEAD→工作树**为准（`git diff` 对的是可能被并行会话污染的共享 index，会误报巨量差异）。 <!-- observed: 2026-11-27 | status: active -->
