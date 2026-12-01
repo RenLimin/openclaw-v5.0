@@ -34,7 +34,7 @@ class ParsedContract:
 
 
 # 受控解析器版本：条款提取规则变更必须递增（L4 依赖此标识写审计脚注）
-PARSER_VERSION = "L3-contract-parser-v1.1"
+PARSER_VERSION = "L3-contract-parser-v1.3"  # 2026-12-01 条款按标题语义定位（去条号硬编码）
 
 # ============================================================
 # 条款类别定义（基于《民法典》合同编）
@@ -492,6 +492,47 @@ def _split_articles(text: str) -> dict:
         if art_num not in articles or len(full) > len(articles[art_num]):
             articles[art_num] = full
     return articles
+
+
+# 2026-12-01 v1.3：条款按「标题语义」定位，去条号硬编码。
+# 标题关键词表（仅匹配每段第X条之后的标题行，不匹配正文，降低误命中）。
+_ARTICLE_TITLE_KEYWORDS = {
+    "知识产权": ("知识产权", "著作权", "版权", "专利权", "成果归属", "智力成果"),
+    "保密条款": ("保密", "商业秘密"),
+    "不可抗力": ("不可抗力",),
+    "合同解除": ("合同解除", "解除条件", "协议解除", "解除权"),
+    "合同变更": ("合同变更", "变更", "补充协议", "合同修改"),
+    "项目联系人": ("项目联系人", "联系人", "对接人", "项目联系"),
+    "授权签署": ("授权签署", "签署人", "授权代表", "签字盖章"),
+}
+
+
+def _article_title_line(full: str) -> str:
+    """取切段的标题行（去掉「第X条」前缀后的标题文字）。"""
+    head = full.split("\n", 1)[0]
+    m = re.match(r"\s*(第[一二三四五六七八九十百\d]+条)\s*(.*)$", head)
+    return m.group(2).strip() if m else head.strip()
+
+
+def _find_article_by_title(text: str, category: str, *, max_len: int = 600) -> Optional[str]:
+    """按条款标题关键词在「第X条」切段中定位目标条款全文（标题+正文）。
+
+    - 只匹配每段标题行（不含正文），避免正文出现关键词误命中相邻条；
+    - 多候选按条款出现顺序取首个命中段；
+    - 无「第X条」结构或无命中返回 None（调用方自行 fallback 全文关键词）。
+    """
+    kws = _ARTICLE_TITLE_KEYWORDS.get(category)
+    if not kws:
+        return None
+    try:
+        articles = _split_articles(text)
+    except Exception:  # noqa: BLE001
+        return None
+    for full in articles.values():
+        title = _article_title_line(full)
+        if title and any(kw in title for kw in kws):
+            return full[:max_len]
+    return None
 
 # 日违约金告警阈值（百分比/日）：严格高于千分之一/日（年化≈36.5%）才提示
 DAILY_RATE_WARN_PERCENT = 0.1
@@ -1077,17 +1118,23 @@ def _extract_clause_争议解决(text: str) -> Optional[ContractClause]:
 
 
 def _extract_clause_知识产权(text: str) -> Optional[ContractClause]:
-    """提取知识产权条款"""
-    ip_match = re.search(r'第七条[：:].*?(?=第八条|$)', text, re.DOTALL)
+    """提取知识产权条款（v1.3：按标题语义定位，去「第七条」硬编码）。"""
+    seg = _find_article_by_title(text, "知识产权")
+    ip_match = None
+    if seg:
+        ip_match = type("M", (), {"group": lambda self, n=0, t=seg: t})()
+    else:
+        # 无第X条结构时回退全文关键词
+        ip_match = re.search(r'(知识产权|著作权|版权|专利权)[^\n]{0,120}', text)
 
     original = ""
     key_terms = {}
 
     if ip_match:
         original = ip_match.group(0)[:500]
-        if "归.*甲方" in original or "甲方.*所有" in original:
+        if re.search(r"归.{0,6}甲方|甲方.{0,6}所有", original):
             key_terms["成果归属"] = "归甲方所有"
-        elif "归.*乙方" in original:
+        elif re.search(r"归.{0,6}乙方|乙方.{0,6}所有", original):
             key_terms["成果归属"] = "归乙方所有"
 
     if not original:
@@ -1104,7 +1151,14 @@ def _extract_clause_知识产权(text: str) -> Optional[ContractClause]:
 
 def _extract_clause_保密条款(text: str) -> Optional[ContractClause]:
     """提取保密条款"""
-    section4_match = re.search(r'第四条[：:].*?(?=第五条|$)', text, re.DOTALL)
+    section4_match = None
+    seg = _find_article_by_title(text, "保密条款")
+    if seg:
+        section4_match = type("M", (), {"group": lambda self, n=0, t=seg: t})()
+    else:
+        m = re.search(r'保密[^\n]{0,200}', text)  # 无第X条结构时回退
+        if m:
+            section4_match = m
 
     if not section4_match:
         return None
@@ -1133,10 +1187,10 @@ def _extract_clause_不可抗力(text: str) -> Optional[ContractClause]:
     force_match = re.search(r'不可抗力[；;，,]\s*(.+?)(?:\n|$)', text)
 
     if not force_match:
-        # 搜索第十条
-        section10 = re.search(r'第十条[：:].*?(?=第十一条|$)', text, re.DOTALL)
-        if section10 and "不可抗力" in section10.group(0):
-            force_match = section10
+        # v1.3：按标题语义定位（不再写死第十条）
+        seg = _find_article_by_title(text, "不可抗力")
+        if seg:
+            force_match = type("M", (), {"group": lambda self, n=0, t=seg: t})()
 
     if not force_match:
         return None
@@ -1155,8 +1209,15 @@ def _extract_clause_不可抗力(text: str) -> Optional[ContractClause]:
 
 
 def _extract_clause_合同解除(text: str) -> Optional[ContractClause]:
-    """提取合同解除条款"""
-    section10 = re.search(r'第十条[：:].*?(?=第十一条|$)', text, re.DOTALL)
+    """提取合同解除条款（v1.3：按标题语义定位，去「第十条」硬编码）。"""
+    seg = _find_article_by_title(text, "合同解除")
+    section10 = None
+    if seg:
+        section10 = type("M", (), {"group": lambda self, n=0, t=seg: t})()
+    else:
+        m = re.search(r'(?:合同解除|解除条件|协商一致[^\n]{0,20}解除)[^\n]{0,200}', text)
+        if m:
+            section10 = m
 
     if not section10:
         return None
@@ -1178,7 +1239,14 @@ def _extract_clause_合同解除(text: str) -> Optional[ContractClause]:
 
 def _extract_clause_合同变更(text: str) -> Optional[ContractClause]:
     """提取合同变更条款"""
-    section5 = re.search(r'第五条[：:].*?(?=第六条|$)', text, re.DOTALL)
+    seg = _find_article_by_title(text, "合同变更")  # v1.3 标题语义定位
+    section5 = None
+    if seg:
+        section5 = type("M", (), {"group": lambda self, n=0, t=seg: t})()
+    else:
+        m = re.search(r'(?:合同变更|变更[^\n]{0,10}书面|补充协议)[^\n]{0,200}', text)
+        if m:
+            section5 = m
 
     if not section5:
         return None
@@ -1251,7 +1319,14 @@ def _extract_clause_合同生效(text: str) -> Optional[ContractClause]:
 
 def _extract_clause_项目联系人(text: str) -> Optional[ContractClause]:
     """提取项目联系人条款"""
-    section9 = re.search(r'第九条[：:].*?(?=第十条|$)', text, re.DOTALL)
+    seg = _find_article_by_title(text, "项目联系人")  # v1.3 标题语义定位
+    section9 = None
+    if seg:
+        section9 = type("M", (), {"group": lambda self, n=0, t=seg: t})()
+    else:
+        m = re.search(r'(?:项目联系人|联系人|对接人)[^\n]{0,200}', text)
+        if m:
+            section9 = m
 
     if not section9:
         return None
@@ -1328,7 +1403,14 @@ def _extract_clause_付款账户(text: str) -> Optional[ContractClause]:
 
 def _extract_clause_授权签署(text: str) -> Optional[ContractClause]:
     """提取授权签署条款"""
-    section13 = re.search(r'第十三条[：:].*?(?=第十四条|$)', text, re.DOTALL)
+    seg = _find_article_by_title(text, "授权签署")  # v1.3 标题语义定位
+    section13 = None
+    if seg:
+        section13 = type("M", (), {"group": lambda self, n=0, t=seg: t})()
+    else:
+        m = re.search(r'(?:授权签署|签署人|授权代表|签字盖章)[^\n]{0,200}', text)
+        if m:
+            section13 = m
 
     if not section13:
         return None

@@ -95,27 +95,18 @@ def _read_body(raw_dir: Path, rid: str) -> str:
 
 
 def _read_contract_text(path: Optional[Path]) -> Optional[str]:
-    """读合同原文（txt/docx）；不支持的类型返回 None（转人工）。"""
+    """读合同原文（txt/docx/doc/pdf）；不支持的类型/抽取失败返回 None（转人工）。
+
+    2026-12-01：旧版对 ``.doc``(OLE2) 误用 digitize(file_type="docx")（zip 解析必失败），
+    现统一复用 attachment.read_attachment_text（.doc 走本地 textutil，单一事实源）。
+    """
     if not path or not path.exists():
         return None
-    suffix = path.suffix.lower()
-    if suffix == ".txt":
-        return path.read_text(encoding="utf-8", errors="replace")
-    if suffix in (".docx", ".doc"):
-        try:
-            from contract_review.digitize import digitize, DigitizeError
-            dt = digitize(str(path), file_type="docx")
-            return dt.full_text or None
-        except Exception:  # noqa: BLE001
-            return None
-    if suffix == ".pdf":
-        try:
-            from contract_review.digitize import digitize
-            dt = digitize(str(path), file_type="pdf")
-            return dt.full_text or None
-        except Exception:  # noqa: BLE001
-            return None
-    return None
+    try:
+        from services.oa.enhance.attachment import read_attachment_text
+        return read_attachment_text(path)
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def _party_mixing_warnings(pa: Dict[str, Any], pb: Dict[str, Any]) -> list:
