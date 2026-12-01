@@ -97,4 +97,3 @@ backups/audit-remediation-*/
 # test/coverage artifacts
 .coverage
 .pytest_cache/
-L2-infra/components/memory-promotion-gate/state/scores.json
