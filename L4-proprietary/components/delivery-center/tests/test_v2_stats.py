@@ -473,7 +473,7 @@ class TestBoundaryCases:
 
         assert len(df) == 1
         assert "履约项统计状态（即，财报-交付/确收状态）" in df.columns
-        assert df.iloc[0]["项目经理所属部门"] == "未匹配"  # 未知PM
+        assert df.iloc[0]["项目经理所属部门"] == "#N/A"  # 未知PM，VLOOKUP 未命中
 
     def test_all_missing_fields_tolerant(self):
         """大部分字段缺失：状态引擎能容错处理，不崩溃"""
@@ -505,8 +505,8 @@ class TestBoundaryCases:
         })
 
         result = determine_status(row, "2026-06-30")
-        # 全空时默认返回正常交付
-        assert result == "正常交付"
+        # 全空行：人工 c56 无 IFS 命中 → #N/A 兜底（determine_status 返回 None）
+        assert result is None
 
     def test_malformed_date_strings(self):
         """格式错误的日期字符串：不崩溃，返回默认值"""
@@ -542,8 +542,8 @@ class TestBoundaryCases:
 
         assert len(result) == 2
         assert "交付计划准确率“差异”" in result.columns
-        # 空日期计算结果为 NaN
-        assert pd.isna(result.iloc[0]["交付计划准确率“差异”"])
+        # 空日期：人工公式 IF(AE3=0,-9999,...) → -9999 哨兵
+        assert result.iloc[0]["交付计划准确率“差异”"] == -9999
 
 
 # ============================================================

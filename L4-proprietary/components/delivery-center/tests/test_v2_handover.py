@@ -106,7 +106,7 @@ class TestRevenueHandoverMapping:
         from handover_engine import build_revenue_handover_df
 
         df = build_revenue_handover_df(revenue_raw_df, "202606")
-        assert (df["月份"] == "202606").all()
+        assert (df["月份"] == 202606).all()
 
     def test_direct_mapping_columns(self, revenue_raw_df):
         """直接映射列值正确传递"""
@@ -229,8 +229,8 @@ class TestRevenueHandoverBoundary:
         df = build_revenue_handover_df(revenue_raw_df, "202606")
         # 行数不变（日期过滤逻辑依赖 dtype 判断，当前 pandas 版本用 datetime64[us]）
         assert len(df) == len(revenue_raw_df)
-        # 交接日期被转换为 datetime 类型
-        assert pd.api.types.is_datetime64_any_dtype(df["交接日期"])
+        # 交接日期按人工格式数字 YYYYMMDD（int）
+        assert pd.api.types.is_integer_dtype(df["交接日期"])
 
     def test_missing_key_columns(self):
         """缺少关键字段时仍能正常输出，缺失列填空"""

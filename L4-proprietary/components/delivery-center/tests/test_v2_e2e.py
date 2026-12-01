@@ -315,8 +315,8 @@ class TestOrchestratorFullPipeline:
 
         result = orch.build_exception_detail(df_exc, df_sign)
         assert len(result) == len(df_exc)
-        # 验证有关联列
-        assert "项目经理" in result.columns
+        # 验证有关联列（c37 项目经理团队）
+        assert "项目经理团队" in result.columns
 
     def test_build_revenue_handover(self, test_data_dirs):
         """确收交接构建"""

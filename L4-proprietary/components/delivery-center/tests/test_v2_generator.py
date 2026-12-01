@@ -38,7 +38,8 @@ class TestStatusEngine:
             "实际服务/授权结束日期": "2026-12-31",
         })
         result = determine_status(row, "2026-06-30")
-        assert result == "正常交付", f"预期 '正常交付', 实际 '{result}'"
+        # 交付邮件已归档 → 验收集合；预估验收 2026-07-01 ≥ 报告月末 → 正常验收
+        assert result == "正常验收", f"预期 '正常验收', 实际 '{result}'"
 
     def test_determine_status_normal_acceptance(self):
         """正常验收状态判定"""
@@ -93,11 +94,13 @@ class TestStatusEngine:
         
         # 验证状态列值带编号前缀
         status_val = df.iloc[0]["履约项统计状态（即，财报-交付/确收状态）"]
-        assert status_val == "1：正常交付", f"预期带编号前缀, 实际 '{status_val}'"
+        assert status_val == "4：正常验收", f"预期带编号前缀, 实际 '{status_val}'"
         
-        # 验证状态标记列（0/1）
-        assert df.iloc[0]["1：正常交付"] == 1
-        assert df.iloc[2]["3：交付异常"] == 1
+        # 验证状态标记列（c57-65 项目级聚合、仅项目首行显示；本测试无项目键 → 三行同属
+        # 项目 ""，聚合显示在第 0 行：正常验收1 + 正常服务1 + 交付异常1）
+        assert df.iloc[0]["4：正常验收"] == 1
+        assert df.iloc[0]["7：正常服务"] == 1
+        assert df.iloc[0]["3：交付异常"] == 1
 
 
 class TestMappingEngine:
@@ -134,7 +137,7 @@ class TestMappingEngine:
         if pm_dept:
             assert df.iloc[0]["项目经理所属部门"] == pm_dept[test_pm]
         # 验证未知人员
-        assert df.iloc[1]["项目经理所属部门"] == "未匹配"
+        assert df.iloc[1]["项目经理所属部门"] == "#N/A"
 
 
 class TestScoringEngine:
@@ -186,8 +189,8 @@ class TestSimpleComputedColumns:
         assert "合同归档年度" in df.columns
         
         # 验证合同归档年度
-        assert df.iloc[0]["合同归档年度"] == "2026"
-        assert df.iloc[1]["合同归档年度"] == "2026"
+        assert df.iloc[0]["合同归档年度"] == 2026
+        assert df.iloc[1]["合同归档年度"] == 2026
 
 
 class TestExceptionLookup:
@@ -214,10 +217,10 @@ class TestExceptionLookup:
         assert "异常处置状态" in df.columns
         assert "异常影响情况" in df.columns
         
-        # HT-001 应该有异常标记
-        assert df.iloc[0]["异常项目对比"] == "有"
-        # HT-002 应该没有
-        assert df.iloc[1]["异常项目对比"] == ""
+        # HT-001 应该有异常标记（c80 返回合同编号）
+        assert df.iloc[0]["异常项目对比"] == "HT-001"
+        # HT-002 没有
+        assert df.iloc[1]["异常项目对比"] == "#N/A"
 
 
 class TestReportGenerator:

@@ -126,7 +126,10 @@ def add_status_columns(df: pd.DataFrame, report_date: str) -> pd.DataFrame:
     # ── 项目级聚合计数 ──
     # 项目键：项目编号（c41）。聚合结果只写在该项目首行（统计项目编号非空行）。
     if "项目编号" not in df.columns:
-        df["项目编号"] = df["所属项目"].fillna("")
+        # L-D-07：缺「所属项目」列时兜底空串，禁止 KeyError 崩溃（边界/空表容错）
+        # 正常路径（含「所属项目」列）行为与之前逐字节一致
+        df["项目编号"] = df["所属项目"].fillna("") if "所属项目" in df.columns else ""
+
     proj = df["项目编号"].astype(str).values
 
     # 计算每行归属的项目首行索引（第一个出现该 项目编号 的位置）

@@ -198,7 +198,7 @@ def build_revenue_handover_df(df_raw: pd.DataFrame, period: str = "202606") -> p
     
     # 20. 项目经理所属区域（公式：VLOOKUP(项目经理, 图例!A:B, 2, FALSE)）
     pm_dept_map = _load_pm_dept_map()
-    df["项目经理所属区域"] = df["项目经理"].map(lambda x: pm_dept_map.get(x, "") if pd.notna(x) else "")
+    df["项目经理所属区域"] = df["项目经理"].map(lambda x: pm_dept_map.get(x, "#N/A") if pd.notna(x) else "#N/A")
     
     # 21. 跨月交接（公式：IF(ISERROR(FIND("是",交付邮件是否跨月)),"否","是")）
     def compute_cross_month(val):
@@ -390,7 +390,7 @@ def build_acceptance_handover_df(df_raw: pd.DataFrame, period: str = "202606") -
     
     # 17. 项目经理所属区域（公式：VLOOKUP(L2,图例!A:B,2,FALSE)）
     pm_dept_map = _load_pm_dept_map()
-    df["项目经理所属区域"] = df["项目经理"].map(lambda x: pm_dept_map.get(x, "") if pd.notna(x) else "")
+    df["项目经理所属区域"] = df["项目经理"].map(lambda x: pm_dept_map.get(x, "#N/A") if pd.notna(x) else "#N/A")
     
     # 18. 是否合格（公式：IF(ISERROR(FIND("是",S2)),"否","是")）
     # S2 = 第19列 = 是否接收

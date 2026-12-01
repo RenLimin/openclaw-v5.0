@@ -48,6 +48,7 @@ def exception_df():
         "异常处置状态": ["跟进中", "已关闭", "处理中", "已关闭"],
         "异常影响情况": ["交付延期 2 周", "金额增加 10%", "验收退回", "启动延期"],
         "交付说明（异常履约项统计类别）": ["交付延迟", "变更确认", "验收争议", "资源问题"],
+        "状态": ["跟进中", "已关闭", "处理中", "已关闭"],
         "事业部（区域）": ["华北区", "华北区", "华东区", "华南区"],
         "异常报备日期": ["2026-06-01", "2026-05-15", "2026-06-10", "2026-06-20"],
         "异常归档日期": ["", "2026-06-20", "", "2026-06-25"],
@@ -74,13 +75,13 @@ class TestBuildExceptionDf:
 
         df = build_exception_df(exception_df, sign_df)
 
-        assert "项目经理" in df.columns
-        # HT-001 的项目经理是张三
+        assert "项目经理团队" in df.columns
+        # HT-001 的项目经理是张三（c37 人工列存人名）
         mask = df["销售合同编号"] == "HT-001"
-        assert df.loc[mask, "项目经理"].iloc[0] == "张三"
+        assert df.loc[mask, "项目经理团队"].iloc[0] == "张三"
         # HT-003 的项目经理是王五
         mask = df["销售合同编号"] == "HT-003"
-        assert df.loc[mask, "项目经理"].iloc[0] == "王五"
+        assert df.loc[mask, "项目经理团队"].iloc[0] == "王五"
 
     def test_join_pm_team_from_sign_table(self, sign_df, exception_df):
         """异常表关联签约表：项目经理团队正确回填"""
@@ -90,7 +91,7 @@ class TestBuildExceptionDf:
 
         assert "项目经理团队" in df.columns
         mask = df["销售合同编号"] == "HT-001"
-        assert df.loc[mask, "项目经理团队"].iloc[0] == "政企一部"
+        assert df.loc[mask, "项目经理团队"].iloc[0] == "张三"
 
     def test_join_acceptance_status_from_sign_table(self, sign_df, exception_df):
         """异常表关联签约表：项目验收状态正确回填"""
@@ -114,8 +115,8 @@ class TestBuildExceptionDf:
 
         # HT-999 不在签约表里
         mask = df["销售合同编号"] == "HT-999"
-        pm_val = df.loc[mask, "项目经理"].iloc[0]
-        assert pd.isna(pm_val) or pm_val == "" or pm_val is None
+        pm_val = df.loc[mask, "项目经理团队"].iloc[0]
+        assert pm_val == "#N/A"
 
     def test_preserves_all_exception_rows(self, sign_df, exception_df):
         """build_exception_df 保留所有异常行（左连接语义）"""
@@ -132,9 +133,9 @@ class TestBuildExceptionDf:
 
         # 必须存在的核心列（在 expected_cols 白名单中的列）
         core_cols = [
-            "销售合同编号", "标题", "履约项异常/变更类型",
+            "销售合同编号", "标题", "状态",
             "异常项目-类别", "异常影响情况",
-            "项目经理", "项目经理团队", "项目验收状态",
+            "项目经理团队", "项目验收状态",
             "事业部（区域）", "异常报备日期",
         ]
         for col in core_cols:
@@ -202,8 +203,8 @@ class TestExceptionLookupOnSign:
 
         df = add_exception_lookup_columns(sign_df, exception_df)
 
-        assert df.iloc[0]["异常项目对比"] == "有"   # HT-001
-        assert df.iloc[2]["异常项目对比"] == "有"   # HT-003
+        assert df.iloc[0]["异常项目对比"] == "HT-001"
+        assert df.iloc[2]["异常项目对比"] == "HT-003"
 
     def test_mark_no_exception(self, sign_df, exception_df):
         """无异常的合同标记为空"""
@@ -211,8 +212,8 @@ class TestExceptionLookupOnSign:
 
         df = add_exception_lookup_columns(sign_df, exception_df)
 
-        assert df.iloc[1]["异常项目对比"] == ""    # HT-002 无异常
-        assert df.iloc[3]["异常项目对比"] == ""    # HT-004 无异常
+        assert df.iloc[1]["异常项目对比"] == "#N/A"    # HT-002 无异常
+        assert df.iloc[3]["异常项目对比"] == "#N/A"    # HT-004 无异常
 
     def test_lookup_exception_status(self, sign_df, exception_df):
         """异常处置状态 lookup：取第一条匹配"""
@@ -230,8 +231,8 @@ class TestExceptionLookupOnSign:
         df = add_exception_lookup_columns(sign_df, exception_df)
 
         assert "交付延期" in df.iloc[0]["异常影响情况"]
-        # HT-002 无异常，影响为空
-        assert df.iloc[1]["异常影响情况"] == ""
+        # HT-002 无异常，未命中 → #N/A
+        assert df.iloc[1]["异常影响情况"] == "#N/A"
 
     def test_multiple_exceptions_same_contract(self, sign_df, exception_df):
         """单项目多异常：lookup 只取第一条，不重复行"""
@@ -259,8 +260,8 @@ class TestExceptionBoundary:
         empty_exc = pd.DataFrame(columns=["销售合同编号", "异常处置状态", "异常影响情况", "交付说明"])
         df = add_exception_lookup_columns(sign_df, empty_exc)
 
-        assert (df["异常项目对比"] == "").all()
-        assert (df["异常处置状态"] == "").all()
+        assert (df["异常项目对比"] == "#N/A").all()
+        assert (df["异常处置状态"] == "#N/A").all()
 
     def test_empty_sign_table(self):
         """空签约表 + 有异常：返回空 DataFrame，但列存在"""
@@ -301,11 +302,11 @@ class TestExceptionBoundary:
         })
         df = add_exception_lookup_columns(sign_df, exc)
 
-        # HT-001 和 HT-003 正常标记
-        assert df.iloc[0]["异常项目对比"] == "有"
-        assert df.iloc[2]["异常项目对比"] == "有"
+        # HT-001 和 HT-003 正常标记（c80 返回合同编号）
+        assert df.iloc[0]["异常项目对比"] == "HT-001"
+        assert df.iloc[2]["异常项目对比"] == "HT-003"
         # HT-002 无异常
-        assert df.iloc[1]["异常项目对比"] == ""
+        assert df.iloc[1]["异常项目对比"] == "#N/A"
 
 
 if __name__ == "__main__":
