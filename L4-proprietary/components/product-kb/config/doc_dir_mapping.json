@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "updated": "2026-12-01",
+  "note": "文档目录->产品显式映射 SSOT（DB gitignored，规则随库走）。anchors=价格表无条目的文档归档锚点（无SKU，不产生定价结论）；links=挂到既有产品（按 name 解析）；skip_patterns=非产品文档。",
+  "ancestor_match": true,
+  "skip_patterns": [
+    "*/安服报告模版/*",
+    "梆梆_产品价格查询-*.xlsx"
+  ],
+  "links": [
+    {"dir": "安全保护产品线/智能手表保护类", "product": "智能手表应用加固软件V2.0", "reason": "智能手表加固服务平台 V2.0.0 部署/接口/测试文档，归属智能手表应用加固族"},
+    {"dir": "安全检测产品线/应用安全检测平台", "product": "应用安全测评软件维保服务", "reason": "测评平台 V5.x 特征清单/证书/国产化标准，应用安全测评族文档桶（pid5 现有110篇族级文档）"},
+    {"dir": "安全检测产品线/安全能力平台", "product": "梆梆移动安全管理平台系统V1.0", "reason": "移动安全能力平台/安全管理平台方案、招标参数、FAQ，同属梆梆移动安全管理平台族"},
+    {"dir": "安全服务产品线/重大活动网络安全保障服务", "product": "国家重大活动网络安全保障服务", "reason": "价格表企业重保服务族同名在售产品"},
+    {"dir": "物联网服务产品线/车联网", "product": "汽车信息安全测试工具箱系统V1.0", "reason": "车联网解决方案/服务范围文档，挂汽车信息安全测试平台族现有文档桶（pid175）"}
+  ],
+  "anchors": [
+    {"dir": "安全保护产品线/加固服务平台", "line_code": "security_protect", "type": "product", "family": "应用加固服务平台", "name": "应用加固服务平台（私有化部署版）", "reason": "应用加固服务平台 V7.8.x/V7.9.0 全套私有化部署文档；价格表无独立条目"},
+    {"dir": "安全保护产品线/鸿蒙应用加固（混合双框架）", "line_code": "security_protect", "type": "product", "family": "鸿蒙应用加固", "name": "鸿蒙应用加固软件V1.0（混合双框架）", "reason": "旧版 HarmonyOS V1.0 混合双框架加固；价格表现仅鸿蒙NEXT V2.0，非同一产品"},
+    {"dir": "安全服务产品线/红队攻防演练服务", "line_code": "security_service", "type": "service", "family": "红队攻防演练服务", "name": "红队攻防演练服务", "reason": "价格表无红队独立产品（仅作为重保交付型号出现），方案文档真实存在"},
+    {"dir": "安全服务产品线/SDK安全评估服务", "line_code": "security_service", "type": "service", "family": "SDK安全评估服务", "name": "SDK安全评估服务", "reason": "价格表无此 family，方案/白皮书/功能清单真实存在"},
+    {"dir": "安全服务产品线/个人信息隐私合规评估服务", "line_code": "security_service", "type": "service", "family": "个人信息隐私合规评估服务", "name": "个人信息隐私合规评估服务（方案资料）", "reason": "隐私合规评估族级销售方案/白皮书/功能清单；价格表拆单/双平台 SKU，无族级条目"},
+    {"dir": "安全服务产品线/数据出境安全咨询服务", "line_code": "security_service", "type": "service", "family": "数据出境安全咨询服务", "name": "数据出境安全咨询服务", "reason": "价格表无此 family"},
+    {"dir": "安全服务产品线/数据安全合规体系建设咨询服务", "line_code": "security_service", "type": "service", "family": "数据安全合规体系建设咨询服务", "name": "数据安全合规体系建设咨询服务", "reason": "价格表无此 family"},
+    {"dir": "安全服务产品线/数据安全培训服务", "line_code": "security_service", "type": "service", "family": "数据安全培训服务", "name": "数据安全培训服务", "reason": "价格表无此 family（仅有安全专题培训/合规赋能培训）"},
+    {"dir": "安全服务产品线/数据安全合规审计", "line_code": "security_service", "type": "service", "family": "数据安全合规审计", "name": "数据安全合规审计服务", "reason": "价格表仅有个人信息合规审计，非同一服务"}
+  ]
+}

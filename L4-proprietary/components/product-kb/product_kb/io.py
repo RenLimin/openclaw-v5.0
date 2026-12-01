@@ -3,7 +3,10 @@ IO module: Price sheet import, document scanning, text extraction
 """
 import os
 import re
+import json
+import fnmatch
 import hashlib
+from pathlib import Path
 import openpyxl
 from docx import Document as DocxDocument
 from pptx import Presentation
@@ -199,7 +202,7 @@ class PriceImporter:
 
 
 class DocScanner:
-    def __init__(self, db: ProductKBDB, root_path: str):
+    def __init__(self, db: ProductKBDB, root_path: str, mapping: Optional[Dict] = None):
         self.db = db
         self.root_path = os.path.abspath(root_path)
         # Doc type mapping by file name pattern
@@ -215,6 +218,50 @@ class DocScanner:
             (".pptx?", "ppt"),
             (".pdf", "pdf"),
         ]
+        # 文档目录->产品显式映射 SSOT（anchors + links），DB gitignored 故规则随库
+        self._mapping = mapping
+        if self._mapping is None:
+            cfg_path = Path(__file__).resolve().parent.parent / "config" / "doc_dir_mapping.json"
+            if cfg_path.exists():
+                try:
+                    self._mapping = json.loads(cfg_path.read_text(encoding="utf-8"))
+                except Exception:
+                    self._mapping = {}
+        self._skip_patterns = (self._mapping or {}).get("skip_patterns", [])
+        self._dir_product_map = self._build_dir_product_map()
+
+    def _build_dir_product_map(self) -> Dict[str, str]:
+        """配置中 anchors+links 的 dir -> product name（longest-prefix 匹配）。"""
+        m = self._mapping or {}
+        out = {}
+        for item in list(m.get("links", [])) + list(m.get("anchors", [])):
+            d = str(item.get("dir", "")).strip().strip("/")
+            name = item.get("product") or item.get("name")
+            if d and name:
+                out[d] = name
+        return out
+
+    def _is_excluded(self, rel_path: str) -> bool:
+        """非产品文档（模板/价格表）按 skip_patterns 显式跳过。"""
+        norm = rel_path.replace(os.sep, "/")
+        base = os.path.basename(norm)
+        return any(fnmatch.fnmatch(norm, pat) or fnmatch.fnmatch(base, pat)
+                   for pat in self._skip_patterns)
+
+    def _explicit_dir_match(self, rel_path: str) -> Optional[int]:
+        """沿祖先目录链找配置显式映射（取最长前缀），产品按 name 解析。"""
+        norm = rel_path.replace(os.sep, "/")
+        best_prefix = None
+        for d in self._dir_product_map:
+            if norm == d or norm.startswith(d.rstrip("/") + "/"):
+                if best_prefix is None or len(d) > len(best_prefix):
+                    best_prefix = d
+        if best_prefix is None:
+            return None
+        row = self.db.execute(
+            "SELECT id FROM product WHERE name = ?",
+            (self._dir_product_map[best_prefix],)).fetchone()
+        return row["id"] if row else None
 
     def get_file_md5(self, path: str) -> str:
         hash_md5 = hashlib.md5()
@@ -272,44 +319,64 @@ class DocScanner:
             return len(cn) * 0.8
         return 0.0
 
-    def fuzzy_match_product(self, filename: str, dirpath: str = "") -> Optional[int]:
-        """Match product by filename and directory name.
+    @staticmethod
+    def _dir_chain(dirpath) -> List[str]:
+        """把单个目录名或路径展开为祖先目录名链（自深而浅）。"""
+        if not dirpath:
+            return []
+        if isinstance(dirpath, (list, tuple)):
+            return [d for d in dirpath if d]
+        parts = re.split(r"[\/]+", str(dirpath))
+        return [d for d in parts if d and d not in (".",)]
+
+    def fuzzy_match_product(self, filename: str, dirpath: Any = "") -> Optional[int]:
+        """Match product by filename and directory name(s).
 
         Directory name is a strong signal: docs are organized in
         per-product directories, e.g. "红队攻防演练服务/".
         Filename is a secondary signal.
+
+        dirpath 可传单目录名，也可传**祖先目录链**（list 或含分隔符的相对路径）：
+        嵌套在 DEMO/POC/功能验证用例 等噪声子目录下的文档，产品线锚点目录可能在
+        2~4 层之上，故对链上每个目录名都计分取最大（深层目录权重更高）。
         """
         if not hasattr(self, "_products_cache"):
             cursor = self.db.execute("SELECT id, name, family, aliases FROM product")
             self._products_cache = cursor.fetchall()
 
         clean_file = self._strip_brackets(filename)
+        dirs = self._dir_chain(dirpath)
         best_id = None
         best_score = 0.0
 
         for row in self._products_cache:
             pid, name, family, aliases = row[0], row[1], row[2], row[3]
             score = 0.0
+            alias_list = []
+            if aliases:
+                try:
+                    alias_list = [a for a in json.loads(aliases) if a]
+                except Exception:
+                    alias_list = []
+
+            def _dir_score(text: str, base: float) -> float:
+                """深层目录权重高：链中越靠前（越深）乘数越大。"""
+                best = 0.0
+                for idx, d in enumerate(dirs):
+                    w = base * (1.0 if idx == 0 else max(0.6, 1.0 - 0.15 * idx))
+                    best = max(best, self._match_score(text, d) * w)
+                return best
+
             # family (产品服务类别) is the product-family name; directory names
             # usually correspond to family or product name
             if family:
-                if dirpath:
-                    score = max(score, self._match_score(family, dirpath) * 1.2)
+                score = max(score, _dir_score(family, 1.2))
                 score = max(score, self._match_score(family, clean_file) * 1.1)
-            if dirpath:
-                score = max(score, self._match_score(name, dirpath) * 1.0)
+            score = max(score, _dir_score(name, 1.0))
             score = max(score, self._match_score(name, clean_file) * 0.9)
-            if aliases:
-                try:
-                    import json as _json
-                    for alias in _json.loads(aliases):
-                        if not alias:
-                            continue
-                        if dirpath:
-                            score = max(score, self._match_score(alias, dirpath) * 1.0)
-                        score = max(score, self._match_score(alias, clean_file) * 0.9)
-                except Exception:
-                    pass
+            for alias in alias_list:
+                score = max(score, _dir_score(alias, 1.0))
+                score = max(score, self._match_score(alias, clean_file) * 0.9)
             if score > best_score:
                 best_score = score
                 best_id = pid
@@ -347,6 +414,12 @@ class DocScanner:
 
                 full_path = os.path.join(root, file)
                 rel_path = os.path.relpath(full_path, self.root_path)
+
+                # 非产品文档（报告模板/价格表自身）按显式规则跳过，不计入 unmatched
+                if self._is_excluded(rel_path):
+                    stats["skipped"] += 1
+                    continue
+
                 md5 = self.get_file_md5(full_path)
 
                 # 1/2. 先按落盘路径查（增量覆盖的核心：同路径才算同一文档）
@@ -370,8 +443,11 @@ class DocScanner:
                     stats["duplicate"] += 1
                     continue
 
-                # Try match product (use filename + parent dir name)
-                product_id = self.fuzzy_match_product(file, os.path.basename(root))
+                # 匹配优先级：配置显式目录映射 > 模糊匹配（文件名 + 祖先目录链）
+                product_id = self._explicit_dir_match(rel_path)
+                if not product_id:
+                    dir_chain = os.path.relpath(root, self.root_path).split(os.sep)
+                    product_id = self.fuzzy_match_product(file, dir_chain)
                 if not product_id:
                     stats["unmatched"] += 1
                     stats["unmatched_files"].append(full_path)
