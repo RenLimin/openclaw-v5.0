@@ -503,3 +503,112 @@ def test_lifecycle_reports_exemptions(reg, capsys):
     out = capsys.readouterr().out
     assert rc == 0
     assert "范围豁免" in out
+
+
+# ── 调度意图声明（DESIGN-v1.1：根治「建了没接线」盲区）──
+
+def test_scheduling_parse_and_normalize(tmp_path):
+    """A1：合法三态保留 + explicit 标记；非法/缺失归一 on_demand（fail-safe）。"""
+    y = tmp_path / "registry.yaml"
+    y.write_text("""\
+version: 1
+updated: 2026-12-01
+capabilities:
+  - id: c-scheduled
+    name: s
+    layer: L2
+    entry: ["echo x"]
+    scheduling: scheduled
+    schedule_label: ai.openclaw.demo
+  - id: c-ondemand
+    name: o
+    layer: L2
+    entry: ["echo x"]
+    scheduling: on_demand
+  - id: c-bad
+    name: b
+    layer: L2
+    entry: ["echo x"]
+    scheduling: nightly
+  - id: c-missing
+    name: m
+    layer: L2
+    entry: ["echo x"]
+""", encoding="utf-8")
+    reg = cr.load_registry(y)
+    by = {c.id: c for c in reg.capabilities}
+    assert by["c-scheduled"].scheduling == "scheduled"
+    assert by["c-scheduled"].scheduling_explicit is True
+    assert by["c-scheduled"].schedule_label == "ai.openclaw.demo"
+    assert by["c-ondemand"].scheduling == "on_demand"
+    assert by["c-ondemand"].scheduling_explicit is True
+    # 非法值 → 归一 on_demand（不得凭空升级成需定时触发误红）
+    assert by["c-bad"].scheduling == "on_demand"
+    assert by["c-bad"].scheduling_explicit is True
+    # 缺失键 → on_demand 且 explicit=False（区分「未表态」与「显式按需」）
+    assert by["c-missing"].scheduling == "on_demand"
+    assert by["c-missing"].scheduling_explicit is False
+
+
+def test_lifecycle_requires_scheduling_for_new_assets(reg, monkeypatch, tmp_path):
+    """A2：新增资产缺 scheduling 键 → --require-scheduling 阻断；显式表态通过。"""
+    fake = tmp_path / "ws"
+    (fake / "L2-infra" / "components" / "sched-gate-new").mkdir(parents=True)
+    (fake / "L2-infra" / "components" / "sched-gate-new" / "main.py").write_text("x")
+    old_root = cr.REPO_ROOT
+    cr.REPO_ROOT = fake
+    try:
+        monkeypatch.setattr(
+            cr, "_new_asset_dirs",
+            lambda: {"L2-infra/components/sched-gate-new"},
+        )
+        cap = cr.Capability(
+            id="sched-gate-new", name="x", layer="L2",
+            entry=["echo x"],
+            scheduling_explicit=False,
+        )
+        reg.capabilities.append(cap)
+        try:
+            # 缺调度意图 → 阻断
+            rc = cr.cmd_lifecycle(type("A", (), {
+                "new_only": True, "require_design": False,
+                "require_health": False, "require_scheduling": True,
+            })(), reg)
+            assert rc == 1
+            # 显式 on_demand → 通过
+            cap.scheduling = "on_demand"
+            cap.scheduling_explicit = True
+            rc = cr.cmd_lifecycle(type("A", (), {
+                "new_only": True, "require_design": False,
+                "require_health": False, "require_scheduling": True,
+            })(), reg)
+            assert rc == 0
+            # 显式 scheduled → 通过（对账交给 scheduler-guard）
+            cap.scheduling = "scheduled"
+            rc = cr.cmd_lifecycle(type("A", (), {
+                "new_only": True, "require_design": False,
+                "require_health": False, "require_scheduling": True,
+            })(), reg)
+            assert rc == 0
+        finally:
+            reg.capabilities.remove(cap)
+    finally:
+        cr.REPO_ROOT = old_root
+
+
+def test_lifecycle_existing_assets_not_forced_to_statescheduling(reg, monkeypatch, tmp_path):
+    """存量资产不回填显式标签：--require-scheduling 只卡新增（new-only 滚动策略）。"""
+    fake = tmp_path / "ws"
+    (fake / "L2-infra" / "components" / "old-cap").mkdir(parents=True)
+    (fake / "L2-infra" / "components" / "old-cap" / "main.py").write_text("x")
+    old_root = cr.REPO_ROOT
+    cr.REPO_ROOT = fake
+    try:
+        monkeypatch.setattr(cr, "_new_asset_dirs", lambda: set())
+        rc = cr.cmd_lifecycle(type("A", (), {
+            "new_only": True, "require_design": False,
+            "require_health": False, "require_scheduling": True,
+        })(), reg)
+        assert rc == 0
+    finally:
+        cr.REPO_ROOT = old_root

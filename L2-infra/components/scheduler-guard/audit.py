@@ -27,11 +27,22 @@ from pathlib import Path
 import yaml
 
 MANIFEST = Path(__file__).parent / "manifest.yaml"
+# 能力注册表（调度意图声明面）。scheduler-guard 是 reconciler：
+# registry 声明 scheduling: scheduled 的能力，必须在 manifest + launchd 真实接线。
+REGISTRY = Path(
+    os.environ.get(
+        "SCHEDULER_GUARD_REGISTRY",
+        str(Path(__file__).parent.parent / "config" / "capability-registry" / "registry.yaml"),
+    )
+)
 # 允许用环境变量覆盖 LaunchAgents 目录（供测试/预演用；生产不设置即为默认值）
 LAUNCHAGENTS_DIR = Path(
     os.environ.get("SCHEDULER_GUARD_LAUNCHAGENTS_DIR",
                     str(Path.home() / "Library" / "LaunchAgents"))
 )
+
+# 调度意图合法三态（与 capability_registry.SCHEDULING_VALUES 保持同口径）。
+SCHEDULING_VALUES = ("on_demand", "scheduled", "event")
 
 
 def load_manifest() -> dict:
@@ -201,6 +212,94 @@ def find_orphan_scripts() -> list[dict]:
     return orphans
 
 
+# ─── 调度意图双向对账（2026-12-01 DESIGN-v1.1）─────────────────────────
+# v1.0 孤儿检测只抓「有 plist 但没登记」；抓不住「既无 plist 也未登记」的
+# memory-promotion 原始事故。此处反向：registry 声明 scheduling: scheduled 的
+# 能力 → 必须在 manifest 有 status=scheduled 条目，且该脚本真被 plist 调度且已加载。
+# 三缺任一即 intent_not_wired（根治「建了没接线」）。
+
+
+def load_scheduled_intents(registry_path: Path | None = None) -> list[dict]:
+    """读 registry，返回显式声明 scheduling: scheduled 的能力。
+
+    归一口径与 capability_registry 一致：剥 skill- 前缀得资产目录名；
+    非法/缺失值按 on_demand 处理（不会凭空把能力升级成需定时）。
+    """
+    path = registry_path or REGISTRY
+    if not path.is_file():
+        return []
+    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    out = []
+    for c in raw.get("capabilities", []):
+        val = str(c.get("scheduling", "") or "").strip().lower()
+        if val != "scheduled":
+            continue
+        cid = str(c.get("id", "")).strip()
+        name = cid[len("skill-"):] if cid.startswith("skill-") else cid
+        out.append({
+            "id": cid,
+            "asset": name,
+            "label": str(c.get("schedule_label", "") or "").strip(),
+        })
+    return out
+
+
+def _script_in_component(script: str, component: str) -> bool:
+    """脚本绝对路径是否位于 .../components/<component>/ 下。"""
+    parts = Path(script).parts
+    for i, seg in enumerate(parts):
+        if seg == "components" and i + 1 < len(parts) and parts[i + 1] == component:
+            return True
+    return False
+
+
+def find_unwired_intents(
+    registry_path: Path | None = None,
+    manifest: dict | None = None,
+    plist_scripts: dict | None = None,
+    loaded: dict | None = None,
+) -> list[dict]:
+    """发现「registry 声明 scheduled 但未真实接线」的能力。返回问题列表（空=干净）。"""
+    intents = load_scheduled_intents(registry_path)
+    manifest = load_manifest() if manifest is None else manifest
+    plist_scripts = get_plist_scripts() if plist_scripts is None else plist_scripts
+    loaded = get_loaded_jobs() if loaded is None else loaded
+    entries = manifest.get("entries", [])
+
+    problems = []
+    for it in intents:
+        comp = it["asset"]
+        # ① manifest 中该组件下 status=scheduled 的条目
+        wired_entries = [
+            e for e in entries
+            if e.get("status") == "scheduled" and _script_in_component(e["script"], comp)
+        ]
+        if not wired_entries:
+            problems.append({
+                "capability": it["id"], "kind": "intent_not_wired",
+                "detail": "registry 声明 scheduling: scheduled，但 scheduler-guard manifest "
+                          f"中 {comp}/ 下无 status:scheduled 条目（建了没接线）",
+            })
+            continue
+        # ② 该条目脚本必须真被某个 plist 引用且 launchd 已加载
+        live = []
+        for e in wired_entries:
+            sname = Path(e["script"]).name
+            plist_path = plist_scripts.get(sname)
+            is_loaded = bool(plist_path) and any(
+                Path(plist_path).stem in label for label in loaded
+            )
+            if is_loaded:
+                live.append(sname)
+        if not live:
+            problems.append({
+                "capability": it["id"], "kind": "intent_not_wired",
+                "detail": f"registry 声明 scheduled 且 manifest 已登记 {comp}/，但脚本无 "
+                          "plist 引用或 launchd 未加载（声明 ≠ 实际接线）",
+            })
+    return problems
+
+
 def audit() -> dict:
     manifest = load_manifest()
     loaded = get_loaded_jobs()
@@ -250,6 +349,9 @@ def audit() -> dict:
 
     hygiene = check_plist_hygiene()
     orphans = find_orphan_scripts()
+    unwired = find_unwired_intents(
+        manifest=manifest, plist_scripts=plist_scripts, loaded=loaded
+    )
 
     return {
         "total": len(results),
@@ -259,6 +361,7 @@ def audit() -> dict:
         "inconsistent": sum(1 for r in results if not r["consistent"]),
         "hygiene_problems": hygiene,
         "orphan_scripts": orphans,
+        "unwired_intents": unwired,
         "results": results,
     }
 
@@ -277,7 +380,8 @@ def main():
     blocking = bool(report.get("hygiene_problems")) \
         or report["inconsistent"] > 0 \
         or report["unscheduled"] > 0 \
-        or len(report.get("orphan_scripts") or []) > 0
+        or len(report.get("orphan_scripts") or []) > 0 \
+        or len(report.get("unwired_intents") or []) > 0
 
     if args.json:
         print(json.dumps(report, indent=2, ensure_ascii=False))
@@ -299,6 +403,15 @@ def main():
         print()
     else:
         print("✅ 无孤儿调度（所有 plist 引用均已在 manifest 登记）\n")
+
+    unwired = report.get("unwired_intents") or []
+    if unwired:
+        print(f"⚠️  调度意图未接线（registry 声明 scheduled 但无 manifest/plist/未加载）: {len(unwired)}")
+        for u in unwired:
+            print(f"  [{u['kind']}] {u['capability']}: {u['detail']}")
+        print()
+    else:
+        print("✅ 调度意图对账通过（registry 声明 scheduled 的能力均已真实接线）\n")
 
     hyg = report.get("hygiene_problems") or []
     if hyg:

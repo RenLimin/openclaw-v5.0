@@ -21,8 +21,18 @@
 #                 `[overlap→权威:<id>]`）| deprecated（supersedes 指向文件已物理删除）。
 #   用法：`--query contract` 看全量与重叠标注；`--query contract --strict` 只看权威入口。
 #   回填由一次性脚本批量完成（见会话记录），后续手工维护请保持同域唯一 authoritative。
+#
+# 字段说明（2026-12-01 DESIGN-v1.1 新增）：
+#   - scheduling: 调度意图，登记当下必须回答「这个能力要不要定时器」，根治「建了没接线」。
+#       on_demand（缺省）— 按需调用（CLI/skill/MCP/会话触发），不需要定时器
+#       scheduled        — 需要 OS 级周期触发（launchd/cron）；scheduler-guard 强制对账
+#                          （manifest 必须有条目 + plist 真实加载，三缺一即 intent_not_wired）
+#       event            — 由 gateway 插件 / automation 事件触发，非 launchd
+#   - schedule_label: scheduled 时建议填 launchd job label（如 ai.openclaw.memory-promotion）。
+#   新增资产必须显式写出 scheduling 键（--lifecycle --require-scheduling 门禁）；
+#   存量缺字段按 on_demand 对待（非阻断），仅实测已接线才贴 scheduled（DESIGN §3.4）。
 version: 1
-updated: 2026-11-24
+updated: 2026-12-01
 
 # ── 重复建设高危目录（门禁扫描范围） ──
 high_risk_dirs:
@@ -72,6 +82,8 @@ capabilities:
     supersedes: []
 
   - id: backup
+    scheduling: scheduled
+    schedule_label: ai.openclaw.backup
     name: 备份（SQLite 加密 / 官方全量）
     layer: L2
     authority: authoritative
@@ -127,6 +139,8 @@ capabilities:
     supersedes: []
 
   - id: context-management
+    scheduling: scheduled
+    schedule_label: ai.openclaw.auto-recovery
     name: 上下文管理（窗口探测 / 子代理守护 / 压缩健康门禁）
     layer: L2
     authority: authoritative
@@ -199,6 +213,8 @@ capabilities:
     supersedes: []
 
   - id: maintenance
+    scheduling: scheduled
+    schedule_label: ai.openclaw.colima-check
     name: 维护（记忆维护 / 仓库健康）
     layer: L2
     authority: authoritative
@@ -221,6 +237,8 @@ capabilities:
     supersedes: []
 
   - id: model-scheduling
+    scheduling: scheduled
+    schedule_label: ai.openclaw.model-scheduling
     name: 模型调度（配额 / 恢复 / 路由 / 错峰限流）
     layer: L2
     authority: authoritative
@@ -235,6 +253,7 @@ capabilities:
     supersedes: []
 
   - id: observability
+    scheduling: scheduled
     name: 可观测性（网关看门狗 / channel 恢复 / 网络定责探针）
     layer: L2
     authority: authoritative
@@ -288,6 +307,8 @@ capabilities:
     supersedes: []
 
   - id: scheduler-guard
+    scheduling: scheduled
+    schedule_label: ai.openclaw.scheduler-guard
     name: 调度守卫（LaunchAgent 审计）
     layer: L2
     authority: authoritative
@@ -319,6 +340,8 @@ capabilities:
     supersedes: []
 
   - id: session-recovery
+    scheduling: scheduled
+    schedule_label: ai.openclaw.session-recovery
     name: 会话恢复（task_tracker / 断点重试）
     layer: L2
     authority: authoritative
@@ -386,6 +409,8 @@ capabilities:
     supersedes: []
 
   - id: memory-promotion-gate
+    scheduling: scheduled
+    schedule_label: ai.openclaw.memory-promotion
     name: 记忆晋升门禁（dreaming 死锁旁路 / 召回信号累积）
     layer: L2
     interfaces: [memory, dreaming, promotion, recall, gate]
@@ -393,10 +418,11 @@ capabilities:
       - "python3 L2-infra/components/memory-promotion-gate/scripts/promote.py --dry-run"
       - "python3 L2-infra/components/memory-promotion-gate/scripts/promote.py --apply"
       - "python3 L2-infra/components/memory-promotion-gate/scripts/promote.py --stats"
+      - "bash L2-infra/components/memory-promotion-gate/scripts/scheduled_promote.sh"
     docs:
       - "L2-infra/components/memory-promotion-gate/DESIGN.md"
       - "L2-infra/components/memory-promotion-gate/VERIFICATION-v1.0.md"
-    notes: "L1 禁改(ADR-202608-001)下的补充晋升通道；fail-closed 需 promoted>0 且 recalls 非零；state/scores.json 已 gitignore"
+    notes: "L1 禁改(ADR-202608-001)下的补充晋升通道；fail-closed 需 promoted>0 且 recalls 非零；state/scores.json 已 gitignore。2026-12-01 调度闭环：scheduled_promote.sh 已入 launchd（每天 03:30）+ scheduler-guard manifest 登记 + 孤儿检测门禁防复发"
     supersedes: []
 
   # ══════════ L3 通用业务组件 ══════════

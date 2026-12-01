@@ -71,11 +71,27 @@ class Capability:
     #   overlap       — 同域次要入口，查询时降权并指向权威 id
     #   deprecated    — 已被取代（被取代物已物理删除的 supersedes 条目）
     authority: str = "authoritative"
+    # 调度意图（scheduling）：登记当下必须回答「这个能力要不要定时器」，
+    # 根治 memory-promotion-gate「建了没接线」事故（2026-12-01，DESIGN-v1.1）。
+    #   on_demand（缺省）— 按需调用（CLI/skill/MCP/会话触发），不需要定时器
+    #   scheduled        — 需要 OS 级周期触发（launchd/cron），scheduler-guard 强制对账
+    #   event            — 由 gateway 插件 / automation 事件触发，非 launchd
+    scheduling: str = "on_demand"
+    # scheduled 时建议填的 launchd job label（如 ai.openclaw.memory-promotion），精确定位。
+    schedule_label: str = ""
+    # 该键是否在 yaml 中**显式写出**（加载时从原始字典判定，不来自 yaml）。
+    # 关键：缺字段 = 作者从没回答过调度问题（新增资产门禁阻断）；
+    #       显式 on_demand = 作者确认按需（通过）。两者必须可区分。
+    scheduling_explicit: bool = False
 
 
 # 合法 authority 取值；加载时非法/缺失一律归一化为 authoritative（fail-safe：
 # 新字段缺失不得让既有条目变成「次要入口」而把权威入口挤出首屏）。
 AUTHORITY_VALUES = ("authoritative", "overlap", "deprecated")
+
+# 调度意图合法三态；非法/缺失归一 on_demand（fail-safe：未知标签不得凭空
+# 把能力升级成「需定时」而触发误红）。
+SCHEDULING_VALUES = ("on_demand", "scheduled", "event")
 
 
 def _normalize_authority(value: object) -> str:
@@ -85,6 +101,11 @@ def _normalize_authority(value: object) -> str:
 
 def _normalize_domain(value: object) -> str:
     return str(value or "").strip()
+
+
+def _normalize_scheduling(value: object) -> str:
+    s = str(value or "").strip().lower()
+    return s if s in SCHEDULING_VALUES else "on_demand"
 
 
 @dataclass
@@ -111,6 +132,10 @@ def load_registry(path: Path = REGISTRY) -> Registry:
         # 容错：缺省/非法 authority → authoritative；domain 统一为去空字符串。
         d["authority"] = _normalize_authority(d.get("authority"))
         d["domain"] = _normalize_domain(d.get("domain"))
+        # scheduling：记录键是否显式出现（区分「未表态」与「显式按需」），再归一。
+        d["scheduling_explicit"] = "scheduling" in c
+        d["scheduling"] = _normalize_scheduling(c.get("scheduling"))
+        d["schedule_label"] = str(c.get("schedule_label", "") or "").strip()
         caps.append(Capability(**d))
     return Registry(
         version=int(raw.get("version", 0)),
@@ -702,6 +727,36 @@ def cmd_lifecycle(args, reg: Registry) -> int:
             print("      或补 health_exempt: \"理由\"（纯文档/无稳定入口等），")
             print("      应急跳过: --lifecycle --require-health --skip-health-requirement。")
             return 1
+
+    # ── 调度意图：新增资产必须显式表态「要不要定时器」（DESIGN-v1.1）──
+    # 根治「建了没接线」：registry 原本只描述「能力存在」，从不回答「要不要周期触发」，
+    # 导致 memory-promotion-gate 既无 plist 也未登记时对一切扫描隐身（事故 2026-12-01）。
+    # 意图必须在登记当下拍板（哪怕写 on_demand），不能事后靠文档关键词猜（误报率过高）。
+    if getattr(args, "require_scheduling", False):
+        by_name = _cap_by_asset_name(reg)
+        stated, missing = [], []
+        for key in sorted(new_keys):
+            cap = by_name.get(key.split("/", 2)[2])
+            if cap is None:
+                continue  # 未登记由 --coverage 负责
+            if getattr(cap, "scheduling_explicit", False):
+                stated.append(key)
+            else:
+                missing.append(key)
+        total = len(stated) + len(missing)
+        if total:
+            print(f"  调度意图声明: {len(stated)}/{total}")
+        if missing:
+            print()
+            print("❌ 新增资产未声明调度意图（registry 条目缺 scheduling 键）—— 「建了没接线」盲区:")
+            for m in missing:
+                print(f"  • {m}")
+            print()
+            print("处理: 在 registry.yaml 该条目补 scheduling:（三选一，必须显式写出）")
+            print("        on_demand — 按需 CLI/skill/MCP/会话触发，不需要定时器（最常见）")
+            print("        scheduled — 需要 launchd/cron 周期触发（scheduler-guard 将强制对账）")
+            print("        event     — 由 gateway 插件 / automation 事件触发（非 launchd）")
+            return 1
     return 0
 
 
@@ -756,6 +811,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--new-only", action="store_true", help="配合 --lifecycle：只查本次新增资产")
     ap.add_argument("--require-design", action="store_true", help="配合 --lifecycle：缺设计文档即阻断")
     ap.add_argument("--require-health", action="store_true", help="配合 --lifecycle：新增资产必须有 health 探针或显式豁免理由")
+    ap.add_argument("--require-scheduling", action="store_true",
+                    help="配合 --lifecycle：新增资产必须显式写 scheduling: 键（on_demand/scheduled/event），根治「建了没接线」")
     ap.add_argument("--skip-health-requirement", action="store_true", help="配合 --lifecycle：跳过新增资产探针强制要求（应急）")
     ap.add_argument("--skip-health", action="store_true", help="配合 --validate：跳过 health 探针（仅验路径）")
     ap.add_argument("--staged", action="store_true", help="只扫暂存区（配 pre-commit）")
