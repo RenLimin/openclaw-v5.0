@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-01 13:30 UTC+08:00
+最后生成：2026-12-01 13:53 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -321,8 +321,8 @@ _自建技能总计: 28 个（L2: 10, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `7e53c1a` |
-| Commit 数 | 889 |
+| HEAD | `04122b7` |
+| Commit 数 | 893 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -356,7 +356,7 @@ _自建技能总计: 28 个（L2: 10, L3: 7, L4: 11, 根目录: 0）_
 | `office-generation` | 16 | 0 | 6 | `L2-infra/components/office-generation` |
 | `persistence` | 8 | 0 | 1 | `L2-infra/components/persistence` |
 | `sandbox` | 9 | 0 | 1 | `L2-infra/components/sandbox` |
-| `scheduler-guard` | 4 | 0 | 2 | `L2-infra/components/scheduler-guard` |
+| `scheduler-guard` | 5 | 0 | 3 | `L2-infra/components/scheduler-guard` |
 | `session-boundary-guard` | 0 | 0 | 0 | `L2-infra/components/session-boundary-guard` |
 | `session-isolation` | 17 | 0 | 6 | `L2-infra/components/session-isolation` |
 | `session-recovery` | 13 | 0 | 5 | `L2-infra/components/session-recovery` |
@@ -371,7 +371,7 @@ _自建技能总计: 28 个（L2: 10, L3: 7, L4: 11, 根目录: 0）_
 | 组件 | Python 模块 | 文档 | 测试 | 路径 |
 |---|---|---|---|---|
 | `contract-approval` | 0 | 0 | 0 | `L3-business/components/contract-approval` |
-| `contract-management` | 31 | 11 | 14 | `L3-business/components/contract-management` |
+| `contract-management` | 32 | 13 | 15 | `L3-business/components/contract-management` |
 | `delivery-management-framework` | 40 | 0 | 10 | `L3-business/components/delivery-management-framework` |
 | `dms-framework` | 50 | 0 | 17 | `L3-business/components/dms-framework` |
 | `finance-engine` | 51 | 0 | 12 | `L3-business/components/finance-engine` |
@@ -428,7 +428,7 @@ _自建技能总计: 28 个（L2: 10, L3: 7, L4: 11, 根目录: 0）_
 | office-generation | — | `L2-infra/components/office-generation` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 | 持久化适配 (L2 基础设施组件) | — | `L2-infra/components/persistence` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 | sandbox | — | `L2-infra/components/sandbox` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
-| scheduler-guard — 调度资产守卫 | 防止「脚本写好了但从未被调度」这类静默失败。 | `L2-infra/components/scheduler-guard` | `VERIFICATION-v1.0.md` |
+| scheduler-guard — 调度资产守卫 | 防止「脚本写好了但从未被调度」这类静默失败。 | `L2-infra/components/scheduler-guard` | `VERIFICATION-v1.0.md`, `VERIFICATION-v1.1.md` |
 | session-boundary-guard — 会话边界护栏 | 判据：sessionKey 前缀（稳定契约，不查询实时状态）—— | `L2-infra/components/session-boundary-guard` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 | L2 会话隔离组件 (session-isolation) | 统一的会话隔离与编排组件，提供**任务卡协议 + 共享状态 + 事件日志 + 任务调度**四大能力。 | `L2-infra/components/session-isolation` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 | session-recovery — 会话失败自动重试与断点记忆（v1.2 SQLite） | 走**条件 UPDATE**，归属不匹配 rowcount=0 → exit 2 拒绝，绝不写入。 | `L2-infra/components/session-recovery` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
@@ -442,7 +442,7 @@ _自建技能总计: 28 个（L2: 10, L3: 7, L4: 11, 根目录: 0）_
 | 名称 | 描述 | 路径 | 完成证据 |
 |---|---|---|---|
 | contract-approval | 1. 合同扫描件 → OCR 识别 | `L3-business/components/contract-approval` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
-| contract-management | — | `L3-business/components/contract-management` | `VERIFICATION-clause-article-position-v1.3.md`, `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
+| contract-management | — | `L3-business/components/contract-management` | `VERIFICATION-contract-effectiveness-v1.4.md`, `VERIFICATION-clause-article-position-v1.3.md`, `OPERATIONS-v1.0.md` |
 | delivery-management-framework | — | `L3-business/components/delivery-management-framework` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 | DMS-Framework | L3 通用交付管理框架 — 框架引擎 + 通用模块 + 知识库 + L4 继承机制。 | `L3-business/components/dms-framework` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 | Finance Engine — L3 通用理财引擎 | L3 通用业务层组件：纯函数式理财计算引擎，不持有数据、不访问 DB、不做持久化。 | `L3-business/components/finance-engine` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
@@ -489,7 +489,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 > 维护：`L2-infra/components/config/capability-registry/registry.yaml`
 > 门禁：pre-commit `--check --staged`（重复家族脚本命中即阻断并指出权威入口）
 
-**共 85 项能力**（更新于 2026-11-24）
+**共 85 项能力**（更新于 2026-12-01）
 
 | 能力 ID | 名称 | 层 | 权威入口 |
 |---|---|---|---|
