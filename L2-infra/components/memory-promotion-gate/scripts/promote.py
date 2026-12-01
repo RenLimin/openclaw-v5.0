@@ -24,6 +24,9 @@ from pathlib import Path
 # ---- 常量（与 DESIGN.md §4/§5 一致）----
 PROMOTE_MIN_SCORE = 0.30
 MIN_DAYS_SEEN = 2
+# DESIGN-v1.1：recalls（经 memory_search 验证的真实复用）是晋升的硬门槛，不是加权项。
+# 加权评分在 recalls=0 时可由 days/conf/occ 凑到 floor 0.3269 越过 0.30（首轮 33 条噪音事故）。
+MIN_RECALLS_FOR_PROMOTION = 1
 WEIGHTS = {"recalls": 0.40, "days": 0.25, "confidence": 0.20, "occ": 0.15}
 PROBE_LIMIT_DEFAULT = 50
 PROBE_MAX_RESULTS = 5
@@ -51,6 +54,13 @@ NOISE_PATTERNS = [
     r"^(assistant|user):\s*hi\b",
     r"^(assistant|user):\s*jerry[，,]\s*(继续|continue)",
     r"^(assistant|user):\s*删除 \d+，失败 \d+\s*$",
+    # DESIGN-v1.1：会话元数据行（Session: 时间戳 / Session Key/ID / Source / 时区）。
+    # 这类内容会因文本相似在别的会话里互相命中而刷出 recalls≥1，必须在硬门槛前先判噪
+    # （实测 4 条 Session Key/Source 靠 token-overlap 拿到 r=1~4 漏过召回门槛）。
+    r"session:\s*\d{4}-\d{2}-\d{2}",
+    r"\*\*session\s+(key|id)\*\*",
+    r"session\s+(key|id)\*\*",
+    r"asia/shanghai.*session|session.*asia/shanghai",
 ]
 
 CANDIDATE_RE = re.compile(
@@ -313,18 +323,31 @@ def build_plan(
     scored: list[dict],
     min_score: float,
     min_days: int,
+    min_recalls: int = MIN_RECALLS_FOR_PROMOTION,
 ) -> tuple[list[dict], list[dict], list[dict]]:
+    """返回 (promotable, blocked, pending_review)。
+
+    DESIGN-v1.1：recalls < min_recalls 是独立硬门槛——即便 score/days 达标也不晋升，
+    标 block_reason='no_recalls'，与「分数不够」区分。被拦条目不删除，未来被召回会重新晋升。
+    """
     promotable, blocked, pending_review = [], [], []
     for e in scored:
         if e["risk"] == "high":
             pending_review.append(e)
             continue
         if e.get("noise"):
+            e["block_reason"] = "noise"
+            blocked.append(e)
+            continue
+        if e["recalls"] < min_recalls:
+            # 硬门槛：从未被真实召回的条目不得进长期记忆（floor 凑分路径在此切断）。
+            e["block_reason"] = "no_recalls"
             blocked.append(e)
             continue
         if e["score"] >= min_score and e["days_seen"] >= min_days:
             promotable.append(e)
-        elif e["recalls"] > 0:
+        else:
+            e["block_reason"] = "below_threshold"
             blocked.append(e)
     promotable.sort(key=lambda e: (-e["score"], -e["recalls"]))
     return promotable, blocked, pending_review
@@ -334,6 +357,75 @@ def read_existing_markers(memory_path: Path) -> set[str]:
     if not memory_path.exists():
         return set()
     return set(MARKER_RE.findall(memory_path.read_text(encoding="utf-8", errors="replace")))
+
+
+DREAM_SECTION_RE = re.compile(r"^##\s+Dreaming\s+晋升")
+RECALLS_INLINE_RE = re.compile(r"recalls=(\d+)")
+
+
+def purge_unrecalled(
+    memory_path: Path, min_recalls: int = MIN_RECALLS_FOR_PROMOTION, apply: bool = False
+) -> list[dict]:
+    """DESIGN-v1.1：把 recalls<min_recalls 的 dream-promoted 块从 MEMORY.md 降级回候选池。
+
+    逐行精确锚定（吸取 2026-11-30 正则截断事故）：标记行 + 紧随内容行为一个块，
+    绝不做跨行非贪婪正则，绝不触碰任何非 dream-promoted 正文。
+    空的「## Dreaming 晋升」章节标题一并清理；折叠多余空行。
+    apply=False 仅返回将移除清单不写盘（dry-run）；返回 removed=[{fp,snippet,recalls}]。
+    """
+    if not memory_path.exists():
+        raise SystemExit(f"MEMORY.md not found: {memory_path}")
+    lines = memory_path.read_text(encoding="utf-8", errors="replace").splitlines(keepends=True)
+    removed: list[dict] = []
+    kept: list[str] = []
+    i = 0
+    while i < len(lines):
+        m = MARKER_RE.fullmatch(lines[i].strip())
+        if m and i + 1 < len(lines):
+            fp = m.group(1)
+            content = lines[i + 1]
+            rm = RECALLS_INLINE_RE.search(content)
+            recalls = int(rm.group(1)) if rm else 0
+            if recalls < min_recalls:
+                removed.append({
+                    "fp": fp,
+                    "recalls": recalls,
+                    "snippet": content.strip().lstrip("- ").split("(evidence:")[0].strip()[:120],
+                })
+                i += 2  # 跳过标记行 + 内容行
+                continue
+        kept.append(lines[i])
+        i += 1
+
+    # 清理已无任何标记的「## Dreaming 晋升」空章节（含其后紧邻空行）。
+    cleaned: list[str] = []
+    j = 0
+    while j < len(kept):
+        if DREAM_SECTION_RE.match(kept[j].strip()):
+            # 向后看到下一个标题为止，判断本章节内是否还有标记
+            k = j + 1
+            has_marker = False
+            while k < len(kept) and not kept[k].lstrip().startswith("#"):
+                if MARKER_RE.fullmatch(kept[k].strip()):
+                    has_marker = True
+                    break
+                k += 1
+            if not has_marker:
+                # 丢弃标题行本身 + 紧随的空行（不丢后面真实内容）
+                j += 1
+                while j < len(kept) and kept[j].strip() == "":
+                    j += 1
+                continue
+        cleaned.append(kept[j])
+        j += 1
+
+    # 折叠 3+ 连续换行为最多 2（即最多一个空行），保证清洗后排版不塌
+    out_text = "".join(cleaned)
+    out_text = re.sub(r"\n{3,}", "\n\n", out_text).rstrip("\n") + "\n"
+
+    if apply and removed:
+        memory_path.write_text(out_text, encoding="utf-8")
+    return removed
 
 
 def render_entry(e: dict) -> str:
@@ -377,6 +469,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--stats", action="store_true", help="仅统计")
     ap.add_argument("--min-score", type=float, default=PROMOTE_MIN_SCORE)
     ap.add_argument("--min-days", type=int, default=MIN_DAYS_SEEN)
+    ap.add_argument("--min-recalls", type=int, default=MIN_RECALLS_FOR_PROMOTION,
+                    help="DESIGN-v1.1：晋升所需的最小真实召回数（默认 1，硬门槛）")
+    ap.add_argument("--allow-unrecalled", action="store_true",
+                    help="逃生门：允许 recalls=0 晋升（恢复 v1.0 行为，不推荐）")
+    ap.add_argument("--purge-unrecalled", action="store_true",
+                    help="DESIGN-v1.1：把 MEMORY.md 中 recalls<min 的晋升块降级移除（默认 dry-run）")
     ap.add_argument("--probe-limit", type=int, default=PROBE_LIMIT_DEFAULT)
     ap.add_argument("--max-results", type=int, default=PROBE_MAX_RESULTS)
     ap.add_argument("--no-probe", action="store_true")
@@ -390,6 +488,27 @@ def main(argv: list[str] | None = None) -> int:
 
     ws = resolve_workspace(args.workspace)
     state_path = Path(__file__).resolve().parents[1] / "state" / "scores.json"
+
+    # ── DESIGN-v1.1：存量清洗模式（独立子动作）──
+    if args.purge_unrecalled:
+        min_r = 0 if args.allow_unrecalled else args.min_recalls
+        memory_path = ws / "MEMORY.md"
+        removed = purge_unrecalled(memory_path, min_recalls=min_r, apply=args.apply)
+        report = {"purge_candidates": len(removed), "min_recalls": min_r,
+                  "applied": len(removed) if args.apply else 0}
+        if args.json:
+            print(json.dumps({**report,
+                              "removed": [{"fp": r["fp"], "recalls": r["recalls"],
+                                           "snippet": r["snippet"]} for r in removed]},
+                             ensure_ascii=False, indent=1))
+        else:
+            mode = "APPLIED" if args.apply else "DRY-RUN（加 --apply 写盘）"
+            print(f"[memory-promotion-gate] purge {mode}: 将移除 {len(removed)} 条 recalls<{min_r} 的晋升块")
+            for r in removed[:40]:
+                print(f"  remove r={r['recalls']} {r['fp']}: {r['snippet'][:80]}")
+        # 清洗不属于 fail-closed 写晋升路径；dry-run 返回 0，apply 成功返回 0
+        return 0
+
     state = load_state(state_path)
 
     raw = parse_candidates(ws)
@@ -434,14 +553,19 @@ def main(argv: list[str] | None = None) -> int:
               "[memory-promotion-gate] " + " ".join(f"{k}={v}" for k, v in summary.items()))
         return 0
 
-    promotable, blocked, pending = build_plan(ws, scored, args.min_score, args.min_days)
+    eff_min_recalls = 0 if args.allow_unrecalled else args.min_recalls
+    promotable, blocked, pending = build_plan(
+        ws, scored, args.min_score, args.min_days, min_recalls=eff_min_recalls)
+    blocked_no_recalls = sum(1 for e in blocked if e.get("block_reason") == "no_recalls")
     report = {
         "candidates_raw": len(raw),
         "candidates_unique": len(entries),
         "with_recalls": len(with_recalls),
         "would_promote": len(promotable),
-        "blocked_no_threshold": len(blocked),
+        "blocked_no_recalls": blocked_no_recalls,
+        "blocked_no_threshold": len(blocked) - blocked_no_recalls,
         "pending_review_high_risk": len(pending),
+        "min_recalls": eff_min_recalls,
     }
 
     if args.json:
@@ -457,6 +581,8 @@ def main(argv: list[str] | None = None) -> int:
         for e in promotable[:20]:
             print(f"  would promote ({e['risk']}, score={e['score']}, recalls={e['recalls']}): "
                   f"{e['snippet'][:90]}")
+        for e in [x for x in blocked if x.get("block_reason") == "no_recalls"][:10]:
+            print(f"  blocked (no_recalls, score={e['score']}): {e['snippet'][:80]}")
         for e in pending[:10]:
             print(f"  pending-review (high-risk): {e['snippet'][:90]}")
 
