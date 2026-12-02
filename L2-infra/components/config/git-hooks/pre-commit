@@ -14,6 +14,8 @@
 #   7. 注册表自校验 —— entry 路径存在性 + 可执行性 (fitness function)
 #   8. 资产生命周期 —— 新增资产必须带设计/调研文档 (闭环门禁, 仅对真正新增目录)
 #   9. SKILL.md frontmatter 门禁 —— 缺 FM/缺 description/YAML 坏 = skill 完全不可见 (事故 2026-11-29)
+#   10. tracked-but-ignored 门禁 —— 已跟踪却命中 .gitignore = force-add 生成物/客户数据信号
+#       (事故四连: office 48 测试产物 / bdms 2 日志 / contract 20 客户合同 / revenue 报表+3 .bak)
 #   3/3b 命中阻塞性错误时阻塞提交
 
 set -euo pipefail
@@ -199,6 +201,22 @@ if [ -f "$REGISTRY" ]; then
             echo "           (加载期硬门禁字段需逐份核实外部命令, 见台账 L-B-02)。"
             exit 1
         fi
+    fi
+fi
+
+# --- 10. tracked-but-ignored 门禁 (事故四连 2026-11~12) ---
+# 背景: 文件已写进 .gitignore（=不该入库），却被 git add -f / 共享 index 污染塞进版本库：
+#   office tests/output 48 个测试产物（每次 pytest 同秒重写→永久脏）、bdms 2 运行时日志、
+#   contract-approval/output 20 个真实客户合同 OCR/审计报告（敏感数据）、revenue 报表+3 个 .bak。
+# 规则说「不该跟踪」、文件却在库 = 自相矛盾。git ls-files -i -c 是该矛盾的机器信号。
+TRACKED_ARTIFACT_CHECK="L2-infra/components/config/tracked_artifact_check.py"
+if [ -f "$TRACKED_ARTIFACT_CHECK" ]; then
+    if ! python3 "$TRACKED_ARTIFACT_CHECK"; then
+        echo ""
+        echo "❌ pre-commit 拦截: 存在 tracked-but-ignored 文件（force-add 生成物/客户数据）"
+        echo "    处理: git rm --cached <path>（磁盘文件保留），由既有忽略规则接管。"
+        echo "    确属刻意保留: 在 tracked-artifact.allowlist 逐行登记路径 + 理由（.gitignore 本体自动豁免）。"
+        exit 1
     fi
 fi
 

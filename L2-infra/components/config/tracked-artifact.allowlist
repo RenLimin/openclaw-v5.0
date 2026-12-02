@@ -1,0 +1,8 @@
+# tracked-but-ignored 刻意保留清单（tracked_artifact_check.py 读取）
+#
+# 每行格式：相对仓库根的精确路径 [# 理由]
+# 仅用于「命中 .gitignore 但刻意保留在版本库」的少数例外；新增必须写理由。
+# .gitignore 规则本体由检查器结构性豁免，不需要登记。
+#
+MEMORY.md # 长期记忆主文件，主会话专用，历史刻意 force-add（2026-09 先例）
+memory/2026-09-03.md # 唯一入库的每日日记先例（2026-09-03，历史保留）

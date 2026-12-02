@@ -44,6 +44,24 @@ This folder is home. Treat it that way.
   禁止仅凭 `ls plist` 或 `launchctl list` 存在就当已生效。
 <!-- observed: 2026-12-01 | status: active -->
 
+### 生成物/客户数据 force-add 入库红线（事故四连，2026-11~12）
+
+- 现象：文件已写进 `.gitignore`（规则说「不该入库」），却被 `git add -f` / 共享 index 污染塞进版本库，
+  规则与跟踪状态**自相矛盾**。四连：office-generation `tests/output/` 48 个测试产物（每次 pytest 同秒重写→永久脏）、
+  bdms 2 个运行时日志、contract-approval `output/` 20 个**真实客户合同 OCR/审计报告**（敏感数据外泄面）、
+  revenue-recognition `output/` 客户报表 xlsx + 3 个零引用 `.bak`。
+- 根因：`git add -f` 无任何拦截；历史 force-add 后忽略规则对已跟踪文件不生效；脱管靠人工发现。
+- Always 生成物（测试产物 / 运行时日志 / output 报表 / 客户数据 / `.bak` / state 快照）**一律不入库**；
+  需要忽略就在**就近或根 `.gitignore` 入库规则**，历史误跟踪用 `git rm --cached <path>`（磁盘保留）脱管。
+- Never 用 `git add -f` 强行加入命中忽略规则的文件；确属刻意保留（如 `.gitignore` 本体、MEMORY.md 先例），
+  在 `L2-infra/components/config/tracked-artifact.allowlist` 逐行精确登记路径 + 理由。
+- 机器门禁：pre-commit **step 10** `tracked_artifact_check.py` 用 `git ls-files -i -c --exclude-standard`
+  反查「已跟踪却命中忽略」的文件，有违规即 exit 1 阻断；`.gitignore` 本体结构性豁免，allowlist 显式豁免。
+  回归测试 `tests/test_tracked_artifact_check.py`（含 tmp 真实 git 仓库 force-add 端到端 + 本仓 0 违规基线）。
+- 关联：另一条共性是「资产变更四同步」——改 registry 必须同步**清单 / 派生索引（如 capability_index 指纹）/ 测试期望**，
+  否则 coverage/指纹/ADR 状态会说谎（2026-12-01 capability-router 未入册、ADR-036 期望过时即此型）。
+<!-- observed: 2026-12-02 | status: active -->
+
 ### 资产生命周期闭环铁律（调研-设计-测试/验收标准-建设-测试-验收）
 
 所有系统资产（组件/skill）建设必须走完闭环，**且每一段都有机器门禁**：
