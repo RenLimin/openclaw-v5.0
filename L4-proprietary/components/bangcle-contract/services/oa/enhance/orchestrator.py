@@ -27,6 +27,7 @@ from .oa_form import OrderForm, OrderFormError, parse_order_form
 from .remark import render_remark
 from .runner import run_enhance
 from .attachment import fetch_contract_text
+from .canvas_staging import stage_remark_canvas
 from .todo import TodoItem, discover_todos
 
 def _ws_root() -> Path:
@@ -62,6 +63,7 @@ class ApprovalResult:
     degraded: List[str] = field(default_factory=list)
     error: Optional[str] = None
     attachment: Dict[str, Any] = field(default_factory=dict)
+    canvas: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -78,6 +80,7 @@ class ApprovalResult:
             "degraded": self.degraded,
             "error": self.error,
             "attachment": self.attachment,
+            "canvas": self.canvas,
         }
 
 
@@ -341,6 +344,16 @@ def run_approval(
                                        contract_text=bool(ctext),
                                        contract_source=contract_source)
             (out_dir / ("remark-%s.md" % rid)).write_text(res.remark, encoding="utf-8")
+
+            # 6) 自动托管 canvas html_bundle（webchat [embed] 可看；best-effort 不阻断）
+            _cname = (form.contract_name or "").strip() or "未命名合同"
+            res.canvas = stage_remark_canvas(
+                request_id=rid,
+                remark_md=res.remark,
+                title="OA-757 审批建议 · %s %s" % (rid, _cname)[:80],
+                banner="单据 %s · 生成 %s · 全程只读未提交 OA · 结论绑定 requestid+读取时间 · 写操作由人工审批"
+                       % (rid, datetime.now().strftime("%Y-%m-%d %H:%M")),
+            ) or {"staged": False, "reason": "stage_returned_none"}
         except OrderFormError as exc:
             res.error = "OrderFormError: %s" % exc
         except Exception as exc:  # noqa: BLE001 — 单张失败不中断整批
