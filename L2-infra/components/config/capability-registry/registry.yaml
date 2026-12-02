@@ -123,9 +123,10 @@ capabilities:
       - "bash L2-infra/components/config/config.sh audit"
       - "bash L2-infra/components/config/install-hooks.sh"
       - "python3 L2-infra/components/config/safe_commit.py"
+      - "python3 L2-infra/components/config/asset_gate.py --mode staged"
     health:
       - "bash L2-infra/components/config/install-hooks.sh --check"
-    notes: "install-hooks.sh 安装 pre-commit/pre-push；--check 校验一致性；safe_commit.py = 统一安全提交器（隔离临时 index + plumbing + 门禁预检，见 docs/conventions/commit-and-config.md §7）"
+    notes: "install-hooks.sh 安装 pre-commit/pre-push；--check 校验一致性；safe_commit.py = 统一安全提交器（隔离临时 index + plumbing + 门禁预检，见 docs/conventions/commit-and-config.md §7）；asset_gate.py = 资产统一只读门禁（pre-commit/safe_commit/CI 三处同判：防重复/强制登记/生命周期/frontmatter/生成物/伪 UTC，见 DESIGN-asset-gate-enforcement-v1.0.md）"
     supersedes: []
 
   - id: context-guardian

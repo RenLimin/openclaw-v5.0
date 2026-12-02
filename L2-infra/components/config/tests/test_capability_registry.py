@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import importlib.util
+import subprocess
 import sys
 from pathlib import Path
 
@@ -610,5 +611,113 @@ def test_lifecycle_existing_assets_not_forced_to_statescheduling(reg, monkeypatc
             "require_health": False, "require_scheduling": True,
         })(), reg)
         assert rc == 0
+    finally:
+        cr.REPO_ROOT = old_root
+
+
+# ── 变更来源：range / 显式路径清单（CI / safe_commit 隔离通道, 2026-12-02）──
+
+
+def _tmp_git_repo(tmp_path: Path):
+    """建最小 git 仓并返回 (repo_path, git_prefix)。"""
+    r = tmp_path / "r"
+    r.mkdir()
+    g = ["git", "-C", str(r)]
+    subprocess.run(["git", "init", "-q", str(r)], check=True)
+    subprocess.run(g + ["config", "user.email", "t@example.com"], check=True)
+    subprocess.run(g + ["config", "user.name", "t"], check=True)
+    return r, g
+
+
+def test_git_changed_files_range(tmp_path):
+    """range 模式：三点 diff 取 base...head 的改动（CI PR 用）。"""
+    r, g = _tmp_git_repo(tmp_path)
+    (r / "a.py").write_text("1")
+    subprocess.run(g + ["add", "--", "."], check=True)
+    subprocess.run(g + ["commit", "-q", "-m", "c1"], check=True)
+    (r / "b.py").write_text("2")
+    subprocess.run(g + ["add", "--", "."], check=True)
+    subprocess.run(g + ["commit", "-q", "-m", "c2"], check=True)
+    base = subprocess.run(g + ["rev-parse", "HEAD~1"],
+                          capture_output=True, text=True, check=True).stdout.strip()
+    head = subprocess.run(g + ["rev-parse", "HEAD"],
+                          capture_output=True, text=True, check=True).stdout.strip()
+    old_root = cr.REPO_ROOT
+    cr.REPO_ROOT = r
+    try:
+        files = cr._git_changed_files(base=base, head=head)
+        assert files == ["b.py"]
+    finally:
+        cr.REPO_ROOT = old_root
+
+
+def test_git_changed_files_from(tmp_path):
+    """files_from：显式路径清单（safe_commit 隔离 index 用），忽略注释/空行。"""
+    pf = tmp_path / "paths.txt"
+    pf.write_text("# comment\nL2-infra/a.py\n\nL2-infra/b.py\n")
+    assert cr._git_changed_files(files_from=str(pf)) == ["L2-infra/a.py", "L2-infra/b.py"]
+
+
+def test_new_asset_dirs_from_explicit_files(tmp_path):
+    """显式变更集下，只有 HEAD 中不存在的资产目录才算新增。"""
+    r, g = _tmp_git_repo(tmp_path)
+    (r / "L2-infra" / "components" / "existing-asset").mkdir(parents=True)
+    (r / "L2-infra" / "components" / "existing-asset" / "x.py").write_text("1")
+    subprocess.run(g + ["add", "--", "."], check=True)
+    subprocess.run(g + ["commit", "-q", "-m", "c1"], check=True)
+    old_root = cr.REPO_ROOT
+    cr.REPO_ROOT = r
+    try:
+        new = cr._new_asset_dirs(["L2-infra/components/existing-asset/x.py",
+                                  "L2-infra/components/brand-new/y.py"])
+        assert "L2-infra/components/existing-asset" not in new
+        assert new == {"L2-infra/components/brand-new"}
+    finally:
+        cr.REPO_ROOT = old_root
+
+
+def test_check_range_mode_wires_changed_base_head(reg, monkeypatch):
+    """cmd_check 在 range 模式下把变更集交给 detect_duplicates（CI 接线）。"""
+    calls: dict = {}
+    monkeypatch.setattr(
+        cr, "_git_changed_files",
+        lambda **kw: calls.update(kw) or
+        ["L4-proprietary/components/bdms/scripts/export_ones_202609.py"])
+    rc = cr.cmd_check(type("A", (), {"staged": False, "all": False,
+                                     "changed_base": "b", "changed_head": "h",
+                                     "changed_files_from": None}), reg)
+    assert rc == 1  # 命中重复家族 export_ones → 阻断
+    assert calls.get("base") == "b" and calls.get("head") == "h"
+
+
+def test_lifecycle_range_mode_flags_new_asset(reg, tmp_path):
+    """CI range 模式：base...head 引入未登记新资产目录 → require_design 阻断。
+
+    验收标准 §4.3：构造 base/head 两个提交，head 加入新资产（无设计文档）→ rc=1。
+    """
+    r, g = _tmp_git_repo(tmp_path)
+    (r / "L2-infra" / "components" / "old").mkdir(parents=True)
+    (r / "L2-infra" / "components" / "old" / "x.py").write_text("1")
+    subprocess.run(g + ["add", "--", "."], check=True)
+    subprocess.run(g + ["commit", "-q", "-m", "c1"], check=True)
+    (r / "L2-infra" / "components" / "brand-new").mkdir(parents=True)
+    (r / "L2-infra" / "components" / "brand-new" / "y.py").write_text("2")
+    subprocess.run(g + ["add", "--", "."], check=True)
+    subprocess.run(g + ["commit", "-q", "-m", "c2"], check=True)
+    base = subprocess.run(g + ["rev-parse", "HEAD~1"],
+                          capture_output=True, text=True, check=True).stdout.strip()
+    head = subprocess.run(g + ["rev-parse", "HEAD"],
+                          capture_output=True, text=True, check=True).stdout.strip()
+    old_root = cr.REPO_ROOT
+    cr.REPO_ROOT = r
+    try:
+        rc = cr.cmd_lifecycle(type("A", (), {
+            "new_only": True, "require_design": True,
+            "require_health": False, "require_scheduling": False,
+            "skip_health_requirement": False,
+            "changed_base": base, "changed_head": head,
+            "changed_files_from": None,
+        })(), reg)
+        assert rc == 1
     finally:
         cr.REPO_ROOT = old_root

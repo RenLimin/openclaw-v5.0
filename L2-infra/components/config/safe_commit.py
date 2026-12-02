@@ -43,6 +43,7 @@ import tempfile
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]          # .../workspace
+ASSET_GATE = REPO_ROOT / "L2-infra/components/config/asset_gate.py"
 SECRET_SCAN = REPO_ROOT / "L2-infra/components/config/secret-scan/secret_scan.py"
 REGISTRY = REPO_ROOT / "L2-infra/components/config/capability-registry/capability_registry.py"
 
@@ -56,27 +57,30 @@ def sh(args, cwd=REPO_ROOT, env=None, check=False) -> subprocess.CompletedProces
 
 
 def run_preflight(paths: list[str]) -> bool:
-    """门禁预检：凭据扫描 + registry 自校验。返回是否通过。"""
-    ok = True
-    if SECRET_SCAN.exists():
-        r = sh([sys.executable, str(SECRET_SCAN)])
-        if r.returncode != 0:
-            print("❌ 明文凭据扫描未通过，禁止提交")
-            print(r.stdout[-2000:], r.stderr[-2000:])
-            ok = False
-        else:
-            print("✅ 明文凭据扫描通过")
-    else:
-        print(f"⚠️  未找到 {SECRET_SCAN}，跳过凭据扫描")
-    if REGISTRY.exists():
-        r = sh([sys.executable, str(REGISTRY), "--validate"])
-        tail = (r.stdout.strip().splitlines() or [""])[-1]
-        if r.returncode != 0:
-            print("❌ registry 自校验未通过：", tail)
-            ok = False
-        else:
-            print("✅ registry 自校验通过：", tail)
-    return ok
+    """门禁预检：统一只读门禁 asset_gate（secret + 资产登记 + 生命周期 + frontmatter + 生成物）。
+
+    历史（2026-12-02）：此处曾手抄 secret+validate 两条，漏掉强制登记/生命周期/
+    frontmatter/生成物门禁——隔离通道提交的资产等于不登记也能入库。现改为调统一入口。
+    """
+    if not ASSET_GATE.exists():
+        print(f"❌ 未找到统一门禁入口 {ASSET_GATE.relative_to(REPO_ROOT)}（fail-closed）")
+        return False
+    with tempfile.NamedTemporaryFile("w", suffix=".paths", delete=False,
+                                     encoding="utf-8") as f:
+        f.write("\n".join(paths))
+        paths_file = f.name
+    try:
+        r = sh([sys.executable, str(ASSET_GATE),
+                "--mode", "paths", "--paths-file", paths_file])
+        print(r.stdout)
+        if r.stderr.strip():
+            print(r.stderr[-1000:])
+        return r.returncode == 0
+    finally:
+        try:
+            os.unlink(paths_file)
+        except OSError:
+            pass
 
 
 def main() -> int:

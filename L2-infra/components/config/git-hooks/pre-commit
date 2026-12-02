@@ -9,14 +9,10 @@
 #   3. 知识库 schema 校验 + INDEX.md 派生小节同步 (ADR-003 阶段 2)
 #   3b. ADR 跨目录普查 (Q-6: 短号撞号 / 同号不同题 / 同题双稿未声明权威)
 #   4. 应答契约黄金基准 —— 仅当 prompts/ 下 spec/校验器/测试被改动时触发 (ADR-035 P1 §10)
-#   5. 防重复建设门禁 —— 新建脚本命中重复家族即阻断, 并指出能力注册表中的权威入口
-#   6. 覆盖率校验 —— 所有组件/skill 必须已在 registry.yaml 登记 (未登记=会被重复建设)
-#   7. 注册表自校验 —— entry 路径存在性 + 可执行性 (fitness function)
-#   8. 资产生命周期 —— 新增资产必须带设计/调研文档 (闭环门禁, 仅对真正新增目录)
-#   9. SKILL.md frontmatter 门禁 —— 缺 FM/缺 description/YAML 坏 = skill 完全不可见 (事故 2026-11-29)
-#   10. tracked-but-ignored 门禁 —— 已跟踪却命中 .gitignore = force-add 生成物/客户数据信号
-#       (事故四连: office 48 测试产物 / bdms 2 日志 / contract 20 客户合同 / revenue 报表+3 .bak)
-#   11. 伪 UTC 门禁 —— 禁止本地时钟 strftime 硬标 +00:00 (事故 2026-12-02: TTL 锁死 ~9h → 新会话 402)
+#   5..11. 资产统一只读门禁 (asset_gate.py) —— 防重复建设/强制登记/注册表自校验(health)/
+#       资产生命周期(设计+探针+scheduling)/SKILL frontmatter/tracked-but-ignored/伪 UTC
+#       收敛为单一入口, pre-commit、safe_commit、CI 三处同一套判定
+#       (2026-12-02 收口: 此前 safe_commit 绕 hook 后手抄门禁只抄 2 条 → 漏登记/生命周期)
 #   3/3b 命中阻塞性错误时阻塞提交
 
 set -euo pipefail
@@ -127,115 +123,27 @@ if [ -f "$CONTRACT_SUITE" ]; then
     fi
 fi
 
-# --- 5. 防重复建设门禁 (能力注册表) ---
-# 背景: 2026-11 反复出现「OA/ONES 浏览器自动化重复造脚本」(单目录 15+ 同族变体)。
-# 根因是能力不可发现 + 无前置门禁。此处拦截**新增**的重复家族脚本, 并给出权威入口;
-# 已在仓库的历史脚本不翻旧账 (由 system-governor P6 扫归位)。
-REGISTRY="L2-infra/components/config/capability-registry/capability_registry.py"
-if [ -f "$REGISTRY" ]; then
-    if ! python3 "$REGISTRY" --check --staged; then
+# --- 5..11. 资产统一只读门禁 (asset_gate.py) ---
+# 收敛原 step 5-11（防重复建设/强制登记/注册表自校验+health/资产生命周期/
+# SKILL frontmatter/tracked-but-ignored/伪 UTC）为**单一入口**。
+# 本仓三条提交通道同判: pre-commit(staged) / safe_commit(paths) / CI(range)。
+# 背景 2026-12-02: safe_commit 绕 hook 后手抄门禁只抄 secret+validate 两条,
+#   导致隔离通道提交的资产可绕过「强制登记/生命周期」入库 → 收敛统一判定。
+ASSET_GATE="L2-infra/components/config/asset_gate.py"
+if [ -f "$ASSET_GATE" ]; then
+    if ! python3 "$ASSET_GATE" --mode staged; then
         echo ""
-        echo "❌ pre-commit 拦截: 检测到重复建设嫌疑脚本"
-        echo "    这些能力已建成, 请复用权威入口 (见上方 '改用:' 提示)。"
-        echo "    动手前先查: python3 $REGISTRY --query <关键词>"
-        echo "    确需新建: 先补 registry.yaml 条目 (含 entry/notes), 或登记到 allow 并写明理由。"
+        echo "❌ pre-commit 拦截: 资产统一门禁未通过 (见上方各门禁明细)"
+        echo "    含: 防重复建设 / 强制登记 / 注册表自校验(health) / 生命周期(设计+探针+scheduling)"
+        echo "        SKILL frontmatter / tracked-but-ignored / 伪 UTC"
+        echo "    应急跳过(不推荐, 需 PR 说明): git commit --no-verify"
+        echo "    隔离通道应急: python3 L2-infra/components/config/safe_commit.py --skip-preflight"
         exit 1
     fi
-    echo "✅ 防重复建设检查通过"
-
-    # --- 6. 覆盖率校验: 所有组件/skill 必须已登记 ---
-    # 目的: 让「资产可被发现」成为硬指标。未登记的资产会被后续会话误判为
-    #       「能力缺失」→ 重复建设。新增组件/skill 目录而不补条目 = 阻断。
-    if ! python3 "$REGISTRY" --coverage; then
-        echo ""
-        echo "❌ pre-commit 拦截: 存在未登记的系统资产"
-        echo "    未登记 = 后续会话查不到 = 会被重复建设。"
-        echo "    处理: 在 registry.yaml 补条目 (entry 必须可直接调用), 或移除废弃目录。"
-        exit 1
-    fi
-
-    # --- 7. 注册表自校验 (业界 fitness function) ---
-    # 目的: 防止「声称可直接调用但路径不存在」的孤儿 entry —— 它会让后续会话
-    #       调用失败却以为能力已建成。对应 Backstage catalog validation /
-    #       Archgate fitness function（文档 + 可执行规则双表达）。
-    #       2026-11-23 增强: 新增执行 registry 中 `health:` 探针，验证「可调用性」
-    #       （entry 路径存在 ≠ 能力可用）。仅执行显式登记的离线只读探针；
-    #       超时/无法执行/非零退出均 fail-closed。跳过: --validate --skip-health。
-    if ! python3 "$REGISTRY" --validate; then
-        echo ""
-        echo "❌ pre-commit 拦截: 注册表 entry / health 探针校验失败"
-        echo "    孤儿 entry = 能力不可调用；探针失败 = 能力声称可用但实际不可用。"
-        echo "    处理: 修正真实路径 / 修复能力，或从 health 移除并改用 entry+notes 说明。"
-        exit 1
-    fi
-
-    # --- 8. 资产生命周期闭环 (业界 DoD / ADR Guard / OWASP shift-left) ---
-    # 目的: 新增资产必须带设计/调研文档（调研来源 + 业界最佳实践引用），
-    #       避免「跳过设计直接写代码」。仅对**真正新增**的资产目录生效
-    #       (HEAD 中不存在), 存量资产的文档欠账不阻断本次提交。
-    #       2026-11-23 增强: 新增资产同时必须有可调用性探针 (health) 或
-    #       显式豁免理由 (health_exempt) —— entry 存在 ≠ 能力可用。
-    if python3 "$REGISTRY" --lifecycle --new-only --require-design --require-health; then
-        echo "✅ 资产生命周期检查通过（无新增资产或已含设计文档 + 探针）"
-    else
-        echo ""
-        echo "❌ pre-commit 拦截: 新增资产缺设计/调研文档 或 缺可调用性探针"
-        echo "    闭环要求: 调研(先查能力注册表 + 业界最佳实践) → 设计(PRD/DESIGN) → 建设 → 测试 → 验收(VERIFICATION)。"
-        echo "    探针要求: registry.yaml 该条目补 health: [<离线/只读/无副作用探针命令>]，"
-        echo "              或补 health_exempt: \"理由\"（纯文档/无稳定入口等）。"
-        echo "    动手前先查: python3 $REGISTRY --query <关键词>；调研渠道: AI Agent 官方文档 / 社区 / GitHub / Clawhub。"
-        echo "    应急跳过: --lifecycle --require-health --skip-health-requirement（需在 PR 说明）。"
-        exit 1
-    fi
-
-    # --- 9. SKILL.md frontmatter 门禁 (事故 2026-11-29) ---
-    #      L1 加载器 loadSingleSkillDirectory 是硬门禁: 无 frontmatter / YAML 解析失败 /
-    #      缺 `description` 均 return null —— skill 在 list/check/info/会话全部查无,
-    #      不是降级而是资产消失。5 份自建 SKILL.md 曾因此不可见, 当时无任何门禁可拦。
-    #      口径与 L1 源码一致 (description 硬门禁; name 缺省回退目录名故仅提示)。
-    SKILL_FM_CHECK="L2-infra/components/config/skill_frontmatter_check.py"
-    if [ -f "$SKILL_FM_CHECK" ]; then
-        if ! python3 "$SKILL_FM_CHECK" --staged; then
-            echo ""
-            echo "❌ pre-commit 拦截: SKILL.md frontmatter 不合格 —— 该 skill 无法被 L1 加载"
-            echo "    修法: 顶部补最小 frontmatter (name + description)。勿盲加 requires.bins"
-            echo "           (加载期硬门禁字段需逐份核实外部命令, 见台账 L-B-02)。"
-            exit 1
-        fi
-    fi
-fi
-
-# --- 10. tracked-but-ignored 门禁 (事故四连 2026-11~12) ---
-# 背景: 文件已写进 .gitignore（=不该入库），却被 git add -f / 共享 index 污染塞进版本库：
-#   office tests/output 48 个测试产物（每次 pytest 同秒重写→永久脏）、bdms 2 运行时日志、
-#   contract-approval/output 20 个真实客户合同 OCR/审计报告（敏感数据）、revenue 报表+3 个 .bak。
-# 规则说「不该跟踪」、文件却在库 = 自相矛盾。git ls-files -i -c 是该矛盾的机器信号。
-TRACKED_ARTIFACT_CHECK="L2-infra/components/config/tracked_artifact_check.py"
-if [ -f "$TRACKED_ARTIFACT_CHECK" ]; then
-    if ! python3 "$TRACKED_ARTIFACT_CHECK"; then
-        echo ""
-        echo "❌ pre-commit 拦截: 存在 tracked-but-ignored 文件（force-add 生成物/客户数据）"
-        echo "    处理: git rm --cached <path>（磁盘文件保留），由既有忽略规则接管。"
-        echo "    确属刻意保留: 在 tracked-artifact.allowlist 逐行登记路径 + 理由（.gitignore 本体自动豁免）。"
-        exit 1
-    fi
-fi
-
-# --- 11. 伪 UTC 门禁 (事故 2026-12-02) ---
-# 背景: model-scheduling 用 time.strftime("...+00:00") 写健康时间戳 —— strftime 取本地
-#   时钟(UTC+8)却硬标 +00:00(UTC)，时间戳写到未来 8h，TTL 的 age>3600 永不成立，DNS 闪断
-#   后 unreachable provider 锁死 ~9h，Auto fallback 链塌缩到唯一模型，新会话直接 402。
-# 口径: AST 扫暂存 .py，凡 strftime 格式串硬编码 +00:00 即阻断；真 UTC 用
-#       datetime.now(timezone.utc)，或 %z 输出真实偏移。刻意例外登 utc-timestamp.allowlist。
-UTC_TS_CHECK="L2-infra/components/config/utc_timestamp_check.py"
-if [ -f "$UTC_TS_CHECK" ]; then
-    if ! python3 "$UTC_TS_CHECK"; then
-        echo ""
-        echo "❌ pre-commit 拦截: 检测到伪 UTC 时间戳（本地时钟硬标 +00:00）"
-        echo "    正确: datetime.now(timezone.utc).isoformat()，或用 %z 输出真实时区偏移。"
-        echo "    刻意例外: 在 L2-infra/components/config/utc-timestamp.allowlist 登记 '路径:行号 # 理由'。"
-        exit 1
-    fi
+    echo "✅ 资产统一门禁通过 (asset_gate --mode staged)"
+else
+    echo "❌ pre-commit 拦截: 未找到 $ASSET_GATE (fail-closed)"
+    exit 1
 fi
 
 exit 0

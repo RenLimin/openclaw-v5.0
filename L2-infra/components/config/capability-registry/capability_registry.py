@@ -204,10 +204,29 @@ def render_cap(cap: Capability, verbose: bool = False, annotation: str = "") -> 
 
 # -----------------------------------------------------------
 
-def _git_changed_files(staged: bool = False) -> list[str]:
-    """取改动文件（相对仓库根）。staged=True 取暂存区。"""
-    args = ["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR"] if staged else \
-           ["git", "diff", "HEAD", "--name-only", "--diff-filter=ACMR"]
+def _git_changed_files(staged: bool = False, base: str | None = None,
+                       head: str | None = None,
+                       files_from: str | None = None) -> list[str]:
+    """取改动文件（相对仓库根）。
+
+    staged=True:   取暂存区（pre-commit 默认，隔离 index 的共享暂存区不可用）。
+    base+head:     提交区间三点 diff（CI PR 用；三点=merge base，只含本分支改动）。
+    files_from:    从文件逐行读显式路径清单（safe_commit 隔离 index 用）。
+    其余:          工作树相对 HEAD（默认）。
+    """
+    if files_from:
+        try:
+            txt = Path(files_from).read_text(encoding="utf-8")
+        except OSError:
+            return []
+        return [ln.strip() for ln in txt.splitlines()
+                if ln.strip() and not ln.startswith("#")]
+    if base and head:
+        args = ["git", "diff", "--name-only", "--diff-filter=ACMR", f"{base}...{head}"]
+    elif staged:
+        args = ["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR"]
+    else:
+        args = ["git", "diff", "HEAD", "--name-only", "--diff-filter=ACMR"]
     try:
         out = subprocess.run(args, cwd=REPO_ROOT, capture_output=True, text=True, timeout=60)
     except (subprocess.TimeoutExpired, OSError):
@@ -618,24 +637,31 @@ def enumerate_assets(kind: str | None = None, root: Path | None = None) -> list[
     return [x for x in _iter_asset_dirs(root) if kind is None or x[1] == kind]
 
 
-def _new_asset_dirs() -> set[str]:
-    """从暂存区推断**真正新增**的资产目录（layer/kind/name）。
+def _new_asset_dirs(files: list[str] | None = None,
+                   exists_ref: str = "HEAD") -> set[str]:
+    """推断**真正新增**的资产目录（layer/kind/name）。
 
-    判定：路径前缀在 HEAD 中不存在。已存在于 HEAD 的资产（哪怕本次改了很多文件）
+    files 缺省时从暂存区取（保持原行为）；CI/safe_commit 传入显式变更集。
+    exists_ref 判定「已存在」的 git ref：
+      - staged / files_from：HEAD（暂存/待提交内容尚未进 HEAD，HEAD 里有=存量）
+      - range（CI）：**base**（区间起点；head 已含区间新增，查 head 必误判存量）
+    判定：路径前缀在 exists_ref 中不存在。已存在的资产（哪怕本次改了很多文件）
     不算新资产，避免误伤并行会话对存量资产的正常改动。
     """
+    if files is None:
+        files = _git_changed_files(staged=True)
     dirs = set()
-    for f in _git_changed_files(staged=True):
+    for f in files:
         m = re.match(r"^(L[234]-[a-z-]+)/(components|skills)/([^/]+)/", f)
         if not m:
             continue
         key = f"{m.group(1)}/{m.group(2)}/{m.group(3)}"
         probe = subprocess.run(
-            ["git", "cat-file", "-e", f"HEAD:{key}"],
+            ["git", "cat-file", "-e", f"{exists_ref}:{key}"],
             cwd=REPO_ROOT, capture_output=True,
         )
         if probe.returncode == 0:
-            continue  # 已存在于 HEAD → 存量资产，不是新增
+            continue  # 已存在于 exists_ref → 存量资产，不是新增
         dirs.add(key)
     return dirs
 
@@ -649,7 +675,15 @@ def cmd_lifecycle(args, reg: Registry) -> int:
       - OWASP shift-left：最早的门禁在提交时，而非数天后的评审
     """
     new_only = bool(getattr(args, "new_only", False))
-    new_keys = _new_asset_dirs()
+    base, head = getattr(args, "changed_base", None), getattr(args, "changed_head", None)
+    files_from = getattr(args, "changed_files_from", None)
+    if base and head:
+        new_keys = _new_asset_dirs(_git_changed_files(base=base, head=head),
+                                   exists_ref=base)
+    elif files_from:
+        new_keys = _new_asset_dirs(_git_changed_files(files_from=files_from))
+    else:
+        new_keys = _new_asset_dirs()
     new_dirs = new_keys if new_only else set()
 
     rows = []
@@ -761,7 +795,15 @@ def cmd_lifecycle(args, reg: Registry) -> int:
 
 
 def cmd_check(args, reg: Registry) -> int:
-    if args.staged:
+    base, head = getattr(args, "changed_base", None), getattr(args, "changed_head", None)
+    files_from = getattr(args, "changed_files_from", None)
+    if base and head:
+        files = _git_changed_files(base=base, head=head)
+        mode = f"range {base}...{head}"
+    elif files_from:
+        files = _git_changed_files(files_from=files_from)
+        mode = "explicit-paths"
+    elif args.staged:
         files = _git_changed_files(staged=True)
         mode = "staged"
     elif args.all:
@@ -817,6 +859,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--skip-health", action="store_true", help="配合 --validate：跳过 health 探针（仅验路径）")
     ap.add_argument("--staged", action="store_true", help="只扫暂存区（配 pre-commit）")
     ap.add_argument("--all", action="store_true", help="扫全部高危目录")
+    ap.add_argument("--changed-base", default=None,
+                    help="变更来源: 区间起点 ref（CI PR 用；三点 diff 取 merge base）")
+    ap.add_argument("--changed-head", default=None,
+                    help="变更来源: 区间终点 ref（CI PR 用）")
+    ap.add_argument("--changed-files-from", default=None,
+                    help="变更来源: 显式路径清单文件，逐行相对仓库根（safe_commit 隔离 index 用）")
     ap.add_argument("--strict", action="store_true",
                     help="配合 --query：只返回 authoritative 条目（过滤 overlap/deprecated）")
     ap.add_argument("--verbose", "-v", action="store_true", help="显示说明/入口细节")

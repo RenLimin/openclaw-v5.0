@@ -549,18 +549,20 @@ This is a starting point. Add your own conventions, style, and rules as you figu
   hook 强 `git add` 的文件（如它自动重生的 `docs/architecture/01-asset-inventory.md`、
   `docs/knowledge-base/INDEX.md`）照样进 commit。别的会话留下的相关未提交差异会被 hook
   强行带入下一个任何人的提交 → 第三类跨会话污染（前两类：全局 current-task.md、共享 index）。
-- Always 需严格只提交本任务内容、且共享 index/hook 状态不可信时，用**隔离临时 index**：
+- Always 需严格只提交本任务内容、且共享 index/hook 状态不可信时，用**隔离临时 index**；
+  首选权威工具 `safe_commit.py`（内置**统一门禁预检**，见下节），其内部即隔离 index + plumbing；
+  手工路径为：
   ```bash
   BASE=<最后干净点>; TMPIDX=$(mktemp -t cleanindex).idx
   GIT_INDEX_FILE=$TMPIDX git read-tree "$BASE"
   GIT_INDEX_FILE=$TMPIDX git add -- <只列自己的路径>
-  python3 L2-infra/components/config/secret-scan/secret_scan.py   # 手动补安全门禁
+  python3 L2-infra/components/config/asset_gate.py --mode paths --paths-file <清单>  # 统一门禁手动补跑
   TREE=$(GIT_INDEX_FILE=$TMPIDX git write-tree)
   NEW=$(git commit-tree "$TREE" -p "$BASE" -m "<msg>")
   git update-ref refs/heads/main "$NEW" "<old-main>"   # old-value 守卫
   git read-tree "$NEW"                                 # 同步共享 index，不触 working tree
   ```
-  全程不碰共享 index、不跑会 auto-add 的 hook；secret scan 手动补，门禁不丢。
+  全程不碰共享 index、不跑会 auto-add 的 hook；门禁不丢。
 - Never 因 hook 是「系统托管文件」就默认把它 auto-add 的内容当本任务内容——提交后必用
   `git show --stat HEAD` 核对实际文件清单（`diff --cached` 在临时 index 口径下可能误导）。
 <!-- observed: 2026-11-10 | status: active -->
@@ -571,6 +573,13 @@ This is a starting point. Add your own conventions, style, and rules as you figu
 ## 统一安全提交规则（2026-11-25 owner 指示重立）
 
 **权威工具**：`L2-infra/components/config/safe_commit.py`（隔离临时 index + plumbing，内置门禁预检）。
+
+**门禁单一入口**：`L2-infra/components/config/asset_gate.py`（2026-12-02 起）——
+pre-commit（`--mode staged`）/ safe_commit（`--mode paths`）/ CI（`--mode range`，
+`.github/workflows/asset-gate.yml`）三处同一套只读门禁：防重复建设 / 强制登记(coverage) /
+注册表自校验(validate+health) / 生命周期(设计+探针+scheduling) / SKILL frontmatter /
+tracked-but-ignored / 伪 UTC。safe_commit 预检已从「手抄 secret+validate 两条」
+升级为整组统一门禁（此前漏掉强制登记/生命周期 = 隔离通道可绕登记，2026-12-02 事故）。
 
 - Always 本仓（`~/.openclaw/workspace`）提交一律走该工具：`--paths <逐条显式列出>`。
 - Never 裸 `git commit`；Never `git add -- $FILES`（zsh 不对无引号变量分词）；Never 依赖共享 `.git/index`。
