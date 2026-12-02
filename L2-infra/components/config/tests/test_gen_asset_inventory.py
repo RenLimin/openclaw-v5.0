@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import importlib.util
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -120,6 +121,112 @@ def test_resolve_cmd_under_minimal_path():
     assert os.path.exists(parts[0]), f"最小 PATH 下解析失败: {parts}"
     if parts[0].endswith(".mjs"):
         assert "node" in parts[1], parts
+
+
+def test_uncommitted_workspace_plugin_filtered():
+    """仓库内但零跟踪文件的插件（并行 WIP，如 board-manual-plugin）必须被剔除。
+
+    事故 2026-12-02：live 插件 origin=config、rootDir 指向仓库内未跟踪目录，
+    被泄进受版本控制的清单，在干净检出上不可复现。
+    """
+    mod = _load_module()
+    root = mod.REPO_ROOT
+    plug = {
+        "id": "wip-plugin",
+        "rootDir": str(root / "L4-proprietary/components/bdms/board-manual-plugin"),
+        "source": str(root / "L4-proprietary/components/bdms/board-manual-plugin/index.js"),
+        "origin": "config",
+    }
+    assert mod._plugin_is_uncommitted_workspace(plug) is True
+
+
+def test_committed_workspace_plugin_kept():
+    """仓库内且有已入库文件的插件必须保留。"""
+    mod = _load_module()
+    root = mod.REPO_ROOT
+    plug = {
+        "id": "x",
+        "rootDir": str(root / "L2-infra/components/model-scheduling"),
+        "source": str(root / "L2-infra/components/model-scheduling/scripts/proxy.py"),
+    }
+    assert mod._plugin_is_uncommitted_workspace(plug) is False
+
+
+def test_external_plugin_kept():
+    """仓库外运行时态插件（bundled/managed/extra）保留，不受影响。"""
+    mod = _load_module()
+    assert mod._plugin_is_uncommitted_workspace(
+        {"id": "x", "rootDir": "/opt/homebrew/lib/node_modules/openclaw", "origin": "bundled"}
+    ) is False
+
+
+def test_render_plugins_excludes_uncommitted_workspace_plugin():
+    """渲染产物不得再出现未入库的 workspace 插件（本事故的直接回归）。"""
+    mod = _load_module()
+    root = mod.REPO_ROOT
+    wip = {
+        "id": "bdms-manual-board",
+        "origin": "config",
+        "enabled": True,
+        "toolNames": [],
+        "rootDir": str(root / "L4-proprietary/components/bdms/board-manual-plugin"),
+        "source": str(root / "L4-proprietary/components/bdms/board-manual-plugin/index.js"),
+    }
+    committed = {
+        "id": "real-plugin",
+        "origin": "config",
+        "enabled": True,
+        "toolNames": ["t1"],
+        "rootDir": str(root / "L2-infra/components/model-scheduling"),
+        "source": str(root / "L2-infra/components/model-scheduling/scripts/proxy.py"),
+    }
+    external = {"id": "bundled-x", "origin": "bundled", "enabled": True, "toolNames": ["bt"]}
+    data = {"plugins": {"plugins": [wip, committed, external]}}
+    out = "\n".join(mod.render_plugins(data))
+    assert "bdms-manual-board" not in out, "未入库插件仍被渲染进清单"
+    assert "real-plugin" in out, "已入库插件不应被误删"
+    assert "bundled-x" in out, "仓库外插件不应被误删"
+
+
+def test_tracked_py_excludes_untracked_wip():
+    """计数只看 git 索引：未跟踪 WIP（并行测试/个人数据文件）不得计入。"""
+    mod = _load_module()
+    assert mod._tracked_py("L4-proprietary/components/bdms") == 195
+    assert mod._tracked_py("L4-proprietary/components/fin-l4") == 56
+
+
+def test_tracked_tests_top_level_only():
+    """测试计数保持旧口径：仅 tests/ 顶层，嵌套子目录不计。"""
+    mod = _load_module()
+    assert mod._tracked_tests("L2-infra/components/web-common") == 2
+    assert mod._tracked_tests("L4-proprietary/components/bangcle-contract") == 3
+
+
+def test_component_table_excludes_symlink_alias():
+    """symlink 别名组件（finance_engine → finance-engine）不得重复成行。"""
+    mod = _load_module()
+    out = "\n".join(mod.render_components())
+    assert "| `finance_engine` |" not in out, "symlink 别名组件不应出现"
+    assert "| `finance-engine` | 51" in out, "真实组件 finance-engine 应保留"
+
+
+def test_render_skills_lists_only_tracked_custom_skills():
+    """自建技能只列已入库（未跟踪 SKILL.md 不得泄进版本库清单）。"""
+    mod = _load_module()
+    data = {"skills": {"skills": []}}  # live 技能空表，自建段仍按磁盘+git 口径渲染
+    out = "\n".join(mod.render_skills(data))
+    marker = "### 自建技能（按层分布）"
+    if marker not in out:
+        return  # 无自建技能，无需断言
+    section = out.split(marker, 1)[1]
+    idx = mod._git_index_files()
+    for line in section.splitlines():
+        if not line.startswith("| "):
+            continue
+        m = re.search(r"`([^`]+/skills/[^`]+)`", line)
+        if m:
+            rel = m.group(1).lstrip("/")
+            assert f"{rel}/SKILL.md" in idx, f"未跟踪技能仍被列出: {rel}"
 
 
 def test_architecture_adr_dir_is_listed():

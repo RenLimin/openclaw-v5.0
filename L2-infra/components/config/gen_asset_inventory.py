@@ -105,6 +105,120 @@ def run_json(cmd: list[str], *, timeout: int = 30):
         return None
 
 
+# --------------------------------------------------------------------------
+# git 索引口径：受版本控制的清单只能反映「已提交/已暂存」，不数未跟踪 WIP。
+# 事故 2026-12-02：live 插件（origin=config，source 指向仓库内未跟踪目录）与磁盘
+# rglob 计数，把并行会话尚未提交的 board-manual-plugin / 测试 / 个人数据文件泄进
+# 受版本控制的清单，且在干净检出上不可复现。统一改为枚举 git 索引。
+# --------------------------------------------------------------------------
+
+_INDEX_CACHE: set[str] | None = None
+
+
+def _git_index_files() -> set[str]:
+    """git 索引内全部文件（相对 REPO_ROOT 的 posix 路径）。
+
+    含已暂存（staged，提交后即入库）但**不含**未跟踪文件。用索引而非工作树
+    rglob：① 清单在干净检出上可复现；② 提交时新暂存文件即刻计入；③ 并行会话
+    未暂存 WIP 不被计入。
+    """
+    global _INDEX_CACHE
+    if _INDEX_CACHE is not None:
+        return _INDEX_CACHE
+    out = run(["git", "ls-files"])
+    _INDEX_CACHE = set() if out is None else {
+        ln.strip() for ln in out.splitlines() if ln.strip()
+    }
+    return _INDEX_CACHE
+
+
+def _reset_index_cache() -> None:
+    """测试用：清空索引缓存。"""
+    global _INDEX_CACHE
+    _INDEX_CACHE = None
+
+
+def _is_within_repo(p: Path) -> bool:
+    try:
+        p.resolve().relative_to(REPO_ROOT.resolve())
+        return True
+    except (ValueError, OSError):
+        return False
+
+
+def _repo_relpath(p: Path) -> str:
+    try:
+        return p.resolve().relative_to(REPO_ROOT.resolve()).as_posix()
+    except (ValueError, OSError):
+        return p.as_posix()
+
+
+def _tracked_under(rel_dir: str) -> list[str]:
+    """索引中位于 ``rel_dir/`` 下的文件路径。"""
+    pref = rel_dir.strip("/") + "/"
+    return [f for f in _git_index_files() if f.startswith(pref)]
+
+
+def _tracked_py(rel_dir: str) -> int:
+    """已跟踪 .py 文件数（排除 __pycache__）。"""
+    return sum(
+        1 for f in _tracked_under(rel_dir)
+        if f.endswith(".py") and "__pycache__" not in f.split("/")
+    )
+
+
+def _tracked_docs(rel_dir: str) -> int:
+    """已跟踪 ``docs/*.md``（仅 docs 顶层，非递归——对应旧 comp.glob('docs/*.md')）。"""
+    pref = rel_dir.strip("/") + "/docs/"
+    return sum(
+        1 for f in _git_index_files()
+        if f.startswith(pref) and f.endswith(".md")
+        and "/" not in f[len(pref):]
+    )
+
+
+def _tracked_tests(rel_dir: str, *, also_suffix: bool = False) -> int:
+    """已跟踪测试文件数（**仅 tests/ 顶层**，非递归——对应旧 glob('tests/test_*.py')；
+    also_suffix 时含 ``*_test.py``，对应 L0/L1 旧口径）。
+
+    刻意不递归：嵌套子目录（如 web-common/tests/visual/**）旧实现本就不计。
+    """
+    pref = rel_dir.strip("/") + "/tests/"
+    n = 0
+    for f in _git_index_files():
+        if not (f.startswith(pref) and f.endswith(".py")):
+            continue
+        if "/" in f[len(pref):]:
+            continue  # 非递归：跳过 tests/ 子目录
+        name = Path(f).name
+        if name.startswith("test_") or (also_suffix and name.endswith("_test.py")):
+            n += 1
+    return n
+
+
+def _plugin_is_uncommitted_workspace(plugin: dict) -> bool:
+    """判断 live 插件是否为「仓库内但未入库」的在途代码（应从版本库清单剔除）。
+
+    仓库外（bundled/managed/extra 安装态）一律视为合法运行时态保留；
+    仓库内插件只有当其 source/rootDir 在 git 索引里有任意跟踪文件时才算已入库。
+    """
+    rels: list[str] = []
+    for key in ("rootDir", "source"):
+        raw = plugin.get(key)
+        if not raw:
+            continue
+        rp = Path(raw)
+        if _is_within_repo(rp):
+            rels.append(_repo_relpath(rp))
+    if not rels:
+        return False  # 仓库外运行时态插件：保留
+    idx = _git_index_files()
+    for rel in {r.rstrip("/") for r in rels}:
+        if rel in idx or any(f == rel or f.startswith(rel + "/") for f in idx):
+            return False  # 仓库内且确有文件入库：保留
+    return True  # 指向仓库内，却零跟踪文件 = 未提交 WIP
+
+
 def collect() -> dict:
     """采集所有数据源。每个 key 的值为 None 表示该数据源不可用。"""
     version_out = run(["openclaw", "--version"])
@@ -191,9 +305,9 @@ def render_l0() -> list[str]:
     for comp in comps:
         if not comp.is_dir():
             continue
-        py = len([p for p in comp.rglob("*.py") if "__pycache__" not in p.parts])
-        tdir = comp / "tests"
-        tests = len(list(tdir.glob("test_*.py"))) + len(list(tdir.glob("*_test.py"))) if tdir.is_dir() else 0
+        rel = f"L0-gateway/components/{comp.name}"
+        py = _tracked_py(rel)
+        tests = _tracked_tests(rel, also_suffix=True)
         status = statuses.get(comp.name, "—")
         lines.append(f"| {comp.name} | `L0-gateway/components/{comp.name}/` | {py} | {tests} | {status} |")
     lines.append("")
@@ -220,14 +334,14 @@ def render_l1(data: dict) -> list[str]:
         lines.append("|---|---|---|---|---|")
         # 适配层
         ad = l1root / "adapters"
-        ad_py = len([p for p in ad.rglob("*.py") if "__pycache__" not in p.parts]) if ad.is_dir() else 0
+        ad_py = _tracked_py("L1_runtime/adapters") if ad.is_dir() else 0
         lines.append(f"| 运行时适配层（base + openclaw） | `L1_runtime/adapters/` | {ad_py} | — | ✅ 已实现 |")
         for comp in sorted((l1root / "components").iterdir()) if (l1root / "components").is_dir() else []:
             if not comp.is_dir():
                 continue
-            py = len([p for p in comp.rglob("*.py") if "__pycache__" not in p.parts])
-            tdir = comp / "tests"
-            tests = len(list(tdir.glob("test_*.py"))) + len(list(tdir.glob("*_test.py"))) if tdir.is_dir() else 0
+            rel = f"L1_runtime/components/{comp.name}"
+            py = _tracked_py(rel)
+            tests = _tracked_tests(rel, also_suffix=True)
             lines.append(f"| {comp.name} | `L1_runtime/components/{comp.name}/` | {py} | {tests} | ✅ 已实现 |")
         lines.append("")
         lines.append("> L1 测试：`python3 -m pytest L1_runtime/tests/`（52 用例全部通过）。")
@@ -242,7 +356,9 @@ def render_plugins(data: dict) -> list[str]:
         lines += [UNAVAILABLE, ""]
         return lines
 
-    plugins = payload.get("plugins", [])
+    # 剔除「仓库内但未入库」的在途插件（如并行会话未提交的 *-plugin），使清单在
+    # 干净检出上可复现；仓库外 bundled/managed/extra 运行时态保留。
+    plugins = [p for p in payload.get("plugins", []) if not _plugin_is_uncommitted_workspace(p)]
     enabled = [p for p in plugins if p.get("enabled")]
     by_origin = Counter(p.get("origin", "?") for p in plugins)
 
@@ -336,6 +452,10 @@ def render_skills(data: dict) -> list[str]:
                 continue
             skill_md = skill_dir / "SKILL.md"
             if not skill_md.is_file():
+                continue
+            # 只统计已入库技能：未跟踪 SKILL.md（并行 WIP）不得泄进版本库清单。
+            skill_rel = skill_dir.relative_to(REPO_ROOT).as_posix()
+            if f"{skill_rel}/SKILL.md" not in _git_index_files():
                 continue
             # 从 frontmatter 读 name 和 description
             name = skill_dir.name
@@ -787,11 +907,13 @@ def render_components() -> list:
         lines += [f"### {title}", "",
                   "| 组件 | Python 模块 | 文档 | 测试 | 路径 |",
                   "|---|---|---|---|---|"]
-        for comp in sorted(p for p in base_path.iterdir() if p.is_dir()):
-            py = len(list(comp.rglob("*.py")))
-            docs = len(list(comp.glob("docs/*.md"))) if (comp / "docs").is_dir() else 0
-            tests = len(list(comp.glob("tests/test_*.py"))) if (comp / "tests").is_dir() else 0
+        # 跳过 symlink 组件别名（如 finance_engine -> finance-engine）：真实目录已
+        # 单独成行，别名按字面路径计数只会是 0 或重复（旧 rglob 会跟随链接数两遍）。
+        for comp in sorted(p for p in base_path.iterdir() if p.is_dir() and not p.is_symlink()):
             rel = f"{base}/{comp.name}"
+            py = _tracked_py(rel)
+            docs = _tracked_docs(rel)
+            tests = _tracked_tests(rel)
             lines.append(f"| `{comp.name}` | {py} | {docs} | {tests} | `{rel}` |")
         lines.append("")
     return lines
@@ -815,25 +937,38 @@ def discover_completed_components() -> list[tuple[str, dict]]:
     for layer, base in layers:
         if not base.is_dir():
             continue
-        for comp in sorted(p for p in base.iterdir() if p.is_dir()):
-            if comp.name.startswith("."):
+        # 仅枚举 git 索引中「含至少一个跟踪文件」的顶层组件目录；磁盘上未跟踪的
+        # 新组件（并行 WIP）/ 仅跟踪了一个 symlink 别名（如 finance_engine →
+        # finance-engine）都不会出现，保证清单在干净检出上可复现。
+        base_rel = base.relative_to(REPO_ROOT).as_posix()
+        pref = base_rel + "/"
+        comp_names = sorted({
+            f[len(pref):].split("/", 1)[0]
+            for f in _git_index_files()
+            if f.startswith(pref) and "/" in f[len(pref):]
+        })
+        for name in comp_names:
+            comp = base / name
+            if name.startswith("."):
                 continue  # 隐藏目录（.deprecated 等）不是组件
-            markers = [
-                p.relative_to(REPO_ROOT).as_posix()
-                for p in comp.glob("**/*.md")
-                if p.name.upper().startswith(("OPERATIONS", "VERIFICATION", "STATUS"))
-                and len(p.relative_to(comp).parts) <= 2
-            ]
+            rel = f"{base_rel}/{name}"
+            markers = sorted(
+                f for f in _tracked_under(rel)
+                if f.endswith(".md")
+                and Path(f).name.upper().startswith(("OPERATIONS", "VERIFICATION", "STATUS"))
+                and len(Path(f).relative_to(rel).parts) <= 2
+            )
             readme = comp / "README.md"
-            py_count = len(list(comp.rglob("*.py")))
-            has_evidence = bool(markers) or (readme.is_file() and py_count > 0)
+            py_count = _tracked_py(rel)
+            readme_tracked = f"{rel}/README.md" in _git_index_files()
+            has_evidence = bool(markers) or (readme_tracked and py_count > 0)
             if not has_evidence:
                 continue  # 空目录 / 纯脚手架 / 未建成
-            # README 自述为骨架/未实现且无代码 → 不算已建成
-            if py_count == 0 and readme.is_file() and _is_declared_skeleton(readme):
+            # README 自述为骨架/未实现且无代码 → 不算已建成（只认已跟踪 README）
+            if py_count == 0 and readme_tracked and readme.is_file() and _is_declared_skeleton(readme):
                 continue
             name, desc = comp.name, ""
-            if readme.is_file():
+            if readme_tracked and readme.is_file():
                 name, desc = _read_readme_meta(readme, comp.name)
             found.append((layer, {
                 "name": name,
