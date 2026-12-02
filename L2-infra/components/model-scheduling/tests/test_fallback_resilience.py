@@ -12,6 +12,7 @@ import asyncio
 import json
 import sys
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -88,16 +89,29 @@ class TestWriteProviderHealth(unittest.TestCase):
         self.assertEqual(h["status"], "exhausted")
         self.assertIn("last_checked", h)
 
-    def test_repeated_exhausted_freezes_timestamp(self):
-        """核心回归: 重复标记不刷新 last_checked（否则 TTL 永远归零）。"""
+    def test_repeated_exhausted_within_ttl_freezes_timestamp(self):
+        """核心回归: TTL 内重复标记不刷新 last_checked（否则 TTL 永远归零）。"""
+        recent = (datetime.now(timezone.utc) - timedelta(minutes=30)).isoformat(timespec="seconds")
         usage = {"providers": {"coding-plan-2": {"health": {
-            "status": "exhausted", "last_checked": "2026-11-10T00:00:00+00:00"}}}}
+            "status": "exhausted", "last_checked": recent}}}}
         ok, usage = self._call(usage, "coding-plan-2", "exhausted", "still failing")
         self.assertTrue(ok)
         self.assertEqual(
             usage["providers"]["coding-plan-2"]["health"]["last_checked"],
-            "2026-11-10T00:00:00+00:00",
+            recent,
         )
+
+    def test_repeated_exhausted_after_ttl_restarts_cooldown(self):
+        """超 TTL 的新鲜试探仍 402 时必须重启冷却，否则每个请求都会白撞一次。"""
+        old = (datetime.now(timezone.utc) - timedelta(hours=3)).isoformat(timespec="seconds")
+        usage = {"providers": {"coding-plan-2": {"health": {
+            "status": "exhausted", "last_checked": old}}}}
+        ok, usage = self._call(usage, "coding-plan-2", "exhausted", "still failing")
+        self.assertTrue(ok)
+        new_ts = usage["providers"]["coding-plan-2"]["health"]["last_checked"]
+        self.assertNotEqual(new_ts, old)
+        parsed = datetime.fromisoformat(new_ts)
+        self.assertLess(abs((datetime.now(timezone.utc) - parsed).total_seconds()), 10)
 
     def test_new_provider_entry_created(self):
         """provider 不在 usage.json → 新建条目（旧逻辑静默丢失）。"""

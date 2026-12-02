@@ -156,5 +156,33 @@ class TestStartupProbeNoReset(unittest.TestCase):
         self.assertEqual(result["last_checked"], now)
 
 
+class TestUtcTimestampClock(unittest.TestCase):
+    """事故 2026-12-02：健康状态时间戳必须是真 UTC，不能本地时钟硬标 +00:00。"""
+
+    def test_utc_now_iso_is_actual_utc(self):
+        import proxy
+        parsed = datetime.fromisoformat(proxy._utc_now_iso())
+        self.assertIsNotNone(parsed.tzinfo)
+        self.assertEqual(parsed.utcoffset().total_seconds(), 0)
+        delta = abs((datetime.now(timezone.utc) - parsed).total_seconds())
+        self.assertLess(delta, 5)
+
+    def test_no_fake_utc_strftime_in_routing_scripts(self):
+        import ast
+        scripts_dir = Path(__file__).resolve().parents[1] / "scripts"
+        offenders = []
+        for script in (scripts_dir / "proxy.py", scripts_dir / "check_quota_and_restore.py"):
+            tree = ast.parse(script.read_text(encoding="utf-8"), filename=str(script))
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call):
+                    continue
+                func = node.func
+                if getattr(func, "attr", "") != "strftime":
+                    continue
+                if node.args and isinstance(node.args[0], ast.Constant) and "+00:00" in str(node.args[0].value):
+                    offenders.append(f"{script.name}:{node.lineno}")
+        self.assertEqual(offenders, [], f"禁止本地时钟拼 +00:00，使用 _utc_now_iso(): {offenders}")
+
+
 if __name__ == "__main__":
     unittest.main()

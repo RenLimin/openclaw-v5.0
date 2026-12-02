@@ -19,7 +19,13 @@ import yaml
 import argparse
 import urllib.request
 import urllib.error
-from datetime import datetime
+from datetime import datetime, timezone
+
+
+def _utc_now_iso() -> str:
+    """真 UTC 秒级带时区 ISO8601。禁止 datetime.now() 拼 +00:00（本地时钟被当 UTC）。
+    事故 2026-12-02：伪 UTC 把 TTL 时间戳写到未来 8h，unreachable 锁死 ~9h 而非 1h。"""
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
 from pathlib import Path
 
 # 路径配置
@@ -271,14 +277,14 @@ def update_usage_health(provider: str, status: str, detail: str):
         if pid.lower() == provider.lower():
             pdata.setdefault("health", {})["status"] = status
             pdata["health"]["detail"] = detail
-            pdata["health"]["last_checked"] = datetime.now().strftime("%Y-%m-%dT%H:%M:%S+00:00")
+            pdata["health"]["last_checked"] = _utc_now_iso()
             break
     else:
         providers.setdefault(provider, {}).setdefault("health", {})
         providers[provider]["health"] = {
             "status": status,
             "detail": detail,
-            "last_checked": datetime.now().strftime("%Y-%m-%dT%H:%M:%S+00:00"),
+            "last_checked": _utc_now_iso(),
         }
     usage_path.write_text(json.dumps(usage, indent=2, ensure_ascii=False))
 

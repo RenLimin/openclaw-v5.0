@@ -16,6 +16,40 @@
 
 ---
 
+## 2026-12-02: 伪 UTC 时间戳致 TTL 锁死 ~9h + 超 TTL 不重启冷却（新会话 402 事故）
+
+**现象**: 新会话（dashboard:887918de，Auto Smart Routing）发消息即报
+`LLM request failed (rate limited, HTTP 402)`。火山两个账号明明健康，却没被切到。
+
+**根因链（三层叠加）**:
+1. **09:33 本机 DNS 全局闪断**: longcat.chat 与 ark.volces.com 同时
+   `ClientConnectorDNSError`。proxy fallback 链正确逐跳尝试，但全链连不上。
+2. **伪 UTC 时间戳（核心 bug）**: 闪断中两个火山账号连续 3 次网络失败被标记
+   `unreachable`，写时间戳用 `time.strftime("...+00:00")`——取的是**本地时钟**（北京 UTC+8）
+   却硬标 `+00:00`（UTC），时间戳被写到「未来 8 小时」。`_get_provider_health` 的
+   `age_seconds > 3600` 永不成立 → 设计的「隔离 1h 自愈」实际锁死约 **9h**（到北京 17:33）。
+   期间两火山账号全被过滤，fallback 链只剩 longCat；DeepSeek 已禁用+exhausted。
+3. **超 TTL 不重启冷却**: longCat exhausted 时间戳（探活写真 UTC）满 1h 后，读取侧放行
+   成 unknown 去试探，撞 402 时写入侧因「status 已是 exhausted」无条件冻结旧时间戳 →
+   TTL 永远处于已过期 → **每个请求都白撞一次 402**，而非设计的每小时探一次。
+
+**修复**:
+1. 新增 `_utc_now_iso()`（proxy.py + check_quota_and_restore.py），统一真 UTC
+   `datetime.now(timezone.utc)`；清除全部 5 处本地时钟拼 `+00:00`（proxy 3 / 恢复脚本 2）。
+2. `_write_provider_health` 改为双分支：TTL 内重复 402 冻结（防时钟归零，旧语义保留），
+   超 TTL 的新鲜试探再 402 则**重启 1h 冷却时钟**（新）。
+3. 止血：人工核验两火山 `/models` HTTP 200(~134ms) 后清除假 unreachable；重启 proxy 加载新码。
+
+**验证**: model-scheduling 全量 **87 passed**（新增 3 用例：真 UTC 口径 / AST 静态禁伪 UTC /
+超 TTL 重启冷却；TTL 内冻结旧用例改为近时时间戳）。真实请求端到端：longCat 试探 402 →
+重启冷却 → fallback 到 coding-plan-2/doubao-seed-2-1-turbo 成功；随后链构建直接以 doubao
+为首（chat/multimodal 各 4 个候选，longCat 1h 内被过滤）。
+
+**未解决（账户侧，非代码）**: longCat `AppId:**uN8z Usage limit reached`（用量封顶）、
+DeepSeek `Insufficient Balance`（欠费）仍 402，需提额/充值。
+
+---
+
 ## 2026-09-29: 健康探测内化 + 运行时失败反馈（修复 15h DNS 故障盲区）
 
 **背景**: 9-28 20:09 ~ 9-29 11:04 公司内网 DNS 解析 api.deepseek.com 连续故障约 15 小时，

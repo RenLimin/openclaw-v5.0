@@ -31,6 +31,21 @@ logger = logging.getLogger("model-scheduling.proxy")
 
 watcher = ConfigWatcher(str(SCRIPT_DIR.parent / "config"))
 
+
+def _utc_now_iso() -> str:
+    """返回【真 UTC】秒级带时区 ISO8601（如 2026-12-02T03:10:00+00:00）。
+
+    事故 2026-12-02：旧代码用 ``time.strftime("...+00:00")`` —— strftime 取的是
+    本地时钟（北京 UTC+8），却硬把后缀标成 ``+00:00``（UTC），于是时间戳被写到
+    「未来 8 小时」。``_get_provider_health`` 的 ``age_seconds > 3600`` 永不成立，
+    DNS 闪断后被标记的 unreachable 实际锁死约 9 小时（设计仅 1h）；期间两个火山
+    账号全被过滤，fallback 链只剩 longCat，其 402 后无模型可切 → 新会话前端报 402。
+    必须用带 timezone.utc 的真 UTC，禁止再用本地时钟拼 ``+00:00``。
+    """
+    from datetime import datetime, timezone
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
 # ─── 任务分类 ───
 TASK_KEYWORDS = {
     "multimodal": ["图片","图像","image","picture","photo","截图","看图","读图",
@@ -125,13 +140,33 @@ def classify_429(error_text: str) -> str:
     return "ratelimit"
 
 
+HEALTH_TTL_SECONDS = 3600  # exhausted/unreachable 冷却时长
+
+
+def _health_age_seconds(last_checked: str) -> float | None:
+    """解析健康状态时间戳，返回距现在的秒数；无法解析返回 None。"""
+    if not last_checked:
+        return None
+    try:
+        from datetime import datetime, timezone
+        t = datetime.fromisoformat(last_checked)
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=timezone.utc)
+        import time as _time
+        return _time.time() - t.timestamp()
+    except (ValueError, TypeError):
+        return None
+
+
 def _write_provider_health(provider_id: str, status: str, detail: str) -> bool:
     """把 provider 健康状态写入 usage.json(大小写不敏感匹配)。
 
-    exhausted 仅在【首次】标记时写 last_checked(TTL 时钟冻结,1h 后自愈);
-    重复标记不刷新时间戳。返回是否写入成功。
+    exhausted 时钟策略（修复 2026-12-02 二次缺陷）：
+    - TTL 内重复 402 → 冻结 last_checked（防时钟被反复刷新导致 1h 自愈永不到达）；
+    - 超 TTL 后那次【新鲜试探】再撞 402 → 刷新时钟到现在，开启新一轮 1h 冷却。
+      旧逻辑无条件冻结 → 读取侧 TTL 已过期会把 exhausted 放行成 unknown 去试探，
+      试探又 402、时钟却不重启，于是【每个请求都白撞一次 402】而非每小时探一次。
     """
-    import time as _time
     usage_path = Path(__file__).parent.parent / "config" / "usage.json"
     try:
         usage = json.loads(usage_path.read_text()) if usage_path.exists() else {}
@@ -140,12 +175,15 @@ def _write_provider_health(provider_id: str, status: str, detail: str) -> bool:
             if pid.lower() == provider_id.lower():
                 h = pdata.setdefault("health", {})
                 if status == "exhausted" and h.get("status") == "exhausted":
-                    # 已 exhausted → 冻结时间戳,等待 TTL 衰减
-                    logger.info(f"Provider {provider_id} 仍 {detail}, 保持 exhausted (last_checked 不刷新, 等待 1h TTL)")
-                    return True
+                    age = _health_age_seconds(h.get("last_checked", ""))
+                    # TTL 内：冻结；无时间戳/无法解析/已超 TTL：这是一次新鲜试探，重启冷却时钟
+                    if age is not None and age <= HEALTH_TTL_SECONDS:
+                        logger.info(f"Provider {provider_id} 仍 {detail}, 冷却期内保持 exhausted (last_checked 不刷新, {int(HEALTH_TTL_SECONDS - age)}s 后再试探)")
+                        return True
+                    logger.info(f"Provider {provider_id} 超 TTL 新鲜试探仍 {detail}, 重启 1h 冷却时钟")
                 h["status"] = status
                 h["detail"] = detail
-                h["last_checked"] = _time.strftime("%Y-%m-%dT%H:%M:%S+00:00")
+                h["last_checked"] = _utc_now_iso()  # 真 UTC，禁用本地时钟拼 +00:00（事故 2026-12-02）
                 usage_path.write_text(json.dumps(usage, indent=2, ensure_ascii=False))
                 logger.info(f"Provider {provider_id} 标记 {status}: {detail}")
                 return True
@@ -153,7 +191,7 @@ def _write_provider_health(provider_id: str, status: str, detail: str) -> bool:
         providers[provider_id] = {"health": {
             "status": status,
             "detail": detail,
-            "last_checked": _time.strftime("%Y-%m-%dT%H:%M:%S+00:00"),
+            "last_checked": _utc_now_iso(),  # 真 UTC，禁用本地时钟拼 +00:00（事故 2026-12-02）
         }}
         usage_path.write_text(json.dumps(usage, indent=2, ensure_ascii=False))
         logger.info(f"Provider {provider_id} 新建并标记 {status}: {detail}")
@@ -462,7 +500,6 @@ class ProxyHandler:
         """
         if status_code not in (502, 504):
             return
-        import time as _time
         usage_path = Path(__file__).parent.parent / "config" / "usage.json"
         try:
             streak = self._provider_fail_streak.get(provider_id, 0) + 1
@@ -473,7 +510,8 @@ class ProxyHandler:
                 for pid, pdata in providers.items():
                     if pid.lower() == provider_id.lower():
                         pdata.setdefault("health", {})["status"] = "unreachable"
-                        pdata["health"]["last_checked"] = _time.strftime("%Y-%m-%dT%H:%M:%S+00:00")
+                        # 真 UTC，禁用本地时钟拼 +00:00（事故 2026-12-02：否则 1h TTL 变 ~9h）
+                        pdata["health"]["last_checked"] = _utc_now_iso()
                         pdata["health"]["detail"] = f"连续 {streak} 次网络失败自动标记"
                 usage_path.write_text(json.dumps(usage, indent=2, ensure_ascii=False))
                 logger.warning(f"Provider {provider_id} 连续 {streak} 次网络失败 → 标记 unreachable（1h TTL 自愈）")
