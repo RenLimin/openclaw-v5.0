@@ -16,6 +16,7 @@
 #   9. SKILL.md frontmatter 门禁 —— 缺 FM/缺 description/YAML 坏 = skill 完全不可见 (事故 2026-11-29)
 #   10. tracked-but-ignored 门禁 —— 已跟踪却命中 .gitignore = force-add 生成物/客户数据信号
 #       (事故四连: office 48 测试产物 / bdms 2 日志 / contract 20 客户合同 / revenue 报表+3 .bak)
+#   11. 伪 UTC 门禁 —— 禁止本地时钟 strftime 硬标 +00:00 (事故 2026-12-02: TTL 锁死 ~9h → 新会话 402)
 #   3/3b 命中阻塞性错误时阻塞提交
 
 set -euo pipefail
@@ -216,6 +217,23 @@ if [ -f "$TRACKED_ARTIFACT_CHECK" ]; then
         echo "❌ pre-commit 拦截: 存在 tracked-but-ignored 文件（force-add 生成物/客户数据）"
         echo "    处理: git rm --cached <path>（磁盘文件保留），由既有忽略规则接管。"
         echo "    确属刻意保留: 在 tracked-artifact.allowlist 逐行登记路径 + 理由（.gitignore 本体自动豁免）。"
+        exit 1
+    fi
+fi
+
+# --- 11. 伪 UTC 门禁 (事故 2026-12-02) ---
+# 背景: model-scheduling 用 time.strftime("...+00:00") 写健康时间戳 —— strftime 取本地
+#   时钟(UTC+8)却硬标 +00:00(UTC)，时间戳写到未来 8h，TTL 的 age>3600 永不成立，DNS 闪断
+#   后 unreachable provider 锁死 ~9h，Auto fallback 链塌缩到唯一模型，新会话直接 402。
+# 口径: AST 扫暂存 .py，凡 strftime 格式串硬编码 +00:00 即阻断；真 UTC 用
+#       datetime.now(timezone.utc)，或 %z 输出真实偏移。刻意例外登 utc-timestamp.allowlist。
+UTC_TS_CHECK="L2-infra/components/config/utc_timestamp_check.py"
+if [ -f "$UTC_TS_CHECK" ]; then
+    if ! python3 "$UTC_TS_CHECK"; then
+        echo ""
+        echo "❌ pre-commit 拦截: 检测到伪 UTC 时间戳（本地时钟硬标 +00:00）"
+        echo "    正确: datetime.now(timezone.utc).isoformat()，或用 %z 输出真实时区偏移。"
+        echo "    刻意例外: 在 L2-infra/components/config/utc-timestamp.allowlist 登记 '路径:行号 # 理由'。"
         exit 1
     fi
 fi

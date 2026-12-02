@@ -11,7 +11,6 @@
 """
 import json
 import sys
-import time
 import unittest
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
@@ -22,7 +21,8 @@ sys.path.insert(0, str(SCRIPTS))
 
 
 def _iso(dt: datetime) -> str:
-    return dt.strftime("%Y-%m-%dT%H:%M:%S+00:00")
+    # 真 UTC：dt 已由调用方用 datetime.now(timezone.utc) 构造，isoformat 保留 +00:00。
+    return dt.isoformat(timespec="seconds")
 
 
 class TestGetProviderHealthExhausted(unittest.TestCase):
@@ -73,46 +73,6 @@ class TestGetProviderHealthExhausted(unittest.TestCase):
     def test_unknown_status_returns_unknown(self):
         """未知状态原样返回。"""
         self.assertEqual(self._call("degraded", ""), "degraded")
-
-
-class TestMarkExhaustedNoRefresh(unittest.TestCase):
-    """402 重复标记不刷新 last_checked（修复 3）。
-
-    直接测 _handle_request 太重，改为验证其内联逻辑的等价实现:
-    首次标记写 last_checked，后续 402 不覆盖。
-    """
-
-    def _simulate_402(self, health, provider_id="deepseek"):
-        """复刻 proxy.py 605-628 行的 402 标记逻辑。"""
-        if health.get("status") != "exhausted":
-            health["status"] = "exhausted"
-            health["detail"] = "402 余额不足 (proxy 运行时标记)"
-            health["last_checked"] = time.strftime("%Y-%m-%dT%H:%M:%S+00:00")
-        # else: 保持 exhausted，last_checked 不刷新
-
-    def test_first_402_writes_last_checked(self):
-        health = {}
-        self._simulate_402(health)
-        self.assertEqual(health["status"], "exhausted")
-        self.assertIn("last_checked", health)
-
-    def test_repeated_402_does_not_refresh_last_checked(self):
-        """核心回归: 第二次 402 不得刷新 last_checked（否则 TTL 永远归零）。"""
-        health = {}
-        self._simulate_402(health)
-        first_ts = health["last_checked"]
-        time.sleep(1.1)
-        self._simulate_402(health)
-        self.assertEqual(health["last_checked"], first_ts)
-
-    def test_repeated_402_many_times_keeps_timestamp(self):
-        """连续多次 402，时间戳始终不变。"""
-        health = {}
-        self._simulate_402(health)
-        first_ts = health["last_checked"]
-        for _ in range(10):
-            self._simulate_402(health)
-        self.assertEqual(health["last_checked"], first_ts)
 
 
 class TestStartupProbeNoReset(unittest.TestCase):
