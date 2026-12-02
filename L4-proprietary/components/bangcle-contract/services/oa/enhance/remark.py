@@ -66,6 +66,7 @@ def render_remark(
     history_delivery: Optional[Dict[str, Any]] = None,
     clauses: Optional[Dict[str, Any]] = None,
     risk_points: Optional[Dict[str, Any]] = None,
+    lineage: Optional[Dict[str, Any]] = None,
     contract_text: bool = False,
 ) -> str:
     """渲染标准审批备注。
@@ -86,12 +87,22 @@ def render_remark(
     hd = history_delivery or {}
     cl = clauses or {}
     rp = risk_points or {}
+    ln = lineage or {}
     degraded = degraded or []
 
     blocks = [c for c in checks if c.level == "block"]
     warns = [c for c in checks if c.level == "warn"]
     manuals = [c for c in checks if c.level == "manual"]
     verdict = derive_verdict(checks, contract_text=bool(contract_text))
+
+    # R4 关联履约追溯：终止/续约/框架补充出现硬异常或人工核实项时，机器不替审批人
+    # 驳回，但不得在有未闭环追溯风险时仍给「同意」——至少抬升为「待人工复核」
+    # （对齐 Rex 2026-12-02 手工行为：终止→不同意，续约/框架→退回补充确认）。
+    _ln_findings = (ln.get("findings") or []) if ln else []
+    _ln_need_review = bool(ln) and ln.get("nature") not in ("new", "", None) and any(
+        f.get("level") in ("异常", "人工") for f in _ln_findings)
+    if _ln_need_review and verdict == "同意":
+        verdict = "退回补充（待人工复核）"
 
     lines: List[str] = []
     lines.append("【审批建议】%s" % verdict)
@@ -159,6 +170,22 @@ def render_remark(
         if len(issues) > 3:
             lines.append("…另有 %d 条（见 approval-summary.json）" % (len(issues) - 3))
 
+    # R4 合同性质驱动的关联履约追溯（终止/续约/框架补充）
+    if ln and ln.get("nature") and ln.get("nature") != "new":
+        lnv = ln.get("verdict") or "未知"
+        lines.append("R4 关联履约追溯（%s）：%s（ONES 实时 %s，原合同 %s）" % (
+            ln.get("nature_label", ""), lnv, ln.get("queried_at") or _DATE,
+            ln.get("original_contract_no") or "未解析到"))
+        _lvl_rank = {"异常": 0, "人工": 1, "关注": 2, "提示": 3}
+        _fs = sorted(ln.get("findings") or [],
+                     key=lambda f: _lvl_rank.get(f.get("level", ""), 9))
+        for i, f in enumerate(_fs[:3], 1):
+            lines.append("%d. [%s] %s" % (
+                i, f.get("level", ""),
+                str(f.get("message", "")).replace("\n", " ")[:110]))
+        if len(_fs) > 3:
+            lines.append("…另有 %d 条（见 approval-summary.json）" % (len(_fs) - 3))
+
     # R3 合同全文条款/风险点（仅提供原文时）
     if contract_text and (cl or rp):
         _stats = cl.get("stats") or {}
@@ -196,7 +223,8 @@ def render_remark(
 
     # ADR-035 应答契约脚注（fail-closed 门禁：时间戳 + 溯源链）
     lines += _evidence_footer(form, r1, r2, degraded=degraded, history_delivery=hd,
-                              clauses=cl, risk_points=rp, contract_text=contract_text,
+                              clauses=cl, risk_points=rp, lineage=ln,
+                              contract_text=contract_text,
                               contract_source=contract_source)
     return "\n".join(lines)
 
@@ -216,6 +244,7 @@ def _evidence_footer(
     history_delivery: Optional[Dict[str, Any]] = None,
     clauses: Optional[Dict[str, Any]] = None,
     risk_points: Optional[Dict[str, Any]] = None,
+    lineage: Optional[Dict[str, Any]] = None,
     contract_text: bool = False,
     contract_source: Optional[str] = None,
 ) -> List[str]:
@@ -230,6 +259,7 @@ def _evidence_footer(
     hd = history_delivery or {}
     cl = clauses or {}
     rp = risk_points or {}
+    ln = lineage or {}
     degraded = [d.lower() for d in (degraded or [])]
     d = date_str or _DATE
     rid = form.request_id
@@ -241,6 +271,9 @@ def _evidence_footer(
         "R1 ONES GraphQL 实时（读取时点 %s）→ 履约义务判定" % (r1.get("queried_at") or d),
         "R2 OA 概算卡片 billid %s 只读 → 概算一致性判定" % billid,
     ]
+    if ln and ln.get("nature") and ln.get("nature") != "new":
+        chain.append("R4 ONES 原合同 %s→原项目追溯（读取时点 %s）→ 关联履约=%s" % (ln.get("original_contract_no") or "未解析",
+                       ln.get("queried_at") or d, ln.get("verdict", "未知")))
     if hd:
         chain.append("R1b ONES 实时履约义务（读取时点 %s）→ 历史交付问题盘点=%s"
                      % (_DATE, hd.get("verdict", "未知")))
@@ -275,6 +308,10 @@ def _evidence_footer(
         if "r1b" in degraded:
             hb += "（⚠️ 数据源降级/未收录，不伪造为「无异常」）"
         stamps.append(hb)
+    if ln and ln.get("nature") and ln.get("nature") != "new":
+        stamps.append("【已验证 %s｜ONES GraphQL】R4 关联履约追溯（%s，原合同 %s）=%s" % (
+            _DATE, ln.get("nature_label", ""),
+            ln.get("original_contract_no") or "未解析", ln.get("verdict", "未知")))
 
     if contract_text and (cl or rp):
         stamps.append("【已验证 %s｜L3 受控规则库】R3 条款=%s 类／风险点=%d（overall=%s，"

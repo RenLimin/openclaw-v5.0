@@ -55,6 +55,7 @@ class ApprovalResult:
     r1: Dict[str, Any] = field(default_factory=dict)
     r2: Dict[str, Any] = field(default_factory=dict)
     history_delivery: Dict[str, Any] = field(default_factory=dict)
+    lineage: Dict[str, Any] = field(default_factory=dict)
     clauses: Dict[str, Any] = field(default_factory=dict)
     risk_points: Dict[str, Any] = field(default_factory=dict)
     remark: str = ""
@@ -70,6 +71,7 @@ class ApprovalResult:
             "r1": self.r1,
             "r2": self.r2,
             "history_delivery": self.history_delivery,
+            "lineage": self.lineage,
             "clauses": self.clauses,
             "risk_points": self.risk_points,
             "remark": self.remark,
@@ -295,6 +297,7 @@ def run_approval(
             res.r1 = enhanced["r1"]
             res.r2 = enhanced["r2"]
             res.history_delivery = enhanced.get("history_delivery") or {}
+            res.lineage = enhanced.get("lineage") or {}
             res.degraded = enhanced.get("degraded") or []
 
             # 4) 固定核查（L1 表单 + L2 原文）
@@ -334,6 +337,7 @@ def run_approval(
                                        history_delivery=res.history_delivery,
                                        clauses=res.clauses,
                                        risk_points=res.risk_points,
+                                       lineage=res.lineage,
                                        contract_text=bool(ctext),
                                        contract_source=contract_source)
             (out_dir / ("remark-%s.md" % rid)).write_text(res.remark, encoding="utf-8")

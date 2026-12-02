@@ -9,9 +9,11 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from .oa_form import OrderForm, OrderFormError, parse_order_form
+from .checks import extract_contract_no
 from .ones_obigation import R1Result, ObligationError, check_obligations
 from .estimate import R2Result, check_estimate
 from .history_delivery import HistoryDeliveryError, check_history_delivery
+from .lineage import LineageError, check_lineage, cross_agent_check
 from .verdict import render_enhance
 
 
@@ -70,12 +72,13 @@ def run_enhance(
         if r2.skipped:
             degraded.append("R2")
 
+    # body 渲染表单（R1b 合同号抽取 / R4 性质分类共用，提前读取）
+    body = raw_dir / request_id / "body.txt"
+    body_text = body.read_text(encoding="utf-8", errors="replace") if body.exists() else ""
+
     # R1b：历史签约项目/合同交付问题盘点（ONES 实时，只读）
     hd: Dict[str, Any] = {}
     try:
-        from .checks import extract_contract_no
-        body = raw_dir / request_id / "body.txt"
-        body_text = body.read_text(encoding="utf-8", errors="replace") if body.exists() else ""
         cno, _src = extract_contract_no(body_text, form.contract_name or "")
         dres = check_history_delivery(contract_no=cno, end_user=form.end_user or "",
                                       customer=form.contract_party_a or "")
@@ -88,6 +91,23 @@ def run_enhance(
               "match_basis": "", "matched_rows": 0}
         degraded.append("R1b")
 
+    # R4：合同性质驱动的关联履约追溯（终止/续约/框架补充，ONES 实时只读）
+    rl: Dict[str, Any] = {}
+    try:
+        cur_cno, _ = extract_contract_no(body_text, form.contract_name or "")
+        lineage = check_lineage(body_text=body_text, form=form,
+                                current_contract_no=cur_cno or "")
+        cross_agent_check(lineage, form.end_user or "")
+        rl = lineage.to_dict()
+        if lineage.verdict in ("未知", "未收录"):
+            degraded.append("R4")
+    except Exception as exc:  # noqa: BLE001 - R4 失败 fail-closed，不中断主链
+        rl = {"nature": "new", "nature_label": "新签", "verdict": "未知",
+              "findings": [], "missing": ["lineage: %s" % exc],
+              "related_projects": [], "queried_at": "",
+              "data_source": "ONES 实时（原合同 XSZS→原项目追溯）"}
+        degraded.append("R4")
+
     md = render_enhance(form, r1, r2)
     return {
         "request_id": request_id,
@@ -95,6 +115,7 @@ def run_enhance(
         "r1": r1.to_dict(),
         "r2": r2.to_dict(),
         "history_delivery": hd,
+        "lineage": rl,
         "markdown": md,
         "degraded": degraded,
     }

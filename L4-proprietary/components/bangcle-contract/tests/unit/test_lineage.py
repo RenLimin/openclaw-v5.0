@@ -1,0 +1,268 @@
+"""R4 合同性质驱动的关联履约追溯（lineage）单元测试。
+
+原则（DESIGN-DETAIL-contract-lineage-r4-v1.0 §5）：**不触网**，
+注入 fake ones_client 验证判定逻辑；真实 ONES 数据由 E2E/集成测试覆盖。
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import pytest
+
+COMPONENT_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(COMPONENT_ROOT))
+
+from services.oa.enhance import lineage  # noqa: E402
+from services.oa.enhance.lineage import (  # noqa: E402
+    check_lineage, classify_nature, cross_agent_check, LineageResult)
+
+
+# ---------------------------------------------------------------
+# 性质分类（纯本地，不触网）
+# ---------------------------------------------------------------
+def test_classify_termination():
+    body = "该流程为合同编号XSZS2412241148合同的终止协议"
+    cls = classify_nature(body)
+    assert cls["nature"] == lineage.NATURE_TERMINATION
+    assert cls["original_contract_no"] == "XSZS2412241148"
+
+
+def test_classify_renewal():
+    cls = classify_nature("老客户续约，原合同 XSZS2511180917")
+    assert cls["nature"] == lineage.NATURE_RENEWAL
+
+
+def test_classify_framework_amendment_contract_name():
+    form = lineage.OrderForm() if hasattr(lineage, "OrderForm") else None
+    cls = classify_nature("", form=None, current_contract_no="")
+    # 无合同名时：正文含「框架协议的补充合同」→ 框架补充
+    cls = classify_nature("本流程为框架协议的补充合同，原框架 XSZS2508250616 扩容")
+    assert cls["nature"] == lineage.NATURE_FRAMEWORK_AMEND
+    assert cls["original_contract_no"] == "XSZS2508250616"
+
+
+def test_classify_new():
+    cls = classify_nature("新签销售合同，产品加固")
+    assert cls["nature"] == lineage.NATURE_NEW
+    assert cls["original_contract_no"] == ""
+
+
+def test_classify_excludes_current_contract_no():
+    # current_contract_no 与正文同一编号 → 不当作原合同
+    cls = classify_nature("合同编号XSZS8888888888的终止协议", current_contract_no="XSZS8888888888")
+    assert cls["nature"] == lineage.NATURE_TERMINATION
+    assert cls["original_contract_no"] == ""
+
+
+# ---------------------------------------------------------------
+# 追溯判定（fake ones_client，不触网）
+# ---------------------------------------------------------------
+class FakeOnes:
+    def __init__(self, projects):
+        # projects: {code: {"name", "uuid", "tasks":[...], "license_period", "license_evidence"}}
+        self.projects = projects
+        self.by_code = {p["code"]: p for p in projects}
+        self.by_uuid = {p["uuid"]: p for p in projects if p.get("uuid")}
+
+    def search_obligations(self, kw):
+        # 语义对齐真实场景：XSZS 合同号反查命中归属任务的 project（任务名带 XSZS）；
+        # 注册项目即该合同号的关联项目。名称检索（非 XSZS）按项目名匹配。
+        if kw.startswith("XSZS"):
+            hits = []
+            for code, p in self.by_code.items():
+                hits.append({"number": "t1", "name": "【交付】代理商-" + kw,
+                             "issueType": {"name": "项目履约义务"},
+                             "project": {"name": p["name"], "uuid": p.get("uuid", "")},
+                             "status": {"name": "交付邮件已归档"}})
+            return hits
+        for code, p in self.by_code.items():
+            if kw in code or kw in p["name"]:
+                return [{"number": "t1", "name": "【交付】代理商-" + kw,
+                         "issueType": {"name": "项目履约义务"},
+                         "project": {"name": p["name"], "uuid": p.get("uuid", "")},
+                         "status": {"name": "交付邮件已归档"}}]
+        return []
+
+    def code_of(self, name):
+        for code, p in self.by_code.items():
+            if p["name"] == name:
+                return code
+        return ""
+
+    def project_tasks(self, uuid):
+        p = self.by_uuid.get(uuid)
+        return (p or {}).get("tasks", [])
+
+    def license_period(self, tasks):
+        for code, p in self.by_code.items():
+            if p.get("license_period"):
+                return p["license_period"], p.get("license_evidence", "")
+        return "", ""
+
+
+def _ob_task(num, name, status, pname, puuid):
+    return {"number": num, "name": name,
+            "issueType": {"name": "项目履约义务"},
+            "status": {"name": status},
+            "project": {"name": pname, "uuid": puuid}}
+
+
+@pytest.fixture
+def fake_ones(monkeypatch):
+    def _install(projects):
+        fake = FakeOnes(projects)
+        monkeypatch.setattr(lineage.ones_client, "search_obligations", fake.search_obligations)
+        monkeypatch.setattr(lineage.ones_client, "code_of", fake.code_of)
+        monkeypatch.setattr(lineage.ones_client, "project_tasks", fake.project_tasks)
+        monkeypatch.setattr(lineage.ones_client, "license_period", fake.license_period)
+        return fake
+    return _install
+
+
+def test_renewal_gap_27_days(fake_ones):
+    fake_ones([{
+        "code": "SSXM-2025-1127-3656", "name": "【SSXM-2025-1127-3656】嘉安智",
+        "uuid": "u1", "license_period": "2025-12-05 ~ 2026-12-04",
+        "license_evidence": "340104",
+        "tasks": [_ob_task("340104", "【云端】license", "已完成", "嘉安智", "u1")],
+    }])
+    body = "老客户续约，原合同 XSZS2511180917\n服务开始日期\n2027-01-01\n服务结束日期\n2027-12-31"
+    r = check_lineage(body_text=body)
+    assert r.nature == lineage.NATURE_RENEWAL
+    assert "27 天" in r.findings[0].message
+    assert r.verdict == "异常"
+
+
+def test_renewal_missing_new_start_manual(fake_ones):
+    fake_ones([{
+        "code": "SSXM-2025-1127-3656", "name": "嘉安智", "uuid": "u1",
+        "license_period": "2025-12-05 ~ 2026-12-04", "license_evidence": "340104",
+        "tasks": [_ob_task("340104", "license", "已完成", "嘉安智", "u1")],
+    }])
+    body = "老客户续约，原合同 XSZS2511180917"  # 无新合同服务开始日期
+    r = check_lineage(body_text=body)
+    assert any(f.level == "人工" for f in r.findings)
+    assert r.verdict != "正常"
+
+
+def test_renewal_continuous_no_gap(fake_ones):
+    fake_ones([{
+        "code": "SSXM-1", "name": "项目A", "uuid": "u1",
+        "license_period": "2026-12-01 ~ 2026-12-31", "license_evidence": "1",
+        "tasks": [_ob_task("1", "license", "已完成", "项目A", "u1")],
+    }])
+    body = "老客户续约，原合同 XSZS1111111111\n服务开始日期\n2026-12-31\n服务结束日期\n2027-12-31"
+    r = check_lineage(body_text=body)
+    assert any(f.kind == "renewal_continuous" for f in r.findings)
+
+
+def test_termination_abnormal_report(fake_ones):
+    fake_ones([{
+        "code": "SSXM-2024-1225-4144", "name": "中银保信项目", "uuid": "u1",
+        "license_period": "", "license_evidence": "",
+        "tasks": [_ob_task("323461", "【异常报备】神州绿盟-XSZS2412241148",
+                           "交付处置中", "中银保信项目", "u1")],
+    }])
+    body = "该流程为合同编号XSZS2412241148合同的终止协议"
+    r = check_lineage(body_text=body)
+    abn = [f for f in r.findings if f.kind == "abnormal_report"]
+    assert abn and "SSXM-2024-1225-4144" in abn[0].message
+    assert "交付处置中" in abn[0].message
+    assert r.verdict == "异常"
+
+
+def test_termination_no_license_date_manual(fake_ones):
+    fake_ones([{
+        "code": "SSXM-2024-1225-4144", "name": "中银保信项目", "uuid": "u1",
+        "license_period": "", "license_evidence": "",
+        "tasks": [_ob_task("1", "【维保】iOS", "交付邮件已归档", "中银保信项目", "u1")],
+    }])
+    body = "该流程为合同编号XSZS2412241148合同的终止协议"
+    r = check_lineage(body_text=body)
+    sp = [f for f in r.findings if f.kind == "service_period_proof"]
+    assert sp and sp[0].level == "人工"
+    # 不伪造日期：消息不应含伪造的具体日期
+    assert "2025" not in sp[0].message
+
+
+def test_framework_amendment_lists_orders(fake_ones):
+    projs = [{
+        "code": "SSXM-2025-1127-364%d" % i, "name": "中电信订单%d" % i, "uuid": "u%d" % i,
+        "license_period": "", "license_evidence": "",
+        "tasks": [_ob_task(str(i), "任务", "已完成", "订单%d" % i, "u%d" % i)],
+    } for i in range(3)]
+    fake_ones(projs)
+    body = "框架协议的补充合同，原框架 XSZS2508250616 扩容"
+    r = check_lineage(body_text=body)
+    fc = [f for f in r.findings if f.kind == "framework_consistency"]
+    assert fc and "SSXM-2025-1127-364" in fc[0].message
+    assert r.verdict == "关注"
+
+
+def test_new_no_blocking():
+    r = check_lineage(body_text="新签销售合同")
+    assert r.nature == lineage.NATURE_NEW
+    assert r.verdict == "正常"
+    assert not r.findings
+
+
+def test_ones_error_fail_closed(fake_ones):
+    def boom(*a, **k):
+        raise RuntimeError("ONES down")
+    fake_ones([])
+    import services.oa.enhance.lineage as m
+    m.ones_client.search_obligations = boom
+    r = check_lineage(body_text="该流程为合同编号XSZS2412241148合同的终止协议")
+    assert r.verdict == "未知"
+    assert any("ones_lineage_query" in x for x in r.missing)
+
+
+def test_cross_agent_excludes_poc_and_unaccepted(fake_ones):
+    # 原合同项目 + 候选：POC 项目（排除）、已交付未验收（报关注）、正常（不报）
+    projs = [{
+        "code": "SSXM-2024-1225-4144", "name": "原项目", "uuid": "u0",
+        "license_period": "", "license_evidence": "",
+        "tasks": [_ob_task("1", "【异常报备】A", "交付处置中", "原项目", "u0")],
+    }]
+    fake_ones(projs)
+    # 名称检索注入：POC 项目 + 已交付未验收项目 + 正常项目
+    fake_ones(projs)
+
+    class FakeSearch:
+        def __init__(self):
+            self.called = False
+        def search_obligations(self, kw):
+            self.called = True
+            return [
+                {"number": "p1", "name": "中国银行保险POC2025", "issueType": {"name": "项目履约义务"},
+                 "project": {"name": "中国银行保险信息技术管理有限公司POC", "uuid": "up"},
+                 "status": {"name": "未开始"}},
+                {"number": "p2", "name": "【交付】奇安信-XSZS", "issueType": {"name": "项目履约义务"},
+                 "project": {"name": "服务分包合同", "uuid": "u2"},
+                 "status": {"name": "交付邮件已归档"}},
+                {"number": "p3", "name": "【部署】正常", "issueType": {"name": "项目履约义务"},
+                 "project": {"name": "正常项目", "uuid": "u3"},
+                 "status": {"name": "验收文件已归档"}},
+            ]
+    fs = FakeSearch()
+    lineage.ones_client.search_obligations = fs.search_obligations
+
+    # project_tasks：u2 已交付无验收；u3 已验收；up POC
+    def _tasks(uuid):
+        if uuid == "u2":
+            return [_ob_task("p2", "【交付】奇安信", "交付邮件已归档", "服务分包合同", "u2")]
+        if uuid == "u3":
+            return [_ob_task("p3", "【部署】", "验收文件已归档", "正常项目", "u3")]
+        return []
+    lineage.ones_client.project_tasks = _tasks
+    lineage.ones_client.code_of = lambda n: "SSXM-X" if "服务分包" in n else "SSXM-Y" if "正常" in n else "SSXM-P"
+    lineage.ones_client.license_period = lambda t: ("", "")
+
+    result = LineageResult(nature=lineage.NATURE_TERMINATION, verdict="未知")
+    result.related_projects = [{"code": "SSXM-2024-1225-4144"}]
+    cross_agent_check(result, "中国银行保险信息技术管理有限公司")
+    kinds = [f.kind for f in result.findings]
+    assert "cross_agent" in kinds          # 已交付未验收 → 关注
+    assert not any("POC" in f.message for f in result.findings)  # POC 被排除
+    assert not any("正常项目" in f.message for f in result.findings)  # 已验收不报
