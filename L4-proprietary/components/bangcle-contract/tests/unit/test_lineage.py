@@ -266,3 +266,73 @@ def test_cross_agent_excludes_poc_and_unaccepted(fake_ones):
     assert "cross_agent" in kinds          # 已交付未验收 → 关注
     assert not any("POC" in f.message for f in result.findings)  # POC 被排除
     assert not any("正常项目" in f.message for f in result.findings)  # 已验收不报
+
+
+# ---------------------------------------------------------------
+# 续约漏填原合同号 → 客户名反查候选原项目（fallback，不触网）
+# ---------------------------------------------------------------
+from services.oa.enhance.oa_form import OrderForm  # noqa: E402
+from services.oa.enhance import ones_obigation  # noqa: E402
+
+
+def _ob_task_full(num, name, status, pname, puuid, itype="项目履约义务"):
+    return {"number": num, "name": name, "issueType": {"name": itype},
+            "status": {"name": status}, "project": {"name": pname, "uuid": puuid}}
+
+
+def test_renewal_missing_contract_no_name_fallback(monkeypatch):
+    """续约单据漏填原合同号：客户名反查命中候选原项目 + 回收 XSZS + 空档 1 天。"""
+    pname = "【SSXM-2025-1203-3712】智马达汽车加固合同"
+    tasks = [_ob_task_full("340650",
+        "【子验收任务】精灵汽车-【smart加固】（合同编号:XSZS2511190934)",
+        "验收文件已归档", pname, "u1")]
+    monkeypatch.setattr(ones_obigation, "locate_projects_by_name",
+                        lambda eu, c="": tasks)
+    monkeypatch.setattr(lineage.ones_client, "project_tasks", lambda u: tasks)
+    monkeypatch.setattr(lineage.ones_client, "license_period",
+                        lambda t: ("2025-12-09 ~ 2026-11-30", "340641"))
+
+    form = OrderForm(request_id="890495", end_user="智马达汽车有限公司",
+                     contract_party_a="智马达汽车有限公司",
+                     contract_name="智马达加固合同")
+    body = "老客户续约\n服务开始日期\n2026-12-02\n服务结束日期\n2027-12-01"
+    r = check_lineage(body_text=body, form=form)
+    assert r.nature == lineage.NATURE_RENEWAL
+    assert r.original_contract_no == ""           # 单据确实没填
+    codes = [p["code"] for p in r.related_projects]
+    assert "SSXM-2025-1203-3712" in codes
+    fb = [f for f in r.findings if f.kind == "renewal_origin_name_fallback"]
+    assert fb and fb[0].level == "关注"
+    assert "XSZS2511190934" in fb[0].message
+    assert "1 天" in fb[0].message
+    assert "人工确认" in fb[0].message
+    assert r.verdict in ("关注", "异常")
+
+
+def test_renewal_fallback_excludes_poc(monkeypatch):
+    """名称反查只召回到 POC 占位项目 → 视为无候选，回落人工。"""
+    pname = "【SSXM-2023-0714-1437】智马达汽车有限公司POC2023"
+    tasks = [_ob_task_full("1", "license", "未开始", pname, "up")]
+    monkeypatch.setattr(ones_obigation, "locate_projects_by_name",
+                        lambda eu, c="": tasks)
+    monkeypatch.setattr(lineage.ones_client, "project_tasks", lambda u: tasks)
+    monkeypatch.setattr(lineage.ones_client, "license_period",
+                        lambda t: ("2023-07-01 ~ 2024-06-30", "1"))
+    form = OrderForm(request_id="x", end_user="智马达汽车有限公司",
+                     contract_name="智马达加固合同")
+    body = "老客户续约\n服务开始日期\n2026-12-02"
+    r = check_lineage(body_text=body, form=form)
+    assert not any(f.kind == "renewal_origin_name_fallback" for f in r.findings)
+    assert any(f.kind == "original_contract_missing" for f in r.findings)
+    assert r.verdict == "未知"
+
+
+def test_renewal_fallback_no_hit_manual(monkeypatch):
+    """名称反查零命中 → 回落人工（不伪造原合同）。"""
+    monkeypatch.setattr(ones_obigation, "locate_projects_by_name",
+                        lambda eu, c="": [])
+    form = OrderForm(request_id="x", end_user="某客户有限公司",
+                     contract_name="某客户加固合同")
+    r = check_lineage(body_text="老客户续约\n服务开始日期\n2026-12-02", form=form)
+    assert any(f.kind == "original_contract_missing" for f in r.findings)
+    assert r.verdict == "未知"

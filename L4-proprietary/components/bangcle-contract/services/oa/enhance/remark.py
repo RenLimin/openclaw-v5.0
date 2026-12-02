@@ -99,8 +99,12 @@ def render_remark(
     # 驳回，但不得在有未闭环追溯风险时仍给「同意」——至少抬升为「待人工复核」
     # （对齐 Rex 2026-12-02 手工行为：终止→不同意，续约/框架→退回补充确认）。
     _ln_findings = (ln.get("findings") or []) if ln else []
-    _ln_need_review = bool(ln) and ln.get("nature") not in ("new", "", None) and any(
-        f.get("level") in ("异常", "人工") for f in _ln_findings)
+    # renewal_origin_name_fallback：原合同由客户名反查匹配、归属本身待人工确认，
+    # 即使空档仅 1 天（level=关注）也不得给干净「同意」。
+    _ln_review_kinds = {"renewal_origin_name_fallback"}
+    _ln_need_review = bool(ln) and ln.get("nature") not in ("new", "", None) and (
+        any(f.get("level") in ("异常", "人工") for f in _ln_findings)
+        or any(f.get("kind") in _ln_review_kinds for f in _ln_findings))
     if _ln_need_review and verdict == "同意":
         verdict = "退回补充（待人工复核）"
 

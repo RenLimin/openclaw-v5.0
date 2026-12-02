@@ -173,6 +173,148 @@ def _iso_date(value: str) -> Optional[date]:
         return None
 
 
+# ---------- 续约漏填原合同号：客户名反查候选原项目 ----------
+
+# 名称反查需排除的非签约/非前序交付项目（占位噪音）
+# POC=售前试用占位；提前实施=签约前预装项目（非合同履约）；售前=内部项目
+_NAME_FALLBACK_EXCLUDE = ("POC", "提前实施", "售前")
+# 合同名通用词（剔出后剩下的才是有区分度的产品关键词）
+_CONTRACT_GENERIC_WORDS = ("合同", "协议", "产品", "服务", "销售", "有限", "公司",
+                          "股份", "年", "的", "及", "与", "项目")
+
+
+def _contract_keyword(contract_name: str, end_user: str, customer: str) -> str:
+    """从合同名剔客户名/通用词，留产品关键词（如「智马达加固合同」→「加固」）。"""
+    kw = contract_name or ""
+    for c in (customer, end_user):
+        bare = re.sub(r"[（(].*?[）)]", "", c or "").strip()
+        for token in {c or "", bare, bare[:4], bare[:3], bare[:2]}:
+            if token and len(token) >= 2:
+                kw = kw.replace(token, "")
+    for g in _CONTRACT_GENERIC_WORDS:
+        kw = kw.replace(g, "")
+    return re.sub(r"[\s（）()【】\-—_]", "", kw).strip()
+
+
+def _candidate_projects_by_name(end_user: str, customer: str,
+                                contract_name: str) -> List[Dict[str, Any]]:
+    """续约单据漏填原合同号时，按客户名反查 ONES 候选前序项目（只读）。
+
+    复用 R1 两轮名称检索（含锚点校验）；项目级全量拉任务取授权区间；
+    排除 POC 占位项目。**仅作候选**，调用方必须标「需人工确认」，禁止据此下断言。
+    """
+    from .ones_obigation import locate_projects_by_name
+    tasks = locate_projects_by_name(end_user, customer)
+    by_code: Dict[str, Dict[str, Any]] = {}
+    order: List[str] = []
+    for t in tasks:
+        proj = t.get("project") or {}
+        pname = str(proj.get("name") or "")
+        code = ones_client.code_of(pname) or pname
+        if not code or not str(proj.get("uuid") or ""):
+            continue
+        if any(x in pname.upper() for x in _NAME_FALLBACK_EXCLUDE):
+            continue
+        if code not in by_code:
+            by_code[code] = {"code": code, "name": pname,
+                             "uuid": str(proj.get("uuid"))}
+            order.append(code)
+    out: List[Dict[str, Any]] = []
+    for code in sorted(by_code):  # 确定性顺序，避免名称检索返回顺序漂移
+        info = by_code[code]
+        try:
+            ptasks = ones_client.project_tasks(info["uuid"])
+            period, evid = ones_client.license_period(ptasks)
+        except Exception:  # noqa: BLE001 - 单项目失败跳过，不阻断候选召回
+            continue
+        # 从子任务名回收原合同号（如「…（合同编号:XSZS2511190934)」）
+        cnoses = sorted(set(re.findall(r"XSZS[0-9A-Za-z]+",
+                                       " ".join(str(x.get("name") or "") for x in ptasks))))
+        out.append({"code": code, "name": info["name"], "uuid": info["uuid"],
+                    "tasks": ptasks, "license_period": period,
+                    "license_evidence": evid, "contract_nos": cnoses})
+    return out
+
+
+def _fallback_renewal_by_name(result: LineageResult, *, end_user: str,
+                              customer: str, contract_name: str,
+                              new_start_raw: str) -> bool:
+    """续约无原合同号 → 客户名反查候选前序项目并估算空档。
+
+    命中则写入候选 finding（标「需人工确认」）并返回 True；召不回返回 False。
+    """
+    new_start = _iso_date(new_start_raw)
+    try:
+        candidates = _candidate_projects_by_name(end_user, customer, contract_name)
+    except Exception:  # noqa: BLE001 - 名称反查失败交回主流程转人工
+        return False
+    keyword = _contract_keyword(contract_name, end_user, customer)
+
+    # 评分：仅「前序项目」（授权结束日 ≤ 新合同起算日）；
+    # 主排序＝授权结束日距新起算日最近（直接前一份年框的语义），
+    # 产品关键词命中优先、回收合同号较新优先。全程确定性。
+    scored: List[tuple] = []
+    for p in candidates:
+        period = p.get("license_period") or ""
+        if "~" not in period:
+            continue
+        end_d = _iso_date(period.split("~")[1])
+        if not end_d:
+            continue
+        if new_start is not None and end_d > new_start:
+            continue  # 在执行/重叠项目，不作前序原合同
+        gap_days = ((new_start - end_d).days - 1) if new_start is not None else 10**6
+        name_hit = bool(keyword) and (
+            keyword in p["name"]
+            or keyword in " ".join(str(x.get("name") or "") for x in p.get("tasks") or []))
+        # 回收合同号内嵌日期 YYMMPP（XSZS2511190934 → 251119），较新优先
+        cno_dates = [int(c[4:10]) for c in (p.get("contract_nos") or [])
+                     if len(c) >= 10 and c[4:10].isdigit()]
+        cno_recency = max(cno_dates) if cno_dates else 0
+        # 主键＝空档最小（结束日距新起算日最近＝直接前序年框）；
+        # 「加固」等产品词在同名客户项目中几乎个个命中、无区分度，仅作次序。
+        scored.append((gap_days, 0 if name_hit else 1, -cno_recency,
+                       end_d.isoformat(), p["code"], p))
+
+    if not scored:
+        return False
+    scored.sort(key=lambda x: (x[0], x[1], x[2], x[3], x[4]))
+    best = scored[0][5]
+    best_gap = scored[0][0]
+    cnos = best.get("contract_nos") or []
+    cno_txt = ("，子任务回收合同号 %s" % "、".join(cnos[:2])) if cnos else ""
+    gap_txt = ("，授权至 %s、新合同 %s 起，参考空档约 %d 天（按候选项目授权区间估算，"
+               "须以原合同约定为准）"
+               % (best.get("license_period", "").split("~")[1].strip(),
+                  new_start.isoformat(), max(best_gap, 0))) if new_start is not None else ""
+    # 名称匹配的原合同归属未经证实：无论空档长短，一律「关注·候选需人工确认」，
+    # 绝不据此判「异常」（fail-closed，不拿猜测项目下硬结论）。
+    result.related_projects.append({
+        "code": best["code"], "name": best["name"],
+        "license_period": best.get("license_period") or "",
+        "match_basis": "客户名反查候选（单据漏填原合同号，需人工确认）",
+    })
+    result.findings.append(LineageFinding(
+        "关注", "renewal_origin_name_fallback",
+        "单据未填原合同号；按客户名反查到最可能的前序项目 %s（%s%s%s）。"
+        "该项目由名称/期间匹配得到，**请人工确认是否为本单续约原合同及空档口径**"
+        % (best["code"], best["name"][:40], cno_txt, gap_txt),
+        evidence="ONES 客户名名称检索（已排除 POC/提前实施）；授权区间=%s，证据任务 %s"
+                 % (best.get("license_period") or "无",
+                    best.get("license_evidence") or "无")))
+    # 次优候选按确定性顺序列 2 个（附回收合同号），供人工核对归属
+    others = [x[5] for x in scored[1:3]]
+    if others:
+        result.findings.append(LineageFinding(
+            "提示", "renewal_origin_other_candidates",
+            "同名其它前序项目候选：%s（请一并确认原合同归属）"
+            % "、".join("%s(%s%s)" % (
+                p["code"], p.get("license_period") or "无区间",
+                ("，" + (p.get("contract_nos") or [""])[0]) if p.get("contract_nos") else "")
+                for p in others)))
+    return True
+
+
 # ---------- 主入口 ----------
 
 def check_lineage(*, body_text: str, form: Optional[OrderForm] = None,
@@ -200,6 +342,22 @@ def check_lineage(*, body_text: str, form: Optional[OrderForm] = None,
 
     # 追溯原合同项目
     if not result.original_contract_no:
+        # 续约且单据漏填原合同号：先按客户名反查候选前序项目（标「需人工确认」）
+        if result.nature == NATURE_RENEWAL:
+            end_user = (form.end_user if form else "") or ""
+            customer = (form.contract_party_a if form else "") or ""
+            contract_name = (form.contract_name if form else "") or ""
+            try:
+                hit = _fallback_renewal_by_name(
+                    result, end_user=end_user, customer=customer,
+                    contract_name=contract_name, new_start_raw=new_start_raw)
+            except Exception:  # noqa: BLE001 - fallback 任何异常都回落 fail-closed
+                hit = False
+            if hit:
+                result.missing.append(
+                    "original_contract_no_not_in_form（续约单据漏填，已改客户名反查候选）")
+                result.verdict = _aggregate(result)
+                return result
         result.missing.append("original_contract_no_not_found（%s 未解析到原合同 XSZS）"
                               % result.nature_label)
         result.findings.append(LineageFinding(
