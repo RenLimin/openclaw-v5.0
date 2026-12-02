@@ -99,6 +99,6 @@ def render_enhance(form: OrderForm, r1: R1Result, r2: R2Result) -> str:
         "",
         render_r2(r2),
         "",
-        "> ⚠️ 数据源为查询时点快照（ONES 实时 / BDMS 202606 / OA 卡片），可能过期。",
+        "> ⚠️ 数据源为查询时点快照（ONES 实时 / OA 卡片），可能过期。",
     ]
     return "\n".join(out)

@@ -138,15 +138,15 @@ def render_remark(
             r2v = "%s（概算 %s / 本单 %s）" % (r2v, te, ta)
     lines.append("R2 概算一致性：%s" % r2v)
 
-    # R1b 历史签约项目/合同交付问题盘点（BDMS 快照，只读）
+    # R1b 历史签约项目/合同交付问题盘点（ONES 实时，只读）
     hdv = hd.get("verdict") or ""
     if not hdv:
         pass
     elif hdv == "未收录":
-        lines.append("R1b 历史交付盘点：未收录（BDMS 快照无该合同/用户记录，"
+        lines.append("R1b 历史交付盘点：未收录（ONES 按客户名检索无履约义务记录，"
                      "不作为「无异常」结论，请人工核对）")
     elif hdv == "正常":
-        lines.append("R1b 历史交付盘点：正常（已收录 %s 行，未见交付/验收异常）"
+        lines.append("R1b 历史交付盘点：正常（命中 %s 条履约义务，未见交付/验收异常）"
                      % hd.get("matched_rows", "?"))
     else:
         issues = hd.get("issues") or []
@@ -187,7 +187,7 @@ def render_remark(
 
     if degraded:
         _dg_label = {
-            "R1": "ONES 实时", "R1b": "BDMS 快照", "R2": "OA 概算卡片",
+            "R1": "ONES 实时", "R1b": "ONES 实时", "R2": "OA 概算卡片",
             "NO_CONTRACT_TEXT": "合同原文未提供",
         }
         _dg_names = [("%s=%s" % (d, _dg_label.get(d, d))) for d in degraded]
@@ -242,7 +242,7 @@ def _evidence_footer(
         "R2 OA 概算卡片 billid %s 只读 → 概算一致性判定" % billid,
     ]
     if hd:
-        chain.append("R1b BDMS dr_sheet_row 快照（读取时点 %s）→ 历史交付问题盘点=%s"
+        chain.append("R1b ONES 实时履约义务（读取时点 %s）→ 历史交付问题盘点=%s"
                      % (_DATE, hd.get("verdict", "未知")))
     src_label = contract_source or "本地文件（未标注来源）"
     if contract_text and (cl or rp):
@@ -270,7 +270,7 @@ def _evidence_footer(
         r2_line += "（⚠️ 数据源降级，不伪造）"
     stamps.append(r2_line)
     if hd:
-        hb = "【已验证 %s｜BDMS 快照】R1b 历史交付盘点=%s（命中 %s 行）" % (
+        hb = "【已验证 %s｜ONES GraphQL】R1b 历史交付盘点=%s（命中 %s 条）" % (
             _DATE, hd.get("verdict", "未知"), hd.get("matched_rows", "?"))
         if "r1b" in degraded:
             hb += "（⚠️ 数据源降级/未收录，不伪造为「无异常」）"

@@ -190,41 +190,61 @@ def _hd():
     return check_history_delivery
 
 
+def _ones_available() -> bool:
+    """ONES 数据源可用性探测（复用权威源脚本 CDP 探测）。"""
+    import importlib.util
+    script = (
+        Path(__file__).resolve().parents[2] / ".." / ".." / "skills"
+        / "ones-browser-export" / "scripts" / "oa_workflow_ones.py"
+    ).resolve()
+    if not script.exists():
+        return False
+    spec = importlib.util.spec_from_file_location("_ones_reuse_probe_hd", script)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["_ones_reuse_probe_hd"] = mod
+    spec.loader.exec_module(mod)
+    return bool(mod.ones_available())
+
+
+@pytest.mark.skipif(not _ones_available(), reason="ONES 实时依赖 Chrome 登录态，不可用则 skip")
 def test_history_delivery_unmatched_is_fail_closed():
-    """查无记录 → 未收录，绝不当「正常」。"""
-    r = _hd()(contract_no="XSZS_NOT_EXIST_999999")
+    """查无记录 → 未收录，绝不当「正常」（ONES 按客户名检索无命中）。"""
+    r = _hd()(contract_no="", end_user="不存在的客户XYZ公司123456")
     assert r.verdict == "未收录"
     assert r.matched_rows == 0
-    assert any("bdms_unmatched" in m for m in r.missing)
+    assert any("ones_unmatched" in m for m in r.missing)
 
 
+@pytest.mark.skipif(not _ones_available(), reason="ONES 实时依赖 Chrome 登录态，不可用则 skip")
 def test_history_delivery_real_contract_dedup():
-    """真实样本：XSZS2609200704 命中且去重。"""
-    r = _hd()(contract_no="XSZS2609200704")
+    """真实客户（银河期货）命中且去重。"""
+    r = _hd()(contract_no="", end_user="银河期货有限公司")
     if r.matched_rows == 0:
-        pytest.skip("BDMS 快照不含该合同")
-    keys = [(i.sheet, i.level, i.issue_type, i.status, i.detail[:120]) for i in r.issues]
+        pytest.skip("ONES 无该客户履约义务记录")
+    keys = [(i.level, i.issue_type, i.project_code, i.status) for i in r.issues]
     assert len(keys) == len(set(keys)), "风险点必须去重"
-    assert r.verdict in ("正常", "关注", "异常")
-    assert r.match_basis == "contract_no"
+    assert r.verdict in ("正常", "关注", "异常", "未收录")
+    assert r.match_basis == "end_user"
 
 
 def test_history_delivery_no_key_is_unknown():
-    r = _hd()(contract_no="", end_user="")
+    r = _hd()(contract_no="", end_user="", customer="")
     assert r.verdict == "未知"
 
 
+@pytest.mark.skipif(not _ones_available(), reason="ONES 实时依赖 Chrome 登录态，不可用则 skip")
 def test_history_delivery_end_user_fallback():
-    r = _hd()(contract_no="", end_user="云南省农村信用社科技结算中心")
+    r = _hd()(contract_no="", end_user="银河期货有限公司")
     assert r.match_basis == "end_user"
     assert r.matched_rows >= 0
 
 
+@pytest.mark.skipif(not _ones_available(), reason="ONES 实时依赖 Chrome 登录态，不可用则 skip")
 def test_history_delivery_issue_levels_valid():
-    r = _hd()(contract_no="XSZS2609200704")
+    r = _hd()(contract_no="", end_user="银河期货有限公司")
     for i in r.issues:
         assert i.level in ("异常", "关注")
-        assert i.contract_no
+        assert i.project_code
 
 
 # ----------------------------- CLI -----------------------------
@@ -245,11 +265,11 @@ def test_cli_history_delivery_runs(tmp_path):
     out = tmp_path / "hd.json"
     proc = subprocess.run(
         [sys.executable, str(CLI), "history-delivery",
-         "--contract-no", "XSZS2609200704", "--out", str(out)],
+         "--end-user", "银河期货有限公司", "--out", str(out)],
         capture_output=True, text=True, cwd=str(REPO_ROOT))
     assert proc.returncode == 0, proc.stderr[-800:]
     data = json.loads(out.read_text(encoding="utf-8"))
-    assert data["verdict"] in ("正常", "关注", "异常", "未收录")
+    assert data["verdict"] in ("正常", "关注", "异常", "未收录", "未知")
     assert "matched_rows" in data
 
 

@@ -8,7 +8,7 @@
   oa-login
   oa-project-mgmt --requestid <rid> --workflow wf_916|wf_815|wf_820  （项目实施管理批注建议，只读）
   clauses --file <path>           （条款拆解：L3 受控库，含必备条款缺失）
-  history-delivery --contract-no <no> [--end-user <name>]  （历史交付问题盘点，BDMS 快照只读）
+  history-delivery --contract-no <no> [--end-user <name>]  （历史交付问题盘点，ONES 实时只读）
   ontology register/submit/approve/reject/status/proposals  （Contract Ontology Bridge）
 
 分步进度：>10s 操作打印当前步骤（进度条铁律）。
@@ -293,15 +293,16 @@ def cmd_clauses(args) -> int:
 
 
 def cmd_history_delivery(args) -> int:
-    """历史签约项目/合同交付问题盘点（BDMS 快照，只读）。"""
+    """历史签约项目/合同交付问题盘点（ONES 实时，只读）。"""
     from services.oa.enhance.history_delivery import (
         check_history_delivery, HistoryDeliveryError,
     )
 
-    _progress("历史交付盘点（BDMS dr_sheet_row 快照）")
+    _progress("历史交付盘点（ONES 实时履约义务）")
     try:
         res = check_history_delivery(
-            contract_no=args.contract_no or "", end_user=args.end_user or "")
+            contract_no=args.contract_no or "", end_user=args.end_user or "",
+            customer=args.customer or "")
     except HistoryDeliveryError as exc:
         print("❌", exc)
         return 2
@@ -620,7 +621,7 @@ def main(argv=None) -> int:
     p_enh.add_argument("--requestid", required=True, help="OA requestid（如 886377）")
     p_enh.add_argument("--raw-dir", required=True, help="oa_workflow_ones.py --capture 的 raw 根")
     p_enh.add_argument("--storage-state", default=None, help="Playwright storage_state（可空）")
-    p_enh.add_argument("--project-codes", nargs="*", default=None, help="SSXM 编码（可空，空则 BDMS 定位）")
+    p_enh.add_argument("--project-codes", nargs="*", default=None, help="SSXM 编码（可空，默认按客户名检索 ONES）")
     p_enh.set_defaults(func=cmd_oa_enhance)
 
     p_appr = sub.add_parser(
@@ -664,11 +665,11 @@ def main(argv=None) -> int:
 
     p_hd = sub.add_parser(
         "history-delivery",
-        help="历史签约项目/合同交付问题盘点（BDMS 快照，只读；异常项目/应交未交/应验未验/验收异常）",
+        help="历史签约项目/合同交付问题盘点（ONES 实时履约义务，只读；异常项目/应交未交/应验未验/验收异常）",
     )
     p_hd.add_argument("--contract-no", default="", help="合同编号（XSZS…，优先）")
-    p_hd.add_argument("--end-user", default="", help="最终用户名称（兜底键；"
-                        "合同编号归档时生成，审核阶段常为空）")
+    p_hd.add_argument("--end-user", default="", help="最终用户名称（主检索键）")
+    p_hd.add_argument("--customer", default="", help="客户名称（辅检索键，可空）")
     p_hd.add_argument("--out", default=None, help="JSON 输出路径（可空）")
     p_hd.set_defaults(func=cmd_history_delivery)
 

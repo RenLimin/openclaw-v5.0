@@ -197,3 +197,14 @@ def search_obligations(keyword: str) -> list[dict]:
     """跨项目检索任务（含所属项目/结项字段），调用方过滤聚合（PRD §0.2d C8）。"""
     mod = _load()
     return mod.search_obligations(keyword)
+
+
+def code_of(name: str) -> str:
+    """从项目名提取 SSXM 编号（复用权威源脚本口径）。"""
+    return _load().code_of(name)
+
+def search_projects_by_name(name: str) -> list[dict]:
+    """按项目名检索（仅候选定位，调用方自行精确校验）。"""
+    mod = _load()
+    r = mod.gql('query { projects(filter:{name_match:"%s"}) { uuid name } }' % name)
+    return (r.get("data") or {}).get("projects") or []

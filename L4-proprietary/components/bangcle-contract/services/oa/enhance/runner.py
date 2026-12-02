@@ -1,6 +1,6 @@
 """编排：读单据 → R1（ONES 实时）→ R2（概算卡片）→ 增强核查章节。
 
-只读：不改任何 OA/ONES/BDMS 数据；失败降级不中断。
+只读：不改任何 OA/ONES 数据；失败降级不中断。
 """
 from __future__ import annotations
 
@@ -46,6 +46,7 @@ def run_enhance(
     try:
         r1 = check_obligations(
             end_user=form.end_user,
+            customer=form.contract_party_a,
             product_codes=form.product_codes,
             project_codes=project_codes or [],
         )
@@ -69,20 +70,21 @@ def run_enhance(
         if r2.skipped:
             degraded.append("R2")
 
-    # R1b：历史签约项目/合同交付问题盘点（BDMS 快照，只读）
+    # R1b：历史签约项目/合同交付问题盘点（ONES 实时，只读）
     hd: Dict[str, Any] = {}
     try:
         from .checks import extract_contract_no
         body = raw_dir / request_id / "body.txt"
         body_text = body.read_text(encoding="utf-8", errors="replace") if body.exists() else ""
         cno, _src = extract_contract_no(body_text, form.contract_name or "")
-        dres = check_history_delivery(contract_no=cno, end_user=form.end_user or "")
+        dres = check_history_delivery(contract_no=cno, end_user=form.end_user or "",
+                                      customer=form.contract_party_a or "")
         hd = dres.to_dict()
-        if dres.verdict == "未收录":
+        if dres.verdict in ("未收录", "未知"):
             degraded.append("R1b")
     except HistoryDeliveryError as exc:
         hd = {"verdict": "未知", "issues": [], "missing": ["history_delivery: %s" % exc],
-              "queried_at": "", "data_source": "BDMS dr_sheet_row（202606 快照，只读）",
+              "queried_at": "", "data_source": "ONES 实时（GraphQL，浏览器自动化 CDP）",
               "match_basis": "", "matched_rows": 0}
         degraded.append("R1b")
 
@@ -103,7 +105,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--requestid", required=True, help="OA requestid（如 886377）")
     ap.add_argument("--raw-dir", required=True, help="oa_workflow_ones.py --capture 的 raw 根")
     ap.add_argument("--storage-state", default=None, help="Playwright storage_state（可空）")
-    ap.add_argument("--project-codes", nargs="*", default=None, help="SSXM 编码（可空，空则 BDMS 定位）")
+    ap.add_argument("--project-codes", nargs="*", default=None, help="SSXM 编码（可空，默认按客户名检索 ONES）")
     ap.add_argument("--out", default=None, help="Markdown 输出路径（默认 stdout）")
     args = ap.parse_args(argv)
 
