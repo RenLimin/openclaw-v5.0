@@ -118,7 +118,7 @@ def _pm_lead(order: ProjectOrder, pm: str = "", assigner: str = "",
     if pm_in_team and "南区客户服务部" in depts:
         return "请冯刚安排项目经理"
     if pm_in_team and name:
-        return "请%s负责" % name
+        return "请%s负责" % _short_name(name)
 
     if (assigner or "").strip():
         return "请%s安排项目经理" % assigner.strip()
@@ -126,8 +126,22 @@ def _pm_lead(order: ProjectOrder, pm: str = "", assigner: str = "",
         return "请冯刚安排项目经理"
     name = (pm or order.pm or "").strip()
     if name:
-        return "请%s负责" % name
+        return "请%s负责" % _short_name(name)
     return "请冯刚安排项目经理"
+
+
+def _short_name(name: str) -> str:
+    """Rex 称呼风格：3 字姓名去姓（张铭鑫→铭鑫、牛素芹→素芹、王文博→文博）。
+
+    实证（Rex 实批原文）：
+      886314「请铭鑫负责」（张铭鑫）；890562「请铭鑫负责」；
+      890567「请素芹负责」（牛素芹）；890553「请文博负责」（王文博）；
+      2 字姓名保留全名（890558「请张梨负责」、890410「请冯刚安排项目经理」）。
+    """
+    nm = (name or "").strip()
+    if len(nm) == 3:
+        return nm[1:]
+    return nm
 
 
 def _framework_no(order: ProjectOrder) -> str:

@@ -163,6 +163,7 @@ class RefProject:
     customer_info: str = ""      # v1.5：ONES「客户信息」任务原文（区分签约主体 vs 最终用户）
     product_info: List[str] = field(default_factory=list)  # v1.5：ONES「产品信息」任务名（匹配源）
     customer_mismatch: bool = False  # v1.5：客户信息与最终用户/客户均不符（降权，不剔除）
+    ci_consistent: bool = False      # v1.6：客户信息与最终用户/客户强一致（排序维度，不剔除）
 
     def to_dict(self) -> Dict[str, Any]:
         return dict(self.__dict__)
@@ -188,7 +189,12 @@ def _status_label(project_name: str, project_status: str,
         return "已结项", "履约义务「项目状态」=已归档（ONES 字段 _Gvi8gt9w）"
     has_archive = "验收文件已归档" in states
     has_delivery = "交付邮件已归档" in states
+    # v1.6：交接态区分两类——
+    #   验收文件交接中 → 「已交付未验收」（旧口径 2066 实证，保持）；
+    #   交付邮件/材料交接中 → 「未交付」（889550 的 3185 实证：义务含
+    #   「交付邮件交接中/交付材料交接中」但无验收交接，Rex 实批写「未交付」）。
     has_handover = "验收文件交接中" in states
+    has_delivery_handover = any(x in states for x in ("交付邮件交接中", "交付材料交接中"))
     is_advance = _ADVANCE_HINT in project_name
     is_poc = "POC" in (project_name or "").upper()
 
@@ -202,15 +208,40 @@ def _status_label(project_name: str, project_status: str,
         return "已交付已验收", "履约义务含「验收文件已归档」"
     if is_advance and has_delivery:
         return "已交付未关联签约合同", "项目名含「提前实施」；履约义务含「交付邮件已归档」"
+    # v1.6（Rex 2026-12-03 890558 实证）：提前实施项目**部分义务已交付且仍有义务在施**
+    #   → 「部分交付」（3068：13 义务=1 已完成+2 进行中+10 未开始，Rex 写「部分交付」）。
+    #   须先于「已完成→已交付未关联签约合同」分支；区分旧校准 1641
+    #   （4 已完成+0 进行中 → 仍判「已交付未关联签约合同」，无在施义务）。
+    if (is_advance and "已完成" in states and "进行中" in states
+            and project_status != "已完成"
+            and not has_archive and not has_delivery):
+        return "部分交付", "提前实施项目：部分履约义务已完成且仍有义务进行中（无验收/交付归档）"
     if is_advance and "已完成" in states and project_status != "已完成":
         return "已交付未关联签约合同", (
             f"项目名含「提前实施」；存在已完成交付义务且无验收归档（项目状态={project_status}）")
     if has_handover or has_delivery:
         return "已交付未验收", "履约义务含「验收文件交接中/交付邮件已归档」"
+    # v1.6：交付交接中（无验收交接）→ 「未交付」
+    if has_delivery_handover:
+        return "未交付", "履约义务含「交付邮件/材料交接中」（无验收交接，v1.6）"
     if is_poc and "已完成" in states:
         return "可结项", "POC 项目且存在已完成履约义务（无验收/交付待办）"
-    if "实施未开始" in states:
-        return "待实施", "履约义务含「实施未开始」"
+    # v1.6：「待实施」收窄——仅当义务**全部**未开始（无已完成/进行中/交接证据）才判待实施。
+    #   889550 的 3185：义务含「实施未开始」但**同时**有「已完成/进行中/交付邮件交接中」
+    #   → 属交付中途，判「未交付」而非「待实施」（Rex 实批「未交付」）。
+    if ("实施未开始" in states
+            and not any(x in states for x in ("营销处置中", "暂停", "异常报备"))
+            and not any(x in states for x in ("已完成", "进行中", "交付邮件交接中", "交付材料交接中", "验收文件交接中"))):
+        return "待实施", "履约义务含「实施未开始」（无交付证据）"
+    # v1.6（Rex 2026-12-03 实批反推）：异常处置态 → 「交付异常」。
+    #   实证 890511 引 SSXM-2025-0819-2387（义务含「营销处置中/暂停」）→ Rex 写「交付异常」。
+    if any(x in states for x in ("营销处置中", "暂停", "异常报备")):
+        return "交付异常", "履约义务含「营销处置中/暂停/异常报备」"
+    # v1.6（Rex 2026-12-03 实批反推）：进行中项目 + 义务已完成但无归档 → 「未交付」。
+    #   实证 890586 引 1798（义务全部已完成、项目状态=进行中）→ Rex 写「未交付」；
+    #       889550 引 3185（义务含「交付*交接中/实施未开始」）→ Rex 写「未交付」。
+    if project_status == "进行中" and states and not (has_archive or has_delivery or has_handover):
+        return "未交付", "项目状态=进行中且义务已完成/交接中（无验收归档，v1.6）"
     # ③ 义务无结论 → 回退项目状态字段
     if project_status == "验收完成":
         return "已交付已验收", "项目状态=验收完成（履约义务无验收特征，回退项目状态）"
@@ -378,24 +409,32 @@ def find_reference_projects(
             seen_codes.add(code)
             refs.append(r)
 
-    # v1.5：客户归属一致性校验（防张冠李戴）。实证 887569：检索召回
-    #   SSXM-2023-0727-1560（义务名含「伊利」但 ONES 客户信息=「内蒙古奥创科技」），
-    #   若直接采用即把别家客户项目当参考。不符者剔除并留证（全不符则保留供人工判断）。
-    # v1.5：仅标注「客户归属不符」供人工参考，不剔除（理由见 _customer_consistent）
+    # v1.6（Rex 2026-12-03 实批反推，R2）：客户归属不一致的候选**剔除**并留证。
+    #   · 890485：3997/2199 客户信息=北京天浩鸿/北京恒兴仁业 ≠ 公安部第一研究所 →
+    #     Rex 未引（只引 2886+2327）；旧 v1.5「仅标注不剔除」导致 3997 混入参考。
+    #   · 890491：3712 客户信息=精灵汽车（南宁）≠ 智马达 → Rex 未引（引 1825）。
+    #   · 例外：source="direct"（OA 编号直查）保留供人工确认（不剔除）。
     _mark_customer_mismatch(refs, final_user, customer, probes, notes)
+    n_bad = sum(1 for r in refs if r.customer_mismatch and r.source != "direct")
+    if n_bad:
+        refs = [r for r in refs if not (r.customer_mismatch and r.source != "direct")]
+        notes.append("客户归属不符，剔除 %d 个候选（保留 OA 直查编号项供人工确认）" % n_bad)
 
-    # 产品过滤：本单给了产品时，只保留义务命中本单产品的项目
-    # （Rex 批注实测：886362 只引 1 个参考项目，而非该客户全部 47 个项目）
+    # v1.6（R3）：产品过滤**从硬剔除降级为排序键**（同客户候选全部保留）。
+    #   · 890562：3097 义务名「合规检查」无「加固」字样 → 旧产品过滤误删；
+    #     Rex 仍引（真实历史签约合同）→ 保留并标注「同客户项目（产品未命中）」。
+    #   · 890485：2199 义务命中本单产品 → 靠排序排前，不靠过滤。
+    #   · 886362「只引 1 个」实证由 _select 的 max_per_type 截断承担（不再过滤）。
     if (product_codes or product_names or product_categories) and refs:
-        filtered = [r for r in refs if r.matched_products]
-        if filtered:
-            if len(filtered) < len(refs):
-                notes.append(
-                    "按本单产品/服务过滤：%d 个候选中 %d 个义务命中本单产品"
-                    % (len(refs), len(filtered)))
-            refs = filtered
+        hit = [r for r in refs if r.matched_products]
+        miss = [r for r in refs if not r.matched_products]
+        if miss:
+            notes.append("产品过滤降级为排序键：%d 个候选产品命中，%d 个仅同客户（附后）"
+                         % (len(hit), len(miss)))
+        for r in miss:
+            r.note = ((r.note or "") + "；同客户项目（产品未命中）").strip("；")
 
-    # 过滤后候选（兜底「已结项」只用同产品候选，v1.1 C2）
+    # 过滤后候选（已结项兜底数据源）
     all_refs = list(refs)
 
     # 统一选取口径（OA 直给编号与名称候选**同一条路径**，不得绕过）
@@ -433,7 +472,11 @@ def find_reference_projects(
 _MATCH_PRODUCT = "product"              # 同客户 + 产品命中/相似
 _MATCH_CUSTOMER_ONLY = "customer_only"  # 仅同客户（反馈中标注「同客户项目」）
 _FUZZY_MIN = 3                          # 中文最长公共子串阈值（产品相似判定）
-_TYPE_ORDER_V13 = {"签约项目": 0, "提前实施项目": 1, "POC项目": 2}
+# v1.6（Rex 2026-12-03 实批反推，R4）：916 销售合同下单的关联语义 =
+#   「提前实施项目」最优先（本期合同通常承接已提前实施的项目）。
+#   实证 890558（微众银行）：候选 20 个，Rex 只引**提前实施**的 3068
+#   （人脸识别绕过·部分交付），其余 POC/签约历史项目均未引。
+_TYPE_ORDER_V13 = {"提前实施项目": 0, "签约项目": 1, "POC项目": 2}
 
 
 def _lcs_len(a: str, b: str) -> int:
@@ -518,6 +561,20 @@ def _collect_candidates(
                 _add(_code_of(nm), str(pr.get("uuid") or ""), nm, nm)
         except Exception:  # noqa: BLE001
             pass
+        # v1.6（R5）：**客户信息任务名**检索路径——项目名/义务名都不含客户名、
+        #   仅「客户信息」任务名含客户全称的项目（实证 890553：3731/3732
+        #   「淼翼加固合同」不含「上海淼翼科技」，客户信息任务=上海淼翼科技有限公司）。
+        try:
+            r = ones_client.search_tasks(key)
+        except Exception:  # noqa: BLE001
+            r = []
+        for tk in r:
+            if (tk.get("issueType") or {}).get("name") != "客户信息":
+                continue
+            proj = tk.get("project") or {}
+            nm = str(proj.get("name") or "")
+            _add(_code_of(nm), str(proj.get("uuid") or ""), nm,
+                 nm + " " + str(tk.get("name") or ""))
 
     # OA 项目编号：作为候选直入（不当结论，见 v1.2 说明）
     if project_code and str(project_code).startswith("SSXM-"):
@@ -573,6 +630,22 @@ def _mark_customer_mismatch(refs: List["RefProject"], final_user: str,
         notes.append("客户归属不符（降权，未剔除）：%s（客户信息=%s）"
                      % ("、".join(r.code for r in bad),
                         "；".join((r.customer_info or "—")[:14] for r in bad)))
+    # v1.6（Rex 2026-12-03 890491 实证）：客户信息与最终用户/客户**强一致**（去后缀
+    #   核心名 LCS≥4）的候选排序优先。3712（客户信息=精灵汽车南宁）虽项目名含
+    #   「智马达汽车」而 overall 一致，但客户信息主体≠智马达 → ci_consistent=False，
+    #   1825（客户信息=智马达汽车有限公司）→ True 排前。仅排序、不剔除（第三方交付
+    #   例外 887581 保留可见，靠后不误删）。
+    for r in refs:
+        ci = (r.customer_info or "").strip()
+        fu = (final_user or "").strip()
+        cu = (customer or "").strip()
+        if not ci:
+            continue
+        cci = _core_name(ci)
+        cfu = _core_name(fu)
+        ccu = _core_name(cu) if cu else ""
+        if _lcs_len(cci, cfu) >= 4 or (ccu and _lcs_len(cci, ccu) >= 4):
+            r.ci_consistent = True
 
 
 def _classify(refs: List[RefProject], product_keys: Sequence[str]) -> None:
@@ -717,6 +790,25 @@ def find_reference_projects_v13(
             notes.append("匹配层级：%d 个产品命中，%d 个仅同客户（已标注「同客户项目」）"
                          % (len(refs) - n_co, n_co))
 
+    # v1.6（R4，Rex 2026-12-03 890558 实证）：**916 有「提前实施+交付活跃态」候选时
+    #   只引该类**。Rex 对微众银行只引 3068（提前实施·部分交付·产品命中），
+    #   不引 20 个全量历史项目（含多个同产品命中的 POC/签约终态）。
+    #   890553 反例：淼翼无提前实施活跃态候选 → 全量 4 项签约终态（4126/4127/3731/3732）
+    #   恰好与 Rex 逐一吻合，故不截断（保留 v1.5「不截断」口径）。
+    #   触发：workflow_id=wf_916 且存在 提前实施项目 + status_label ∈ 交付活跃态
+    #     （部分交付/已交付未关联签约合同/未交付/交付异常）。
+    #   截断后若为 0（理论上不可能：活跃态候选自身必在 refs），不追加降级说明。
+    if workflow_id == "wf_916":
+        adv_active = [
+            r for r in refs
+            if project_type(r.name) == "提前实施项目"
+            and r.status_label in ("部分交付", "已交付未关联签约合同", "未交付", "交付异常")]
+        if adv_active:
+            n_all = len(refs)
+            refs = adv_active
+            notes.append("R4（v1.6）：916 存在提前实施活跃态候选 → 只引该类 %d 项（原 %d 项全量候选附注，供取舍）"
+                         % (len(adv_active), n_all))
+
     if not refs:
         notes.append("ONES 未匹配到最终客户「%s」相关履约义务（需人工确认本期项目编号）"
                      % (final_user or "—"))
@@ -740,11 +832,26 @@ def pm_departments(pm: str) -> tuple[List[str], bool]:
         return [], False
     return list(deps), True
 
-_TERMINAL = {"已交付未验收", "已交付未关联签约合同", "可结项", "已交付已验收"}
+# v1.6（Rex 2026-12-03 实批反推）：参考项目选取**不再只看终态**。
+#   · 890586 引 1798（进行中·义务已完成无归档）→「未交付」保留态；
+#   · 889550 引 3185（交接中）→「已交付未验收」保留态；
+#   · 890511 引 2387（义务含营销处置中/暂停）→「交付异常」保留态；
+#   · 890491 引 1825（已结项）→「已结项」由兜底升级为**常驻保留态**（排最后）。
+# 「进行中/待实施」仍剔除（885755 的 3099 待实施实证 + 886362 的 0449 进行中实证）。
+_TERMINAL = {
+    "已交付未验收", "已交付未关联签约合同", "可结项", "已交付已验收",
+    "未交付", "部分交付", "交付异常",
+}
 _FALLBACK = {"已结项"}
+# v1.6（Rex 2026-12-03 实批反推）：**交付活跃态**排最前——有交付/异常信息的项目
+# 参考价值最高（890511 引 2387 交付异常优先于可结项 3679；889550 引 3185 未交付
+# 优先于可结项 2714；890586 引 1798 未交付）。已交付已验收/可结项次之，已结项垫底。
+_ACTIVE = {"已交付未验收", "已交付未关联签约合同", "未交付", "部分交付", "交付异常"}
 _RANK = {
     "已交付未验收": 0, "已交付未关联签约合同": 0,
+    "未交付": 0, "部分交付": 0, "交付异常": 0,
     "可结项": 1, "已交付已验收": 2,
+    "已结项": 9,
 }
 
 
@@ -774,9 +881,15 @@ def _select(
     if refs_all is None:
         refs_all = orig
 
-    keep = [r for r in refs if r.status_label in _TERMINAL]
+    # v1.6：**保留态扩充**。终态/保留态（_TERMINAL）入选；「进行中/待实施」仍剔除；
+    #   「已结项」保留态**仅在同产品命中时**生效（890491 Rex 引已结项 1825，
+    #   其义务命中本单 Android 加固；886362/886448 未引已结项 0449/3835——
+    #   它们产品未命中本单）。
+    keep = [r for r in refs
+            if r.status_label in _TERMINAL
+            or (r.status_label in _FALLBACK and r.matched_products)]
     if len(keep) < len(refs):
-        notes.append("仅保留终态项目：%d 个候选 → %d 个（剔除进行中/待实施）"
+        notes.append("仅保留终态/保留态项目：%d 个候选 → %d 个（剔除进行中/待实施及未命中产品的已结项）"
                      % (len(refs), len(keep)))
         refs = keep
 
@@ -792,13 +905,12 @@ def _select(
                          % (len(refs) - len(keep), apply_date))
             refs = keep
 
-    # 兜底（v1.1 C2）：**常规终态候选被过滤/同期排除干净后**，才回退引「已结项」
-    # （兜底同样遵守同期排除，避免引到本单同期新建项目）
+    # 兜底（v1.1 C2）：**候选被同期排除干净后**才回退到 refs_all（含已结项）
     if not refs:
         fb = [r for r in refs_all if r.status_label in _FALLBACK
               and not (apply_date and _code_date(r.code) >= apply_date)]
         if fb:
-            notes.append("无常规终态候选，回退引已结项项目（%d 个）" % len(fb))
+            notes.append("无保留态候选，回退引已结项项目（%d 个）" % len(fb))
             refs = fb
 
     if not refs:
@@ -815,9 +927,24 @@ def _select(
     #   · 887610 引 3425/3426（2025-11，已交付已验收）而非 1902/1851（2021-22，可结项）；
     #   · 887588 引 3519（2025-11，已交付已验收）而非更早的可结项旧项；
     #   · 887719 只引 3611（2025）不引 2854（2021）。
+    # v1.6（Rex 2026-12-03 实批反推）：排序键 = 交付活跃态 → 产品命中 → 新鲜度。
+    #   逐单拟合：
+    #   · 890511：活跃态 2387（交付异常）优先于可结项 3679（虽更新）；
+    #   · 889550：活跃态 3185（未交付）优先于可结项 2714（POC）；
+    #   · 890586：活跃态 1798（未交付）优先；
+    #   · 890562：产品命中 1519 → 同客户 3097（均活跃态）→ 可结项 0041；
+    #   · 890491/890485：无活跃态时按新鲜度（1825/2886+2327 优先于更旧可结项）。
+    #   类型偏好降级为次级键（889550：签约 3185 优先于 POC 2714，类型偏好不再主导）。
     refs.sort(key=lambda r: (
-        0 if project_type(r.name) in type_pref else 1,
+        0 if r.status_label in _ACTIVE else 1,
+        0 if r.matched_products else 1,
+        # v1.6（Rex 2026-12-03 890491 实证）：客户信息与最终用户强一致者优先。
+        #   3712（客户信息=精灵汽车南宁，义务名 6/14 含精灵）vs 1825（客户信息=智马达，
+        #   义务 3/5 含智马达）→ Rex 只引 1825；ci_consistent 把 1825 提置首条。
+        #   仅排序不剔除（第三方交付例外 887581 仍可见、靠后供人工取舍）。
+        0 if r.ci_consistent else 1,
         -_code_epoch(r.code),
+        0 if project_type(r.name) in type_pref else 1,
         _RANK.get(r.status_label, 9),
         -len(r.matched_products),
         r.code,

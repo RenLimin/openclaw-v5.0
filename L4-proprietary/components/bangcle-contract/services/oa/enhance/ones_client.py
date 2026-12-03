@@ -199,6 +199,19 @@ def search_obligations(keyword: str) -> list[dict]:
     return mod.search_obligations(keyword)
 
 
+def search_tasks(keyword: str) -> list[dict]:
+    """跨项目检索任务（任意 issueType），调用方按任务类型过滤。
+
+    v1.6（R5）：候选检索补「客户信息任务名」维度——项目名/义务名都不含客户名、
+    仅「客户信息」任务名含客户全称的项目经此路径召回。复用权威脚本 gql。
+    """
+    mod = _load()
+    q = ('query { tasks(filter:{name_match:"%s"}) { number name status{name} owner{name} '
+         'assign{name} issueType{name} project{name uuid} } }' % keyword)
+    r = mod.gql(q)
+    return (r.get("data") or {}).get("tasks") or []
+
+
 def code_of(name: str) -> str:
     """从项目名提取 SSXM 编号（复用权威源脚本口径）。"""
     return _load().code_of(name)

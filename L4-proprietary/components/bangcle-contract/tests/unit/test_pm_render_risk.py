@@ -152,7 +152,7 @@ def test_render_list_refs_matches_rex_886404():
 def test_render_no_refs():
     o = _order(wf="wf_820", pm="张铭鑫", final="亳州药都农村商业银行股份有限公司")
     txt = render_remark(o, [], [], pm="张铭鑫")
-    assert "请张铭鑫负责，参考POC项目：" in txt
+    assert "请铭鑫负责，参考POC项目：" in txt
     assert "请人工确认本期项目编号" in txt
 
 
@@ -407,8 +407,23 @@ def test_c2_closed_is_fallback_only_when_no_terminal():
 
 
 def test_c2_closed_not_used_when_terminal_exists():
-    """有常规终态候选 → 不引已结项（886362 只引 2066）。"""
+    """v1.6（Rex 2026-12-03 实批反推）：**产品命中的已结项**保留，排终态后。
+
+    890491：引擎原只引 3712（已交付已验收）+3042（可结项），Rex 实批却引
+    已结项 **1825**（智马达加固变更协议，义务命中本单 Android 加固）→
+    已结项在**同产品命中**时入选（886362/886448 的产品未命中已结项仍不引，
+    见 test_c2_closed_not_used_when_terminal_exists_different_product）。
+    """
     refs = [_ref_closed("SSXM-2024-0301-0449", "已结项", matched=["Android应用加固"]),
+            _ref_closed("SSXM-2026-0810-2066", "已交付未验收", matched=["Android应用加固"])]
+    out = _select(list(refs), "", [])
+    # 终态在前、同产品已结项附后（不剔除，供取舍）
+    assert [r.code for r in out] == ["SSXM-2026-0810-2066", "SSXM-2024-0301-0449"]
+
+
+def test_c2_closed_not_used_when_terminal_exists_different_product():
+    """v1.6 校验：**产品未命中**的已结项仍剔除（886362/886448 旧口径不破坏）。"""
+    refs = [_ref_closed("SSXM-2024-0301-0449", "已结项", matched=[]),
             _ref_closed("SSXM-2026-0810-2066", "已交付未验收", matched=["Android应用加固"])]
     out = _select(list(refs), "", [])
     assert [r.code for r in out] == ["SSXM-2026-0810-2066"]

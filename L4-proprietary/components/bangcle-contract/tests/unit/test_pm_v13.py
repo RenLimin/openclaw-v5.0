@@ -161,7 +161,7 @@ def test_v14_unknown_dept_not_assumed_pm():
 def test_v14_pm_in_team_required_even_without_depts():
     """显式标记在团队内但无部门 → 仍可派（团队校验已过）；仍按非南区分流。"""
     o = _order()
-    assert _pm_lead(o, pm="牛素芹", pm_depts=[], pm_in_team=True) == "请牛素芹负责"
+    assert _pm_lead(o, pm="牛素芹", pm_depts=[], pm_in_team=True) == "请素芹负责"
 
 
 def test_c11_916_ignores_assigner_and_c1():
@@ -193,9 +193,16 @@ def test_916_no_multi_project_note():
 
 
 def test_815_still_has_multi_project_note():
+    # v1.6 收紧：需「未关联签约合同的提前实施项目」（886404 实证 1641）
     o = _order(workflow_id="wf_815")
-    refs = [_ref("A", "甲", matched_products=["x"]),
-            _ref("B", "乙", matched_products=["x"])]
+    refs = [
+        RefProject(code="A", name="甲提前实施", project_status="进行中",
+                   status_label="已交付未关联签约合同", status_basis="t",
+                   matched_products=["x"]),
+        RefProject(code="B", name="乙结算", project_status="进行中",
+                   status_label="已交付未验收", status_basis="t",
+                   matched_products=["x"]),
+    ]
     risks = assess(o, refs, None)
     assert [r for r in risks if r.code == "multi_project_same_product"]
 
