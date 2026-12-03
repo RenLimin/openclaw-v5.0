@@ -1,0 +1,1827 @@
+{
+  "agents": {
+    "agents": [
+      {
+        "bindings": 1,
+        "createdVia": null,
+        "id": "main",
+        "isDefault": true,
+        "model": "model-scheduling/auto"
+      },
+      {
+        "bindings": 1,
+        "createdVia": "operator",
+        "id": "wecom-default-dm-1313",
+        "isDefault": false,
+        "model": "coding-plan/doubao-seed-2-1-turbo"
+      }
+    ],
+    "available": true,
+    "count": 2
+  },
+  "capturedAt": "2026-12-03T22:26:10.136568+08:00",
+  "config": {
+    "available": true,
+    "bindings": [
+      {
+        "agentId": "main",
+        "match": {
+          "accountId": "*",
+          "channel": "wecom"
+        }
+      },
+      {
+        "agentId": "wecom-default-dm-1313",
+        "match": {
+          "accountId": "default",
+          "channel": "wecom",
+          "peer": {
+            "id": "1313",
+            "kind": "direct"
+          }
+        }
+      }
+    ],
+    "channels_present": [
+      "wecom"
+    ],
+    "path": "/Users/bangcle/.openclaw/openclaw.json",
+    "plugins": {
+      "allow": [
+        "llama-cpp",
+        "longcat",
+        "tavily",
+        "wecom-openclaw-plugin",
+        "memory-core",
+        "openclaw-weixin",
+        "context-guardian",
+        "session-boundary-guard",
+        "deepseek",
+        "bdms-manual-board",
+        "canvas",
+        "skill-workshop"
+      ],
+      "enabled": true
+    },
+    "structure": {
+      "agents": {
+        "defaults": {
+          "bootstrapMaxChars": 12000,
+          "compaction": {
+            "enabled": true,
+            "keepRecentTokens": 30000,
+            "maxActiveTranscriptBytes": "500kb",
+            "memoryFlush": {
+              "forceFlushTranscriptBytes": "100kb",
+              "softThresholdTokens": 5000
+            },
+            "midTurnPrecheck": {
+              "enabled": true
+            },
+            "mode": "safeguard",
+            "model": "coding-plan-2/doubao-seed-2-1-turbo",
+            "notifyUser": true,
+            "qualityGuard": {
+              "maxRetries": 3
+            },
+            "thinkingLevel": "off",
+            "timeoutSeconds": 600
+          },
+          "contextInjection": "continuation-skip",
+          "contextLimits": {
+            "postCompactionMaxChars": 50000
+          },
+          "contextPruning": {
+            "mode": "cache-ttl",
+            "ttl": "15m"
+          },
+          "model": {
+            "fallbacks": [
+              "model-scheduling/auto",
+              "coding-plan/deepseek-v4-flash-ga-260731",
+              "coding-plan/doubao-seed-code-preview-251028"
+            ],
+            "primary": "coding-plan/doubao-seed-2-1-turbo"
+          },
+          "models": {
+            "coding-plan/doubao-seed-2-0-lite-260215": {},
+            "coding-plan/doubao-seed-2-1-turbo": {},
+            "coding-plan/doubao-seed-code-preview-251028": {},
+            "longcat/LongCat-2.0": {
+              "alias": "LongCat 2.0"
+            }
+          },
+          "sandbox": {
+            "backend": "docker",
+            "docker": {
+              "capDrop": [
+                "ALL"
+              ],
+              "image": "openclaw-sandbox:bookworm-slim",
+              "network": "none",
+              "readOnlyRoot": true,
+              "tmpfs": [
+                "/tmp",
+                "/var/tmp",
+                "/run"
+              ]
+            },
+            "mode": "non-main",
+            "scope": "agent",
+            "workspaceAccess": "ro"
+          },
+          "systemAgent": {
+            "agentId": "main"
+          },
+          "workspace": "/Users/bangcle/.openclaw/workspace"
+        },
+        "entries": {
+          "main": {
+            "agentDir": "/Users/bangcle/.openclaw/agents/main/agent",
+            "identity": {
+              "avatar": "avatars/jerry-emoji/default.png",
+              "name": "main"
+            },
+            "model": {
+              "fallbacks": [
+                "coding-plan/doubao-seed-2-1-turbo",
+                "coding-plan/deepseek-v4-flash-ga-260731",
+                "coding-plan/doubao-seed-code-preview-251028",
+                "deepseek/deepseek-chat",
+                "longcat/LongCat-2.0"
+              ],
+              "primary": "model-scheduling/auto"
+            },
+            "name": "main",
+            "workspace": "/Users/bangcle/.openclaw/workspace"
+          },
+          "wecom-default-dm-1313": {
+            "agentDir": "/Users/bangcle/.openclaw/agents/wecom-default-dm-1313/agent",
+            "identity": {
+              "name": "wecom-default-dm-1313"
+            },
+            "name": "wecom-default-dm-1313",
+            "workspace": "/Users/bangcle/.openclaw/workspace/wecom-default-dm-1313"
+          }
+        },
+        "ownership": "explicit"
+      },
+      "bindings": [
+        {
+          "agentId": "main",
+          "match": {
+            "accountId": "*",
+            "channel": "wecom"
+          }
+        },
+        {
+          "agentId": "wecom-default-dm-1313",
+          "match": {
+            "accountId": "default",
+            "channel": "wecom",
+            "peer": {
+              "id": "1313",
+              "kind": "direct"
+            }
+          }
+        }
+      ],
+      "channels": {
+        "wecom": {
+          "allowFrom": [],
+          "botId": "<redacted:str:len35>",
+          "dmPolicy": "pairing",
+          "dynamicAgents": {
+            "adminUsers": [],
+            "dmCreateAgent": true,
+            "enabled": false,
+            "groupEnabled": true
+          },
+          "secret": "<redacted:str:len43>"
+        }
+      },
+      "commands": {
+        "ownerAllowFrom": [
+          "wecom:1313"
+        ]
+      },
+      "cron": {
+        "sessionRetention": "6h"
+      },
+      "gateway": {
+        "auth": {
+          "mode": "<redacted:str:len5>",
+          "token": {
+            "id": "<redacted:str:len5>",
+            "provider": "<redacted:str:len16>",
+            "source": "<redacted:str:len4>"
+          }
+        },
+        "bind": "loopback",
+        "mode": "local",
+        "port": 18789,
+        "tailscale": {
+          "mode": "off"
+        },
+        "trustedProxies": [
+          "127.0.0.1",
+          "::1"
+        ]
+      },
+      "hooks": {
+        "internal": {
+          "enabled": true,
+          "entries": {
+            "answer-contract-guard": {
+              "enabled": true
+            },
+            "compaction-guard": {
+              "enabled": true
+            },
+            "session-memory": {
+              "enabled": true
+            }
+          }
+        }
+      },
+      "memory": {
+        "search": {
+          "fallback": "none",
+          "local": {},
+          "provider": "local",
+          "rememberAcrossConversations": false,
+          "remote": {
+            "apiKey": {
+              "id": "<redacted:str:len5>",
+              "provider": "<redacted:str:len15>",
+              "source": "<redacted:str:len4>"
+            },
+            "baseUrl": "http://127.0.0.1:3000/v1"
+          }
+        }
+      },
+      "meta": {
+        "lastTouchedVersion": "2026.12.1",
+        "migrations": {
+          "modelPolicyAllowlist": true,
+          "skillLibraryToolSplit": true,
+          "skillWorkshopPlugin": true,
+          "utilityModelSeparation": true,
+          "webhookListeners": {
+            "feishu": [],
+            "msteams": [],
+            "nextcloud-talk": [],
+            "telegram": []
+          }
+        }
+      },
+      "models": {
+        "mode": "merge",
+        "providers": {
+          "coding-plan": {
+            "api": "openai-completions",
+            "apiKey": {
+              "id": "<redacted:str:len19>",
+              "provider": "<redacted:str:len7>",
+              "source": "<redacted:str:len5>"
+            },
+            "baseUrl": "https://ark.cn-beijing.volces.com/api/coding/v3",
+            "models": [
+              {
+                "api": "openai-completions",
+                "contextWindow": 262144,
+                "cost": {
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "input": 0,
+                  "output": 0
+                },
+                "id": "doubao-seed-2-1-turbo",
+                "input": [
+                  "text",
+                  "image",
+                  "video"
+                ],
+                "maxTokens": 262144,
+                "name": "doubao-seed-2-1-turbo",
+                "reasoning": false
+              },
+              {
+                "api": "openai-completions",
+                "contextWindow": 262144,
+                "cost": {
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "input": 0,
+                  "output": 0
+                },
+                "id": "doubao-seed-2-0-lite-260215",
+                "input": [
+                  "text",
+                  "image",
+                  "video"
+                ],
+                "maxTokens": 131072,
+                "name": "doubao-seed-2-0-lite",
+                "reasoning": false
+              },
+              {
+                "api": "openai-completions",
+                "contextWindow": 262144,
+                "cost": {
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "input": 0,
+                  "output": 0
+                },
+                "id": "doubao-seed-code-preview-251028",
+                "input": [
+                  "text"
+                ],
+                "maxTokens": 131072,
+                "name": "doubao-seed-code",
+                "reasoning": false
+              },
+              {
+                "api": "openai-completions",
+                "contextWindow": 262144,
+                "cost": {
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "input": 0,
+                  "output": 0
+                },
+                "id": "doubao-seed-2-0-pro-260215",
+                "input": [
+                  "text",
+                  "image",
+                  "video"
+                ],
+                "maxTokens": 131072,
+                "name": "doubao-seed-2-0-pro",
+                "reasoning": false
+              },
+              {
+                "api": "openai-completions",
+                "contextWindow": 262144,
+                "cost": {
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "input": 0,
+                  "output": 0
+                },
+                "id": "doubao-seed-2-1-pro-260628",
+                "input": [
+                  "text",
+                  "image",
+                  "video"
+                ],
+                "maxTokens": 262144,
+                "name": "doubao-seed-2-1-pro",
+                "reasoning": false
+              },
+              {
+                "api": "openai-completions",
+                "contextWindow": 131072,
+                "cost": {
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "input": 0,
+                  "output": 0
+                },
+                "id": "deepseek-v4-1-flash-260910",
+                "input": [
+                  "text"
+                ],
+                "maxTokens": 8192,
+                "name": "deepseek-v4-1-flash",
+                "reasoning": false
+              },
+              {
+                "api": "openai-completions",
+                "contextWindow": 1048576,
+                "cost": {
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "input": 0,
+                  "output": 0
+                },
+                "id": "deepseek-v4-flash-ga-260731",
+                "input": [
+                  "text"
+                ],
+                "maxTokens": 8192,
+                "name": "deepseek-v4-flash-ga",
+                "reasoning": false
+              },
+              {
+                "api": "openai-completions",
+                "contextWindow": 131072,
+                "cost": {
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "input": 0,
+                  "output": 0
+                },
+                "id": "glm-5-3-flash-260828",
+                "input": [
+                  "text"
+                ],
+                "maxTokens": 8192,
+                "name": "glm-5-3-flash",
+                "reasoning": false
+              },
+              {
+                "api": "openai-completions",
+                "contextWindow": 131072,
+                "cost": {
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "input": 0,
+                  "output": 0
+                },
+                "id": "qwen3-8b-20250429",
+                "input": [
+                  "text"
+                ],
+                "maxTokens": 8192,
+                "name": "qwen3-8b",
+                "reasoning": false
+              },
+              {
+                "api": "openai-completions",
+                "contextWindow": 131072,
+                "cost": {
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "input": 0,
+                  "output": 0
+                },
+                "id": "qwen3-32b-20250429",
+                "input": [
+                  "text"
+                ],
+                "maxTokens": 8192,
+                "name": "qwen3-32b",
+                "reasoning": false
+              }
+            ]
+          },
+          "coding-plan-2": {
+            "api": "openai-completions",
+            "apiKey": {
+              "id": "<redacted:str:len21>",
+              "provider": "<redacted:str:len7>",
+              "source": "<redacted:str:len5>"
+            },
+            "baseUrl": "https://ark.cn-beijing.volces.com/api/coding/v3",
+            "models": [
+              {
+                "api": "openai-completions",
+                "contextWindow": 262144,
+                "cost": {
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "input": 0,
+                  "output": 0
+                },
+                "id": "doubao-seed-2-1-turbo",
+                "input": [
+                  "text",
+                  "image",
+                  "video"
+                ],
+                "maxTokens": 262144,
+                "name": "doubao-seed-2-1-turbo",
+                "reasoning": false
+              },
+              {
+                "api": "openai-completions",
+                "contextWindow": 262144,
+                "cost": {
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "input": 0,
+                  "output": 0
+                },
+                "id": "doubao-seed-2-0-lite-260215",
+                "input": [
+                  "text",
+                  "image",
+                  "video"
+                ],
+                "maxTokens": 131072,
+                "name": "doubao-seed-2-0-lite",
+                "reasoning": false
+              },
+              {
+                "api": "openai-completions",
+                "contextWindow": 262144,
+                "cost": {
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "input": 0,
+                  "output": 0
+                },
+                "id": "doubao-seed-code-preview-251028",
+                "input": [
+                  "text"
+                ],
+                "maxTokens": 131072,
+                "name": "doubao-seed-code",
+                "reasoning": false
+              },
+              {
+                "api": "openai-completions",
+                "contextWindow": 262144,
+                "cost": {
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "input": 0,
+                  "output": 0
+                },
+                "id": "doubao-seed-2-0-pro-260215",
+                "input": [
+                  "text",
+                  "image",
+                  "video"
+                ],
+                "maxTokens": 131072,
+                "name": "doubao-seed-2-0-pro",
+                "reasoning": false
+              },
+              {
+                "api": "openai-completions",
+                "contextWindow": 262144,
+                "cost": {
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "input": 0,
+                  "output": 0
+                },
+                "id": "doubao-seed-2-1-pro-260628",
+                "input": [
+                  "text",
+                  "image",
+                  "video"
+                ],
+                "maxTokens": 262144,
+                "name": "doubao-seed-2-1-pro",
+                "reasoning": false
+              },
+              {
+                "api": "openai-completions",
+                "contextWindow": 131072,
+                "cost": {
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "input": 0,
+                  "output": 0
+                },
+                "id": "deepseek-v4-1-flash-260910",
+                "input": [
+                  "text"
+                ],
+                "maxTokens": 8192,
+                "name": "deepseek-v4-1-flash",
+                "reasoning": false
+              },
+              {
+                "api": "openai-completions",
+                "contextWindow": 1048576,
+                "cost": {
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "input": 0,
+                  "output": 0
+                },
+                "id": "deepseek-v4-flash-ga-260731",
+                "input": [
+                  "text"
+                ],
+                "maxTokens": 8192,
+                "name": "deepseek-v4-flash-ga",
+                "reasoning": false
+              },
+              {
+                "api": "openai-completions",
+                "contextWindow": 131072,
+                "cost": {
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "input": 0,
+                  "output": 0
+                },
+                "id": "glm-5-3-flash-260828",
+                "input": [
+                  "text"
+                ],
+                "maxTokens": 8192,
+                "name": "glm-5-3-flash",
+                "reasoning": false
+              },
+              {
+                "api": "openai-completions",
+                "contextWindow": 131072,
+                "cost": {
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "input": 0,
+                  "output": 0
+                },
+                "id": "qwen3-8b-20250429",
+                "input": [
+                  "text"
+                ],
+                "maxTokens": 8192,
+                "name": "qwen3-8b",
+                "reasoning": false
+              },
+              {
+                "api": "openai-completions",
+                "contextWindow": 131072,
+                "cost": {
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "input": 0,
+                  "output": 0
+                },
+                "id": "qwen3-32b-20250429",
+                "input": [
+                  "text"
+                ],
+                "maxTokens": 8192,
+                "name": "qwen3-32b",
+                "reasoning": false
+              }
+            ]
+          },
+          "deepseek": {
+            "api": "openai-completions",
+            "apiKey": {
+              "id": "<redacted:str:len16>",
+              "provider": "<redacted:str:len7>",
+              "source": "<redacted:str:len5>"
+            },
+            "authHeader": true,
+            "baseUrl": "https://api.deepseek.com/v1",
+            "models": [
+              {
+                "contextWindow": 131072,
+                "cost": {
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "input": 0,
+                  "output": 0
+                },
+                "id": "deepseek-chat",
+                "input": [
+                  "text"
+                ],
+                "maxTokens": 8192,
+                "name": "DeepSeek V3 (chat)",
+                "reasoning": false
+              },
+              {
+                "contextWindow": 131072,
+                "cost": {
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "input": 0,
+                  "output": 0
+                },
+                "id": "deepseek-reasoner",
+                "input": [
+                  "text"
+                ],
+                "maxTokens": 8192,
+                "name": "DeepSeek R1 (reasoning)",
+                "reasoning": true
+              }
+            ]
+          },
+          "llama-cpp": {
+            "api": "openai-completions",
+            "apiKey": {
+              "id": "<redacted:str:len5>",
+              "provider": "<redacted:str:len8>",
+              "source": "<redacted:str:len4>"
+            },
+            "baseUrl": "http://127.0.0.1:19433/v1",
+            "localService": {
+              "args": [
+                "--host",
+                "127.0.0.1",
+                "--port",
+                "19433",
+                "--models-preset",
+                "/Users/bangcle/.openclaw/tools/llama.cpp/models.ini",
+                "--models-max",
+                "2",
+                "--metrics",
+                "--no-ui"
+              ],
+              "command": "/Users/bangcle/.openclaw/llama-cpp/b10534/darwin-arm64/llama-server",
+              "healthUrl": "http://127.0.0.1:19433/health",
+              "idleStopMs": 600000,
+              "readyTimeoutMs": 30000
+            },
+            "models": [
+              {
+                "api": "openai-completions",
+                "compat": {
+                  "supportsTools": false,
+                  "supportsUsageInStreaming": false
+                },
+                "contextTokens": 512,
+                "contextWindow": 512,
+                "cost": {
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "input": 0,
+                  "output": 0
+                },
+                "id": "gemma-4-e4b-it-q4_k_m",
+                "input": [
+                  "text"
+                ],
+                "maxTokens": 1,
+                "name": "Gemma 4 E4B (Q4_K_M)",
+                "params": {
+                  "contextSize": 512,
+                  "modelPath": "/Users/bangcle/.openclaw/models/llama.cpp/hf_ggml-org_embeddinggemma-300m-qat-Q8_0.gguf"
+                },
+                "reasoning": false
+              },
+              {
+                "api": "openai-completions",
+                "compat": {
+                  "supportsTools": false,
+                  "supportsUsageInStreaming": false
+                },
+                "contextTokens": 512,
+                "contextWindow": 512,
+                "cost": {
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "input": 0,
+                  "output": 0
+                },
+                "id": "embeddinggemma-300m-qat-q8_0",
+                "input": [
+                  "text"
+                ],
+                "maxTokens": 1,
+                "name": "Gemma Embedding 300M (Q8_0)",
+                "params": {
+                  "contextSize": 512,
+                  "modelPath": "/Users/bangcle/.openclaw/models/llama.cpp/hf_ggml-org_embeddinggemma-300m-qat-Q8_0.gguf"
+                },
+                "reasoning": false
+              }
+            ],
+            "timeoutSeconds": 600
+          },
+          "longcat": {
+            "api": "openai-completions",
+            "authHeader": true,
+            "baseUrl": "https://api.longcat.chat/openai/v1",
+            "models": [
+              {
+                "api": "openai-completions",
+                "compat": {
+                  "maxTokensField": "<redacted:str:len10>"
+                },
+                "contextWindow": 1048576,
+                "cost": {
+                  "cacheRead": 0.015,
+                  "cacheWrite": 0,
+                  "input": 0.75,
+                  "output": 2.95
+                },
+                "id": "LongCat-2.0",
+                "input": [
+                  "text"
+                ],
+                "maxTokens": 131072,
+                "name": "LongCat-2.0",
+                "reasoning": false
+              }
+            ]
+          },
+          "model-scheduling": {
+            "api": "openai-completions",
+            "baseUrl": "http://127.0.0.1:3000",
+            "models": [
+              {
+                "api": "openai-completions",
+                "contextWindow": 262144,
+                "cost": {
+                  "cacheRead": 0,
+                  "cacheWrite": 0,
+                  "input": 0,
+                  "output": 0
+                },
+                "id": "auto",
+                "input": [
+                  "text",
+                  "image",
+                  "video"
+                ],
+                "maxTokens": 131072,
+                "name": "Auto (Smart Routing)",
+                "reasoning": false
+              }
+            ]
+          }
+        }
+      },
+      "plugins": {
+        "allow": [
+          "llama-cpp",
+          "longcat",
+          "tavily",
+          "wecom-openclaw-plugin",
+          "memory-core",
+          "openclaw-weixin",
+          "context-guardian",
+          "session-boundary-guard",
+          "deepseek",
+          "bdms-manual-board",
+          "canvas",
+          "skill-workshop"
+        ],
+        "enabled": true,
+        "entries": {
+          "bdms-manual-board": {
+            "enabled": true
+          },
+          "context-guardian": {
+            "config": {
+              "autoLimitExecOutput": true,
+              "baseOverheadTokens": 15000,
+              "compactionCooldownMs": 60000,
+              "compactionThreshold": 0.45,
+              "debug": false,
+              "effectiveContextWindow": 196608,
+              "execMaxLines": 200,
+              "maxToolResultChars": 8000,
+              "microCompactEnabled": true,
+              "microCompactMaxChars": 3000,
+              "microCompactPreserveEditTools": true,
+              "perTurnOverheadTokens": 1200,
+              "warnThreshold": 0.3
+            },
+            "enabled": true,
+            "hooks": {
+              "allowConversationAccess": true
+            }
+          },
+          "deepseek": {
+            "enabled": true
+          },
+          "llama-cpp": {
+            "enabled": true
+          },
+          "longcat": {
+            "enabled": true
+          },
+          "openclaw-weixin": {
+            "enabled": true
+          },
+          "session-boundary-guard": {
+            "config": {
+              "allowTargets": [],
+              "debug": false,
+              "mode": "approve"
+            },
+            "enabled": true
+          },
+          "skill-workshop": {
+            "config": {
+              "autonomous": {
+                "mode": "propose"
+              }
+            },
+            "enabled": true
+          },
+          "tavily": {
+            "config": {
+              "webSearch": {
+                "apiKey": {
+                  "id": "<redacted:str:len14>",
+                  "provider": "<redacted:str:len7>",
+                  "source": "<redacted:str:len5>"
+                }
+              }
+            },
+            "enabled": true
+          },
+          "wecom-openclaw-plugin": {
+            "enabled": true,
+            "hooks": {
+              "allowConversationAccess": true
+            }
+          }
+        },
+        "load": {
+          "paths": [
+            "/Users/bangcle/.openclaw/workspace/L2-infra/components/session-boundary-guard",
+            "/Users/bangcle/.openclaw/workspace/L2-infra/components/context-guardian",
+            "/Users/bangcle/.openclaw/workspace/L4-proprietary/components/bdms/board-manual-plugin"
+          ]
+        }
+      },
+      "secrets": {
+        "providers": {
+          "gatewayauthtoken": {
+            "mode": "<redacted:str:len11>",
+            "path": "<redacted:str:len51>",
+            "source": "<redacted:str:len4>"
+          },
+          "llamacpp": {
+            "mode": "<redacted:str:len11>",
+            "path": "<redacted:str:len49>",
+            "source": "<redacted:str:len4>"
+          },
+          "memorysearchkey": {
+            "mode": "<redacted:str:len11>",
+            "path": "<redacted:str:len60>",
+            "source": "<redacted:str:len4>"
+          }
+        }
+      },
+      "session": {
+        "maintenance": {
+          "mode": "warn",
+          "pruneAfter": "48h"
+        }
+      },
+      "skills": {
+        "entries": {
+          "coding-agent": {
+            "enabled": false
+          },
+          "goplaces": {
+            "enabled": false
+          },
+          "mcporter": {
+            "enabled": false
+          },
+          "obsidian": {
+            "enabled": false
+          },
+          "openai-whisper": {
+            "enabled": false
+          },
+          "openai-whisper-api": {
+            "enabled": false
+          },
+          "openmaic": {
+            "config": {
+              "repoDir": "/Users/bangcle/OpenMAIC",
+              "url": "http://localhost:3002"
+            },
+            "enabled": true
+          },
+          "oracle": {
+            "enabled": false
+          },
+          "sag": {
+            "enabled": false
+          },
+          "session-logs": {
+            "enabled": false
+          },
+          "sherpa-onnx-tts": {
+            "enabled": false
+          },
+          "spotify-player": {
+            "enabled": false
+          },
+          "trello": {
+            "enabled": false
+          }
+        },
+        "install": {
+          "nodeManager": "npm"
+        },
+        "load": {
+          "extraDirs": [
+            "/Users/bangcle/.openclaw/workspace/L2-infra/skills",
+            "/Users/bangcle/.openclaw/workspace/L3-business/skills",
+            "/Users/bangcle/.openclaw/workspace/L4-proprietary/skills"
+          ]
+        }
+      },
+      "talk": {
+        "agentId": "main"
+      },
+      "telemetry": {
+        "consentedAt": "2026-09-10T04:08:00.788Z",
+        "enabled": true
+      },
+      "tools": {
+        "alsoAllow": [
+          "tavily_search",
+          "tavily_extract",
+          "message",
+          "group:messaging",
+          "wecom-cli",
+          "wecom-openclaw-plugin",
+          "imap"
+        ],
+        "exec": {
+          "host": "gateway",
+          "notifyOnExit": false
+        },
+        "profile": "full",
+        "sandbox": {
+          "tools": {
+            "alsoAllow": [
+              "group:memory",
+              "group:web",
+              "group:messaging",
+              "tavily_search",
+              "tavily_extract"
+            ]
+          }
+        }
+      },
+      "ui": {
+        "prefs": {
+          "sidebarEntries": [
+            "session:agent:main:dashboard:4e7162d1-e85a-4f5a-8e35-895ba432c6ac",
+            "session:agent:main:dashboard:2bea653c-3421-4250-9eb1-1f78a558c8f0",
+            "session:agent:main:dashboard:84c8cbb2-4bfc-43f8-bc10-64a5b24a1e2b",
+            "session:agent:main:dashboard:262a91a7-53a5-4bd9-baad-65a19ba42373",
+            "session:agent:main:dashboard:48d98782-a7ca-4239-9f84-9d76da62f89f",
+            "session:agent:main:dashboard:b1a5a482-9ecc-4913-9804-90a4411b2c14",
+            "session:agent:main:dashboard:d520070d-e979-4002-8a68-50a9a15ebb0f",
+            "session:agent:main:dashboard:51dbbc65-97f5-4022-a466-d99e7b1f4615",
+            "session:agent:main:dashboard:c9f1fb78-9c44-48f6-8412-500163af523e",
+            "session:agent:main:dashboard:b4f51209-873a-4b9a-af6a-c4191b0934f5",
+            "session:agent:main:dashboard:72b6b922-56f5-411c-b187-6904b682eb2a",
+            "session:agent:main:dashboard:66e49e1d-978e-4fbd-91b6-7c44c8267d2a"
+          ]
+        }
+      },
+      "wizard": {
+        "lastRunAt": "2026-12-03T09:41:39.034Z",
+        "lastRunCommand": "doctor",
+        "lastRunMode": "local",
+        "lastRunVersion": "2026.12.1",
+        "securityAcknowledgedAt": "2026-09-10T04:07:50.149Z"
+      }
+    },
+    "top_level_keys": [
+      "agents",
+      "bindings",
+      "channels",
+      "commands",
+      "cron",
+      "gateway",
+      "hooks",
+      "memory",
+      "meta",
+      "models",
+      "plugins",
+      "secrets",
+      "session",
+      "skills",
+      "talk",
+      "telemetry",
+      "tools",
+      "ui",
+      "wizard"
+    ]
+  },
+  "cron": {
+    "available": true,
+    "count": 7,
+    "jobs": [
+      "Memory Dreaming Promotion",
+      "OA 审批流每日对账（P4.4）",
+      "compaction-gate-fix",
+      "daily-inspection-detail",
+      "quota-restore-check",
+      "session-auto-retry",
+      "workspace-temp-cleanup"
+    ]
+  },
+  "launchd": {
+    "abnormal_exit": [
+      "ai.openclaw.bdms-accept-8100",
+      "ai.openclaw.daily-summary"
+    ],
+    "available": true,
+    "count": 23,
+    "jobs": [
+      {
+        "label": "ai.openclaw.agent-observer",
+        "last_exit": 0,
+        "pid": null
+      },
+      {
+        "label": "ai.openclaw.auto-recovery",
+        "last_exit": 0,
+        "pid": null
+      },
+      {
+        "label": "ai.openclaw.backup",
+        "last_exit": 0,
+        "pid": null
+      },
+      {
+        "label": "ai.openclaw.bdms-accept-8100",
+        "last_exit": -15,
+        "pid": 15813
+      },
+      {
+        "label": "ai.openclaw.colima-check",
+        "last_exit": 0,
+        "pid": null
+      },
+      {
+        "label": "ai.openclaw.compaction-gate",
+        "last_exit": 0,
+        "pid": null
+      },
+      {
+        "label": "ai.openclaw.daily-summary",
+        "last_exit": 1,
+        "pid": null
+      },
+      {
+        "label": "ai.openclaw.error-scan",
+        "last_exit": 0,
+        "pid": null
+      },
+      {
+        "label": "ai.openclaw.gateway",
+        "last_exit": 0,
+        "pid": 99598
+      },
+      {
+        "label": "ai.openclaw.gateway-watchdog",
+        "last_exit": 0,
+        "pid": null
+      },
+      {
+        "label": "ai.openclaw.ledger-view",
+        "last_exit": 0,
+        "pid": 50665
+      },
+      {
+        "label": "ai.openclaw.memory-promotion",
+        "last_exit": 0,
+        "pid": null
+      },
+      {
+        "label": "ai.openclaw.model-scheduling",
+        "last_exit": 0,
+        "pid": 99777
+      },
+      {
+        "label": "ai.openclaw.net-probe",
+        "last_exit": 0,
+        "pid": null
+      },
+      {
+        "label": "ai.openclaw.provider-health",
+        "last_exit": 0,
+        "pid": null
+      },
+      {
+        "label": "ai.openclaw.quota-restore",
+        "last_exit": 0,
+        "pid": null
+      },
+      {
+        "label": "ai.openclaw.scheduler-guard",
+        "last_exit": 0,
+        "pid": null
+      },
+      {
+        "label": "ai.openclaw.scheduling-health",
+        "last_exit": 0,
+        "pid": null
+      },
+      {
+        "label": "ai.openclaw.service-guardian",
+        "last_exit": 0,
+        "pid": null
+      },
+      {
+        "label": "ai.openclaw.service-guardian-daemon",
+        "last_exit": 0,
+        "pid": 1090
+      },
+      {
+        "label": "ai.openclaw.session-cleanup",
+        "last_exit": 0,
+        "pid": null
+      },
+      {
+        "label": "ai.openclaw.session-recovery",
+        "last_exit": 0,
+        "pid": null
+      },
+      {
+        "label": "ai.openclaw.system-audit",
+        "last_exit": 0,
+        "pid": null
+      }
+    ]
+  },
+  "plugins": {
+    "available": true,
+    "enabled": [
+      "bdms-manual-board",
+      "canvas",
+      "context-guardian",
+      "deepseek",
+      "llama-cpp",
+      "longcat",
+      "memory-core",
+      "openclaw-weixin",
+      "session-boundary-guard",
+      "skill-workshop",
+      "tavily",
+      "wecom-openclaw-plugin"
+    ],
+    "plugins": [
+      {
+        "enabled": true,
+        "id": "bdms-manual-board",
+        "version": "1.0.0"
+      },
+      {
+        "enabled": true,
+        "id": "canvas",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": true,
+        "id": "context-guardian",
+        "version": "6.0.0"
+      },
+      {
+        "enabled": true,
+        "id": "deepseek",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": true,
+        "id": "llama-cpp",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": true,
+        "id": "longcat",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": true,
+        "id": "memory-core",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": true,
+        "id": "openclaw-weixin",
+        "version": "2.4.10"
+      },
+      {
+        "enabled": true,
+        "id": "session-boundary-guard",
+        "version": "1.0.0"
+      },
+      {
+        "enabled": true,
+        "id": "skill-workshop",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": true,
+        "id": "tavily",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": true,
+        "id": "wecom-openclaw-plugin",
+        "version": "2026.10.30"
+      },
+      {
+        "enabled": false,
+        "id": "a2a",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "active-memory",
+        "version": "?"
+      },
+      {
+        "enabled": false,
+        "id": "admin-http-rpc",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "advisor",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "agent-guidance",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "agentsapi",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "alibaba",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "anthropic",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "apple-fm",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "autoreview",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "azure-speech",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "beam",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "bifrost",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "bonjour",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "browser",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "clawrouter",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "cloudflare",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "code-mode-quickjs",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "copilot-proxy",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "crabbox",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "cua-computer",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "deep-research",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "deepgram",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "device-pair",
+        "version": "?"
+      },
+      {
+        "enabled": false,
+        "id": "document-extract",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "elevenlabs",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "fal",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "file-transfer",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "geolocation",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "github",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "github-copilot",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "google",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "huggingface",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "imap",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "kie",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "knowledge",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "linux-node",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "litellm",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "llm-task",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "lmstudio",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "logbook",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "mcp-events",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "mcp-relay",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "memory-wiki",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "microsoft",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "microsoft-foundry",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "migrate-claude",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "migrate-hermes",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "minimax",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "nvidia",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "oc-path",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "ollama",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "omlx",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "onepassword",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "openai",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "openclaw-id-access",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "opencode-go",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "openrouter",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "policy",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "reef",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "requesty",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "rerank",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "runway",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "senseaudio",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "session-share",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "sglang",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "talk-voice",
+        "version": "?"
+      },
+      {
+        "enabled": false,
+        "id": "telegram",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "together",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "tts-local-cli",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "vault",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "vllm",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "web-readability",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "workboard",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "x",
+        "version": "2026.12.1"
+      },
+      {
+        "enabled": false,
+        "id": "xai",
+        "version": "2026.12.1"
+      }
+    ],
+    "total": 88
+  },
+  "ports": {
+    "available": true,
+    "ports": {
+      "18789": "200",
+      "3000": "404",
+      "8000": "200",
+      "8100": "200",
+      "8800": "200"
+    }
+  },
+  "runtime": {
+    "arch": "arm64",
+    "available": true,
+    "hostname": "MacBook-Pro-4.local",
+    "node": {
+      "available": true,
+      "modules_abi": 147,
+      "path": "/opt/homebrew/bin/node",
+      "version": "v26.14.0"
+    },
+    "openclaw_cli": {
+      "available": true,
+      "version": "OpenClaw 2026.12.1 (6a27c35)"
+    }
+  },
+  "schema": "openclaw-upgrade-baseline/v1",
+  "workspace_assets": {
+    "L2_components": {
+      "available": true,
+      "count": 31,
+      "items": [
+        ".deprecated",
+        "ai-knowledge-base",
+        "backup",
+        "browser-automation",
+        "capability-router",
+        "config",
+        "context-guardian",
+        "context-management",
+        "credentials",
+        "delivery-quality",
+        "gateway-safety",
+        "knowledge-base",
+        "logs",
+        "maintenance",
+        "memory-embedding",
+        "memory-promotion-gate",
+        "model-scheduling",
+        "observability",
+        "ocr-digitalization",
+        "office-generation",
+        "persistence",
+        "sandbox",
+        "scheduler-guard",
+        "session-boundary-guard",
+        "session-isolation",
+        "session-recovery",
+        "system-governor",
+        "tool-policy",
+        "web-common",
+        "wecom-ax-collector",
+        "workspace-temp-cleanup"
+      ]
+    },
+    "L2_skills": {
+      "available": true,
+      "count": 10,
+      "items": [
+        "dag-orchestrator",
+        "meeting-minutes",
+        "model-scheduling",
+        "ocr-digitalization",
+        "ontology-identity-gate",
+        "pdf-toolkit",
+        "role-library",
+        "system-governor",
+        "system-health-check",
+        "web-ui-design"
+      ]
+    },
+    "L3_skills": {
+      "available": true,
+      "count": 7,
+      "items": [
+        "bangcle-customer-profile",
+        "bangcle-obligation-summary",
+        "bangcle-project-report",
+        "bangcle-project-retrospective",
+        "bangcle-project-summary",
+        "contract-approval",
+        "customer-rectification-report"
+      ]
+    },
+    "L4_components": {
+      "available": true,
+      "count": 11,
+      "items": [
+        ".deprecated",
+        "bangcle-contract",
+        "bangcle-ppt",
+        "bdms",
+        "cissp-trainer",
+        "customer-delivery-intelligence",
+        "delivery-center",
+        "fin-l4",
+        "office-contract",
+        "product-kb",
+        "revenue-recognition"
+      ]
+    },
+    "L4_skills": {
+      "available": true,
+      "count": 11,
+      "items": [
+        "bangcle-ppt",
+        "bangcle-project-manager-expert",
+        "bdms-revenue-forecast",
+        "bdms-web-ui-design",
+        "contract-manager-expert",
+        "customer-delivery-intelligence",
+        "fin-l4",
+        "ones-browser-export",
+        "product-kb",
+        "product-manager-expert",
+        "wecomcli-contact"
+      ]
+    },
+    "available": true,
+    "git_head": "506d5e813011ac3406ac58e05987a93acef9d1f9"
+  }
+}
