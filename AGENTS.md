@@ -385,6 +385,17 @@ python3 L2-infra/components/session-recovery/scripts/task_tracker.py start \
 1. 长任务必须分段：每段 < 50% ctx window（当前 256k → 每段 < 128k tokens）
 2. `sessions_spawn` 必须加 `runTimeoutSeconds`：短任务 600s / 中任务 1800s / 长任务 3600s
 3. 子任务输出 ≤ 2000 token，详细结果写入文件
+4. 派发前跑预算器：`python3 L2-infra/components/context-management/subagent_ctx_guard.py "<任务>" <步数> --mode <fresh|fork>`，exit 1 即必须按它的分段数拆
+
+**子 Agent 任务粒度铁律 ★★★（2026-12-04，Board Task fork 单轮溢出事故）：**
+- 现象：embedded/fork session 单个 turn 内连续 tool call（建目录+写文件+测试+提交串在一个任务）撑爆上下文；压缩只在轮间触发，轮内无插入点 → `Context overflow` / `AbortError` 直接中断，零产出。
+- Always **单个子 Agent 任务一轮内完成，预估 tool call ≤ 15 次**；超了就拆串行任务。
+- Always **单一职责**：不把「建目录 / 写文件 / 跑测试 / 提交」串联进一个子任务；每段完成立即落盘，下一段从磁盘状态接力。
+- Always **大文件调研分段读取**（offset/limit、grep 过滤），产出摘要而非原文。
+- Always 任务描述**自包含、声明上下文预算与禁止读取范围**；Board Task 无交互式 `/compact`，不能假设中途能压缩。
+- Never 默认用 fork：fork/embedded 继承父会话历史（实测起步 71k~93k）。旁路/一次性任务一律 `context="isolated"`；只有确需父上下文才 fork，且先压缩父会话。
+- 机器门禁：预算器 `subagent_ctx_guard.py --mode fork` 已计入继承基线（70k）+ 单轮 ≤15 硬上限；轮内溢出由 `compaction_gate.py` midturn-overflow 检测（权重 2，单次 alert/两次 critical）并由 launchd `--fix` 兜底。
+<!-- observed: 2026-12-04 | status: active -->
 
 **多会话并行建设：** 必须先读 `docs/conventions/multi-session-build.md`，按 `L2-infra/components/session-isolation/scripts/cli.py` 创建任务卡。
 
