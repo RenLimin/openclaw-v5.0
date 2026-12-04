@@ -299,7 +299,7 @@ def health(db_path):
 def serve(host, port, config):
     """Start REST API server"""
     # Import here to avoid circular imports
-    from ai_kb.api.server import run_server
+    from api.server import run_server  # REST server lives in top-level api/ package
     run_server(host, port, config)
 
 
