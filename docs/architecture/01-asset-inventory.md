@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-04 14:19 UTC+08:00
+最后生成：2026-12-04 15:30 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -100,6 +100,7 @@
 | L3 通用业务 | `contract-approval` | 销售合同审批工作流：起草、分级审批、风险扫描、合同生成、归档。基于《民法典》合同编 + CLM 7 阶段方法论。L3 纯逻辑核心，L4... | `L3-business/skills/contract-approval` |
 | L3 通用业务 | `customer-rectification-report` | 客户《项目复盘与整改报告》正式 Word 交付物编制：把客户现场反馈的 N 条问题，编制成固定六章四附件、逐条含整改措施/责任方/时限... | `L3-business/skills/customer-rectification-report` |
 | L2 基础设施 | `dag-orchestrator` | DAG 工作流编排器。将复杂任务分解为有向无环图（DAG），支持并行执行和变量传递。 | `L2-infra/skills/dag-orchestrator` |
+| L2 基础设施 | `git-index-misalignment-diagnosis` | Git 跟踪状态三连证诊断。在输出「未跟踪/未提交/丢失/需补提交」强结论或执行 git add/commit 写操作前，强制在仓库根... | `L2-infra/skills/git-index-misalignment-diagnosis` |
 | L2 基础设施 | `meeting-minutes` | 把会议录音转写/速记提炼为结构化、可溯源、术语统一的正式纪要，支持会后材料合并与多格式交付。触发：整理会议纪要、会议记录、校订智能纪要... | `L2-infra/skills/meeting-minutes` |
 | L2 基础设施 | `model-scheduling` | 模型调度与额度恢复技能（L2 基础设施层）。管理 model-scheduling 路由代理、exhausted 额度恢复（deeps... | `L2-infra/skills/model-scheduling` |
 | L2 基础设施 | `ocr-digitalization` | L2 OCR 文档数字化组件 — 扫描件/图片 → 高精度文本 + 签名/印章自动检测 | `L2-infra/skills/ocr-digitalization` |
@@ -110,7 +111,7 @@
 | L2 基础设施 | `system-health-check` | 系统全量检测技能（L2 基础设施层）。一键运行健康检查并输出结构化报告：含系统全量检查（配置完整性 / 组件健康，8 大类约 30 项... | `L2-infra/skills/system-health-check` |
 | L2 基础设施 | `web-ui-design` | Web UI 设计开发系统级最佳实践沉淀（L2 基础设施层）。覆盖内容分层、视觉层次、一致性、简化任务等通用现代 Web UI 设计原... | `L2-infra/skills/web-ui-design` |
 
-_自建技能总计: 28 个（L2: 10, L3: 7, L4: 11, 根目录: 0）_
+_自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 
 ## L2 — Agent 资产
 
@@ -324,8 +325,8 @@ _自建技能总计: 28 个（L2: 10, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `a7fbef2` |
-| Commit 数 | 924 |
+| HEAD | `028e9a5` |
+| Commit 数 | 928 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -344,7 +345,7 @@ _自建技能总计: 28 个（L2: 10, L3: 7, L4: 11, 根目录: 0）_
 | `capability-router` | 15 | 0 | 7 | `L2-infra/components/capability-router` |
 | `config` | 22 | 0 | 10 | `L2-infra/components/config` |
 | `context-guardian` | 0 | 0 | 0 | `L2-infra/components/context-guardian` |
-| `context-management` | 7 | 0 | 2 | `L2-infra/components/context-management` |
+| `context-management` | 8 | 0 | 3 | `L2-infra/components/context-management` |
 | `credentials` | 6 | 0 | 3 | `L2-infra/components/credentials` |
 | `delivery-quality` | 2 | 0 | 0 | `L2-infra/components/delivery-quality` |
 | `gateway-safety` | 4 | 0 | 1 | `L2-infra/components/gateway-safety` |
@@ -387,9 +388,9 @@ _自建技能总计: 28 个（L2: 10, L3: 7, L4: 11, 根目录: 0）_
 | 组件 | Python 模块 | 文档 | 测试 | 路径 |
 |---|---|---|---|---|
 | `.deprecated` | 24 | 0 | 0 | `L4-proprietary/components/.deprecated` |
-| `bangcle-contract` | 122 | 31 | 3 | `L4-proprietary/components/bangcle-contract` |
+| `bangcle-contract` | 123 | 33 | 3 | `L4-proprietary/components/bangcle-contract` |
 | `bangcle-ppt` | 32 | 0 | 6 | `L4-proprietary/components/bangcle-ppt` |
-| `bdms` | 195 | 7 | 42 | `L4-proprietary/components/bdms` |
+| `bdms` | 195 | 10 | 42 | `L4-proprietary/components/bdms` |
 | `cissp-trainer` | 24 | 0 | 9 | `L4-proprietary/components/cissp-trainer` |
 | `customer-delivery-intelligence` | 21 | 7 | 1 | `L4-proprietary/components/customer-delivery-intelligence` |
 | `delivery-center` | 81 | 0 | 16 | `L4-proprietary/components/delivery-center` |
@@ -454,7 +455,7 @@ _自建技能总计: 28 个（L2: 10, L3: 7, L4: 11, 根目录: 0）_
 
 | 名称 | 描述 | 路径 | 完成证据 |
 |---|---|---|---|
-| bangcle-contract | — | `L4-proprietary/components/bangcle-contract` | `OPERATIONS-v1.0.md`, `VERIFICATION-contract-approval-calibration-v1.2.md`, `VERIFICATION-contract-lineage-r4-v1.0.md` |
+| bangcle-contract | — | `L4-proprietary/components/bangcle-contract` | `OPERATIONS-v1.0.md`, `VERIFICATION-contract-approval-calibration-v1.2.md`, `VERIFICATION-contract-approval-calibration-v1.7.md` |
 | Bangcle PPT 模板系统 | 基于梆梆安全官方 VI 规范的 PPT 模板生成系统，提供 DSL + 模板引擎 + 34 个预置模板，一键生成符... | `L4-proprietary/components/bangcle-ppt` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 | BDMS — Bangcle 交付管理系统 | — | `L4-proprietary/components/bdms` | `OPERATIONS-REVENUE-ANALYSIS-WEB-v1.1.md`, `OPERATIONS-REVENUE-FORECAST-v1.0.md`, `OPERATIONS-v2.1.md` |
 | CISSP Trainer — CISSP 学习系统 v2 | 1. **安全基础入门** — 域 1、2 达到 50% 掌握度 | `L4-proprietary/components/cissp-trainer` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
