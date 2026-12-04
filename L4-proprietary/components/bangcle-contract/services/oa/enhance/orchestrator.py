@@ -62,6 +62,7 @@ class ApprovalResult:
     degraded: List[str] = field(default_factory=list)
     error: Optional[str] = None
     attachment: Dict[str, Any] = field(default_factory=dict)
+    attachment_kind: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -78,6 +79,7 @@ class ApprovalResult:
             "degraded": self.degraded,
             "error": self.error,
             "attachment": self.attachment,
+            "attachment_kind": self.attachment_kind,
         }
 
 
@@ -320,16 +322,27 @@ def run_approval(
                     contract_source = att.get("path") or ""
                 elif att.get("error"):
                     res.degraded = sorted(set(res.degraded) | {"ATTACHMENT"})
-            res.checks = run_fixed_checks(form, body, ctext)
+            # 4b) 附件类型分类（v1.8）：续约确认函/邮件截图代合同 不套合同条款规则，
+            #     避免邮件被刷假 high/误判「合同原文缺失」（890834/890777 实批口径）。
+            from .attachment_kind import classify_attachment_kind
+            _nature = (res.lineage or {}).get("nature") or ""
+            _kind = classify_attachment_kind(
+                (res.attachment or {}).get("name") or (str(contract_file) if contract_file else ""),
+                ctext or "", nature=_nature)
+            res.attachment_kind = _kind.to_dict()
+            _non_contract = "" if _kind.is_contract else _kind.kind
 
-            # 4b) 合同原文 → 条款拆解 + 风险点（Rex 2026-11-24/11-27）
-            _amend_mode = (res.lineage or {}).get("nature") == "amendment"
-            cr = _build_contract_review(ctext, amendment_mode=_amend_mode)
-            res.clauses = cr.get("clauses") or {}
-            res.risk_points = cr.get("risk_points") or {}
-            if cr.get("degraded"):
-                res.degraded = sorted(set(res.degraded) | set(cr["degraded"]))
-            if ctext:
+            res.checks = run_fixed_checks(
+                form, body, ctext, non_contract_kind=_non_contract)
+
+            # 4c) 仅正式合同才做条款拆解 + 风险点（Rex 2026-11-24/11-27；v1.8 限类型）
+            if ctext and _kind.is_contract:
+                _amend_mode = _nature == "amendment"
+                cr = _build_contract_review(ctext, amendment_mode=_amend_mode)
+                res.clauses = cr.get("clauses") or {}
+                res.risk_points = cr.get("risk_points") or {}
+                if cr.get("degraded"):
+                    res.degraded = sorted(set(res.degraded) | set(cr["degraded"]))
                 contract_ref = contract_source or "（未知来源）"
                 (out_dir / ("contract-review-%s.md" % rid)).write_text(
                     _render_contract_review_md(rid, cr, contract_ref), encoding="utf-8")
@@ -343,8 +356,10 @@ def run_approval(
                                        clauses=res.clauses,
                                        risk_points=res.risk_points,
                                        lineage=res.lineage,
-                                       contract_text=bool(ctext),
-                                       contract_source=contract_source)
+                                       contract_text=bool(ctext) and res.attachment_kind.get("kind") == "contract",
+                                       contract_source=contract_source,
+                                       attachment_kind=res.attachment_kind,
+                                       attachment_method=(res.attachment or {}).get("method"))
             (out_dir / ("remark-%s.md" % rid)).write_text(res.remark, encoding="utf-8")
         except OrderFormError as exc:
             res.error = "OrderFormError: %s" % exc

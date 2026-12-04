@@ -68,6 +68,8 @@ def render_remark(
     risk_points: Optional[Dict[str, Any]] = None,
     lineage: Optional[Dict[str, Any]] = None,
     contract_text: bool = False,
+    attachment_kind: Optional[Dict[str, Any]] = None,
+    attachment_method: Optional[str] = None,
 ) -> str:
     """渲染标准审批备注。
 
@@ -223,8 +225,26 @@ def render_remark(
                 (x.get("evidence") or "").replace("\n", " ")[:80]))
         lines.append("   （完整条款表+风险点见 contract-review-%s.md）"
                      % form.request_id)
-    elif not contract_text:
-        lines.append("R3 合同全文条款/风险点：未执行（未提供合同原文，转人工）")
+    else:
+        _ak = attachment_kind or {}
+        _akind = _ak.get("kind") or ""
+        _amethod = ("（%s）" % attachment_method) if attachment_method in ("ocr_image", "ocr_pdf") else ""
+        if _akind == "renewal_confirmation":
+            _orig = ln.get("original_contract_no") or "原合同"
+            lines.append("附件类型：续约/顺延确认函%s（非完整合同正文；已 OCR/解析，不套用 22 条合同规则）"
+                         % _amethod)
+            lines.append("专属核查：客户已确认顺延，但确认函未逐项列明服务分项期限；"
+                         "请对照原合同 %s 及本流程服务分项，在续约确认中明确各分项授权/服务期限后再放行"
+                         % _orig)
+            lines.append("R3 合同全文条款/风险点：不适用（续约确认函非正式合同，0 条合同风险）")
+        elif _akind == "email_as_contract":
+            lines.append("附件类型：客户邮件/截图代合同%s（客户内部不走合同、开票回款；不套用 22 条合同规则）"
+                         % _amethod)
+            lines.append("专属核查：该单据无合同标的/交付/验收条款属正常；请参考同客户历史销售合同"
+                         "（如既有 XSZS）的处置与开票回款口径，确认回款条件后放行")
+            lines.append("R3 合同全文条款/风险点：不适用（邮件代合同，0 条合同风险）")
+        else:
+            lines.append("R3 合同全文条款/风险点：未执行（未提供合同原文，转人工）")
 
     if degraded:
         _dg_label = {

@@ -231,6 +231,8 @@ def run_fixed_checks(
     form: OrderForm,
     body_text: str,
     contract_text: Optional[str] = None,
+    *,
+    non_contract_kind: str = "",
 ) -> List[CheckResult]:
     """执行固定核查项（L1 表单 + L2 原文）。
 
@@ -282,6 +284,19 @@ def run_fixed_checks(
     # ---- L2 原文层 ----
     text = (contract_text or "").strip()
     amend = _is_amendment(body_text, form)
+    if non_contract_kind:
+        # v1.8：附件为续约确认函/客户邮件代合同 → 合同条款专属三项不适用（豁免，非缺失）
+        _klabel = {"renewal_confirmation": "续约/顺延确认函",
+                   "email_as_contract": "客户邮件/截图代合同"}.get(
+                       non_contract_kind, "非合同附件")
+        for cid, msg in (
+            ("party_a_email", "%s：甲方授权邮箱条款不适用（非正式合同，豁免）" % _klabel),
+            ("end_user_table", "%s：最终用户信息表条款不适用（非正式合同，豁免）" % _klabel),
+            ("version_desc", "%s：版本描述一致性条款不适用（非正式合同，豁免）" % _klabel)):
+            results.append(CheckResult(cid, "pass", msg,
+                                       evidence="附件类型=%s" % non_contract_kind,
+                                       source="attachment_kind"))
+        return results
     if not text:
         if amend:
             # 补充协议：授权邮箱/最终用户信息表在原合同已签，豁免转人工

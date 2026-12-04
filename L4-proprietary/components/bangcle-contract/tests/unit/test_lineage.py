@@ -291,6 +291,9 @@ def test_renewal_missing_contract_no_name_fallback(monkeypatch):
     monkeypatch.setattr(lineage.ones_client, "project_tasks", lambda u: tasks)
     monkeypatch.setattr(lineage.ones_client, "license_period",
                         lambda t: ("2025-12-09 ~ 2026-11-30", "340641"))
+    # v1.8：项目级通道（本例仅验证任务级路径）+ project_status
+    monkeypatch.setattr(lineage.ones_client, "search_projects", lambda kw: [])
+    monkeypatch.setattr(lineage.ones_client, "project_status", lambda u: "已完成")
 
     form = OrderForm(request_id="890495", end_user="智马达汽车有限公司",
                      contract_party_a="智马达汽车有限公司",
@@ -318,6 +321,9 @@ def test_renewal_fallback_excludes_poc(monkeypatch):
     monkeypatch.setattr(lineage.ones_client, "project_tasks", lambda u: tasks)
     monkeypatch.setattr(lineage.ones_client, "license_period",
                         lambda t: ("2023-07-01 ~ 2024-06-30", "1"))
+    # v1.8：项目级通道无命中（POC 占位仍应被锚点入候选前排除）
+    monkeypatch.setattr(lineage.ones_client, "search_projects", lambda kw: [])
+    monkeypatch.setattr(lineage.ones_client, "project_status", lambda u: "已完成")
     form = OrderForm(request_id="x", end_user="智马达汽车有限公司",
                      contract_name="智马达加固合同")
     body = "老客户续约\n服务开始日期\n2026-12-02"
@@ -331,6 +337,7 @@ def test_renewal_fallback_no_hit_manual(monkeypatch):
     """名称反查零命中 → 回落人工（不伪造原合同）。"""
     monkeypatch.setattr(ones_obigation, "locate_projects_by_name",
                         lambda eu, c="": [])
+    monkeypatch.setattr(lineage.ones_client, "search_projects", lambda kw: [])
     form = OrderForm(request_id="x", end_user="某客户有限公司",
                      contract_name="某客户加固合同")
     r = check_lineage(body_text="老客户续约\n服务开始日期\n2026-12-02", form=form)

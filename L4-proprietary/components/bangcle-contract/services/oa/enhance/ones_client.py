@@ -30,6 +30,41 @@ _module = None
 _load_error: Optional[str] = None
 
 
+class OnesUnavailable(RuntimeError):
+    """ONES 数据源不可用（CDP 未连 / ONES 标签丢失 / 未登录 / gql 空响应）。
+
+    v1.8 fail-closed：通道不可用必须显式上抛，**不得**当作「查无记录/0 条」。
+    上层（runner R1/R1b/R4）捕获后置 ONES_UNAVAILABLE 降级并转人工。
+    """
+
+
+def ones_available() -> bool:
+    """数据源探针：CDP 专用实例 + ONES 标签 + ct 登录态（复用权威脚本 ones_available）。"""
+    try:
+        return bool(_load().ones_available())
+    except Exception:  # noqa: BLE001 - 探针任何异常都判不可用，绝不假真
+        return False
+
+
+def ensure_available() -> None:
+    """阶段入口预检；不可用即抛 OnesUnavailable（fail-closed）。"""
+    if not ones_available():
+        raise OnesUnavailable(
+            "ONES 数据源不可用（CDP 未连接 / ONES 标签页丢失 / 登录态缺失）；"
+            "本次不得解读为查无记录")
+
+
+def _strict_gql(query: str) -> Dict[str, Any]:
+    """gql 薄封装：权威脚本在通道异常时返回 {"__err": "parse", "__raw": ""}（静默空）。
+
+    v1.8：把该静默结果转译为 OnesUnavailable，正常响应原样返回。
+    """
+    r = _load().gql(query)
+    if isinstance(r, dict) and "__err__" in r:
+        raise OnesUnavailable("ONES gql 失败：%s（raw=%r）" % (r.get("__err__"), r.get("__raw", "")[:120]))
+    return r
+
+
 def _load() -> Any:
     """懒加载权威源脚本为模块（import 期无副作用，仅定义常量/函数）。"""
     global _module, _load_error
@@ -51,8 +86,16 @@ def _load() -> Any:
 
 
 def project_by_code(code: str) -> Optional[Dict[str, str]]:
-    """按项目编号 SSXM-* 定位项目（返回 {uuid, name}）。"""
-    return _load().project_by_code(code)
+    """按项目编号 SSXM-* 定位项目（返回 {uuid, name}）。
+
+    v1.8：本地严格实现——编号在项目名里（【SSXM-…】），用 _strict_gql 检索；
+    通道异常抛 OnesUnavailable（不再透传权威脚本把静默空当 None）。
+    """
+    r = _strict_gql('query { projects(filter:{name_match:"%s"}) { uuid name } }' % code)
+    for p in (r.get("data") or {}).get("projects") or []:
+        if code_of(p.get("name")) == code:
+            return {"uuid": p["uuid"], "name": p["name"]}
+    return None
 
 
 def project_tasks(uuid: str) -> List[Dict[str, Any]]:
@@ -62,8 +105,7 @@ def project_tasks(uuid: str) -> List[Dict[str, Any]]:
 
 def project_status(uuid: str) -> str:
     """取项目状态名（复用脚本内同款 GraphQL）。"""
-    mod = _load()
-    r = mod.gql(
+    r = _strict_gql(
         'query { project(key:"project-%s") { status{name} } }' % uuid
     )
     return (
@@ -179,8 +221,7 @@ def search_projects(name_match: str) -> list[dict]:
 
     仅作候选定位；调用方须自行做精确包含校验，禁止用宽泛匹配下结论。
     """
-    mod = _load()
-    r = mod.gql('query { projects(filter:{name_match:"%s"}) { uuid name } }' % name_match)
+    r = _strict_gql('query { projects(filter:{name_match:"%s"}) { uuid name } }' % name_match)
     return (r.get("data") or {}).get("projects") or []
 
 def user_departments(name: str) -> list[str]:
@@ -195,8 +236,8 @@ def user_departments(name: str) -> list[str]:
 
 def search_obligations(keyword: str) -> list[dict]:
     """跨项目检索任务（含所属项目/结项字段），调用方过滤聚合（PRD §0.2d C8）。"""
-    mod = _load()
-    return mod.search_obligations(keyword)
+    ensure_available()
+    return _load().search_obligations(keyword)
 
 
 def search_tasks(keyword: str) -> list[dict]:
@@ -205,10 +246,9 @@ def search_tasks(keyword: str) -> list[dict]:
     v1.6（R5）：候选检索补「客户信息任务名」维度——项目名/义务名都不含客户名、
     仅「客户信息」任务名含客户全称的项目经此路径召回。复用权威脚本 gql。
     """
-    mod = _load()
     q = ('query { tasks(filter:{name_match:"%s"}) { number name status{name} owner{name} '
          'assign{name} issueType{name} project{name uuid} } }' % keyword)
-    r = mod.gql(q)
+    r = _strict_gql(q)
     return (r.get("data") or {}).get("tasks") or []
 
 
@@ -218,6 +258,5 @@ def code_of(name: str) -> str:
 
 def search_projects_by_name(name: str) -> list[dict]:
     """按项目名检索（仅候选定位，调用方自行精确校验）。"""
-    mod = _load()
-    r = mod.gql('query { projects(filter:{name_match:"%s"}) { uuid name } }' % name)
+    r = _strict_gql('query { projects(filter:{name_match:"%s"}) { uuid name } }' % name)
     return (r.get("data") or {}).get("projects") or []

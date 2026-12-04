@@ -109,39 +109,120 @@ def download_ref(ref: Dict[str, str], out_dir: Path, *,
     return target
 
 
-def read_attachment_text(path: Path) -> Optional[str]:
-    """抽取附件纯文本：docx→python-docx；doc→textutil(macOS)；pdf→pypdf。
+# 图片扩展名（v1.8：客户邮件截图/照片合同代走流程，需本地 OCR）
+_IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".gif", ".webp"}
+# PDF 判定需 OCR：每页平均可读字符低于此值（扫描件 或 字形无 ToUnicode 映射，
+# 如 890834 视觉是整封邮件但文本层仅 200 字）→ 渲染 OCR 后比对，更丰富才采信
+_PDF_THIN_CHARS_PER_PAGE = 300
 
-    缺依赖/转换失败返回 None（转人工），不伪造。
+
+def _ocr_image_file(path) -> Dict[str, Any]:
+    """本地 tesseract OCR（chi_sim+eng），不外发。返回 {text, quality}。"""
+    from contract_review.tesseract_cli import ocr_image
+    d = ocr_image(str(path))
+    return {"text": d.text or "", "quality": getattr(d, "quality", None)}
+
+
+def _pdf_native_avg_chars(path) -> Optional[float]:
+    """PDF 文本层每页平均字符数。None=无法判定（依赖缺失等）。"""
+    try:
+        import pdfplumber
+    except Exception:  # noqa: BLE001
+        return None
+    try:
+        with pdfplumber.open(str(path)) as pdf:
+            n = len(pdf.pages)
+            if n == 0:
+                return 0.0
+            total = sum(len(pg.extract_text() or "") for pg in pdf.pages)
+            return total / n
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _ocr_pdf(path) -> str:
+    """逐页渲染为图片再本地 OCR（扫描型 PDF）。"""
+    import tempfile
+    import os
+    import pdfplumber
+    parts: List[str] = []
+    with pdfplumber.open(str(path)) as pdf:
+        for pg in pdf.pages:
+            with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tf:
+                tmp_png = tf.name
+            try:
+                pg.to_image(resolution=170).save(tmp_png)
+                parts.append(_ocr_image_file(tmp_png)["text"])
+            finally:
+                try:
+                    os.unlink(tmp_png)
+                except OSError:
+                    pass
+    return "\n".join(parts)
+
+
+def read_attachment(path) -> Dict[str, Any]:
+    """抽取附件文本，返回 ``{text, method, quality}``（v1.8）。
+
+    method: native_txt/native_docx/native_doc/native_pdf/ocr_image/ocr_pdf。
+    - 图片（png/jpg/…）→ 本地 tesseract OCR；
+    - PDF 薄文本层扫描件 → 渲染后 OCR（890834 实证：文本层仅 200 字、整页位图）；
+    缺依赖/转换失败 text=None（转人工），不伪造。全程本地，不外发。
     """
-    suffix = Path(path).suffix.lower()
+    path = Path(path)
+    suffix = path.suffix.lower()
     if suffix == ".txt":
-        return Path(path).read_text(encoding="utf-8", errors="replace")
+        return {"text": path.read_text(encoding="utf-8", errors="replace"),
+                "method": "native_txt", "quality": None}
     if suffix == ".docx":
         try:
             from contract_review.digitize import digitize
-            return digitize(str(path), file_type="docx").full_text or None
+            return {"text": digitize(str(path), file_type="docx").full_text or None,
+                    "method": "native_docx", "quality": None}
         except Exception:  # noqa: BLE001
-            return None
+            return {"text": None, "method": "native_docx", "quality": None}
+    if suffix in _IMAGE_SUFFIXES:
+        try:
+            r = _ocr_image_file(path)
+            return {"text": (r["text"] or None), "method": "ocr_image",
+                    "quality": r.get("quality")}
+        except Exception:  # noqa: BLE001
+            return {"text": None, "method": "ocr_image", "quality": None}
     if suffix == ".pdf":
         try:
             from contract_review.digitize import digitize
-            return digitize(str(path), file_type="pdf").full_text or None
+            native = digitize(str(path), file_type="pdf").full_text or ""
         except Exception:  # noqa: BLE001
-            return None
+            native = ""
+        avg_chars = _pdf_native_avg_chars(path)
+        thin = (avg_chars is not None and avg_chars < _PDF_THIN_CHARS_PER_PAGE)
+        if thin:
+            try:
+                ocr_text = _ocr_pdf(path)
+            except Exception:  # noqa: BLE001
+                ocr_text = ""
+            # OCR 明显更丰富才采信（防误伤含少量图的正常文本 PDF）
+            if len(ocr_text.strip()) > len(native.strip()) * 1.5:
+                return {"text": ocr_text or None, "method": "ocr_pdf", "quality": 0.85}
+        return {"text": native or None, "method": "native_pdf", "quality": None}
     if suffix == ".doc":
         tool = shutil.which("textutil") or shutil.which("antiword") or shutil.which("catdoc")
-        if not tool:
-            return None
-        try:
-            proc = subprocess.run([tool, "-convert", "txt", "-stdout", str(path)],
-                                  capture_output=True, timeout=60)
-            if proc.returncode == 0 and proc.stdout.strip():
-                return proc.stdout.decode("utf-8", errors="replace")
-        except Exception:  # noqa: BLE001
-            return None
-        return None
-    return None
+        if tool:
+            try:
+                proc = subprocess.run([tool, "-convert", "txt", "-stdout", str(path)],
+                                      capture_output=True, timeout=60)
+                if proc.returncode == 0 and proc.stdout.strip():
+                    return {"text": proc.stdout.decode("utf-8", errors="replace"),
+                            "method": "native_doc", "quality": None}
+            except Exception:  # noqa: BLE001
+                pass
+        return {"text": None, "method": "native_doc", "quality": None}
+    return {"text": None, "method": "unsupported", "quality": None}
+
+
+def read_attachment_text(path: Path) -> Optional[str]:
+    """兼容接口：仅返回文本（docx/doc/pdf/图片 OCR）。失败返回 None（转人工）。"""
+    return read_attachment(path)["text"]
 
 
 def fetch_contract_text(raw_dir: Path, request_id: str, out_dir: Path, *,
@@ -169,12 +250,16 @@ def fetch_contract_text(raw_dir: Path, request_id: str, out_dir: Path, *,
             return {"found": False, "path": None, "name": ref.get("name"),
                     "text": None, "refs": len(refs), "error": "%s: %s" % (
                         type(exc).__name__, exc)}
-        text = read_attachment_text(path)
+        extracted = read_attachment(path)
+        text = extracted.get("text")
         if text and text.strip():
             return {"found": True, "path": str(path), "name": ref.get("name"),
-                    "text": text, "refs": len(refs), "error": None}
+                    "text": text, "method": extracted.get("method"),
+                    "quality": extracted.get("quality"),
+                    "refs": len(refs), "error": None}
         return {"found": False, "path": str(path), "name": ref.get("name"),
-                "text": None, "refs": len(refs),
+                "text": None, "method": extracted.get("method"),
+                "quality": extracted.get("quality"), "refs": len(refs),
                 "error": "TEXT_EXTRACT_FAILED: %s" % ref.get("name")}
     return {"found": False, "path": None, "name": None, "text": None,
             "refs": len(refs), "error": None}
