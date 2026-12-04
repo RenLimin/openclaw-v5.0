@@ -798,6 +798,16 @@ capabilities:
       - "L2-infra/skills/dag-orchestrator/scripts/dispatch.py"
     supersedes: []
 
+  - id: skill-git-index-misalignment-diagnosis
+    name: Git 跟踪状态三连证诊断（skill）
+    layer: L2
+    authority: authoritative
+    interfaces: [git, ls-files, untracked, diagnosis, false-premise, skill]
+    entry:
+      - "L2-infra/skills/git-index-misalignment-diagnosis/SKILL.md"
+      - "python3 L2-infra/skills/git-index-misalignment-diagnosis/scripts/git_index_diagnose.py <path> --claim untracked"
+    supersedes: []
+
   - id: skill-meeting-minutes
     name: 会议纪要（skill）
     layer: L2

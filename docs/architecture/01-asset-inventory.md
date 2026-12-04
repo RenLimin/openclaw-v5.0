@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-04 12:07 UTC+08:00
+最后生成：2026-12-04 14:19 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -68,13 +68,13 @@
 
 ## L2 — 技能资产 (Skills)
 
-**总计** 126 个（可用 114）
+**总计** 127 个（可用 115）
 
 | 来源 | 数量 | 说明 |
 |---|---|---|
 | `openclaw-bundled` | 52 | OpenClaw 内置（随版本升级） |
 | `openclaw-custodian` | 4 | — |
-| `openclaw-extra` | 44 | 插件附带技能 |
+| `openclaw-extra` | 45 | 插件附带技能 |
 | `openclaw-managed` | 26 | 已安装的托管技能 |
 
 ### 自建技能（按层分布）
@@ -324,8 +324,8 @@ _自建技能总计: 28 个（L2: 10, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `efb4342` |
-| Commit 数 | 922 |
+| HEAD | `a7fbef2` |
+| Commit 数 | 924 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -490,7 +490,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 > 维护：`L2-infra/components/config/capability-registry/registry.yaml`
 > 门禁：pre-commit `--check --staged`（重复家族脚本命中即阻断并指出权威入口）
 
-**共 86 项能力**（更新于 2026-12-01）
+**共 87 项能力**（更新于 2026-12-01）
 
 | 能力 ID | 名称 | 层 | 权威入口 |
 |---|---|---|---|
@@ -553,6 +553,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 | `browser-isolated-chrome` | 隔离 Chrome 实例（专用 profile + CDP 端口） | L2 | `~/.openclaw/data/chrome-profiles/oa-live + CDP http://127.0.0.1:9333` |
 | `github-credential` | GitHub 凭据链路与自检 | L2 | `python3 L2-infra/components/credentials/github_credential_sync.py` |
 | `skill-dag-orchestrator` | DAG 工作流编排器（skill） | L2 | `L2-infra/skills/dag-orchestrator/SKILL.md` |
+| `skill-git-index-misalignment-diagnosis` | Git 跟踪状态三连证诊断（skill） | L2 | `L2-infra/skills/git-index-misalignment-diagnosis/SKILL.md` |
 | `skill-meeting-minutes` | 会议纪要（skill） | L2 | `L2-infra/skills/meeting-minutes/SKILL.md` |
 | `skill-model-scheduling` | 模型调度（skill） | L2 | `L2-infra/skills/model-scheduling/SKILL.md` |
 | `skill-ocr-digitalization` | OCR 数字化（skill） | L2 | `L2-infra/skills/ocr-digitalization/SKILL.md` |

@@ -52,6 +52,14 @@ SAFEGUARD_RE = re.compile(
     r"^(?P<ts>\S+) \[compaction-safeguard\] Compaction safeguard: "
     r"finalized artifact truncated; loss=(?P<loss>\S+)"
 )
+# 2026-12-04: 轮内上下文溢出（midturn-overflow）—— 子代理/embedded fork 会话
+# 在单个 turn 内连续 tool call 撑满上下文，压缩只在轮间触发 → 直接中断。
+# 例：agent run end: ... isError=true ... error=Context overflow: prompt too large ...
+MIDTURN_OVERFLOW_RE = re.compile(
+    r"^(?P<ts>\S+) \[agent/embedded\] embedded run agent end: "
+    r"runId=(?P<runid>\S+) isError=true .*?error=Context overflow"
+    r".*?sessionKey=(?P<sessionkey>\S+)"
+)
 KV_RE = re.compile(r"(\w+)=(\S+)")
 
 FAIL_OUTCOMES = {"failed", "error"}
@@ -115,10 +123,16 @@ def record_global_success(state_path: Path, events: dict) -> None:
     save_state(state_path, state)
 
 
+def extract_session_key_from_line(line: str) -> str | None:
+    """从日志行尽力提取 sessionKey=（不带引号）。"""
+    m = re.search(r"sessionKey=(\S+)", line)
+    return m.group(1) if m else None
+
+
 def scan_log(log_path: Path, now: datetime, window: timedelta, max_bytes: int) -> dict:
-    """解析窗口内事件：失败明细 / 成功时刻 / safeguard 截断。"""
+    """解析窗口内事件：失败明细 / 成功时刻 / safeguard 截断 / 轮内溢出。"""
     text = tail_text(log_path, max_bytes)
-    failures, successes, truncations = [], [], []
+    failures, successes, truncations, overflow_events = [], [], [], []
     for line in text.splitlines():
         m = DIAG_END_RE.match(line)
         if m:
@@ -151,10 +165,23 @@ def scan_log(log_path: Path, now: datetime, window: timedelta, max_bytes: int) -
                 truncations.append(
                     {"ts": ts.isoformat(), "loss": m.group("loss")}
                 )
+            continue
+        m = MIDTURN_OVERFLOW_RE.match(line)
+        if m:
+            ts = parse_ts(m.group("ts"))
+            if ts >= now - window:
+                overflow_events.append(
+                    {
+                        "ts": ts.isoformat(),
+                        "run_id": m.group("runid"),
+                        "session_key": m.group("sessionkey"),
+                    }
+                )
     return {
         "failures": sorted(failures, key=lambda x: x["ts"]),
         "successes": sorted(successes, key=lambda x: x["ts"]),
         "truncations": sorted(truncations, key=lambda x: x["ts"]),
+        "overflow_events": sorted(overflow_events, key=lambda x: x["ts"]),
     }
 
 
@@ -178,6 +205,25 @@ def evaluate(events: dict, state: dict, threshold: int) -> dict:
         slot = per_session.setdefault(key, {"failures": []})
         slot["failures"].append(f)
 
+    for o in events.get("overflow_events", []):
+        # 轮内溢出 = 任务直接中断且压缩无插入点，比普通失败更严重：
+        # 按权重 2 计入（一次溢出等效两次失败）——单次即 alert，两次即 critical。
+        key = o["session_key"] or "unknown"
+        slot = per_session.setdefault(key, {"failures": [], "overflows": []})
+        slot["overflows"].append(o)
+        slot["failures"].extend(
+            [
+                {
+                    "ts": o["ts"],
+                    "session_key": key,
+                    "diag_id": o["run_id"],
+                    "reason": "midturn-context-overflow",
+                    "detail": "embedded run aborted: Context overflow (mid-turn)",
+                }
+            ]
+            * 2
+        )
+
     sessions = []
     for key, slot in per_session.items():
         failures = slot["failures"]
@@ -194,6 +240,7 @@ def evaluate(events: dict, state: dict, threshold: int) -> dict:
                 "session_key": key,
                 "status": status,
                 "failure_count": len(failures),
+                "overflow_count": len(slot.get("overflows", [])),
                 "failures": failures[:20],
                 "last_success": global_success.isoformat() if global_success else None,
             }
@@ -207,6 +254,7 @@ def evaluate(events: dict, state: dict, threshold: int) -> dict:
         "overall": overall,
         "sessions": sorted(sessions, key=lambda x: x["session_key"]),
         "truncation_events": events["truncations"],
+        "overflow_events": events.get("overflow_events", []),
     }
 
 
@@ -375,9 +423,11 @@ def main(argv: list[str] | None = None, *, state_dir: Path | None = None) -> int
             f"safeguard 截断 {len(report['truncation_events'])} 次)"
         )
         for s in report["sessions"]:
+            ov = f", 轮内溢出 {s['overflow_count']} 次" if s.get("overflow_count") else ""
             print(
                 f"  [{s['status']:<8}] {s['session_key']} "
-                f"失败 {s['failure_count']} 次, 最后成功 {s['last_success'] or '无记录'}"
+                f"失败 {s['failure_count']} 次{ov}, "
+                f"最后成功 {s['last_success'] or '无记录'}"
             )
         if fix_results:
             for r in fix_results:

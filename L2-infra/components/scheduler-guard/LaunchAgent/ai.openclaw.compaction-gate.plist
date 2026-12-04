@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Comment</key>
+	<string>压缩健康门禁——每 15min 只读检测 auto-compaction 静默失败，告警 rc=1/critical rc=2（2026-11-26 建设，事故：mode=safeguard 失败后不自动续跑）</string>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>HOME</key>
+		<string>/Users/bangcle</string>
+		<key>PATH</key>
+		<string>/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+	</dict>
+	<key>Label</key>
+	<string>ai.openclaw.compaction-gate</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/bash</string>
+		<string>-c</string>
+		<string>exec /opt/homebrew/bin/python3 /Users/bangcle/.openclaw/workspace/L2-infra/components/context-management/compaction_gate.py --window-minutes 60 --threshold 2 --fix --exclude agent:main:main --silent-ok</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StandardErrorPath</key>
+	<string>/Users/bangcle/.openclaw/workspace/L2-infra/components/context-management/logs/compaction-gate.log</string>
+	<key>StandardOutPath</key>
+	<string>/Users/bangcle/.openclaw/workspace/L2-infra/components/context-management/logs/compaction-gate.log</string>
+	<key>StartInterval</key>
+	<integer>900</integer>
+	<key>WorkingDirectory</key>
+	<string>/Users/bangcle/.openclaw/workspace/L2-infra/components/context-management</string>
+</dict>
+</plist>

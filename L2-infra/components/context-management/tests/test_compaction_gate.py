@@ -291,3 +291,77 @@ if __name__ == "__main__":
                 print(f"❌ {fn.__name__}: {exc}")
     print("全部通过" if not failures else f"{failures} 个失败")
     sys.exit(1 if failures else 0)
+
+
+# ---------- 2026-12-04: midturn-overflow（轮内溢出）检测 ----------
+
+def _overflow_line(ts, run_id="r9", session_key="agent:main:subagent:abc123"):
+    return (
+        f"{ts} [agent/embedded] embedded run agent end: runId={run_id} "
+        f"isError=true model=auto provider=model-scheduling "
+        f"error=Context overflow: prompt too large for the model. "
+        f"Try /reset (or /new) to start a fresh session, or use a larger-context model. "
+        f"rawError=Context overflow: prompt too large for the model (mid-turn precheck). "
+        f"sessionKey={session_key}"
+    )
+
+
+def test_midturn_overflow_single_event_is_alert(tmp_path):
+    """轮内溢出一次即 alert（等效达到阈值）—— 任务直接中断，比普通失败更重。"""
+    log = tmp_path / "gateway.log"
+    now = datetime.now(timezone.utc)
+    _write_log(log, [_overflow_line(_iso(now - timedelta(minutes=1)))])
+    mod = _load()
+    report = mod.build_report(log, now=now, window_minutes=60, threshold=2)
+    assert report["overall"] == "alert"
+    s = report["sessions"][0]
+    assert s["status"] == "alert"
+    assert s["overflow_count"] == 1
+    assert any(f["reason"] == "midturn-context-overflow" for f in s["failures"])
+
+
+def test_midturn_overflow_twice_is_critical(tmp_path):
+    """两次轮内溢出 → 达到 2×阈值 → critical。"""
+    log = tmp_path / "gateway.log"
+    now = datetime.now(timezone.utc)
+    lines = [
+        _overflow_line(_iso(now - timedelta(minutes=10)), run_id="r1"),
+        _overflow_line(_iso(now - timedelta(minutes=2)), run_id="r2"),
+    ]
+    _write_log(log, lines)
+    mod = _load()
+    report = mod.build_report(log, now=now, window_minutes=60, threshold=2)
+    assert report["overall"] == "critical"
+    assert report["sessions"][0]["status"] == "critical"
+
+
+def test_midturn_overflow_ignored_outside_window(tmp_path):
+    """窗口外溢出不计入。"""
+    log = tmp_path / "gateway.log"
+    now = datetime.now(timezone.utc)
+    _write_log(log, [_overflow_line(_iso(now - timedelta(hours=2)))])
+    mod = _load()
+    report = mod.build_report(log, now=now, window_minutes=60, threshold=2)
+    assert report["overall"] == "ok"
+    assert report["overflow_events"] == []
+
+
+def test_midturn_overflow_session_key_attributed(tmp_path):
+    """真实日志格式：sessionKey 在 error= 之后，必须归到该会话而非 unknown。"""
+    log = tmp_path / "gateway.log"
+    now = datetime.now(timezone.utc)
+    line = (
+        f"{_iso(now - timedelta(minutes=1))} [agent/embedded] "
+        "embedded run agent end: runId=c4643a9b isError=true model=auto "
+        "provider=model-scheduling error=Context overflow: prompt too large for "
+        "the model. rawError=Context overflow: prompt too large for the model "
+        "(mid-turn precheck). sessionKey=agent:main:main"
+    )
+    _write_log(log, [line])
+    mod = _load()
+    report = mod.build_report(log, now=now, window_minutes=60, threshold=2)
+    keys = [s["session_key"] for s in report["sessions"]]
+    assert "agent:main:main" in keys
+    assert "unknown" not in keys
+    main = [s for s in report["sessions"] if s["session_key"] == "agent:main:main"][0]
+    assert main["overflow_count"] == 1
