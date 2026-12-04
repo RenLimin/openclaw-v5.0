@@ -97,6 +97,10 @@ def main() -> int:
                     help="跳过门禁预检（仅在明确知道后果时使用）")
     ap.add_argument("--author", default=None,
                     help="覆盖 author（默认沿用 git config）")
+    ap.add_argument("--push", action="store_true",
+                    help="提交成功后自动推送 origin（§1.5 授权；push 前自动跑凭据自检）")
+    ap.add_argument("--no-sync-index", action="store_true",
+                    help="提交后不同步共享 index 到 HEAD（默认同步，避免 git status 假脏）")
     args = ap.parse_args()
 
     repo = Path(args.repo).resolve()
@@ -207,6 +211,39 @@ def main() -> int:
             return 1
         print("✅ 对账一致（非空、清单匹配）")
         print(f"新提交：{commit}")
+
+        # 提交后同步共享 index 到 HEAD（避免 git status 假脏/假删除）
+        # 事故 2026-11-19/12-04：隔离 index 提交后不回写共享 index →
+        # 共享 index 停在旧 HEAD，git status 把新提交文件显示为 D/MM。
+        # 默认同步；--no-sync-index 用于极少数并行会话冲突场景。
+        if not args.no_sync_index:
+            sync = sh(["git", "read-tree", "HEAD"], cwd=repo)
+            if sync.returncode != 0:
+                print(f"⚠️ 同步共享 index 失败（可手动 git read-tree HEAD）：{sync.stderr}")
+            else:
+                print("✅ 共享 index 已同步到 HEAD")
+
+        if args.push:
+            # push 前凭据自检（幂等，只读）：SSOT token + gh 登录态 + 实测
+            cred = REPO_ROOT / "L2-infra/components/credentials/credentials.sh"
+            if cred.exists():
+                c = sh(["bash", str(cred), "github-sync", "--check"], cwd=repo)
+                if c.returncode != 0:
+                    print("❌ push 前凭据自检失败，取消推送（修复后重跑）")
+                    print(c.stderr[-1000:])
+                    return 1
+                print("✅ push 前凭据自检通过")
+            # 推送当前分支（pre-push hook 会再自动跑一轮凭据+scope 门禁）
+            p = sh(["git", "push", "origin", branch], cwd=repo)
+            if p.returncode != 0:
+                print(f"❌ push 失败：\n{p.stderr[-1500:]}")
+                return 1
+            print(f"✅ 已推送 origin/{branch}")
+            # 推送后核对 ahead 清零
+            behind = sh(["git", "rev-list", "--count",
+                         f"origin/{branch}..HEAD"], cwd=repo).stdout.strip()
+            if behind != "0":
+                print(f"⚠️ 推送后仍 ahead {behind}（可能有并发推送）")
         return 0
     finally:
         try:
