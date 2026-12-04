@@ -99,11 +99,19 @@ def render_remark(
     # 驳回，但不得在有未闭环追溯风险时仍给「同意」——至少抬升为「待人工复核」
     # （对齐 Rex 2026-12-02 手工行为：终止→不同意，续约/框架→退回补充确认）。
     _ln_findings = (ln.get("findings") or []) if ln else []
+    # v1.7 G5（Rex 2026-12-04 890747 实批）：空档异常（renewal_gap）不再抬升 verdict——
+    # Rex 对 55 天空档直接「无异议」，空档仅提示、不阻断。
+    # 仍抬升的硬异常：异常报备/终止未闭环/框架一致性等（level=异常 且 kind≠renewal_gap）。
+    _LN_NON_BLOCKING_KINDS = {"renewal_gap", "amend_signed_chain", "adv_retroactive",
+                              "renewal_continuous"}
+    _ln_hard = [f for f in _ln_findings
+                if f.get("level") in ("异常", "人工")
+                and f.get("kind") not in _LN_NON_BLOCKING_KINDS]
     # renewal_origin_name_fallback：原合同由客户名反查匹配、归属本身待人工确认，
     # 即使空档仅 1 天（level=关注）也不得给干净「同意」。
     _ln_review_kinds = {"renewal_origin_name_fallback"}
     _ln_need_review = bool(ln) and ln.get("nature") not in ("new", "", None) and (
-        any(f.get("level") in ("异常", "人工") for f in _ln_findings)
+        bool(_ln_hard)
         or any(f.get("kind") in _ln_review_kinds for f in _ln_findings))
     if _ln_need_review and verdict == "同意":
         verdict = "退回补充（待人工复核）"
@@ -196,17 +204,19 @@ def render_remark(
         _pts = rp.get("points") or []
         _hi = [x for x in _pts if x.get("level") == "high"]
         _mid = [x for x in _pts if x.get("level") == "medium"]
-        # 二次确认后区分：confirmed_absent=真缺；extractor_missed=疑似漏抽（转人工，不当缺失）
-        _miss = cl.get("missing_required") or []
-        _n_absent = sum(1 for m in _miss if m.get("confirmation") != "extractor_missed")
-        _n_missed = sum(1 for m in _miss if m.get("confirmation") == "extractor_missed")
+        # v1.7：必备真缺/疑似漏抽从「豁免后」的 risk_points 统计，避免补充协议
+        # 已豁免条款仍被计为真缺（890780 实证）。
+        _n_absent = sum(1 for x in _pts if x.get("source") == "CLAUSE_MISSING")
+        _n_missed = sum(1 for x in _pts if x.get("source") == "CLAUSE_MISSED")
+        _n_exempt = sum(1 for x in _pts if x.get("level") == "exempt")
+        _n_lo = sum(1 for x in _pts if x.get("level") == "low")
+        _exempt_note = "｜补充协议豁免 %d" % _n_exempt if _n_exempt else ""
         lines.append("R3 合同全文风险点：%s（条款 %s/%s 类｜风险 %d 条：高%d/中%d/低%d｜"
-                     "必备真缺 %d｜疑似漏抽 %d）" % (
+                     "必备真缺 %d｜疑似漏抽 %d%s）" % (
                          rp.get("overall_risk", "unknown"),
                          _stats.get("extracted", 0), _stats.get("categories_total", 0),
-                         len(_pts), len(_hi), len(_mid),
-                         sum(1 for x in _pts if x.get("level") == "low"),
-                         _n_absent, _n_missed))
+                         len(_pts) - _n_exempt, len(_hi), len(_mid), _n_lo,
+                         _n_absent, _n_missed, _exempt_note))
         for i, x in enumerate((_hi + _mid)[:3], 1):
             lines.append("%d. [%s] %s — %s" % (
                 i, x.get("level", ""), x.get("category") or x.get("item", ""),

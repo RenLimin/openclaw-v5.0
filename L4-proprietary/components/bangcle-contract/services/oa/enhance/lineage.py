@@ -26,12 +26,14 @@ NATURE_NEW = "new"                    # 新签
 NATURE_RENEWAL = "renewal"            # 续约/续签
 NATURE_TERMINATION = "termination"    # 终止协议
 NATURE_FRAMEWORK_AMEND = "framework_amendment"  # 框架补充协议
+NATURE_AMEND = "amendment"                  # 补充协议（对既有销售合同的增购/变更，v1.7）
 
 NATURE_LABEL = {
     NATURE_NEW: "新签",
     NATURE_RENEWAL: "续约/续签",
     NATURE_TERMINATION: "终止协议",
     NATURE_FRAMEWORK_AMEND: "框架补充协议",
+    NATURE_AMEND: "补充协议",
 }
 
 _XSZS_RE = re.compile(r"XSZS\d{10,}")
@@ -106,7 +108,13 @@ def classify_nature(body_text: str, form: Optional[OrderForm] = None,
     # 1) 终止协议（最强信号：分类句或合同名）
     if ("终止协议" in text) or ("终止协议" in name):
         nature = NATURE_TERMINATION
-    # 2) 框架补充协议（合同名/正文同时含「框架」与「补充」）
+    # 2) 补充协议（v1.7：合同名/正文含「补充协议」且带原合同 XSZS）。
+    #    890780 实证：合同名「岚图-安全加固-2026补充协议」，正文「原合同…的补充协议」。
+    #    区别于框架补充（框架=对框架合同，补充=对具体销售合同的增购/变更）。
+    elif (("补充协议" in name) or ("补充协议" in text)) and (
+            _XSZS_RE.search(text) or _XSZS_RE.search(name)):
+        nature = NATURE_AMEND
+    # 3) 框架补充协议（合同名/正文同时含「框架」与「补充」）
     elif (("框架" in name and ("补充" in name))
           or ("框架协议的补充" in text) or ("框架合同" in text and "补充合同" in text)):
         nature = NATURE_FRAMEWORK_AMEND
@@ -394,10 +402,38 @@ def check_lineage(*, body_text: str, form: Optional[OrderForm] = None,
     # 分性质判定
     if result.nature == NATURE_RENEWAL:
         _judge_renewal(result, projects, new_start_raw)
+        # v1.7 G2：续约场景客户有进行中提前实施项目 → 追认提示
+        try:
+            _adv_retroactive_check(result, end_user=(form.end_user if form else "") or "",
+                                   customer=(form.contract_party_a if form else "") or "",
+                                   contract_name=(form.contract_name if form else "") or "")
+        except Exception:  # noqa: BLE001 - 追认检查失败不阻断主流程
+            pass
     elif result.nature == NATURE_TERMINATION:
         _judge_termination(result, projects, body_text)
     elif result.nature == NATURE_FRAMEWORK_AMEND:
         _judge_framework(result, projects)
+    elif result.nature == NATURE_AMEND:
+        # v1.7 G3：补充协议关联签约项目链（客户+产品检索，Rex 890780 实批口径）
+        try:
+            _amend_signed_project_chain(
+                result, end_user=(form.end_user if form else "") or "",
+                customer=(form.contract_party_a if form else "") or "",
+                contract_name=(form.contract_name if form else "") or "",
+                body_text=body_text)
+        except Exception:  # noqa: BLE001 - 补充协议链检索失败转人工提示
+            result.findings.append(LineageFinding(
+                "人工", "amend_chain_unavailable",
+                "补充协议关联签约项目检索失败，请人工确认原合同对应签约项目编号"))
+        # v1.7 G2：补充协议场景同样检查提前实施追认
+        try:
+            _adv_retroactive_check(result, end_user=(form.end_user if form else "") or "",
+                                   customer=(form.contract_party_a if form else "") or "",
+                                   contract_name=(form.contract_name if form else "") or "")
+        except Exception:  # noqa: BLE001
+            pass
+        # 原合同反查项目仍按续约口径给空档参照
+        _judge_renewal(result, projects, new_start_raw)
     else:  # 带 XSZS 的新签（罕见）：仅列关联，不阻断
         result.findings.append(LineageFinding(
             "提示", "related_contract",
@@ -534,6 +570,192 @@ def _judge_framework(result: LineageResult, projects: List[Dict[str, Any]]) -> N
             "提示", "framework_periods",
             "关联订单授权/维保区间（ONES）：%s；若补充协议改了上限/有效期，确认服务期口径"
             % "；".join(periods[:5])))
+
+
+# ---------- v1.7：补充协议关联签约项目链（G3）+ 提前实施追认（G2） ----------
+
+def _amend_signed_project_chain(result: LineageResult, *, end_user: str,
+                                customer: str, contract_name: str,
+                                body_text: str = "") -> bool:
+    """补充协议：按 客户+产品关键词 检索 ONES 签约项目，输出候选完整链。
+
+    890780 实证：Rex 实批「原销售合同XSZS2511140905及补充协议XSZS2511140905BC
+    对应签约项目 SSXM-2026-0917-2503（已交付已验收）」。该链**不能**按原合同号
+    反查得到（反查命中 3685/0232 历史合同项目），必须按客户+产品语义检索
+    （search_projects("岚图汽车") 命中 2503）。
+
+    输出：related_projects 追加候选签约项目（编号/名称/交付状态/授权区间），
+    finding 提示「请确认是否为本补充协议对应签约项目」。fail-closed：
+    检索失败/无命中 → 转人工，不伪造。
+    """
+    kw = _contract_keyword(contract_name, end_user, customer)
+    # 候选来源两路（v1.7 890780 实证）：
+    #   A 客户名检索（locate_projects_by_name，长词两轮+锚点）——召回项目名含客户全称者；
+    #   B search_projects(客户短词)（如「岚图汽车」）——召回项目名用简称/产品名者
+    #     （2503「岚图汽车安全加固2026」不含「有限公司」，A 路漏、B 路命中）。
+    #   两路去重合并；2503 与 2428 义务产品完全一致，靠产品命中数+新近度排序区分。
+    try:
+        from .ones_obigation import locate_projects_by_name
+        tasks = list(locate_projects_by_name(end_user, customer) or [])
+    except Exception:  # noqa: BLE001
+        tasks = []
+    import re as _re2
+    for _cu in (customer, end_user):
+        _short = _re2.sub(r"[（(].*?[）)]", "", _cu or "").strip()[:4]
+        if len(_short) >= 2:
+            try:
+                # search_projects 返回 [{name, uuid}]（无 project 嵌套），
+                # 统一包成任务结构 {project:{name,uuid}} 再合并（v1.7 890780 实证）
+                for _p in (ones_client.search_projects(_short) or []):
+                    tasks.append({"project": {"name": str(_p.get("name") or ""),
+                                              "uuid": str(_p.get("uuid") or "")}})
+            except Exception:  # noqa: BLE001
+                pass
+    by_code: Dict[str, Dict[str, Any]] = {}
+    order: List[str] = []
+    for t in tasks or []:
+        proj = t.get("project") or {}
+        pname = str(proj.get("name") or "")
+        code = ones_client.code_of(pname) or pname
+        if not code or not str(proj.get("uuid") or ""):
+            continue
+        if any(x in pname.upper() for x in _NAME_FALLBACK_EXCLUDE):
+            continue  # 排除 POC/提前实施/售前占位（签约项目候选只留真签约）
+        if code not in by_code:
+            by_code[code] = {"code": code, "name": pname,
+                             "uuid": str(proj.get("uuid"))}
+            order.append(code)
+
+    # v1.7（890780 实证）：产品名匹配优先——补充协议采购的产品（body 提取，
+    # 如「鸿蒙NEXT应用加固软件V2.0/iOS应用加固软件V4.0/Android应用加固软件V7.0」）
+    # 命中的候选项目义务产品数越多越可能是本补充协议对应签约项目（2503 三产品全命中，
+    # 而 2428 仅部分命中 → 2503 应优先）。全命中同分时再按编号新近度。
+    import re as _re
+    body_products = sorted(set(_re.findall(
+        r"(?:鸿蒙NEXT|iOS|Android)[\u4e00-\u9fa5A-Za-z0-9.]+?软件V[0-9.]+", body_text or "")),
+        key=len, reverse=True)
+    scored = []
+    for code in order:
+        info = by_code[code]
+        try:
+            pt = ones_client.project_tasks(info["uuid"]) or []
+        except Exception:  # noqa: BLE001
+            pt = []
+        ob_names = " ".join(str(x.get("name") or "") for x in pt)
+        hit = bool(kw) and (kw in info["name"] or kw in ob_names)
+        n_prod = sum(1 for p in body_products if p and p in ob_names)
+        scored.append((0 if hit else 1, -n_prod, -_code_epoch(code), code, info))
+    scored.sort(key=lambda x: (x[0], x[1], x[2], x[3]))
+    if not scored:
+        return False
+
+    picked = scored[0][4]
+    puuid = picked["uuid"]
+    try:
+        ptasks = ones_client.project_tasks(puuid)
+        period, evid = ones_client.license_period(ptasks)
+        st = ones_client.project_status(puuid)
+    except Exception:  # noqa: BLE001
+        return False
+    from .pm.ones_refs import _status_label
+    obs = [x for x in ptasks
+           if (x.get("issueType") or {}).get("name") == "项目履约义务"]
+    sts = [str((x.get("status") or {}).get("name") or "") for x in obs]
+    label, basis = _status_label(picked["name"], st, sts)
+
+    result.related_projects.append({
+        "code": picked["code"], "name": picked["name"],
+        "license_period": period or "",
+        "match_basis": "补充协议：客户+产品关键词检索签约项目，义务产品命中%d个（需人工确认对应关系）"
+                 % n_prod,
+        "delivery_status": label,
+    })
+    period_txt = ("，授权/维保%s" % period) if period else         "（授权区间 ONES 未录，须以合同/原合同约定为准）"
+    result.findings.append(LineageFinding(
+        "关注", "amend_signed_chain",
+        "补充协议关联签约项目候选：%s（%s，%s%s）。请确认是否为本补充协议对应"
+        "签约项目；如否，请补原合同对应项目编号"
+        % (picked["code"], picked["name"][:36], label, period_txt),
+        evidence="ONES 按最终用户/客户+产品关键词检索（排除 POC/提前实施/售前）；"
+                 "交付状态依据义务任务状态推断" + ("；%s" % evid if evid else "")))
+    return True
+
+
+def _adv_retroactive_check(result: LineageResult, *, end_user: str,
+                           customer: str, contract_name: str = "") -> bool:
+    """提前实施追认（v1.7）：续约/补充协议场景，客户存在「进行中」提前实施项目时，
+    提示「是否追认提前实施交付内容」。
+
+    890717 实证：Rex 实批「是否追认提前实施SSXM-2026-0909-2397交付内容
+    （授权自2026年09月10日-2026年12月10日）」。检索路径 search_projects("安徽深呈")
+    命中 3 个提前实施项目，取**进行中**者（2397；其它 2024/2025 均已结项）。
+    只提示，不阻断（Rex 对 890717 的 verdict 仍是「无异议」）。
+
+    v1.7 修（890717 实证）：检索词不只 end_user/customer——代理/转售结构下
+    最终用户（大汉软件）≠ 合同标的实体（安徽深呈），须追加**合同名里的实体名**
+    （如「【安徽深呈移动应用加固项目】…」→ 安徽深呈）才能召回提前实施项目。
+    """
+    probes = [end_user, customer]
+    import re as _re
+    nm = contract_name or ""
+    m = _re.search(r"[【\[]([^】\]]+)[】\]]", nm)
+    if m:
+        seg = m.group(1).strip()
+        _garbage = ("移动应用加固", "应用加固", "安全加固", "加固", "项目", "服务",
+                    "软件", "检测", "评估", "合规", "合同", "采购", "平台", "系统",
+                    "授权", "公有云")
+        for g in _garbage:
+            seg = seg.replace(g, "")
+        seg = seg.strip()
+        if 2 <= len(seg) <= 12 and seg not in probes:
+            probes.append(seg)
+    for kw in probes:
+        try:
+            hits = ones_client.search_projects(kw or "")
+        except Exception:  # noqa: BLE001
+            continue
+        adv_active = []
+        for x in hits or []:
+            name = str(x.get("name") or "")
+            if "提前实施" not in name:
+                continue
+            uuid = str(x.get("uuid") or "")
+            if not uuid:
+                continue
+            try:
+                st = ones_client.project_status(uuid)
+            except Exception:  # noqa: BLE001
+                continue
+            if st not in ("进行中", "部分交付", "交付中"):
+                continue
+            try:
+                ptasks = ones_client.project_tasks(uuid)
+                period, evid = ones_client.license_period(ptasks)
+            except Exception:  # noqa: BLE001
+                period, evid = "", ""
+            code = ones_client.code_of(name) or name
+            adv_active.append((code, name, period, evid))
+        if adv_active:
+            for code, name, period, evid in adv_active[:3]:
+                period_txt = ("（授权自%s）" % period) if period else ""
+                result.findings.append(LineageFinding(
+                    "关注", "adv_retroactive",
+                    "是否追认提前实施%s交付内容%s？——该客户存在进行中提前实施项目，"
+                    "立项交付前请确认追认口径（提前实施期间交付是否计入本单）"
+                    % (code, period_txt),
+                    evidence="ONES 项目检索命中「提前实施」且状态=进行中；授权区间=%s"
+                             % (period or "ONES 未录")))
+            return True
+    return False
+
+
+def _code_epoch(code: str) -> int:
+    """SSXM-YYYY-MMDD-NNNN → 整数（新近度排序用）。"""
+    import re as _re
+    m = _re.search(r"SSXM-(\d{4})-(\d{2})(\d{2})", code or "")
+    if not m:
+        return 0
+    return int(m.group(1)) * 10000 + int(m.group(2)) * 100 + int(m.group(3))
 
 
 def cross_agent_check(result: LineageResult, end_user: str) -> None:

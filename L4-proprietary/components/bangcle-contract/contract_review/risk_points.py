@@ -29,6 +29,18 @@ STATUS_LABEL = {
 
 _LEVEL_RANK = {"high": 3, "medium": 2, "low": 1}
 
+# v1.7（Rex 2026-12-04 890780 实证）：补充协议只约定差异/增购条款，
+# 违约/争议/知产/保密/不可抗力/解除等通用条款依法以原合同为准
+# （补充协议 3.1/3.2 明确「未约定以原合同约定为准、争议按原合同解决」）。
+# 按完整合同口径要这些条款 = 误报。金额大小写（3.1）同理：负数冲减/增购单
+# 以分项金额表为准，无中文大写不构成 high。
+# rule_id 前缀（L3 受控规则）→ 补充协议豁免
+_AMEND_EXEMPT_RULE_PREFIXES = ("3.1", "6.", "7.", "8.", "9.", "10.", "11.")
+# 必备条款类别（CLAUSE_CATEGORIES category）→ 补充协议豁免
+_AMEND_EXEMPT_CLAUSE_CATEGORIES = {
+    "违约责任", "知识产权", "保密条款", "不可抗力", "合同解除", "发票条款",
+}
+
 
 def _snippet(text: str, keyword: str, width: int = 90) -> str:
     """取关键词附近原文片段作证据；找不到返回空串。"""
@@ -47,7 +59,10 @@ def build_risk_points(
     digitized: DigitizedText,
     *,
     l3_component_root: Optional[str] = None,
+    amendment_mode: bool = False,
 ) -> Dict[str, Any]:
+    """``amendment_mode=True``（v1.7，890780 实证）：文本为补充协议，
+    豁免继承自原合同的通用条款类规则，避免按完整合同口径误报 high。"""
     """构建统一风险点清单（只读纯计算）。
 
     Returns:
@@ -79,16 +94,21 @@ def build_risk_points(
         for f in report.get("findings", []):
             if f.get("status") == "pass":
                 continue
+            rid_ = str(f.get("id", ""))
+            exempt = amendment_mode and rid_.startswith(
+                _AMEND_EXEMPT_RULE_PREFIXES)
             evidence = _snippet(text, f.get("item", "")) or "未检出对应表述"
             points.append({
                 "source": "L3_CHECK_RULES",
-                "rule_id": f.get("id", ""),
+                "rule_id": rid_,
                 "category": f.get("category", ""),
                 "item": f.get("item", ""),
-                "level": f.get("risk", "low"),
-                "status": f.get("status", "warning"),
+                # 补充协议：继承类条款豁免 → 不抬风险（exempt/继承原合同）
+                "level": "exempt" if exempt else f.get("risk", "low"),
+                "status": "exempt" if exempt else f.get("status", "warning"),
                 "law": f.get("law", ""),
-                "evidence": evidence,
+                "evidence": ("补充协议：该条款以原合同约定为准，豁免完整合同必备校验"
+                             if exempt else evidence),
                 "suggestion": "",
             })
     except Exception as exc:  # noqa: BLE001
@@ -102,7 +122,21 @@ def build_risk_points(
         parsed = extract_clauses(text, l3_component_root=l3_component_root)
         for m in parsed["missing_required"]:
             confirmation = m.get("confirmation", "extractor_missed")
-            if confirmation == "confirmed_absent":
+            cat_exempt = amendment_mode and m.get("category") in _AMEND_EXEMPT_CLAUSE_CATEGORIES
+            if cat_exempt:
+                # 补充协议：通用条款继承原合同，不报缺失
+                points.append({
+                    "source": "CLAUSE_AMEND_EXEMPT",
+                    "rule_id": "C-%s" % m["category"],
+                    "category": m["category"],
+                    "item": "补充协议：%s 以原合同约定为准（豁免）" % m["description"],
+                    "level": "exempt",
+                    "status": "exempt",
+                    "law": m.get("law", ""),
+                    "evidence": "补充协议仅约定差异条款，通用条款继承原合同",
+                    "suggestion": "",
+                })
+            elif confirmation == "confirmed_absent":
                 points.append({
                     "source": "CLAUSE_MISSING",
                     "rule_id": "C-%s" % m["category"],
@@ -132,7 +166,7 @@ def build_risk_points(
         degraded.append("CLAUSE_EXTRACT: %s" % exc)
 
     # ---- 汇总 ----
-    summary = {"high": 0, "medium": 0, "low": 0,
+    summary = {"high": 0, "medium": 0, "low": 0, "exempt": 0,
                "pass": 0, "warning": 0, "fail": 0, "missing": 0}
     for p in points:
         if p["level"] in summary:

@@ -129,7 +129,11 @@ def _party_mixing_warnings(pa: Dict[str, Any], pb: Dict[str, Any]) -> list:
                 {k: (pa.get(k) or "")[:40] for k in shared})]
 
 
-def _build_contract_review(contract_text: Optional[str]) -> Dict[str, Any]:
+def _build_contract_review(
+    contract_text: Optional[str],
+    *,
+    amendment_mode: bool = False,
+) -> Dict[str, Any]:
     """合同原文 → 条款拆解 + 风险点（L3 受控库，只读纯计算）。
 
     失败不中断主链：返回空结构 + ``degraded`` 原因（fail-closed）。
@@ -152,7 +156,7 @@ def _build_contract_review(contract_text: Optional[str]) -> Dict[str, Any]:
 
         dig = DigitizedText(full_text=contract_text, method="txt")
         cl = cex.extract_clauses(contract_text)
-        rp = rpt.build_risk_points(dig)
+        rp = rpt.build_risk_points(dig, amendment_mode=amendment_mode)
         out["clauses"] = cl
         out["risk_points"] = rp
 
@@ -319,7 +323,8 @@ def run_approval(
             res.checks = run_fixed_checks(form, body, ctext)
 
             # 4b) 合同原文 → 条款拆解 + 风险点（Rex 2026-11-24/11-27）
-            cr = _build_contract_review(ctext)
+            _amend_mode = (res.lineage or {}).get("nature") == "amendment"
+            cr = _build_contract_review(ctext, amendment_mode=_amend_mode)
             res.clauses = cr.get("clauses") or {}
             res.risk_points = cr.get("risk_points") or {}
             if cr.get("degraded"):

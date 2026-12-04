@@ -108,6 +108,26 @@ _EMAIL_RE = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
 _BANGGLE_DOMAIN = "@bangcle.com"
 
 
+# ---- v1.7（890780 实证）补充协议检测 ----
+# 独立于 lineage.classify_nature（避免 checks←→lineage 循环 import）；
+# 口径与之一致：合同名/正文含「补充协议」且带原合同 XSZS。
+_AMEND_NAME_RE = re.compile(r"补充协议")
+_AMEND_REASON_RE = re.compile(
+    r"(重复下单|重复采购|下错单|误下单|表述不清|已付.{0,4}款|已开票|已付款|冲减|冲红|退[款货]|价差|调价)")
+_ORIG_DATE_PLACEHOLDER = re.compile(r"20\d{0,2}年月日")  # 202年月日 / 20年月日 空白模板
+_ORIG_NAME_BLANK = "《》"
+_ORIG_NO_BLANK = re.compile(r"合同编号为[\s　]*[，,。]")
+
+
+def _is_amendment(body_text: str, form: "OrderForm") -> bool:
+    """补充协议判定：合同名/正文含「补充协议」且带原合同 XSZS（v1.7 890780）。"""
+    name = getattr(form, "contract_name", "") or ""
+    text = body_text or ""
+    has_kw = bool(_AMEND_NAME_RE.search(name)) or ("补充协议" in text)
+    has_xszs = bool(_CONTRACT_NO_RE.search(text)) or bool(_CONTRACT_NO_RE.search(name))
+    return has_kw and has_xszs
+
+
 def _manual(check_id: str, message: str, evidence: str = "") -> CheckResult:
     """转人工项。``evidence`` 必须如实反映当前数据源状态。
 
@@ -261,9 +281,21 @@ def run_fixed_checks(
 
     # ---- L2 原文层 ----
     text = (contract_text or "").strip()
+    amend = _is_amendment(body_text, form)
     if not text:
-        results.append(_manual("party_a_email", "甲方官方邮箱——合同原文未提供，转人工"))
-        results.append(_manual("end_user_table", "最终用户信息表——合同原文未提供，转人工"))
+        if amend:
+            # 补充协议：授权邮箱/最终用户信息表在原合同已签，豁免转人工
+            results.append(CheckResult(
+                "party_a_email", "pass",
+                "补充协议：甲方授权邮箱沿用原合同（豁免完整合同校验）",
+                evidence="合同性质=补充协议", source="contract_text"))
+            results.append(CheckResult(
+                "end_user_table", "pass",
+                "补充协议：最终用户信息表沿用原合同（豁免完整合同校验）",
+                evidence="合同性质=补充协议", source="contract_text"))
+        else:
+            results.append(_manual("party_a_email", "甲方官方邮箱——合同原文未提供，转人工"))
+            results.append(_manual("end_user_table", "最终用户信息表——合同原文未提供，转人工"))
         results.append(_manual("version_desc", "版本描述一致性——合同原文未提供，转人工"))
         return results
 
@@ -291,9 +323,16 @@ def run_fixed_checks(
             "合同交付/验收条款未见甲方官方邮箱（仅有乙方邮箱/占位符）",
             evidence=wins[0].replace("\n", " ")[:100], source="contract_text"))
     else:
-        results.append(_manual(
-            "party_a_email", "未检索到甲方授权邮箱条款，转人工",
-            evidence="已有合同原文，全文未检出「向甲方…邮箱」等授权邮箱条款"))
+        if amend:
+            results.append(CheckResult(
+                "party_a_email", "pass",
+                "补充协议：甲方授权邮箱沿用原合同（豁免完整合同校验）",
+                evidence="合同性质=补充协议，授权邮箱以原合同为准",
+                source="contract_text"))
+        else:
+            results.append(_manual(
+                "party_a_email", "未检索到甲方授权邮箱条款，转人工",
+                evidence="已有合同原文，全文未检出「向甲方…邮箱」等授权邮箱条款"))
 
     # L2-b 最终用户信息表（11.6 声明为附件）
     # 2026-12-01 校准（F4）：旧版全文无「最终用户信息表」四字即转人工，
@@ -325,6 +364,12 @@ def run_fixed_checks(
                     "end_user_table", "pass", "未声明最终用户信息表；最终用户=合同甲方（自用，无转售）",
                     evidence="form 最终用户 %s / 合同甲方 %s" % (eu, pa),
                     source="contract_text"))
+            elif amend:
+                results.append(CheckResult(
+                    "end_user_table", "pass",
+                    "补充协议：最终用户信息表沿用原合同（豁免完整合同校验）",
+                    evidence="合同性质=补充协议，最终用户口径以原合同为准",
+                    source="contract_text"))
             else:
                 results.append(_manual(
                     "end_user_table", "未检索到最终用户信息表条款，转人工",
@@ -355,6 +400,102 @@ def run_fixed_checks(
             evidence="分项/正文版本档位一致（含复合词「许可增强版」不再自碰撞）",
             source="contract_text"))
 
+    # L2-c2 流程分项 vs 合同标的服务名一致性（v1.7，G4：Rex 2026-12-04 890793 实批
+    # 「如下服务未在概算/流程中，请补充」）。流程分项产品名（如「合规评估服务」）
+    # 与合同正文标的服务名（如「小程序隐私合规检测」）无共同关键词 → 提示。
+    # 仅 warn 不阻断（可能是口径差异而非真缺失，人工确认）；已存在共同词则 pass。
+    _item_names = " ".join((getattr(i, "product_name", "") or "") for i in form.items)
+    _common = None
+    for _it in set(re.split(r"[、,，;；\s]+", _item_names)):
+        _it = (_it or "").strip()
+        if len(_it) >= 4 and _it in (text or ""):
+            _common = _it
+            break
+    if _common:
+        results.append(CheckResult(
+            "item_contract_coverage", "pass",
+            "流程分项与合同标的一致（分项「%s」在合同正文可见）" % _common,
+            evidence="分项名∈合同正文", source="contract_text"))
+    elif text and _item_names.strip():
+        results.append(CheckResult(
+            "item_contract_coverage", "warn",
+            "如下服务未在概算/流程中明确对应，请补充：流程分项「%s」在合同正文未见直接表述；"
+            "或合同标的服务与流程分项口径不一致（如合同「隐私合规检测」vs 分项「合规评估服务」），"
+            "请确认服务范围与分项一一对应" % _item_names[:40],
+            evidence="分项=%s vs 合同正文首部=%s" % (
+                _item_names[:40], re.sub(r"\s+", "", (text or "")[:60])),
+            source="contract_text"))
+
+    # ---- L2-amend 补充协议专属强校验（v1.7，Rex 2026-12-04 890780 实批）----
+    # 补充协议豁免完整合同通用条款后，真正要卡的是这三项：
+    #   ①协议正文甲方名称是否填全（OA 表单甲方 vs 协议落款）；
+    #   ②原合同三要素（签订日期/名称/编号）是否回填——空白模板属未闭环；
+    #   ③负向冲减价格是否有冲减事由 + 折扣/毛利/成本覆盖说明。
+    # 均 warn 级（对齐 Rex 890780 放行事实：申请人已说明「重复下单、已付全款及开票」，
+    # Rex 仅补项目关联备注即提交，未退回）；但必须作为提示进入备注。
+    if amend:
+        # ① 协议正文甲方名称：「甲方：」后同行无主体名即空白
+        pa_form = (getattr(form, "contract_party_a", "") or "").strip()
+        pa_blank = bool(re.search(r"甲方[：:]\s*[\r\n]", text)) or (
+            pa_form and pa_form not in text and "甲方：【" in text)
+        if pa_blank:
+            results.append(CheckResult(
+                "amend_party_a", "warn",
+                "补充协议正文甲方名称空白（落款仅有占位/空行），请填写并核对与 OA 甲方"
+                "%s一致" % ("「%s」" % pa_form if pa_form else ""),
+                evidence="协议正文「甲方：」后无主体名；OA 表单甲方=%s" % (pa_form or "空"),
+                source="contract_text"))
+        else:
+            results.append(CheckResult(
+                "amend_party_a", "pass", "补充协议甲方名称已明确",
+                evidence="正文甲方已填", source="contract_text"))
+
+        # ② 原合同三要素：日期占位/名称《》空白/编号空白
+        miss_refs = []
+        if _ORIG_DATE_PLACEHOLDER.search(text) or re.search(r"于\s*20\d{0,2}年\s*月\s*日", text):
+            miss_refs.append("签订日期")
+        if _ORIG_NAME_BLANK in text:
+            miss_refs.append("原合同名称")
+        if _ORIG_NO_BLANK.search(text) or re.search(r"编号为\s*[，,。]", text):
+            miss_refs.append("原合同编号")
+        orig_no = ""
+        m_orig = _CONTRACT_NO_RE.search(body_text or "")
+        if m_orig:
+            orig_no = m_orig.group(1)
+        if miss_refs:
+            results.append(CheckResult(
+                "amend_original_ref", "warn",
+                "补充协议「鉴于」条款原合同要素未回填：%s%s；请补全以锁定所变更的原合同"
+                % ("、".join(miss_refs),
+                   "（OA 原销售合同编号=%s）" % orig_no if orig_no else ""),
+                evidence="正文空白模板：%s" % "、".join(miss_refs),
+                source="contract_text"))
+        else:
+            results.append(CheckResult(
+                "amend_original_ref", "pass", "原合同签订日期/名称/编号已回填",
+                evidence="鉴于条款要素齐全", source="contract_text"))
+
+        # ③ 负向冲减价格闭环
+        neg = [i for i in getattr(form, "items", [])
+               if i.amount is not None and i.amount < 0]
+        if neg:
+            neg_sum = sum(i.amount for i in neg)
+            reason = _AMEND_REASON_RE.search(body_text or "")
+            if reason:
+                results.append(CheckResult(
+                    "amend_negative_price", "pass",
+                    "负向冲减金额 %s 元已有冲减事由（命中「%s」）；仍请确认折扣/毛利/成本覆盖闭环"
+                    % (neg_sum, reason.group(0)),
+                    evidence="分项负价 %s；body 含冲减事由「%s」" % (neg_sum, reason.group(0)),
+                    source="form"))
+            else:
+                results.append(CheckResult(
+                    "amend_negative_price", "warn",
+                    "负向冲减金额 %s 元未见冲减事由/折扣·毛利·成本覆盖说明，请补充"
+                    "（如重复下单、调价、退款等业务原因 + 已付款/开票处理）" % neg_sum,
+                    evidence="分项负价 %s，body 未检出冲减事由关键词" % neg_sum,
+                    source="form"))
+
     # L2-d 合同内专名一致性（错别字）——2026-12-01 新增（N1，人工批注「请修改错别字」）
     typo = _find_name_typo(text)
     if typo:
@@ -374,4 +515,18 @@ def run_fixed_checks(
             "需明确客户确认验收（外部验收应取得客户确认，邮件需双方公司邮箱并抄送证据邮箱/纸质签字盖章）"
             % m_acc.group(1),
             evidence=m_acc.group(0)[:120], source="contract_text"))
+
+    # L2-f 公有云交付形态（v1.7，G1：Rex 2026-12-04 890790 实批
+    # 「公有云软件交付，不涉及安装部署，请按照我司标准合同模版条款编写」）
+    # 信号：body/合同全文含「公有云软件/公有云版/公有云增强版」，且无私有化部署/驻场信号。
+    _PUBLIC_CLOUD_HINTS = ("公有云软件", "公有云版", "公有云增强版", "公有云")
+    _PRIVATE_DEPLOY_HINTS = ("私有化", "驻场", "本地部署", "机房部署", "私有云")
+    text_all = (body_text or "") + " " + (contract_text or "")
+    if any(h in text_all for h in _PUBLIC_CLOUD_HINTS) and             not any(h in text_all for h in _PRIVATE_DEPLOY_HINTS):
+        results.append(CheckResult(
+            "public_cloud_delivery", "warn",
+            "公有云软件交付，不涉及安装部署，请按照我司标准合同模板条款编写",
+            evidence="body/合同含公有云交付信号（%s），未含私有化/驻场信号"
+                     % "、".join(h for h in _PUBLIC_CLOUD_HINTS if h in text_all),
+            source="body/contract_text"))
     return results
