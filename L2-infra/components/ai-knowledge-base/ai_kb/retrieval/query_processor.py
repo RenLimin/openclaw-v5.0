@@ -2,7 +2,7 @@
 Query preprocessing and rewriting
 """
 import re
-from typing import List, Tuple, Optional
+from typing import List, Tuple, Optional, Dict
 from dataclasses import dataclass
 
 from .catalog_normalizer import CatalogNormalizer

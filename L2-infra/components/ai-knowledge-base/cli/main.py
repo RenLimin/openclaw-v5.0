@@ -6,6 +6,7 @@ import sys
 import os
 from typing import Optional
 import json
+import dataclasses
 
 from ai_kb import AIKB
 from ai_kb.api import AIKBService
@@ -131,7 +132,12 @@ def ingest(action, db_path, domain_code, file, dir, collection_id):
             collection_id=collection_id,
             on_result=lambda path, res: click.echo(f"{path}: {'OK' if res.success else f'FAILED - {res.error}'}")
         )
-        click.echo(json.dumps(result, indent=2))
+        # scan_directory returns nested IngestionResult dataclasses; convert before JSON
+        serializable = dict(result)
+        serializable["results"] = {
+            path: dataclasses.asdict(res) for path, res in result.get("results", {}).items()
+        }
+        click.echo(json.dumps(serializable, indent=2, ensure_ascii=False))
 
     elif action == 'tasks':
         # TODO: implement
