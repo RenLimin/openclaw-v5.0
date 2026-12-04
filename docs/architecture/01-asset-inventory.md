@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-02 15:14 UTC+08:00
+最后生成：2026-12-03 22:27 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -28,8 +28,8 @@
 
 | 资产 | 值 |
 |---|---|
-| OpenClaw | OpenClaw 2026.9.8 (fc23bc8) |
-| Node.js | v26.7.0 |
+| OpenClaw | OpenClaw 2026.12.1 (6a27c35) |
+| Node.js | v26.14.0 |
 
 > L1 基座不可修改，升级跟随官方版本。breaking changes 需走 ADR。
 
@@ -48,31 +48,33 @@
 
 ## L2 — 插件资产 (Plugins)
 
-**总计** 72 个（启用 9） · bundled 64 · config 2 · global 6
+**总计** 87 个（启用 11） · bundled 79 · config 2 · global 6
 
 > 内置（bundled）插件随 OpenClaw 版本提供，多为按需激活的模型 provider。下表只列**主动安装**或**实际提供工具**的插件。
 
 | ID | 来源 | 提供的工具 | 提供的能力 |
 |---|---|---|---|
+| `canvas` | bundled | `canvas` | — |
 | `context-guardian` | config | — | — |
-| `deepseek` | global | — | model-provider: deepseek |
-| `llama-cpp` | global | — | model-provider: llama-cpp |
+| `deepseek` | global | — | web-search: deepseek; model-provider: deepseek |
+| `llama-cpp` | global | `local_image` | model-provider: llama-cpp |
 | `longcat` | global | — | model-provider: longcat |
 | `memory-core` | bundled | `intent`, `memory_get`, `memory_search` | — |
 | `openclaw-weixin` | global | — | channel: openclaw-weixin |
 | `session-boundary-guard` | config | — | — |
+| `skill-workshop` | bundled | `skill_workshop` | — |
 | `tavily` | global | `tavily_search`, `tavily_extract` | web-search: tavily |
 | `wecom-openclaw-plugin` | global | `wecom-cli`, `wecom_mcp` | channel: wecom |
 
 ## L2 — 技能资产 (Skills)
 
-**总计** 122 个（可用 111）
+**总计** 126 个（可用 114）
 
 | 来源 | 数量 | 说明 |
 |---|---|---|
-| `openclaw-bundled` | 49 | OpenClaw 内置（随版本升级） |
+| `openclaw-bundled` | 52 | OpenClaw 内置（随版本升级） |
 | `openclaw-custodian` | 4 | — |
-| `openclaw-extra` | 43 | 插件附带技能 |
+| `openclaw-extra` | 44 | 插件附带技能 |
 | `openclaw-managed` | 26 | 已安装的托管技能 |
 
 ### 自建技能（按层分布）
@@ -115,6 +117,7 @@ _自建技能总计: 28 个（L2: 10, L3: 7, L4: 11, 根目录: 0）_
 | ID | 身份 | 模型 | Workspace | 默认 |
 |---|---|---|---|---|
 | `main` | 🦞 main | `model-scheduling/auto` | `/Users/bangcle/.openclaw/workspace` | ✅ |
+| `wecom-default-dm-1313` | wecom-default-dm-1313 | `coding-plan/doubao-seed-2-1-turbo` | `/Users/bangcle/.openclaw/workspace/wecom-default-dm-1313` | — |
 
 ## L2 — 工具策略资产
 
@@ -321,8 +324,8 @@ _自建技能总计: 28 个（L2: 10, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `2199612` |
-| Commit 数 | 915 |
+| HEAD | `506d5e8` |
+| Commit 数 | 920 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -384,7 +387,7 @@ _自建技能总计: 28 个（L2: 10, L3: 7, L4: 11, 根目录: 0）_
 | 组件 | Python 模块 | 文档 | 测试 | 路径 |
 |---|---|---|---|---|
 | `.deprecated` | 24 | 0 | 0 | `L4-proprietary/components/.deprecated` |
-| `bangcle-contract` | 121 | 29 | 3 | `L4-proprietary/components/bangcle-contract` |
+| `bangcle-contract` | 122 | 31 | 3 | `L4-proprietary/components/bangcle-contract` |
 | `bangcle-ppt` | 32 | 0 | 6 | `L4-proprietary/components/bangcle-ppt` |
 | `bdms` | 195 | 7 | 42 | `L4-proprietary/components/bdms` |
 | `cissp-trainer` | 24 | 0 | 9 | `L4-proprietary/components/cissp-trainer` |

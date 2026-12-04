@@ -457,6 +457,18 @@ python3 L2-infra/components/delivery-quality/record.py \
   对策：改 config 前手动跑 guard；能用热加载（如 compaction 设置）就不要硬重启。
 - 事故记录：20:15/20:54 多次 compaction 180s 超时；21:15 扫描器把一次超时重复计数 5 次并裸调 restart 自杀式重启。已修：timeoutSeconds=300 + 按分钟去重 + 重启走 guard。
 
+### Node 运行时升级 + 重启恢复语义红线（事故 2026-12-03，node 26.7.0→26.14.0）
+
+- 现象：`brew upgrade node` 会**级联升级整条依赖闭包**（openssl/icu/ffmpeg/deno/simdjson…，20+ bottle，ghcr.io 下载慢，轻松 >10min）。被后台 timeout SIGTERM 中断后，旧 node(26.7.0) 的 dylib（`libsimdjson.33.dylib`）已被新版替换删除 → gateway 主进程还活着、能回消息，但 **exec worker 全部 spawn failed**（`dyld Library not loaded`）。
+- **根因 1（升级工序）**：node bottle 装好≠依赖闭包装完。Always node 升级：① `HOMEBREW_NO_AUTO_UPDATE=1 brew upgrade node` 用足够长后台超时跑完；中途被 SIGTERM 后必须先 `brew missing node` + `ls Cellar/node` + 确认 `/opt/homebrew/bin/node` 已 link 新版且能 `-e` 执行，再重启；② 升级到重启之间存在「exec 已断、gateway 未重启」危险窗口，属预期。
+- **根因 2（重启为何没「拉起会话汇报」）——语义误解，不是故障**：
+  1. `gateway.restart`（SIGUSR2 safe restart）是**调度式**：收到信号不立即重启，要等当前 in-flight turn drain 到安全点。本次 21:52 调重启，因在途 run(`c6dc6f61`) 还在跑（exec 全失败 + 模型重试），直到 **21:58:54 才真正收到 SIGUSR2**，延迟 ~6.5min。
+  2. 重启时在途 turn 被标记 `restart-abort`/`agent run aborted for restart`——**不自动续跑、不自动补发消息**。
+  3. `[restart-resume] main resumed=1` 恢复的是 **agent 可接收消息/会话状态(DB resume)**，不是「自动把上一轮没说完的话发出去」。重启后须等下一条入站消息才重新激活 turn。
+- **Never** 预期「重启后 agent 会自己回来汇报」——跨进程重启无法自动续写外发消息；要汇报就重启前先发，或重启后由入站触发/独立 automation 续。
+- **本次裸调 `openclaw gateway restart` 属正当例外**：exec worker 已被断库打死，safe_restart.sh/guard 无法 spawn（shell 不可用），只剩 openclaw 工具通道；已先确认无在途压缩才走官方 restart。Always exec 可用时仍必须走 safe_restart.sh + guard，不放宽默认。
+- 收尾：`brew missing node` 应无输出；旧 keg(26.0.0/26.7.0)已 unlink，择机 `brew cleanup node`（联网维护，另授权）。同 major(26.x) 升级 ABI `NODE_MODULE_VERSION=147` 不变，native 零风险；重启后必复查：node 版本、11 插件 listening、`belongs to agent`=0、HTTP 200。
+
 ### LLM Request Timeout 自动恢复
 1. `openclaw gateway status` → 不健康则 restart
 2. `curl` 测试 provider endpoint → 不可达则切 fallback
