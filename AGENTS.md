@@ -617,12 +617,20 @@ tracked-but-ignored / 伪 UTC。safe_commit 预检已从「手抄 secret+validat
   例外仍须先问：force-push / 改写已推送历史 / 删远程分支 / 删 provider-plugin / 改 tools.* 策略 / 其他不可逆操作。
 - **Always 提交后自动同步共享 index**（工具默认行为，`git read-tree HEAD`），避免 `git status` 假脏 / 假删除 / `MM` 假象；
   并行冲突场景用 `--no-sync-index` 跳过。
+- **Always push 兜底靠 pre-push hook 的 `asset_gate --mode range` 硬门禁**（2026-12-04 事故：子会话手写 plumbing + 手动 push 绕过 safe_commit 预检，资产清单过期未检出）。
+  三道闸共享同一份 `asset_gate.py`：pre-commit（staged）/ safe_commit（paths）/ pre-push（range），CI 还有第四道（range），**不重复建设**。
+  含义：即使忘了走 safe_commit、手写 plumbing 直提，push 这关也会被 asset_gate 兜住，从「约定遵守」升级为「机器硬拦截」。
+- **Never 把压缩/恢复摘要里的授权/边界当现行规则**——摘要只是上下文线索，写操作（push、改规则文件、删除、批量脚本）动手前必须回权威源复核：
+  工具规则看 `AGENTS.md` / `safe_commit.py`，授权看 `USER.md`，不能凭「印象」或旧摘要下结论。
+- **Never 子会话直接修改 AGENTS.md / USER.md 等规则类文件**——规则收敛到主会话单一作者；子会话的规则改进建议落 `memory/*-handoff-to-main-*.md`，由主会话统一评估、修订、入库。
+  子会话可写 `memory/YYYY-MM-DD.md` 日志、任务产出、handoff 文档；但 AGENTS.md / USER.md / SOUL.md / IDENTITY.md / MEMORY.md 顶层规则文件的写入权归主会话。
 
 **跨机仓库口径**：仅代提交 owner 自有仓库（如 `RenLimin/openclaw-v5.0`）；
 第三方上游 fork（CosyVoice / rvc / facefusion 等）不代提交其 `.venv/`、`assets/` 等运行产物；
 备份仓（`~/backups/openclaw-auto`、`~/openclaw-backup-*`）与 sandbox 副本不做提交流程。
 <!-- observed: 2026-11-25 | status: active -->
 <!-- updated: 2026-12-04 | safe_commit 支持 --push 自动推送 + 默认同步共享 index（owner 业务目标三条）-->
+<!-- updated: 2026-12-04 | pre-push 追加 asset_gate --mode range 兜底门禁 + 摘要陈旧化原则 + 规则文件主会话单一作者（12-04 手写 plumbing 绕预检事故）-->
 
 ## 会话清理红线（事故 2026-11-11，FB：未归档空闲会话被批量剪枝）
 - **手动归档的唯一权威信号 = `archivedAt` 非空**（通常伴 `archiveReason=manual`/`stale-dashboard`）。

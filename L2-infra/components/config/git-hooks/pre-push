@@ -1,15 +1,25 @@
 #!/usr/bin/env bash
-# git pre-push hook: push 前 GitHub 凭据链路自检
+# git pre-push hook: push 前 ① 凭据链路自检 ② 资产门禁兜底
 #
-# 背景: 2026-11-19 起反复出现「push 时才发现 gh 未登录 / token 失效」, 浪费整轮。
-# 单一事实来源 (SSOT): ~/.openclaw/secrets/github.token → 派生 ~/.config/gh/hosts.yml
-# 修复: python3 L2-infra/components/credentials/github_credential_sync.py
+# 背景:
+#   1. 2026-11-19 起反复出现「push 时才发现 gh 未登录 / token 失效」, 浪费整轮。
+#      单一事实来源 (SSOT): ~/.openclaw/secrets/github.token → 派生 ~/.config/gh/hosts.yml
+#      修复: python3 L2-infra/components/credentials/github_credential_sync.py
+#   2. 2026-12-04 事故: 子会话手写 plumbing + 手动 git push 绕过 safe_commit 内置预检
+#      （asset_gate / 资产清单刷新），导致资产清单过期才被发现。
+#      根因: safe_commit 是「约定首选」但无硬拦截，手写照样能推。
+#      修复: pre-push 追加 asset_gate --mode range 兜底，与 CI (asset-gate.yml) 同一套门禁，
+#      三道闸（pre-commit / safe_commit / pre-push）共享同一份 asset_gate.py 代码，
+#      不重复建设。
 #
 # 行为:
 #   - 自检 gh CLI 登录态 (本地, 不依赖网络) → 失败即阻断 push
 #   - 联网校验 token (gh api user) 仅告警, 不阻断 (网络问题不代表 token 失效)
 #   - **scope 门禁**: 本次 push 触及 .github/workflows/* 时, 强制要求 token 含
-#     workflow scope → 缺失即阻断 (2026-11-23 事故: 服务端拒绝但本地看不到根因)
+#     workflow scope → 缺失即阻断 (2026-11-23 事故)
+#   - **资产门禁兜底**: 本次 push 涉及的 commit 范围跑 asset_gate --mode range，
+#     FAIL 即阻断（safe_commit 已预检过的提交这里是二次校验，开销可接受；
+#     手写 plumbing 绕过 safe_commit 的提交在这里被兜住）
 #   - 通过则放行, 输出一行确认
 #
 # 安装: L2-infra/components/config/install-hooks.sh
@@ -18,48 +28,112 @@ set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 
-SYNC="L2-infra/components/credentials/github_credential_sync.py"
-if [ ! -f "$SYNC" ]; then
-    echo "⚠️  未找到凭据自检脚本，跳过 pre-push 凭据检查: $SYNC"
-    exit 0
-fi
-
-# --- 本次 push 是否触及 .github/workflows/* ---
+# --- 收集所有 ref 对（两遍用：scope 检测 + asset_gate range）---
 # pre-push 从 stdin 读: <local_ref> <local_sha> <remote_ref> <remote_sha>
-SCOPE_ARG=""
+# 用数组存下来，避免 while 读完后无法复用。
+REFS=()
 while read -r local_ref local_sha remote_ref remote_sha; do
     [ -n "$local_sha" ] || continue
     case "$local_sha" in
         0000000000000000000000000000000000000000) continue ;;  # 删除引用, 无内容
     esac
-    if [ "$remote_sha" = "0000000000000000000000000000000000000000" ]; then
-        # 新分支: 与远端默认分支比较
-        base="$(git rev-parse --verify --quiet origin/HEAD 2>/dev/null | sed 's#.*/##')" || true
-        range="${base:-main}..$local_sha"
-    else
-        range="$remote_sha..$local_sha"
-    fi
-    if git diff --name-only "$range" 2>/dev/null | grep -qE '^\.github/workflows/'; then
-        SCOPE_ARG="--require-scope workflow"
-        echo "🔍 本次 push 触及 .github/workflows/*，启用 workflow scope 门禁"
-        break
-    fi
+    REFS+=("$local_ref|$local_sha|$remote_ref|$remote_sha")
 done
 
-OUT="$(python3 "$SYNC" --check $SCOPE_ARG 2>&1)" && RC=0 || RC=$?
+# ============================================================
+# ① 凭据自检 + workflow scope 门禁
+# ============================================================
+SYNC="L2-infra/components/credentials/github_credential_sync.py"
+if [ ! -f "$SYNC" ]; then
+    echo "⚠️  未找到凭据自检脚本，跳过 pre-push 凭据检查: $SYNC"
+else
+    SCOPE_ARG=""
+    for ref in "${REFS[@]}"; do
+        IFS='|' read -r local_ref local_sha remote_ref remote_sha <<< "$ref"
+        if [ "$remote_sha" = "0000000000000000000000000000000000000000" ]; then
+            base="$(git rev-parse --verify --quiet origin/HEAD 2>/dev/null | sed 's#.*/##')" || true
+            range="${base:-main}..$local_sha"
+        else
+            range="$remote_sha..$local_sha"
+        fi
+        if git diff --name-only "$range" 2>/dev/null | grep -qE '^\.github/workflows/'; then
+            SCOPE_ARG="--require-scope workflow"
+            echo "🔍 本次 push 触及 .github/workflows/*，启用 workflow scope 门禁"
+            break
+        fi
+    done
 
-if [ "$RC" -ne 0 ]; then
-    echo ""
-    echo "❌ pre-push 拦截: GitHub 凭据链路异常"
-    echo "$OUT"
-    echo ""
-    echo "   修复: python3 $SYNC    (幂等同步 SSOT → gh 配置)"
-    if [ -n "$SCOPE_ARG" ]; then
-        echo "   scope 不足: 需在 GitHub 为 token 勾选 workflow 作用域后重新同步。"
+    OUT="$(python3 "$SYNC" --check $SCOPE_ARG 2>&1)" && RC=0 || RC=$?
+
+    if [ "$RC" -ne 0 ]; then
+        echo ""
+        echo "❌ pre-push 拦截: GitHub 凭据链路异常"
+        echo "$OUT"
+        echo ""
+        echo "   修复: python3 $SYNC    (幂等同步 SSOT → gh 配置)"
+        if [ -n "$SCOPE_ARG" ]; then
+            echo "   scope 不足: 需在 GitHub 为 token 勾选 workflow 作用域后重新同步。"
+        fi
+        echo "   然后重新 push。不要用 gh auth login (交互, 定时/隔离环境必卡)。"
+        exit 1
     fi
-    echo "   然后重新 push。不要用 gh auth login (交互, 定时/隔离环境必卡)。"
-    exit 1
+
+    echo "✅ GitHub 凭据自检通过（$(echo "$OUT" | grep -c '✅') 项）"
 fi
 
-echo "✅ GitHub 凭据自检通过（$(echo "$OUT" | grep -c '✅') 项）"
+# ============================================================
+# ② 资产门禁兜底（asset_gate --mode range）
+# ============================================================
+# 与 pre-commit / safe_commit / CI 共享同一 asset_gate.py，不重复建设。
+# safe_commit 已经预检过的提交，这里是二次校验（幂等只读），防止手写 plumbing 绕过。
+ASSET_GATE="L2-infra/components/config/asset_gate.py"
+if [ ! -f "$ASSET_GATE" ]; then
+    echo "⚠️  未找到资产门禁脚本，跳过 pre-push 资产检查: $ASSET_GATE"
+else
+    GATE_RAN=0
+    for ref in "${REFS[@]}"; do
+        IFS='|' read -r local_ref local_sha remote_ref remote_sha <<< "$ref"
+        if [ "$remote_sha" = "0000000000000000000000000000000000000000" ]; then
+            # 新分支: 与远端默认分支比较
+            base="$(git rev-parse --verify --quiet origin/HEAD 2>/dev/null | sed 's#.*/##')" || true
+            base_ref="${base:-main}"
+            # 确认 base 存在（首次推送到空远端可能没有 origin/HEAD）
+            if ! git rev-parse --verify --quiet "$base_ref" >/dev/null 2>&1; then
+                echo "⚠️  找不到基准 $base_ref，跳过该 ref 的资产门禁（新仓库首次推送）"
+                continue
+            fi
+        else
+            base_ref="$remote_sha"
+        fi
+
+        echo "🔍 pre-push 资产门禁: range $base_ref..$local_sha"
+        GATE_OUT="$(python3 "$ASSET_GATE" --mode range --base "$base_ref" --head "$local_sha" 2>&1)" && GATE_RC=0 || GATE_RC=$?
+        echo "$GATE_OUT"
+        if [ "$GATE_RC" -ne 0 ]; then
+            echo ""
+            echo "❌ pre-push 拦截: 资产门禁 FAIL（$base_ref..$local_sha）"
+            echo ""
+            echo "   根因: 本次 push 的提交未通过资产统一门禁。"
+            echo "   常见原因:"
+            echo "     - 手写 plumbing 绕过了 safe_commit 内置预检"
+            echo "     - 资产清单（docs/architecture/01-asset-inventory.md）未同步刷新"
+            echo "     - 新增组件/skill 未登记 registry 或缺少 DESIGN 文档"
+            echo ""
+            echo "   修复:"
+            echo "     1. 改用 safe_commit.py --push 提交（自动跑预检 + 清单刷新）"
+            echo "     2. 或本地补跑: python3 $ASSET_GATE --mode range --base <base> --head <head>"
+            echo "     3. 修复 FAIL 项后重新推送"
+            echo ""
+            echo "   三道闸（pre-commit / safe_commit / pre-push）共享同一 asset_gate.py。"
+            echo "   CI (.github/workflows/asset-gate.yml) 也是同一份，远端还会再验一次。"
+            exit 1
+        fi
+        GATE_RAN=1
+    done
+
+    if [ "$GATE_RAN" -eq 1 ]; then
+        echo "✅ pre-push 资产门禁通过"
+    fi
+fi
+
 exit 0
