@@ -1129,6 +1129,26 @@ def render_capability_registry() -> list[str]:
     return lines
 
 
+def strip_transient(text: str) -> str:
+    """比较时忽略瞬时状态行：生成时间戳 + git HEAD/Commit 数。
+
+    这些值每次提交都变，不属于资产实质内容；忽略后避免
+    “提交后首次检测必报漂移、文档反复变脏”的噪音。
+
+    提为模块级函数（2026-12-04）：safe_commit 在隔离 index 内重算清单时
+    复用同一套瞬时行口径，避免两处各写一份导致判定漂移。
+    """
+    transient_markers = (
+        "最后生成：",
+        "| HEAD |",
+        "| Commit 数 |",
+    )
+    return "\n".join(
+        line for line in text.splitlines()
+        if not line.startswith(transient_markers)
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="生成系统资产清单")
     parser.add_argument("--check", action="store_true", help="只检查漂移，有差异返回 1")
@@ -1140,22 +1160,6 @@ def main() -> int:
     if args.stdout:
         sys.stdout.write(content)
         return 0
-
-    def strip_transient(text: str) -> str:
-        """比较时忽略瞬时状态行：生成时间戳 + git HEAD/Commit 数。
-
-        这些值每次提交都变，不属于资产实质内容；忽略后避免
-        “提交后首次检测必报漂移、文档反复变脏”的噪音。
-        """
-        transient_markers = (
-            "最后生成：",
-            "| HEAD |",
-            "| Commit 数 |",
-        )
-        return "\n".join(
-            line for line in text.splitlines()
-            if not line.startswith(transient_markers)
-        )
 
     old = OUTPUT_PATH.read_text(encoding="utf-8") if OUTPUT_PATH.exists() else ""
     changed = strip_transient(old) != strip_transient(content)

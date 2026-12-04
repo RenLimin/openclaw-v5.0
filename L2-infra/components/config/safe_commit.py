@@ -46,17 +46,23 @@ REPO_ROOT = Path(__file__).resolve().parents[3]          # .../workspace
 ASSET_GATE = REPO_ROOT / "L2-infra/components/config/asset_gate.py"
 SECRET_SCAN = REPO_ROOT / "L2-infra/components/config/secret-scan/secret_scan.py"
 REGISTRY = REPO_ROOT / "L2-infra/components/config/capability-registry/capability_registry.py"
+CONFIG_DIR = REPO_ROOT / "L2-infra/components/config"
+INVENTORY_GEN = CONFIG_DIR / "gen_asset_inventory.py"
+INVENTORY_REL = "docs/architecture/01-asset-inventory.md"
 
 
 def sh(args, cwd=REPO_ROOT, env=None, check=False) -> subprocess.CompletedProcess:
     e = dict(os.environ)
     if env:
         e.update(env)
+    # errors="replace"：git 中文/混合字节输出（实测 push 阶段含非 UTF-8 0xef）
+    # 不得让提交器在解码时 UnicodeDecodeError 崩溃——提交已成功却报失败、push 未送达。
     return subprocess.run(args, cwd=str(cwd), env=e, check=check,
-                          capture_output=True, text=True)
+                          capture_output=True, text=True,
+                          encoding="utf-8", errors="replace")
 
 
-def run_preflight(paths: list[str]) -> bool:
+def run_preflight(paths: list[str], env: dict | None = None) -> bool:
     """门禁预检：统一只读门禁 asset_gate（secret + 资产登记 + 生命周期 + frontmatter + 生成物）。
 
     历史（2026-12-02）：此处曾手抄 secret+validate 两条，漏掉强制登记/生命周期/
@@ -71,7 +77,7 @@ def run_preflight(paths: list[str]) -> bool:
         paths_file = f.name
     try:
         r = sh([sys.executable, str(ASSET_GATE),
-                "--mode", "paths", "--paths-file", paths_file])
+                "--mode", "paths", "--paths-file", paths_file], env=env)
         print(r.stdout)
         if r.stderr.strip():
             print(r.stderr[-1000:])
@@ -81,6 +87,78 @@ def run_preflight(paths: list[str]) -> bool:
             os.unlink(paths_file)
         except OSError:
             pass
+
+
+def _strip_transient(text: str) -> str:
+    """清单瞬时行口径兜底；优先复用生成器的单一事实源。"""
+    try:
+        sys.path.insert(0, str(CONFIG_DIR))
+        import gen_asset_inventory as gai  # type: ignore
+        return gai.strip_transient(text)
+    except Exception:
+        markers = ("最后生成：", "| HEAD |", "| Commit 数 |")
+        return "\n".join(
+            ln for ln in text.splitlines() if not ln.startswith(markers)
+        )
+
+
+def refresh_inventory_in_index(repo: Path, env: dict,
+                             inventory_gen: Path | None = None,
+                             inventory_rel: str = INVENTORY_REL) -> str | None:
+    """在隔离临时 index 内重算资产清单并注入（修复"鸡生蛋"）。
+
+    新增文件已 `git add` 进 env[GIT_INDEX_FILE] 后调用：用同一临时 index 跑
+    `<inventory_gen> --stdout`（生成器读 git ls-files，继承 GIT_INDEX_FILE），
+    得到反映新文件计数的清单；与临时 index 内现有清单比瞬时行，有实质变化才
+    `hash-object -w` + `update-index --cacheinfo` 只注入临时 index，并回写工作树
+    （保持提交后 git status 干净）。返回注入的清单相对路径；无变更/跳过返回 None。
+
+    默认仅对本工具所属真实仓库（repo==REPO_ROOT）启用；测试可显式传
+    inventory_gen 指向临时仓库内的桩生成器来端到端验证。
+    """
+    gen_path = inventory_gen
+    if gen_path is None:
+        if repo.resolve() != REPO_ROOT.resolve() or not INVENTORY_GEN.exists():
+            return None
+        gen_path = INVENTORY_GEN
+    if not Path(gen_path).exists():
+        return None
+
+    # 临时 index 内现有清单（可能为基线版本）
+    show = sh(["git", "show", f":{inventory_rel}"], cwd=repo, env=env)
+    old_indexed = show.stdout if show.returncode == 0 else ""
+
+    gen = sh([sys.executable, str(gen_path), "--stdout"], cwd=repo, env=env)
+    if gen.returncode != 0:
+        print(f"⚠️ 临时 index 内重算清单失败（跳过，不阻断提交）：{gen.stderr[-400:]}")
+        return None
+    new_content = gen.stdout
+
+    if _strip_transient(old_indexed) == _strip_transient(new_content):
+        return None
+
+    # 注入临时 index（不碰共享 index）
+    proc = subprocess.run(["git", "hash-object", "-w", "--stdin"],
+                          cwd=str(repo), env={**dict(os.environ), **env},
+                          input=new_content, capture_output=True, text=True,
+                          encoding="utf-8", errors="replace")
+    if proc.returncode != 0:
+        print(f"⚠️ hash-object 失败（跳过清单注入）：{proc.stderr[-400:]}")
+        return None
+    blob = proc.stdout.strip()
+    upd = sh(["git", "update-index", "--add", "--cacheinfo",
+              f"100644,{blob},{inventory_rel}"], cwd=repo, env=env)
+    if upd.returncode != 0:
+        print(f"⚠️ update-index 失败（跳过清单注入）：{upd.stderr[-400:]}")
+        return None
+
+    # 回写工作树清单（与即将提交内容一致，避免提交后假脏）
+    try:
+        (repo / inventory_rel).write_text(new_content, encoding="utf-8")
+    except OSError as e:
+        print(f"⚠️ 清单工作树回写失败（不影响提交内容）：{e}")
+    print(f"✅ 已在隔离 index 内重算并纳入资产清单（{inventory_rel}）")
+    return inventory_rel
 
 
 def main() -> int:
@@ -124,11 +202,10 @@ def main() -> int:
             print("   ", p)
         return 2
 
-    # 1) 门禁预检
-    if not args.skip_preflight and not args.dry_run:
-        if not run_preflight(paths):
-            return 1
-    elif args.preflight_only:
+    # 1) --preflight-only：在共享 index 上只读预检后即返回。
+    #    正式提交流程的预检延后到「隔离临时 index 建好 + 清单在该 index 内重算」之后，
+    #    否则 freshness 用共享 index、新文件却只在临时 index，口径必不一致（鸡生蛋）。
+    if args.preflight_only:
         return 0 if run_preflight(paths) else 1
 
     branch = sh(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=repo).stdout.strip()
@@ -162,14 +239,24 @@ def main() -> int:
                 print("   ", p)
             return 1
 
+        if args.dry_run:
+            print("\n[dry-run] 到此为止，未写 ref（未重算清单/未跑门禁/未写 ref）。")
+            return 0
+
+        # 新增文件已在临时 index：在 write-tree 前重算资产清单并注入同一 index，
+        # 否则提交内清单仍是基线计数，freshness 首次必 FAIL（鸡生蛋）。
+        injected_inventory = refresh_inventory_in_index(repo, env)
+
+        # 门禁预检放在临时 index 上下文里跑：freshness 的 gen --check 经 GIT_INDEX_FILE
+        # 读到的正是「将被提交的内容」，且工作树清单刚被重写成同一内容 → 一次通过。
+        if not args.skip_preflight:
+            if not run_preflight(paths, env=env):
+                return 1
+
         tree = sh(["git", "write-tree"], cwd=repo, env=env).stdout.strip()
         if not tree:
             print("❌ write-tree 产出空树")
             return 1
-
-        if args.dry_run:
-            print("\n[dry-run] 到此为止，未写 ref。")
-            return 0
 
         msg = args.message_file and Path(args.message_file).read_text(encoding="utf-8") \
             or args.message or ""
@@ -206,8 +293,12 @@ def main() -> int:
         if not actual:
             print("❌ 空提交！立即核查（不得推送）")
             return 1
-        if actual != staged:
+        expected = sorted(set(staged) |
+                          ({injected_inventory} if injected_inventory else set()))
+        if actual != expected:
             print("❌ 实际清单与预期不一致")
+            print(f"   预期：{expected}")
+            print(f"   实际：{actual}")
             return 1
         print("✅ 对账一致（非空、清单匹配）")
         print(f"新提交：{commit}")
