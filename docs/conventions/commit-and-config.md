@@ -232,10 +232,10 @@ bash L2-infra/components/credentials/credentials.sh github-sync
 - Always 换机/换 clone 后先跑 `github-sync`，再 push
 - Never 删/绕过 pre-push hook（绕过 = 回到「push 时才发现没登录」）
 
-## 7. 统一安全提交规则（2026-11-25 owner 指示重立）
+## 7. 统一安全提交规则（2026-12-04 owner 指示升级）
 
 **权威工具**：`L2-infra/components/config/safe_commit.py`。
-隔离临时 index + plumbing，内置门禁预检；不碰共享 `.git/index`，不自动 push。
+隔离临时 index + plumbing，内置门禁预检；提交后自动同步共享 index；支持 `--push` 自动推送。
 
 ```bash
 # 试运行（只看会提什么）
@@ -245,13 +245,22 @@ python3 L2-infra/components/config/safe_commit.py --paths <路径...> --dry-run
 python3 L2-infra/components/config/safe_commit.py \
     --paths L2-infra/components/x/SKILL.md docs/y.md \
     --message-file /tmp/msg.txt
+
+# 提交 + 推送（验证通过的建设，§1.5 授权默认自行提交 github）
+python3 L2-infra/components/config/safe_commit.py \
+    --paths ... --message-file /tmp/msg.txt --push
 ```
 
 - Always 本仓（`~/.openclaw/workspace`）提交走该工具；**Never 裸 `git commit`**。
+- **Always 验证通过的建设默认 `--push`**（§1.5 owner 授权），无需逐次询问。
+  push 前自动跑凭据自检（SSOT token + gh 登录态 + 实测），pre-push hook 再兜 workflow scope 门禁。
+- **Always 提交后自动同步共享 index**（`git read-tree HEAD`），避免 `git status` 假脏 / 假删除；
+  并行冲突场景可用 `--no-sync-index` 跳过。
 - Never `git add -- $FILES`（zsh 不对无引号变量分词，会静默失败、产出空提交）。
 - Always 提交后核对 `git show --stat` 非空且清单与预期一致。
 - Always 新增/变更资产后重生成 `docs/architecture/01-asset-inventory.md` 并过 `--check`，同批提交。
 - pre-flight 含明文凭据扫描 + registry 自校验；不过则禁止提交。
+- 仍需先问的例外：`--force` push / 改写已推送历史 / 删远程分支 / 删 provider-plugin / 改 tools.* 策略 / 其他不可逆操作。
 - 背景与事故见 AGENTS.md「统一安全提交规则」与「pre-commit hook auto-add 污染」节。
 
 ## 8. 变更历史
@@ -260,3 +269,4 @@ python3 L2-infra/components/config/safe_commit.py \
 - 2026-10-28: 新增 §4 凭据存储与提交规范（filter-repo 清历史后建立防泄密机制）
 - 2026-11-20: 新增 §6 GitHub 凭据链路（SSOT + 自检脚本 + push 前检查）
 - 2026-11-25: 新增 §7 统一安全提交规则（owner 指示重立；safe_commit.py 落地）
+- 2026-12-04: §7 升级：safe_commit 支持 `--push` 自动推送 + 默认同步共享 index（owner 2026-12-04 指示：验证通过默认自行提交 github，会话间隔离，不受他会话未提交代码影响）

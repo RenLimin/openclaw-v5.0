@@ -601,12 +601,17 @@ tracked-but-ignored / 伪 UTC。safe_commit 预检已从「手抄 secret+validat
 - Always 新增/变更资产或组件后，重生成 `docs/architecture/01-asset-inventory.md` 并过 `--check`，
   与 registry 改动同批提交（工具 `--skip-preflight` 仅限明确知情时使用）。
 - Pre-flight 含：明文凭据扫描 + registry 自校验（entry 路径存在性）。二者不过则禁止提交。
-- push 由 owner 单独决定；`pre-push` hook 负责 GitHub 凭据链路门禁（不因本次提交而自动推送）。
+- **Always 验证通过的建设默认 `--push`**（2026-12-04 owner 指示：本会话本任务验证通过的代码，默认自行提交 github）。
+  push 前工具自动跑凭据自检（SSOT + gh 登录态 + 实测），`pre-push` hook 再兜 workflow scope 门禁。
+  例外仍须先问：force-push / 改写已推送历史 / 删远程分支 / 删 provider-plugin / 改 tools.* 策略 / 其他不可逆操作。
+- **Always 提交后自动同步共享 index**（工具默认行为，`git read-tree HEAD`），避免 `git status` 假脏 / 假删除 / `MM` 假象；
+  并行冲突场景用 `--no-sync-index` 跳过。
 
 **跨机仓库口径**：仅代提交 owner 自有仓库（如 `RenLimin/openclaw-v5.0`）；
 第三方上游 fork（CosyVoice / rvc / facefusion 等）不代提交其 `.venv/`、`assets/` 等运行产物；
 备份仓（`~/backups/openclaw-auto`、`~/openclaw-backup-*`）与 sandbox 副本不做提交流程。
 <!-- observed: 2026-11-25 | status: active -->
+<!-- updated: 2026-12-04 | safe_commit 支持 --push 自动推送 + 默认同步共享 index（owner 业务目标三条）-->
 
 ## 会话清理红线（事故 2026-11-11，FB：未归档空闲会话被批量剪枝）
 - **手动归档的唯一权威信号 = `archivedAt` 非空**（通常伴 `archiveReason=manual`/`stale-dashboard`）。
