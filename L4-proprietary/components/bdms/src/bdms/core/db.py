@@ -158,6 +158,7 @@ def init_db(db_path: Optional[Path] = None) -> None:
         DR_EXT_SCHEMA, RR_EXT_SCHEMA, PF_SCHEMA,
         DR_CALIBRATION_SCHEMA, RA_SCHEMA,
     )
+    from bdms.modules.cockpit.schema import COCKPIT_SCHEMA
     conn = get_connection(db_path)
     try:
         # 轻量列迁移：旧库已存在的表，ALTER TABLE 补齐新增列（幂等）
@@ -183,6 +184,7 @@ def init_db(db_path: Optional[Path] = None) -> None:
         conn.executescript(RR_EXT_SCHEMA)
         conn.executescript(PF_SCHEMA)
         conn.executescript(RA_SCHEMA)
+        conn.executescript(COCKPIT_SCHEMA)
         seed_defaults(conn)
         conn.commit()
     finally:
