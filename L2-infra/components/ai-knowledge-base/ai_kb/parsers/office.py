@@ -21,6 +21,7 @@ dependencies = {
     'openpyxl': ParserDependency('openpyxl', False),
     'pptx': ParserDependency('python-pptx', False),
     'pdfplumber': ParserDependency('pdfplumber', False),
+    'pypdf': ParserDependency('pypdf', False),
 }
 
 try:
@@ -46,6 +47,12 @@ try:
     dependencies['pdfplumber'].available = True
 except ImportError as e:
     dependencies['pdfplumber'].error = str(e)
+
+try:
+    import pypdf
+    dependencies['pypdf'].available = True
+except ImportError as e:
+    dependencies['pypdf'].error = str(e)
 
 
 class WordParser(BaseParser):
@@ -203,28 +210,42 @@ class PdfParser(BaseParser):
 
     @classmethod
     def is_available(cls) -> bool:
-        return dependencies['pdfplumber'].available
+        return dependencies['pdfplumber'].available or dependencies['pypdf'].available
 
     def parse(self, file_path: str) -> ParsedDocument:
         if not self.is_available():
             return ParsedDocument(
                 title=os.path.basename(file_path),
                 content='',
-                metadata={'error': 'Missing dependency: pdfplumber. Install with: pip install pdfplumber'},
+                metadata={'error': 'Missing dependency: pdfplumber or pypdf'},
                 quality_score=0.0,
-                parse_errors=['Missing dependency: pdfplumber']
+                parse_errors=['Missing dependency: pdfplumber or pypdf']
             )
 
         pages = []
         title = os.path.basename(file_path)
         total_words = 0
+        page_count = 0
 
-        with pdfplumber.open(file_path) as pdf:
-            for i, page in enumerate(pdf.pages):
-                text = page.extract_text()
-                if text and text.strip():
-                    pages.append(f"--- Page {i + 1} ---\n{text.strip()}")
-                    total_words += len(text.split())
+        if dependencies['pdfplumber'].available:
+            with pdfplumber.open(file_path) as pdf:
+                for i, page in enumerate(pdf.pages):
+                    text = page.extract_text()
+                    if text and text.strip():
+                        pages.append(f"--- Page {i + 1} ---\n{text.strip()}")
+                        total_words += len(text.split())
+                page_count = len(pdf.pages)
+        else:
+            # pypdf fallback (lighter, layout-less): extract text per page
+            from pypdf import PdfReader
+            with open(file_path, 'rb') as fh:
+                reader = PdfReader(fh)
+                for i, page in enumerate(reader.pages):
+                    text = page.extract_text() or ''
+                    if text.strip():
+                        pages.append(f"--- Page {i + 1} ---\n{text.strip()}")
+                        total_words += len(text.split())
+                page_count = len(reader.pages)
 
         content = '\n\n'.join(pages)
         quality = self.check_quality(content)
@@ -240,7 +261,7 @@ class PdfParser(BaseParser):
         return ParsedDocument(
             title=title,
             content=content,
-            metadata={'format': 'pdf', 'pages': len(pdf.pages), 'words': total_words},
+            metadata={'format': 'pdf', 'pages': page_count, 'words': total_words},
             quality_score=quality
         )
 

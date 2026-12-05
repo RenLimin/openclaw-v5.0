@@ -107,6 +107,25 @@ def _load_instances(db_path: str):
             print(f"Warning: failed to load instance {domain['code']}: {e}")
 
 
+def _reload_instances():
+    """Reload all domains from DB into the service registry (hot reload).
+
+    Used after out-of-process ingestion (CLI/scripts): new domains and new
+    documents become immediately queryable without restarting the process.
+    Idempotent; does not rebind the port or recreate the app.
+    """
+    # Close and drop existing services (release SQLite connections)
+    for code, svc in list(_service_registry.items()):
+        try:
+            svc.close()
+        except Exception:
+            pass
+    _service_registry.clear()
+    _ont_registry.clear()
+    _load_instances(_db_path)
+    return list(_service_registry.keys())
+
+
 _ont_registry: Dict[str, Any] = {}  # instance_code -> ProposalService
 
 
@@ -130,6 +149,17 @@ def _get_ontology_service(instance_code: str):
 
 
 # === Instance management ===
+
+@app.post("/api/v1/admin/reload")
+def admin_reload():
+    """Hot-reload all instances from DB. Local-only administrative endpoint.
+
+    Safe to call after out-of-process ingestion; returns the loaded instance
+    codes. Bound to 127.0.0.1 only (see personal-kb config).
+    """
+    instances = _reload_instances()
+    return {"status": "ok", "instances": instances}
+
 
 @app.get("/health")
 def health():
