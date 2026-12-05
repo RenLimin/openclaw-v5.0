@@ -18,7 +18,10 @@
         "l2_dashboard_http": {
           "type": "http",
           "url": "http://127.0.0.1:18789/",
-          "expect_status": [200, 302],
+          "expect_status": [
+            200,
+            302
+          ],
           "timeout": 10,
           "label": "Dashboard HTTP 可访问"
         }
@@ -40,7 +43,9 @@
         "l1_health_endpoint": {
           "type": "http",
           "url": "http://127.0.0.1:3000/health",
-          "expect_status": [200],
+          "expect_status": [
+            200
+          ],
           "expect_contains": "\"status\": \"ok\"",
           "timeout": 5,
           "label": "Proxy /health 端点响应"
@@ -70,7 +75,9 @@
         "l1_health_endpoint": {
           "type": "http",
           "url": "http://127.0.0.1:8000/api/health",
-          "expect_status": [200],
+          "expect_status": [
+            200
+          ],
           "expect_contains": "\"status\":\"ok\"",
           "timeout": 5,
           "label": "BDMS /api/health 端点响应"
@@ -78,7 +85,9 @@
         "l2_homepage": {
           "type": "http",
           "url": "http://127.0.0.1:8000/",
-          "expect_status": [200],
+          "expect_status": [
+            200
+          ],
           "timeout": 10,
           "label": "BDMS 首页 HTTP 200"
         }
@@ -115,7 +124,10 @@
       "manager": {
         "type": "http",
         "url": "http://127.0.0.1:18789/",
-        "expect_status": [200, 302],
+        "expect_status": [
+          200,
+          302
+        ],
         "timeout": 5,
         "label": "管理方 Gateway 健康（能拉起即视为可恢复）"
       },
@@ -124,6 +136,41 @@
         "cooldown_seconds": 30,
         "max_attempts": 1,
         "label": "重建 memory 索引以触发 gateway 按需拉起 embedding 服务（idleStopMs=600000 空闲即停，属设计行为；禁止 pkill+nohup 手工拉起）"
+      },
+      "dependencies": []
+    },
+    "personal-kb": {
+      "name": "个人 AI 知识库 (fde-exam)",
+      "description": "个人 AI 知识库常驻服务（ai-knowledge-base serve，fde-exam 首个 domain，后续 AI 知识同库追加自动加载）；绑定 127.0.0.1:8011",
+      "category": "knowledge",
+      "priority": "high",
+      "checks": {
+        "l1_health_endpoint": {
+          "type": "http",
+          "url": "http://127.0.0.1:8011/health",
+          "expect_status": [
+            200
+          ],
+          "expect_contains": "\"fde-exam\"",
+          "timeout": 5,
+          "label": "personal-kb /health healthy 且加载 fde-exam 实例"
+        },
+        "l2_stats_business": {
+          "type": "http",
+          "url": "http://127.0.0.1:8011/api/v1/instances/fde-exam/stats",
+          "expect_status": [
+            200
+          ],
+          "expect_contains": "\"domain_code\":\"fde-exam\"",
+          "timeout": 10,
+          "label": "fde-exam stats 业务端点可访问（documents/chunks 可读）"
+        }
+      },
+      "fix": {
+        "command": "/bin/launchctl kickstart -k gui/$(id -u)/ai.openclaw.personal-kb",
+        "cooldown_seconds": 15,
+        "max_attempts": 2,
+        "label": "重启 personal-kb（launchd ai.openclaw.personal-kb；KeepAlive 常驻，禁止 pkill+nohup 手工拉起）"
       },
       "dependencies": []
     }

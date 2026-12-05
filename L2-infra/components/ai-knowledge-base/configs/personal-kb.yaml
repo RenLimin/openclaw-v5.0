@@ -1,0 +1,8 @@
+# 个人 AI 知识库常驻服务配置
+# serve 读取 database.path（绝对路径），加载该 DB 内全部 domain 为 instances。
+# 个人/版权材料；仅绑定 127.0.0.1，勿暴露局域网。
+database:
+  path: /Users/bangcle/.openclaw/workspace/L2-infra/components/ai-knowledge-base/instances/fde-exam/data/fde-exam.db
+server:
+  host: 127.0.0.1
+  port: 8011

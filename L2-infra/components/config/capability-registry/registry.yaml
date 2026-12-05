@@ -74,6 +74,8 @@ capabilities:
     layer: L2
     domain: knowledge
     authority: overlap
+    scheduling: scheduled
+    schedule_label: ai.openclaw.personal-kb
     interfaces: [ai, knowledge, kb, import, instance]
     entry:
       - "python3 L2-infra/components/ai-knowledge-base/cli/main.py"
