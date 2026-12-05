@@ -5,7 +5,7 @@
     <key>Label</key>
     <string>ai.openclaw.personal-kb</string>
     <key>Comment</key>
-    <string>个人 AI 知识库常驻服务（fde-exam 首个 domain，后续 AI 知识同库追加自动加载）— KeepAlive 常驻，绑定 127.0.0.1:8011；2026-12-05 接线落地（根治「建了没接线」）。绝不 source zshrc，绝对路径 .venv python。</string>
+    <string>个人 AI 知识库常驻服务（ai-fde 实例，含 fde-exam + ai-ontology 多 domain，同库自动加载）— KeepAlive 常驻，绑定 127.0.0.1:8011；2026-12-05 接线，同日实例更名 fde-exam→ai-fde 并增 ai-ontology。绝不 source zshrc，绝对路径 .venv python。</string>
     <key>ProgramArguments</key>
     <array>
       <string>/bin/bash</string>

@@ -111,4 +111,4 @@ entries:
   plist: /Users/bangcle/Library/LaunchAgents/ai.openclaw.personal-kb.plist
   schedule: KeepAlive 常驻 + RunAtLoad
   status: scheduled
-  note: 2026-12-05 补齐调度落地——个人 AI 知识库常驻服务（fde-exam 首个 domain），绑定 127.0.0.1:8011；launchd bootstrap+kickstart 实测拉起，KeepAlive 自愈通过；根治「验证完就停=哑资产」
+  note: 2026-12-05 补齐调度落地——个人 AI 知识库常驻服务（ai-fde 实例，含 fde-exam + ai-ontology domain），绑定 127.0.0.1:8011；launchd bootstrap+kickstart 实测拉起，KeepAlive 自愈通过；根治「验证完就停=哑资产」

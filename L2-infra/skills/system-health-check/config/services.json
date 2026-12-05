@@ -140,8 +140,8 @@
       "dependencies": []
     },
     "personal-kb": {
-      "name": "个人 AI 知识库 (fde-exam)",
-      "description": "个人 AI 知识库常驻服务（ai-knowledge-base serve，fde-exam 首个 domain，后续 AI 知识同库追加自动加载）；绑定 127.0.0.1:8011",
+      "name": "个人 AI 知识库 (ai-fde)",
+      "description": "个人 AI 知识库常驻服务（ai-knowledge-base serve，物理实例 ai-fde，内含 fde-exam 与 ai-ontology 多 domain，同库自动加载）；绑定 127.0.0.1:8011",
       "category": "knowledge",
       "priority": "high",
       "checks": {
@@ -151,9 +151,9 @@
           "expect_status": [
             200
           ],
-          "expect_contains": "\"fde-exam\"",
+          "expect_contains": "\"ai-ontology\"",
           "timeout": 5,
-          "label": "personal-kb /health healthy 且加载 fde-exam 实例"
+          "label": "personal-kb /health healthy 且已加载 ai-ontology（同库 fde-exam 由 L2 探针覆盖）"
         },
         "l2_stats_business": {
           "type": "http",
@@ -164,6 +164,16 @@
           "expect_contains": "\"domain_code\":\"fde-exam\"",
           "timeout": 10,
           "label": "fde-exam stats 业务端点可访问（documents/chunks 可读）"
+        },
+        "l2_ontology_stats": {
+          "type": "http",
+          "url": "http://127.0.0.1:8011/api/v1/instances/ai-ontology/stats",
+          "expect_status": [
+            200
+          ],
+          "expect_contains": "\"domain_code\":\"ai-ontology\"",
+          "timeout": 10,
+          "label": "ai-ontology stats 业务端点可访问（本体论方法论库 documents/chunks 可读）"
         }
       },
       "fix": {

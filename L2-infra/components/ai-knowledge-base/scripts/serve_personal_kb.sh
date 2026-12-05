@@ -1,5 +1,5 @@
 #!/bin/bash
-# 个人 AI 知识库常驻服务（fde-exam / 后续追加 domain 同库自动加载）
+# 个人 AI 知识库常驻服务（ai-fde 实例：fde-exam + ai-ontology 等同库多 domain 自动加载）
 # 由 LaunchAgent ai.openclaw.personal-kb 管理（KeepAlive 常驻）。
 # 铁律：绝对路径兜底，不依赖 PATH；-m cli.main 须在组件根运行；绝不 source zshrc。
 set -euo pipefail
