@@ -185,6 +185,9 @@ def init_db(db_path: Optional[Path] = None) -> None:
         conn.executescript(PF_SCHEMA)
         conn.executescript(RA_SCHEMA)
         conn.executescript(COCKPIT_SCHEMA)
+        # cockpit 受控指标注册表种子（幂等，不覆盖人工校准；D12）
+        from bdms.modules.cockpit.kpi_registry import seed_registry
+        seed_registry(conn)
         seed_defaults(conn)
         conn.commit()
     finally:

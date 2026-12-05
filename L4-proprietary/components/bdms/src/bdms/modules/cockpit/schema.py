@@ -49,4 +49,46 @@ CREATE INDEX IF NOT EXISTS idx_cockpit_snap_pob
     ON cockpit_pob_state_snapshot(bi_pob_id, cutoff_date);
 CREATE INDEX IF NOT EXISTS idx_cockpit_snap_state
     ON cockpit_pob_state_snapshot(cutoff_date, state_code);
+
+-- 受控指标注册表（D12）：代码/种子内置 15 行，不开放运行时自由 SQL
+CREATE TABLE IF NOT EXISTS cockpit_kpi_registry (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kpi_code TEXT NOT NULL UNIQUE,
+    kpi_name TEXT NOT NULL,
+    weight REAL DEFAULT 0,
+    target REAL,
+    target_op TEXT NOT NULL,             -- ge / le
+    tolerance REAL DEFAULT 0,            -- amber 容差带；初值 Rex 校准、按季复盘
+    owner_dept TEXT,
+    kpi_type TEXT,
+    data_class TEXT NOT NULL,            -- A 现有 / B 待ONES视图 / C 人工填报
+    algorithm_ref TEXT,
+    caliber_version TEXT,
+    unit TEXT DEFAULT 'rate',
+    enabled INTEGER NOT NULL DEFAULT 1,
+    seed_version TEXT
+);
+
+-- KPI×周期 值快照（版本化）
+CREATE TABLE IF NOT EXISTS cockpit_kpi_value (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    batch_id INTEGER NOT NULL REFERENCES cockpit_import_batch(id),
+    kpi_code TEXT NOT NULL,
+    cutoff_date TEXT NOT NULL,
+    period_grain TEXT NOT NULL DEFAULT 'month',
+    value REAL,
+    numerator REAL,
+    denominator REAL,
+    target REAL,
+    status TEXT,                         -- met / partial / miss
+    data_status TEXT NOT NULL DEFAULT 'placeholder', -- ok / placeholder / manual
+    calc_version TEXT,
+    extra_json TEXT,
+    UNIQUE(batch_id, kpi_code, cutoff_date, period_grain)
+);
+
+CREATE INDEX IF NOT EXISTS idx_cockpit_kpival_code
+    ON cockpit_kpi_value(kpi_code, cutoff_date);
+CREATE INDEX IF NOT EXISTS idx_cockpit_kpival_batch
+    ON cockpit_kpi_value(batch_id);
 """
