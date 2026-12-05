@@ -118,9 +118,16 @@ class IngestionPipeline:
                 issues=["Duplicate file skipped (same MD5)"]
             )
 
-        # If overwriting an existing doc, reuse its entity to avoid duplicate entities
-        if existing_doc and entity_id is None:
-            entity_id = existing_doc['entity_id']
+        # If overwriting an existing doc, reuse its entity to avoid duplicate entities.
+        # Lookup by original_path too: an updated file (new md5) still maps to the
+        # same source path and must reuse the entity created for the earlier version.
+        if entity_id is None:
+            if existing_doc:
+                entity_id = existing_doc['entity_id']
+            else:
+                prior_by_path = self.db.get_doc_by_original_path(os.path.abspath(file_path))
+                if prior_by_path:
+                    entity_id = prior_by_path['entity_id']
 
         # 3. Get parser and parse
         fmt = self.get_file_format(file_path)
@@ -170,20 +177,39 @@ class IngestionPipeline:
                 summary=parsed.content[:200]  # First 200 chars as summary
             )
 
-        # 8. Create doc asset
+        # 8. Create or refresh doc asset (update semantics)
+        #    Same source path + new md5 => content updated in place: reuse the
+        #    doc row, refresh its md5 and rebuild chunks. Different path => new doc.
         original_path = os.path.abspath(file_path)
         file_name = os.path.basename(file_path)
-        doc_id = self.db.create_doc_asset(
-            entity_id=entity_id,
-            doc_type="document",
-            original_path=original_path,
-            relative_path=None,
-            file_name=file_name,
-            version=None,
-            format_=fmt,
-            md5=file_md5,
-            permissions=None
-        )
+        prior_doc = self.db.get_doc_by_original_path(original_path)
+        if prior_doc:
+            doc_id = prior_doc['id']
+            if prior_doc['md5'] != file_md5:
+                self.db.update_doc_asset_md5(doc_id, file_md5)
+                self.db.delete_doc_chunks(doc_id)  # clears chunk_fts + doc_chunk
+            elif self.db.get_doc_chunk_count(doc_id) > 0:
+                # Same content already ingested with chunks: idempotent skip.
+                return IngestionResult(
+                    success=True,
+                    doc_id=doc_id,
+                    chunks_created=0,
+                    quality_score=1.0,
+                    issues=["Duplicate file skipped (same MD5, chunks present)"]
+                )
+        else:
+            doc_id = self.db.create_doc_asset(
+                entity_id=entity_id,
+                doc_type="document",
+                original_path=original_path,
+                relative_path=None,
+                file_name=file_name,
+                version=None,
+                format_=fmt,
+                md5=file_md5,
+                permissions=None
+            )
+            re_chunked = False
 
         # 9. Embed and insert chunks
         chunks_created = 0

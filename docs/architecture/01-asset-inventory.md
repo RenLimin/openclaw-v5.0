@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-05 02:14 UTC+08:00
+最后生成：2026-12-05 13:51 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -325,8 +325,8 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `a31e7be` |
-| Commit 数 | 934 |
+| HEAD | `b0451d7` |
+| Commit 数 | 935 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -339,7 +339,7 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | 组件 | Python 模块 | 文档 | 测试 | 路径 |
 |---|---|---|---|---|
 | `.deprecated` | 0 | 0 | 0 | `L2-infra/components/.deprecated` |
-| `ai-knowledge-base` | 96 | 25 | 16 | `L2-infra/components/ai-knowledge-base` |
+| `ai-knowledge-base` | 97 | 27 | 17 | `L2-infra/components/ai-knowledge-base` |
 | `backup` | 0 | 0 | 0 | `L2-infra/components/backup` |
 | `browser-automation` | 2 | 0 | 1 | `L2-infra/components/browser-automation` |
 | `capability-router` | 15 | 0 | 7 | `L2-infra/components/capability-router` |
@@ -410,7 +410,7 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 
 | 名称 | 描述 | 路径 | 完成证据 |
 |---|---|---|---|
-| AI Knowledge Base (ai-knowledge-base) | — | `L2-infra/components/ai-knowledge-base` | `OPERATIONS-v1.0.md`, `VERIFICATION-HOTFIX-serve-import-v1.0.md`, `VERIFICATION-HOTFIX-typing-cli-scan-v1.0.md` |
+| AI Knowledge Base (ai-knowledge-base) | — | `L2-infra/components/ai-knowledge-base` | `OPERATIONS-v1.0.md`, `VERIFICATION-HOTFIX-ingest-update-semantics-v1.0.md`, `VERIFICATION-HOTFIX-serve-import-v1.0.md` |
 | backup | — | `L2-infra/components/backup` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 | browser-automation | — | `L2-infra/components/browser-automation` | `VERIFICATION-v1.0.md`, `VERIFICATION-v2.0.md` |
 | capability-router — 能力路由与编排层 | L2 基础设施组件：从「有能力目录/注册表/执行引擎」走到「知道该用哪个、怎么串起来」。 | `L2-infra/components/capability-router` | `VERIFICATION-v1.0.md` |

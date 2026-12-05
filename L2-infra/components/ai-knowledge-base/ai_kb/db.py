@@ -346,6 +346,26 @@ class AIKB:
         cursor = self.execute("SELECT * FROM doc_asset WHERE md5 = ?", (md5,))
         return cursor.fetchone()
 
+    def get_doc_by_original_path(self, original_path: str) -> Optional[sqlite3.Row]:
+        """Find the doc_asset row for a given source path (used for update semantics)."""
+        cursor = self.execute(
+            "SELECT * FROM doc_asset WHERE original_path = ? ORDER BY id DESC LIMIT 1",
+            (original_path,))
+        return cursor.fetchone()
+
+    def update_doc_asset_md5(self, doc_id: int, md5: str) -> None:
+        """Refresh the md5 of an existing doc_asset row (content updated in place)."""
+        self.execute(
+            "UPDATE doc_asset SET md5 = ?, updated_at = ? WHERE id = ?",
+            (md5, self.get_now(), doc_id))
+        self.commit()
+
+    def get_doc_chunk_count(self, doc_id: int) -> int:
+        """Number of chunks currently stored for a doc (idempotency check)."""
+        cursor = self.execute("SELECT COUNT(*) FROM doc_chunk WHERE doc_id = ?", (doc_id,))
+        row = cursor.fetchone()
+        return int(row[0]) if row else 0
+
     # --- Doc chunk operations ---
     def create_doc_chunk(self, doc_id: int, chunk_index: int, title: Optional[str],
                          text: str, embedding: Optional[bytes], permissions: Optional[str] = None) -> int:
