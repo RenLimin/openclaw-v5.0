@@ -962,6 +962,74 @@ class AIKB:
         if self.get_current_migration_version() < 13:
             self.apply_migration(13, "object_level_markings")
 
+    # --- Operational ontology: P8.0 eval harness (migration v14) ---
+    def init_ontology_eval_tables(self):
+        """Create ont_eval_suite/case/run/result tables, register v14.
+
+        Eval harness measures whether the governance itself works:
+        pass@1/pass@k on the real proposal chain, fault-injection (block)
+        cases, trajectory ordering assertions. Pure measurement: eval
+        results NEVER authorize or deny anything.
+        """
+        if not self.conn:
+            self.connect()
+        cursor = self.conn.cursor()
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS ont_eval_suite (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            name        TEXT NOT NULL,
+            target_type TEXT NOT NULL,
+            target_id   TEXT,
+            domain_id   INTEGER REFERENCES domain(id),
+            created_at  TEXT NOT NULL,
+            UNIQUE(name)
+        )
+        """)
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS ont_eval_case (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            suite_id    INTEGER NOT NULL REFERENCES ont_eval_suite(id),
+            kind        TEXT NOT NULL,
+            input       TEXT NOT NULL,
+            expected    TEXT,
+            assert_type TEXT NOT NULL,
+            weight      REAL NOT NULL DEFAULT 1.0
+        )
+        """)
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS ont_eval_run (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            suite_id    INTEGER NOT NULL REFERENCES ont_eval_suite(id),
+            run_at      TEXT NOT NULL,
+            pass_count  INTEGER NOT NULL,
+            fail_count  INTEGER NOT NULL,
+            total       INTEGER NOT NULL,
+            pass1       REAL NOT NULL,
+            passk       REAL NOT NULL,
+            k           INTEGER NOT NULL DEFAULT 1
+        )
+        """)
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS ont_eval_result (
+            id           INTEGER PRIMARY KEY AUTOINCREMENT,
+            run_id       INTEGER NOT NULL REFERENCES ont_eval_run(id),
+            case_id      INTEGER NOT NULL REFERENCES ont_eval_case(id),
+            attempt      INTEGER NOT NULL,
+            passed       INTEGER NOT NULL,
+            decision_code TEXT,
+            latency_ms   REAL,
+            detail       TEXT
+        )
+        """)
+        cursor.execute(
+            "CREATE INDEX IF NOT EXISTS idx_ont_eval_result_run "
+            "ON ont_eval_result(run_id)"
+        )
+        self.conn.commit()
+        cursor.close()
+        if self.get_current_migration_version() < 14:
+            self.apply_migration(14, "ontology_eval_harness")
+
     # --- Operational ontology: one-shot bootstrap for runtime entrypoints ---
     def init_ontology_tables(self):
         """Create ALL ontology tables (v8-v11) in dependency order.
@@ -978,6 +1046,7 @@ class AIKB:
         self.init_ontology_saga_tables()
         self.init_ontology_identity_token_tables()
         self.init_ontology_marking_tables()
+        self.init_ontology_eval_tables()
 
     # --- Migration ---
     def get_current_migration_version(self) -> int:

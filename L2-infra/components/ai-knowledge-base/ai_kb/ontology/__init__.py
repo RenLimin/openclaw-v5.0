@@ -14,6 +14,7 @@ from .actions import (
 )
 from .decision import DecisionService
 from .proposal import ProposalService
+from .eval_harness import EvalHarness
 from .connectors import (
     WritebackConnector,
     NullConnector,
@@ -30,6 +31,7 @@ __all__ = [
     "parse_handler_ref",
     "DecisionService",
     "ProposalService",
+    "EvalHarness",
     "WritebackConnector",
     "NullConnector",
     "SagaContext",
