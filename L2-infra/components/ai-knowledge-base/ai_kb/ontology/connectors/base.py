@@ -63,6 +63,17 @@ class WritebackConnector(ABC):
     def compensate(self, ctx: SagaContext) -> None:
         """反向补偿；不支持时抛 CompensationUnavailable。"""
 
+    def readback(self, ctx: SagaContext):
+        """P8.1: 写后独立核验钩子。可选实现。
+
+        返回 None（默认）= 无法独立读回（外部系统尚未提供）；
+        返回 dict: {"matched": bool, "receipt": str|None, "payload": str|None}.
+        - matched=True 且可信 -> outcome=confirmed；
+        - matched=False -> failed（即使连接器自报成功）；
+        - None/无回执 -> indeterminate（不确定≠成功，转对账）。
+        """
+        return None
+
 
 class NullConnector(WritebackConnector):
     """无外部写回的默认连接器：apply 仅标记步骤成功。
@@ -79,3 +90,8 @@ class NullConnector(WritebackConnector):
     def compensate(self, ctx: SagaContext) -> None:
         # 无外部副作用，补偿为空操作（幂等）。
         ctx.mark_success(f"{self.name}.compensate", {"compensated": False})
+
+    def readback(self, ctx: SagaContext):
+        # 纯本地变更无外部副作用，确定性 confirmed（无需外部回执）。
+        return {"matched": True, "receipt": None,
+                "payload": '{"written_back": false}'}

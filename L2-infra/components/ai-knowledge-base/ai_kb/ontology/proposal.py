@@ -31,6 +31,14 @@ from .connectors.saga import (
     SagaStep,
 )
 from .decision import DecisionService
+from .evidence import (
+    AuditChain,
+    EvidenceMismatch,
+    WriteEffectRecorder,
+    classify_outcome,
+    compute_content_hash,
+    verify_content_hash,
+)
 from .identity_token import (
     IdentityAuthority,
     IdentityError,
@@ -334,15 +342,21 @@ class ProposalService:
 
         snapshot_text = json.dumps(snapshot, ensure_ascii=False)
         now = self.db.get_now()
+        # P8.1 B1: bind proposal to exact approved content at creation
+        bound_refs = [i["canonical_key"] for i in snapshot["identities"]]
+        content_hash = compute_content_hash(
+            action["id"], bound_refs, params
+        )
 
         try:
             cursor = self.db.execute("""
             INSERT INTO ont_proposal
                 (domain_id, action_type_id, caller_id, caller_kind, params,
-                 target_snapshot, status, idempotency_key, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?)
+                 target_snapshot, status, idempotency_key, created_at,
+                 content_hash)
+            VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)
             """, (domain_id, action["id"], caller_id, caller_kind, params_text,
-                  snapshot_text, idempotency_key, now))
+                  snapshot_text, idempotency_key, now, content_hash))
             self.db.commit()
             proposal_id = cursor.lastrowid
         except Exception:
@@ -719,6 +733,29 @@ class ProposalService:
                         f"{identity.get('canonical_key', '?')}: {decision.reason}"
                     )
         refs = [i["canonical_key"] for i in snapshot["identities"]]
+        # P8.1 B1: exact-action binding — reject if approved content changed
+        if not verify_content_hash(
+            row["content_hash"], action["id"], refs, params
+        ):
+            self.audit.log(
+                operation_type="ont_commit", user_id=row["caller_id"],
+                object_type="ont_proposal", object_id=proposal_id,
+                risk_level="high", rule_triggered="evidence_mismatch",
+                action_taken="denied",
+                details=json.dumps({
+                    "proposal_id": proposal_id,
+                    "expected_hash": row["content_hash"],
+                }, ensure_ascii=False),
+            )
+            AuditChain(self.db).append(
+                "commit", "denied", "evidence_mismatch",
+                actor_kind=row["caller_kind"],
+                extra={"proposal_id": proposal_id},
+            )
+            raise EvidenceMismatch(
+                f"proposal {proposal_id} content_hash mismatch: approved "
+                f"args were altered after approval"
+            )
         writeback_steps = self._writeback_steps(action)
         connector = self.connectors.get(
             action["writeback_target"], self.default_connector
@@ -753,6 +790,30 @@ class ProposalService:
                 saga.mark_success("apply_change_set", {"identities": refs})
                 connector.apply(saga)
                 connector_name = connector.name
+                # P8.1 B2: independent post-write readback + effect evidence.
+                rb = None
+                try:
+                    rb = connector.readback(saga)
+                except Exception:
+                    rb = None  # readback itself failing => unreadable
+                if rb is None:
+                    eff_outcome = "indeterminate"
+                    eff_matched = None
+                    eff_receipt = None
+                    eff_payload = None
+                else:
+                    eff_matched = bool(rb.get("matched"))
+                    eff_receipt = rb.get("receipt")
+                    eff_payload = rb.get("payload")
+                    eff_outcome = classify_outcome(eff_receipt, eff_matched)
+                WriteEffectRecorder(self.db).record(
+                    proposal_id=proposal_id, step_seq=0,
+                    connector_key=connector_name, outcome=eff_outcome,
+                    receiver_receipt=eff_receipt,
+                    readback_payload=eff_payload,
+                    readback_matched=eff_matched, canary=0,
+                    commit=False,
+                )
 
             # 5) 决策记录 + 审计（同事务，不单独 commit）
             record_id = self.decisions.record_no_commit(
@@ -794,6 +855,14 @@ class ProposalService:
                  }, ensure_ascii=False), now),
             )
             self.db.commit()
+            # B3: tamper-evident decision link (independent evidence, after
+            # the business transaction so it never weakens atomicity)
+            AuditChain(self.db).append(
+                "commit", "allowed", action["name"],
+                actor_kind=row["caller_kind"],
+                extra={"proposal_id": proposal_id,
+                       "decision_record_id": record_id},
+            )
             return self.decisions.get(record_id)
 
         except Exception as exc:

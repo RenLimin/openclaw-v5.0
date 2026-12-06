@@ -851,8 +851,52 @@ class AIKB:
         ON ont_decision_record(ts)
         """)
 
+        # P8.1 B1: exact-action binding column (additive; legacy rows NULL).
+        # Ensured here so any caller that builds ont_proposal has the column,
+        # regardless of whether the v15 evidence tables are initialised.
+        pcols = [r[1] for r in cursor.execute("PRAGMA table_info(ont_proposal)")]
+        if "content_hash" not in pcols:
+            cursor.execute(
+                "ALTER TABLE ont_proposal ADD COLUMN content_hash TEXT"
+            )
+            self.conn.commit()
+
+        # P8.1 evidence tables are part of the commit path: effect evidence
+        # and the tamper-evident chain must exist wherever commits can run.
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS ont_writeback_effect (
+            id               INTEGER PRIMARY KEY AUTOINCREMENT,
+            proposal_id      INTEGER NOT NULL REFERENCES ont_proposal(id),
+            step_seq         INTEGER NOT NULL DEFAULT 0,
+            connector_key    TEXT,
+            outcome          TEXT NOT NULL,
+            receiver_receipt TEXT,
+            readback_payload TEXT,
+            readback_matched INTEGER,
+            canary           INTEGER NOT NULL DEFAULT 0,
+            ts               TEXT NOT NULL
+        )
+        """)
+        cursor.execute(
+            "CREATE INDEX IF NOT EXISTS idx_ont_wbeffect_proposal "
+            "ON ont_writeback_effect(proposal_id)"
+        )
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS ont_audit_chain (
+            id             INTEGER PRIMARY KEY AUTOINCREMENT,
+            seq            INTEGER NOT NULL UNIQUE,
+            prev_hash      TEXT NOT NULL,
+            payload_hash   TEXT NOT NULL,
+            policy_version TEXT NOT NULL,
+            decision       TEXT NOT NULL,
+            result         TEXT,
+            reason         TEXT,
+            actor_kind     TEXT,
+            extra          TEXT,
+            ts             TEXT NOT NULL
+        )
+        """)
         self.conn.commit()
-        cursor.close()
 
         # 登记 migration v10（幂等：已登记则跳过）
         if self.get_current_migration_version() < 10:
@@ -1030,6 +1074,19 @@ class AIKB:
         if self.get_current_migration_version() < 14:
             self.apply_migration(14, "ontology_eval_harness")
 
+    # --- Operational ontology: P8.1 write evidence boundary (migration v15) ---
+    def init_ontology_evidence_tables(self):
+        """P8.1: content_hash binding, writeback effect evidence, tamper-evident
+        audit chain. Additive + idempotent; legacy proposals keep NULL hash.
+        """
+        # All P8.1 schema (content_hash + ont_writeback_effect +
+        # ont_audit_chain) is created by the proposal-table init, the owner of
+        # the commit path. Here we only guarantee it exists on a fresh DB and
+        # register migration v15.
+        self.init_ontology_proposal_tables()
+        if self.get_current_migration_version() < 15:
+            self.apply_migration(15, "write_evidence_boundary")
+
     # --- Operational ontology: one-shot bootstrap for runtime entrypoints ---
     def init_ontology_tables(self):
         """Create ALL ontology tables (v8-v11) in dependency order.
@@ -1047,6 +1104,7 @@ class AIKB:
         self.init_ontology_identity_token_tables()
         self.init_ontology_marking_tables()
         self.init_ontology_eval_tables()
+        self.init_ontology_evidence_tables()
 
     # --- Migration ---
     def get_current_migration_version(self) -> int:

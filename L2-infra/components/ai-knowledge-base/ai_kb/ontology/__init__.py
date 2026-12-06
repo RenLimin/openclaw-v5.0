@@ -15,6 +15,14 @@ from .actions import (
 from .decision import DecisionService
 from .proposal import ProposalService
 from .eval_harness import EvalHarness
+from .evidence import (
+    AuditChain,
+    WriteEffectRecorder,
+    EvidenceMismatch,
+    compute_content_hash,
+    verify_content_hash,
+    classify_outcome,
+)
 from .connectors import (
     WritebackConnector,
     NullConnector,
@@ -32,6 +40,12 @@ __all__ = [
     "DecisionService",
     "ProposalService",
     "EvalHarness",
+    "AuditChain",
+    "WriteEffectRecorder",
+    "EvidenceMismatch",
+    "compute_content_hash",
+    "verify_content_hash",
+    "classify_outcome",
     "WritebackConnector",
     "NullConnector",
     "SagaContext",
