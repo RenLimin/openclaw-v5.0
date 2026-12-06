@@ -780,6 +780,20 @@ class BrowserAdapter:
             return False
         return True
 
+    def ones_open_filter_view(self, view_id: str, team_id: str = "RZxvwUZ8",
+                             wait_ms: int = 8000) -> bool:
+        """按稳定 view ID 直接导航到指定筛选器（根除 tab_index 漂移）。
+
+        tab 顺序随 ONES 版本/权限变化，历史 tab_index 兜底会下错视图
+        （2026-12-06 事故：POC 导成了「全部工作项」11 列任务表）。
+        view ID 来自筛选器库 href，稳定且唯一。
+        """
+        url = (ONES_BASE +
+               f"/project/#/workspace/team/{team_id}/filter/view/{view_id}")
+        self._page.goto(url, wait_until="domcontentloaded", timeout=60000)
+        time.sleep(wait_ms / 1000.0)
+        return view_id in self._page.url
+
     def ones_click_filter_tab(self, label: str = "", tab_index: int = -1) -> bool:
         """Click ONES filter sub-tab by label (preferred) or index (fallback).
 

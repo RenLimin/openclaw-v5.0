@@ -64,23 +64,50 @@ def ensure_dedicated_instance() -> bool:
         return False
     return True
 
+# view_id 来自筛选器库稳定 href（2026-12-06 实测枚举）。
+# 历史 tab_index 已漂移：tab_index=8 实际是「全部工作项」11 列任务表，
+# 曾把 POC 误导成全量任务并删空缓存，故改为按 view_id 直接导航 + 列校验。
 FILTERS = {
     "sign": {
         "label": "2026周报-签约项目统计",
-        "tab_index": 7,  # fallback，优先用 label 匹配
+        "view_id": "5wY9X4m8",
+        "tab_index": 7,
         "output_csv": "2026周报-签约项目统计.csv",
+        "require_header": "BI-履约ID",
+        "min_cols": 30,
     },
     "poc": {
         "label": "2026周报-POC&提前实施统计",
-        "tab_index": 8,  # fallback
+        "view_id": "KxnjPRY7",
+        "tab_index": 8,
         "output_csv": "2026周报-POC&提前实施统计.csv",
+        "require_header": "BI履约ID",
+        "min_cols": 30,
     },
     "abnormal": {
         "label": "2026-签约项目异常处置",
-        "tab_index": 9,  # fallback
+        "view_id": "NWPaa48w",
+        "tab_index": 9,
         "output_csv": "2026-签约项目异常处置.csv",
+        "require_header": "BI-履约ID",
+        "min_cols": 30,
     },
 }
+
+
+def validate_export_header(header: list, cfg: dict) -> Optional[str]:
+    """校验导出 CSV 表头是否符合目标筛选器。返回错误描述，None=通过。
+
+    防 2026-12-06 事故：导出弹窗默认模板仅 11 个通用任务字段，
+    模板被重置时会下成全量任务表并可能删空正确缓存。
+    """
+    if len(header) < cfg.get("min_cols", 30):
+        return (f"导出列数异常 {len(header)}<{cfg.get('min_cols',30)}，"
+                f"疑似默认任务模板")
+    req = cfg.get("require_header")
+    if req and req not in header:
+        return f"导出缺必需列 {req!r}（表头前6 {header[:6]}），疑似视图/模板错误"
+    return None
 
 
 @ConnectorRegistry.register
@@ -214,56 +241,59 @@ class OnesConnector(BaseConnector):
             return rows
 
     def _export_via_browser(self, filter_name: str, month: str) -> Optional[List[Dict[str, Any]]]:
-        """通过 Playwright 浏览器自动化导出"""
+        """通过 Playwright 浏览器自动化导出（按稳定 view_id 导航 + 列校验，防毁缓存）。"""
         if filter_name not in FILTERS:
             logger.error(f"未知筛选器: {filter_name}")
             return None
 
-        filter_config = FILTERS[filter_name]
-        tab_index = filter_config["tab_index"]
-        output_csv = filter_config["output_csv"]
+        cfg = FILTERS[filter_name]
+        output_csv = cfg["output_csv"]
+        view_id = cfg.get("view_id")
 
         try:
-            # 被触发即可用：先确保专用实例（幂等），再连 9333 复用登录态。
-            # 失败即显式返回 None，**不静默另起浏览器**（那会绕过专用 profile 红线）。
             if not ensure_dedicated_instance():
                 return None
             adapter = BrowserAdapter(headless=False)
-            # 复用既有专用实例（已登录），不再 launch 新浏览器
             adapter.launch(cdp_url=CDP_URL)
-            # Step 1: 确保 ONES 标签页
             adapter.ones_ensure_tab()
             time.sleep(3)
 
-            # Step 2: 点击筛选器子 tab（优先文本匹配，失败再用索引）
-            adapter.ones_click_filter_tab(
-                label=filter_config["label"],
-                tab_index=filter_config.get("tab_index", -1),
-            )
+            if view_id:
+                if not adapter.ones_open_filter_view(view_id):
+                    logger.error(f"未能打开筛选器视图 {view_id}")
+                    return None
+            else:
+                adapter.ones_click_filter_tab(label=cfg["label"],
+                                              tab_index=cfg.get("tab_index", -1))
             time.sleep(3)
 
-            # Step 3: 先点击"还原"按钮，恢复所有数据显示
             adapter.ones_click_reset()
-            time.sleep(10)  # Wait for data reload
-
-            # Step 4: 点击更多菜单
+            time.sleep(10)
             adapter.ones_click_more_menu()
-
-            # Step 5: 点击导出工作项
             adapter.ones_click_export_item()
+            time.sleep(3)
 
-            # Step 6: 点击确认，同时捕获下载
-            # Use Playwright native expect_download to capture download
-            # Must register expect_download BEFORE clicking confirm!
-            with adapter._page.expect_download(timeout=600000) as download_info:
-                adapter.ones_click_confirm()
-            download = download_info.value
             DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
             cached = DOWNLOAD_DIR / output_csv
-            # Delete existing if any
-            cached.unlink(missing_ok=True)
-            download.save_as(cached)
-            logger.info(f"导出成功: {cached} ({cached.stat().st_size:,} bytes)")
+            tmp = cached.with_suffix(cached.suffix + ".part")
+            tmp.unlink(missing_ok=True)
+            with adapter._page.expect_download(timeout=600000) as di:
+                adapter.ones_click_confirm()
+                download = di.value
+            download.save_as(tmp)
+
+            # 列结构校验：导出弹窗默认模板仅 11 个通用任务字段，一旦模板被重置
+            # 会下成全量任务表（2026-12-06 事故），硬性拦截、绝不覆盖好缓存。
+            with open(tmp, encoding="utf-8-sig", newline="") as f:
+                header = next(csv.reader(f), [])
+            err = validate_export_header(header, cfg)
+            if err:
+                logger.error(f"{err}，已拒绝并保留原缓存：{output_csv}")
+                tmp.unlink(missing_ok=True)
+                return None
+
+            tmp.replace(cached)
+            logger.info(f"导出成功并通过列校验: {cached} ({cached.stat().st_size:,} bytes, {len(header)} 列)")
             return self._read_csv(cached)
         except Exception as e:
             logger.error(f"浏览器自动化导出失败: {e}")
