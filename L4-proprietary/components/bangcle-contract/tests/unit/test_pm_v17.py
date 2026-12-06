@@ -353,3 +353,35 @@ def test_select_820_keeps_active_signed():
     out = _select(refs, "2026-12-04", [], type_pref=("POC项目",))
     codes = [r.code for r in out]
     assert len(codes) == 3
+
+
+def test_fail_closed_when_ones_unavailable(monkeypatch):
+    """v1.7 fail-closed：ONES 通道不可用（OnesUnavailable）必须抛 RefsError，
+    绝不伪装成「0 候选/查无参考项目」。"""
+    import pytest
+    from services.oa.enhance import ones_client
+    from services.oa.enhance.pm import ones_refs
+    from services.oa.enhance.pm.ones_refs import find_reference_projects, RefsError
+
+    def _boom(key):
+        raise ones_client.OnesUnavailable("CDP 断连")
+
+    monkeypatch.setattr(ones_refs.ones_client, "search_obligations", _boom)
+    with pytest.raises(RefsError):
+        find_reference_projects(final_user="某很长的最终客户名称有限公司",
+                                customer="", workflow_id="wf_820", apply_date="2026-12-04")
+
+
+def test_word_level_error_still_degrades(monkeypatch):
+    """单个检索词数据级异常（非通道级）仍就地降级为空，不上抛。"""
+    from services.oa.enhance.pm import ones_refs
+    from services.oa.enhance.pm.ones_refs import find_reference_projects
+
+    monkeypatch.setattr(ones_refs.ones_client, "search_obligations",
+                        lambda k: (_ for _ in ()).throw(RuntimeError("单词解析失败")))
+    monkeypatch.setattr(ones_refs.ones_client, "search_projects", lambda k: [])
+    monkeypatch.setattr(ones_refs.ones_client, "search_tasks", lambda k: [])
+    refs, notes = find_reference_projects(final_user="某很长的最终客户名称有限公司",
+                                          customer="", workflow_id="wf_820",
+                                          apply_date="2026-12-04")
+    assert refs == []  # 单词异常降级为空，而非抛错

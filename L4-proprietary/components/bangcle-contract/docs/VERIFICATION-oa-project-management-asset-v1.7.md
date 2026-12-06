@@ -3,7 +3,7 @@
 - 日期：2026-12-06
 - 校准依据：OA 审批链实读（ApprovalLogReader.read_approval_chain）6 单任立民本人批注
   （ground truth 存 `tmp/pm-approval-chains.json`）
-- 验收结论：**通过**（535 passed / 0 failed；6 单中 4 单参考项目完全一致、状态标签全对齐、
+- 验收结论：**通过**（537 passed / 0 failed；6 单中 4 单参考项目完全一致、状态标签全对齐、
   场景化注 6/6 触发正确）
 
 ## 1. 6 单 ground truth（任立民实批原文）
@@ -58,10 +58,15 @@
   值 `maindata.field13071.value`）+ `ProjectOrder.poc_note`——resource_plan 触发源。
 
 ## 4. 测试证据
-- `tests/unit/test_pm_v17.py`：26 用例（省份提取/项目类型/验收标签签约专属/部分交付部分验收/
+- `tests/unit/test_pm_v17.py`：28 用例（省份提取/项目类型/验收标签签约专属/部分交付部分验收/
   820 排序收敛/终态签约不引/场景化注触发）。
-- 全量：**535 passed, 7 skipped（ONES 实时依赖探测）, 1 deselected（c5 企微依赖）**，零回归。
+- 全量：**537 passed, 7 skipped（ONES 实时依赖探测）, 1 deselected（c5 企微依赖）**，零回归。
 - 在线实查（CDP 9333 + ones.basic 自动登录，无需人工）：6 单输出与上文 §2 一致。
+- **fail-closed 贯通 PM**（2 用例）：`_collect_candidates` 把 ONES 通道级异常
+  `OnesUnavailable`（CDP 断连/标签丢失/未登录/gql 空响应）与单词数据级异常分离——
+  前者立即转 `RefsError` 上抛（CLI return 2、**不出「查无参考项目」报告**），
+  后者才就地降级为空。修复前搜索三路 `except Exception` 把通道故障静默吞成 0 候选，
+  数据源不可用被伪装成「查无」（违反数据源不可用即缺陷红线）。
 
 ## 5. 已知边界（不臆造）
 - 890815 引擎仍多引 3347（已交付未验收，产品未命中、无授权区间）：Rex 只引 POC 2558。

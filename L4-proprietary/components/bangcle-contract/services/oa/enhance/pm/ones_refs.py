@@ -447,7 +447,10 @@ def find_reference_projects(
     try:
         cands = _collect_candidates(probes=probes, final_user=final_user,
                                     customer=customer, project_code="")
-    except Exception as exc:  # noqa: BLE001 - 单路失败降级，不伪造
+    except RefsError:
+        # fail-closed：通道不可用必须上抛（CLI 据此 return 2，不出「查无」报告）。
+        raise
+    except Exception as exc:  # noqa: BLE001 - 仅数据级单路失败降级，不伪造
         notes.append("ONES 候选检索失败: %s" % exc)
         cands = {}
     if not probes:
@@ -612,10 +615,21 @@ def _collect_candidates(
         if code not in cands:
             cands[code] = {"uuid": uuid, "name": name}
 
+    # v1.7 fail-closed：**通道不可用（OnesUnavailable）≠ 查无**。
+    #   CDP 断连 / ONES 标签丢失 / 未登录 / gql 空响应时，搜索会抛 OnesUnavailable；
+    #   必须立即上抛（转 RefsError），由调用方终止并提示，**绝不**伪装成「0 候选」。
+    #   只有「单词数据级异常」（某检索词查不到/解析失败）才就地降级为该词空结果。
+    _unavail = getattr(ones_client, "OnesUnavailable", ())
+
+    def _fail_closed(exc: BaseException) -> None:
+        if isinstance(exc, _unavail):
+            raise RefsError("ONES 数据源不可用，参考项目检索终止（不得解读为查无）：%s" % exc)
+
     for key in probes:
         try:
             obs = ones_client.search_obligations(key)
-        except Exception:  # noqa: BLE001 - 单词失败降级（调用方汇总留证）
+        except Exception as exc:  # noqa: BLE001 - 通道级上抛，单词级降级
+            _fail_closed(exc)
             obs = []
         for ob in obs:
             if (ob.get("issueType") or {}).get("name") != OBLIGATION_ISSUE_TYPE:
@@ -628,14 +642,15 @@ def _collect_candidates(
             for pr in ones_client.search_projects(key):
                 nm = str(pr.get("name") or "")
                 _add(_code_of(nm), str(pr.get("uuid") or ""), nm, nm)
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as exc:  # noqa: BLE001 - 通道级上抛，单词级降级
+            _fail_closed(exc)
         # v1.6（R5）：**客户信息任务名**检索路径——项目名/义务名都不含客户名、
         #   仅「客户信息」任务名含客户全称的项目（实证 890553：3731/3732
         #   「淼翼加固合同」不含「上海淼翼科技」，客户信息任务=上海淼翼科技有限公司）。
         try:
             r = ones_client.search_tasks(key)
-        except Exception:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - 通道级上抛，单词级降级
+            _fail_closed(exc)
             r = []
         for tk in r:
             if (tk.get("issueType") or {}).get("name") != "客户信息":

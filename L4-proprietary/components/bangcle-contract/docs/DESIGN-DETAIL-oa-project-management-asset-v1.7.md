@@ -115,5 +115,9 @@
    项目状态**（原设计的「部分交付+授权到期」是误因）。正则排除「延期一个月/无」。
 10. **签约项内「未交付」排序优先于产品命中/客户一致性**（890736 #2 实证）：输出
     2793→2002(未交付)→2888→2837。新增 `poc_note` 字段抽取。
-8. 全量测试 **535 passed / 7 skipped（ONES 依赖）/ 1 deselected（c5 企微）**，零回归；
+11. **ONES fail-closed 贯通 PM**：`_collect_candidates` 三路搜索原用 `except Exception`
+    把 `OnesUnavailable` 静默吞成 0 候选（通道故障伪装成「查无」）。现拆分：通道级异常
+    转 `RefsError` 立即上抛（CLI return 2 不出报告），仅单词数据级异常降级；finder 顶部
+    broad except 不再吞 RefsError。新增 2 单测（通道挂→RefsError；单词错→空降级）。
+8. 全量测试 **537 passed / 7 skipped（ONES 依赖）/ 1 deselected（c5 企微）**，零回归；
    在线实查（CDP 9333 + ones.basic 自动登录）6 单输出与 VERIFICATION-v1.7 一致。
