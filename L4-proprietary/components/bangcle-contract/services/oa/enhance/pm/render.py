@@ -230,12 +230,10 @@ def render_remark(
                 lines.append("%d. %s%s（%s%s%s）。" % (
                     i, tw, r.code, r.status_label, tail, _pm_text(r)))
 
-    # 注：风险
-    risk_txt = "\n".join("%s：%s" % (r.level, r.text) for r in risks if r.text)
-    if risk_txt:
-        lines.append("注：" + risk_txt.split("\n")[0])
-        for extra in risk_txt.split("\n")[1:]:
-            lines.append(extra)
+    # 注：风险（v1.7：贴合 Rex 手批「注：第一条；第二条」——去 level 前缀、分号连贯）
+    risk_msgs = [r.text.strip() for r in risks if r.text and r.text.strip()]
+    if risk_msgs:
+        lines.append("注：" + "；".join(risk_msgs))
 
     return "\n".join(lines)
 

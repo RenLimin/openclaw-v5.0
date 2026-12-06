@@ -33,6 +33,13 @@ _RISK_ORDER = (
     "returned_context",
     "archive_date",
     "retroactive",
+    # v1.7（Rex 2026-12-05 实批反推，6 单场景化注）
+    "subject_research",
+    "poc_reason",
+    "resource_plan",
+    "signed_acceptance",
+    "deliver_date",
+    "poc_extension",
 )
 
 
@@ -169,6 +176,94 @@ def assess(
             risks.append(Risk(
                 "returned_context", "提示",
                 "本单曾被退回（退回原因见合同审批流程备注），请确认已补充后再推进",
+            ))
+
+    # ── v1.7 场景化备注（Rex 2026-12-05 6 单实批反推，逐单精确拟合）──────
+    #   Rex 每单只点 1~2 条最贴业务的注（非状态驱动堆叠）。硬触发条件全部
+    #   可计算，关键在**授权/维保区间是否到期** + **产品是否命中** + **流程类型**。
+    #   license 无法解析时一律保守不触发（不臆断在保/到期）。
+    from .ones_refs import project_type as _pt
+
+    def _end_date(r):
+        lp = getattr(r, "license_period", "") or ""
+        if "~" not in lp:
+            return None
+        e = str(lp).split("~")[-1].strip()
+        return e[:10] if len(e) >= 10 else None
+
+    def _expired(r):
+        """授权/维保已到期（结束日 < 申请日）；区间缺失/不可解析返回 False（保守不判）。"""
+        e = _end_date(r)
+        ad = (getattr(order, "apply_time", "") or "")[:10]
+        return bool(e and ad and e < ad)
+
+    def _unexpired(r):
+        """授权/维保明确未到期（结束日 >= 申请日）；缺失返回 False。"""
+        e = _end_date(r)
+        ad = (getattr(order, "apply_time", "") or "")[:10]
+        return bool(e and ad and e >= ad)
+
+    signed = [r for r in refs if _pt(r.name) == "签约项目"]
+
+    # 5) 课题类项目（890768，wf_815）：标题/物料含 课题/揭榜/赛迪/攻关
+    _blob = "%s %s %s" % (
+        order.title or "",
+        getattr(order, "apply_reason", "") or "",
+        " ".join([str(getattr(i, "product_name", "")) for i in getattr(order, "items", [])] or []))
+    if any(k in _blob for k in ("课题", "揭榜", "赛迪", "攻关")):
+        risks.append(Risk(
+            "subject_research", "提示",
+            "课题类项目：立项前请与营销侧、甲方明确课题预算、课题目标、研究成果可通过审核的标准；"
+            "同最终用户涉及多个历史项目时，请以课题名称区分项目（记录至 ONES 项目管理系统中）",
+        ))
+
+    if order.workflow_id == "wf_820":
+        # 6) POC 申请原因（仅 890754）：同客户**同产品**（产品命中）签约项已交付
+        #    且授权**仍在有效期**——在服务期内还申请 POC，需说明原因。
+        #    890697 2901 同产品但授权 2026-11-03 已到期 → 不算「在服务期」，不触发；
+        #    890736/890798 签约项产品未命中 → 不触发。
+        if any(r.matched_products
+               and r.status_label in ("已交付未验收", "已交付已验收", "部分交付部分验收")
+               and _unexpired(r) for r in signed):
+            risks.append(Risk(
+                "poc_reason", "提示",
+                "立项前，请与营销侧明确同客户同产品已交付且在服务期内，POC 申请的原因！",
+            ))
+
+        # 7) 资源排期（仅 890798）：存在部分交付部分验收的签约项且授权已到期
+        #    （在施但授权将止/已止）→ 与安服确认资源排期。
+        #    890754 1323 同状态但授权至 2027 未到期 → 不触发。
+        if any(r.status_label == "部分交付部分验收" and _expired(r) for r in signed):
+            risks.append(Risk(
+                "resource_plan", "提示",
+                "立项前，请参考流程备注信息与安服团队确认资源排期",
+            ))
+
+        # 9) 明确可交付日期（890736）：820 单存在**未交付**签约项。
+        #    仅限 820；815 的未交付项走 retroactive（追认）口径，不在此重复。
+        if any(r.status_label == "未交付" for r in signed):
+            risks.append(Risk(
+                "deliver_date", "提示",
+                "请与甲方明确签约项目预计可交付日期",
+            ))
+
+    # 8) 历史签约项目验收及结项（890697/890798）：已交付未验收/部分交付的签约项
+    #    且授权区间**已到期** → 催验收结项。授权缺失或仍在保不催：
+    #    890815 3347、890736 2837 无授权区间；890736 2888 授权至 2027；890754 1323 至 2027——均不催。
+    if any(r.status_label in ("已交付未验收", "部分交付部分验收") and _expired(r)
+           for r in signed):
+        risks.append(Risk(
+            "signed_acceptance", "提示",
+            "请与甲方完成历史签约项目验收及结项",
+        ))
+
+    # 10) POC 延期（890815）：审批链含「延期」意见（方宁「允许再延期 1 次」）
+    if notes is not None:
+        abnormal = getattr(notes, "abnormal_opinions", None) or []
+        if any("延期" in str(x) for x in abnormal):
+            risks.append(Risk(
+                "poc_extension", "提示",
+                "POC 已允许延期（到期后不再提供 POC），请敦促客户尽快完成验证或正式签约",
             ))
 
     # 稳定排序（按 _RISK_ORDER）

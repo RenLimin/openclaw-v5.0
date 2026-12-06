@@ -52,6 +52,7 @@ class FieldMap:
     item_discount: str = ""
     item_sow: str = ""                # 标准实施内容
     item_custom: str = ""             # 是否定制
+    apply_reason: str = ""            # 申请原因/理由（815 sqly field12980；v1.7 课题类识别）
     field_semantics: Dict[str, str] = field(default_factory=dict)
 
 
@@ -81,6 +82,7 @@ _MAPS: Dict[str, FieldMap] = {
         item_category="field29770", item_type="field29771", item_name="field29953",
         item_code="field13255", item_qty="field12984", item_unit="field26903",
         item_sow="field26905", item_custom="field26904",
+        apply_reason="field12980",
     ),
     WF_POC: FieldMap(
         workflow_id=WF_POC, label="PoC需求申请流程",
