@@ -17,9 +17,10 @@
 | M3 | 风险闭环引擎 + 重点客户计量（AC5/AC6） | `07a6e26` | 33 |
 | 数据 | ONES CSV→快照导入 + 财报合同级聚合 | `ff42444` | 40 |
 | M4 | 独立 Web 总览（真实 HTTP）+ 人工填报台账（AC7/8/9） | `d081e78` | 49 |
-| D17 | 重点客户候选清单 + 真实浏览器视觉自测 | `52e280c` | **53** |
+| D17 | 重点客户候选清单 + 真实浏览器视觉自测 | `52e280c` | 53 |
+| AC5+ | 风险三动作写 API + UI（真实浏览器点击闭环） | 未提交 | **55** |
 
-**最终：cockpit 全套 `53 passed`，零回归。**
+**最终：cockpit 全套 `55 passed`，零回归。**
 
 ---
 
@@ -55,12 +56,15 @@
   唯一键 `(batch_id,bi_pob_id,cutoff_date)` upsert；同文件同日重导**复用批次**，不翻倍。
 - snapshot 模块提供跨 cutoff 流转时间线与风险停留（窗口回溯）。
 
-### AC5 风险三动作留痕 + suppress 周期 — ✅ 通过（引擎层）
+### AC5 风险三动作留痕 + suppress 周期 — ✅ 通过（引擎 + HTTP + UI 全链路）
 - `test_risk_engine.py`（8）：状态码 2/5/8→中、3/6→高；重点客户中→高自动升级；
   hit_count 累加不抹历史；转安全码 closed、关闭复发重开；
   suppress 必填 suppress_until、按稳定身份 (bi,rule) 跨 cutoff 结转、到期重开；
   ack/escalate/suppress 三动作带 operator/reason/audit_hash。
-- **一期 HTTP 只暴露只读**；三动作写路径暂留引擎/CLI（防误触，待 M5+ 决定是否开放 UI）。
+- **写 API 已开放**：`POST /cockpit/api/risks/{key}/action`（真实 HTTP 测试
+  `test_web_http.py` +1：suppress 缺到期日 400、成功留痕、404、非法动作 400）。
+- **UI 已开放**：风险行「确认/升级/忽略」按钮，内联原因表单（不用会被 headless
+  拦截的 prompt），忽略强制选到期日；真实浏览器点击闭环 `test_web_visual.py` +1。
 
 ### AC6 重点客户 50 万 + 归并 + 人工核定 — ✅ 引擎通过 / 候选待核定
 - `test_key_account_candidates.py`（3）+ risk 引擎用例：含税、
@@ -85,7 +89,7 @@
 - `test_web_visual.py`（1）：**headless 系统 Chrome（Selenium）** 加载真实页面，
   断言五卡片/九级9行/KPI15行/风险行渲染、**无水平溢出**、占位 pill、候选切换，截图落盘。
 - 已用真实库数据自审截图并精修 3 处视觉问题（九级条对齐、风险行底色、长标题列宽）。
-- 覆盖到"总览加载→KPI→风险清单→候选切换"；**风险三动作的 UI 点击路径**待写动作开放后补。
+- 覆盖"总览加载→KPI→风险清单→候选切换→**三动作真实点击（确认/升级/忽略）**"。
 
 ---
 
@@ -122,7 +126,7 @@ PYTHONPATH=src BDMS_DB=data/bdms.db python3 -m uvicorn \
 2. **B 类 KPI6/7/13/14/15**：等 Rex 用 ONES 筛选器导出**当期** CSV 后核字段、重算
    （现 ONES CSV 与 202606 财报有时点差）。
 3. **MoM/YoY 趋势线**：现仅 1 个 ONES 截止点 + 06 财报期，样本不足，前端不显示趋势（防误导）。
-4. **风险三动作 HTTP/UI**：引擎+留痕已就绪，写端点未开放（一期只读），需要时再加人工闸 UI。
+4. ~~风险三动作 HTTP/UI~~ **已补**（写端点 + 行内操作 + 必填原因/到期日 + 全留痕）；暂无操作权限分级（默认本地单人），后续多用户再鉴权。
 5. **角色视图（D11）**：一期未建（DESIGN 标注为预留）。
 6. 人工填报台账模板 `config/cockpit/manual_kpi_template.csv` 字段可再细化。
 

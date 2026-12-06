@@ -14,10 +14,18 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
+from pydantic import BaseModel
 from fastapi.responses import HTMLResponse, JSONResponse
 
 from bdms.core import db as _db
 from . import queries as Q
+
+
+class RiskActionIn(BaseModel):
+    action: str
+    operator: str
+    reason: str = ""
+    suppress_until: str | None = None
 
 _PAGE = (Path(__file__).resolve().parent / "page.html").read_text(encoding="utf-8")
 
@@ -94,6 +102,23 @@ def create_app() -> FastAPI:
             return Q.key_account_candidates(
                 conn, year=None if all_years else year,
                 cutoff=cutoff, period=period, include_designated=True)
+        finally:
+            conn.close()
+
+    @app.post("/cockpit/api/risks/{risk_key}/action")
+    def risk_action(risk_key: str, body: RiskActionIn):
+        from bdms.modules.cockpit import risk_engine as R
+        conn = _db.get_connection()
+        try:
+            conn.row_factory = __import__("sqlite3").Row
+            try:
+                return R.take_action(
+                    conn, risk_key, body.action, body.operator,
+                    reason=body.reason, suppress_until=body.suppress_until)
+            except KeyError:
+                raise HTTPException(status_code=404, detail="风险不存在")
+            except ValueError as e:
+                raise HTTPException(status_code=400, detail=str(e))
         finally:
             conn.close()
 

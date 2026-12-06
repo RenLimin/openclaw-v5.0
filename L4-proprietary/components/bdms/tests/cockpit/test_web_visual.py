@@ -128,3 +128,25 @@ def test_renders_real_data_no_overflow(server, driver, tmp_path_factory):
     shot_dir = COMP / "output" / "cockpit-visual"
     shot_dir.mkdir(parents=True, exist_ok=True)
     driver.save_screenshot(str(shot_dir / "regression.png"))
+
+
+def test_risk_action_click_ack_real_browser(server, driver):
+    """AC9 人工操作路径：真实点击「确认」→填原因→提交→状态变更并留痕。"""
+    driver.get(f"http://127.0.0.1:{server}/cockpit/")
+    WebDriverWait(driver, 10).until(
+        EC.presence_of_element_located((By.CSS_SELECTOR, "#riskbody tr .rabtn.ack")))
+    row = driver.find_element(By.CSS_SELECTOR, "#riskbody tr")
+    # 空原因提交被前端拦截（不发请求）
+    row.find_element(By.CSS_SELECTOR, ".rabtn.ack").click()
+    time.sleep(0.2)
+    row.find_element(By.CSS_SELECTOR, ".inlineform .go").click()
+    time.sleep(0.2)
+    assert "原因" in driver.find_element(By.ID, "toast").text
+    # 填原因提交
+    row.find_element(By.CSS_SELECTOR, ".inlineform .reason").send_keys("已线下跟进")
+    row.find_element(By.CSS_SELECTOR, ".inlineform .go").click()
+    time.sleep(0.8)
+    assert "已确认" in driver.find_element(By.ID, "toast").text
+    # 列表刷新后该行状态变 ack，操作列不再显示 open 动作按钮
+    status_txt = driver.find_element(By.CSS_SELECTOR, "#riskbody tr .rstatus").text
+    assert "ack" in status_txt

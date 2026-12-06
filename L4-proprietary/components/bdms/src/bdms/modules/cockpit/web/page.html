@@ -44,6 +44,18 @@
   .seg button.on{background:var(--accent);color:#fff}
   .esc{color:var(--bad);font-weight:700}
   .st-active{color:var(--ok)} .st-candidate{color:var(--warn)} .st-revoked{color:var(--mut)}
+  .opbox{font-size:12px;color:var(--mut);font-weight:400;margin-left:10px}
+  .opbox input{background:#10182a;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:3px 6px}
+  .rabtn{background:#22304d;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:12px;margin:0 3px 3px 0;cursor:pointer}
+  .rabtn:hover{border-color:var(--accent)}
+  .rabtn.sup{color:var(--warn)} .rabtn.esc{color:var(--bad)} .rabtn.ack{color:var(--ok)}
+  .inlineform{margin-top:4px}
+  .inlineform input,.inlineform button{font-size:12px;margin-right:4px}
+  .inlineform input[type=text]{background:#10182a;color:var(--txt);border:1px solid var(--line);border-radius:5px;padding:3px 6px;width:150px}
+  .inlineform input[type=date]{background:#10182a;color:var(--txt);border:1px solid var(--line);border-radius:5px;padding:2px 6px}
+  .inlineform button{background:var(--accent);color:#fff;border:0;border-radius:5px;padding:3px 10px;cursor:pointer}
+  .toast{position:fixed;right:20px;bottom:20px;background:#1d2c1f;border:1px solid var(--ok);color:var(--ok);padding:10px 16px;border-radius:8px;display:none;font-size:13px}
+  .toast.err{background:#3a1f22;border-color:var(--bad);color:var(--bad)}
 </style>
 </head>
 <body>
@@ -66,8 +78,11 @@
   </section>
 
   <section>
-    <h2>风险清单（Top 100，高风险优先）<span class="muted" id="risktotal"></span></h2>
-    <table id="risks"><thead><tr><th>级</th><th>规则</th><th>履约项</th><th>负责人</th><th>部门</th><th>最终用户</th><th>状态</th><th>命中</th></tr></thead><tbody></tbody></table>
+    <h2>风险清单（Top 100，高风险优先）<span class="muted" id="risktotal"></span>
+      <label class="opbox">操作人 <input id="operator" value="Rex" size="8"/></label>
+    </h2>
+    <table id="risks"><thead><tr><th>级</th><th>规则</th><th>履约项</th><th>负责人</th><th>部门</th><th>最终用户</th><th>状态</th><th>命中</th><th>操作</th></tr></thead><tbody id="riskbody"></tbody></table>
+  <div class="toast" id="toast"></div>
   </section>
 
   <section>
@@ -124,17 +139,56 @@ async function main(){
   }).join("");
 
   loadKA(false);
+  await loadRisks();
+}
+
+async function loadRisks(){
   const rl=await get("/cockpit/api/risks?limit=100");
   document.getElementById("risktotal").textContent=` 共 ${rl.total} 条，显示前 ${rl.items.length}`;
-  document.querySelector("#risks tbody").innerHTML=rl.items.map(r=>`
-    <tr><td class="lvl-${esc(r.level)}">${esc(r.level)}${r.auto_escalated?' ⬆':''}</td>
+  document.getElementById("riskbody").innerHTML=rl.items.map(r=>`
+    <tr data-key="${esc(r.risk_key)}"><td class="lvl-${esc(r.level)}">${esc(r.level)}${r.auto_escalated?' ⬆':''}</td>
       <td class="muted">${esc(r.rule_code)}</td>
       <td>${esc(r.pob_title)}<br><small class="muted">${esc(r.bi_pob_id)}</small></td>
       <td>${esc(r.owner)}</td><td class="muted">${esc(r.dept)}</td>
       <td class="muted">${esc(r.end_user_name)}${r.is_key_account?' ⭐':''}</td>
-      <td>${esc(r.current_status)}${r.suppressed_until?' →'+esc(r.suppressed_until):''}</td>
-      <td>${r.hit_count}</td></tr>`).join("");
+      <td class="rstatus">${esc(r.current_status)}${r.suppressed_until?' →'+esc(r.suppressed_until):''}</td>
+      <td>${r.hit_count}</td>
+      <td class="raction">
+        ${(r.current_status==='open')?`
+          <button class="rabtn ack" data-act="ack">确认</button>
+          <button class="rabtn esc" data-act="escalate">升级</button>
+          <button class="rabtn sup" data-act="suppress">忽略</button>`:esc(r.current_status)}
+      </td></tr>`).join("");
 }
+function showToast(msg,err){const t=document.getElementById("toast");t.textContent=msg;t.className=err?"toast err":"toast";t.style.display="block";clearTimeout(window.__tt);window.__tt=setTimeout(()=>t.style.display="none",2600);}
+
+document.getElementById("riskbody").addEventListener("click",async e=>{
+  const btn=e.target.closest(".rabtn");if(!btn)return;
+  const td=btn.closest(".raction");const tr=btn.closest("tr");const key=tr.dataset.key;const act=btn.dataset.act;
+  if(td.querySelector(".inlineform")){td.querySelector(".inlineform").remove();return;}
+  const needDate=act==="suppress";
+  const form=document.createElement("div");form.className="inlineform";
+  form.innerHTML=`<input type="text" class="reason" placeholder="原因（必填）"/>
+    ${needDate?'<input type="date" class="until"/>':''}
+    <button class="go">提交</button>`;
+  td.appendChild(form);form.querySelector(".reason").focus();
+  form.querySelector(".go").onclick=async()=>{
+    const reason=form.querySelector(".reason").value.trim();
+    if(!reason){showToast("请填写原因",true);return;}
+    const until=needDate?form.querySelector(".until").value:"";
+    if(needDate&&!until){showToast("忽略必须选到期日",true);return;}
+    const operator=document.getElementById("operator").value.trim()||"unknown";
+    try{
+      const resp=await fetch(`/cockpit/api/risks/${encodeURIComponent(key)}/action`,{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({action:act,operator,reason,suppress_until:until||null})});
+      if(!resp.ok){const d=await resp.json().catch(()=>({}));const dt=d.detail;
+        throw new Error(typeof dt==="string"?dt:(dt?JSON.stringify(dt):String(resp.status)));}
+      showToast("已"+({ack:"确认",escalate:"升级",suppress:"忽略"})[act]);
+      await loadRisks();
+    }catch(err){showToast("失败: "+err.message,true);}
+  };
+});
 
 async function loadKA(allYears){
   const d=await get("/cockpit/api/key-account-candidates?all_years="+allYears);

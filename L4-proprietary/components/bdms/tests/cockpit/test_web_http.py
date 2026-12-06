@@ -130,3 +130,42 @@ def test_page_html_served(server):
     st, ctype, body = _get(server, "/cockpit/")
     assert st == 200 and "text/html" in ctype
     assert "交付经营驾驶舱".encode() in body
+
+
+# ── 风险三动作写 API（真实 HTTP POST，AC5 的 HTTP 闭环）──
+def _post(port, key, payload):
+    req = urllib.request.Request(
+        f"http://127.0.0.1:{port}/cockpit/api/risks/{urllib.parse.quote(key)}/action",
+        data=json.dumps(payload).encode(),
+        headers={"Content-Type": "application/json"}, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=5) as r:
+            return r.status, json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        return e.code, json.loads(e.read())
+
+
+def test_risk_action_ack_escalate_suppress_and_audit(server):
+    # fixture 中 B2=交付异常(高) open；取其 key
+    _, _, body = _get(server, "/cockpit/api/risks?level=" + urllib.parse.quote("高"))
+    key = json.loads(body)["items"][0]["risk_key"]
+
+    # suppress 缺到期日 → 400（不支持永久忽略）
+    st, d = _post(server, key, {"action": "suppress", "operator": "Rex",
+                                "reason": "x", "suppress_until": None})
+    assert st == 400
+
+    # 正常 suppress → 留痕 + 状态
+    st, d = _post(server, key, {"action": "suppress", "operator": "Rex",
+                                "reason": "已知悉下季处理", "suppress_until": "2026-07-31"})
+    assert st == 200 and d["status"] == "suppressed" and len(d["audit_hash"]) == 16
+
+    # 不存在的 key → 404
+    st, _ = _post(server, "2026-06-30|NOPE|R_X",
+                  {"action": "ack", "operator": "Rex", "reason": "y"})
+    assert st == 404
+
+    # 非法动作 → 422（pydantic 枚举前）或经引擎 ValueError 400；这里动作自由字符串，
+    # 引擎 ValueError → 400
+    st, _ = _post(server, key, {"action": "drop", "operator": "Rex", "reason": "y"})
+    assert st == 400
