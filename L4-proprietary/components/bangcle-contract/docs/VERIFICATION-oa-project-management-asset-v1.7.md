@@ -3,7 +3,7 @@
 - 日期：2026-12-06
 - 校准依据：OA 审批链实读（ApprovalLogReader.read_approval_chain）6 单任立民本人批注
   （ground truth 存 `tmp/pm-approval-chains.json`）
-- 验收结论：**通过**（534 passed / 0 failed；6 单中 4 单参考项目完全一致、状态标签全对齐、
+- 验收结论：**通过**（535 passed / 0 failed；6 单中 4 单参考项目完全一致、状态标签全对齐、
   场景化注 6/6 触发正确）
 
 ## 1. 6 单 ground truth（任立民实批原文）
@@ -27,6 +27,8 @@
   （890798 2850 实证——有 5 个验收归档但验收单未客户确认，Rex 标未验收）。
 
 ### 2.2 参考项目召回/排序与人工查找一致（问题②）
+- **签约项内未交付优先**（890736）：排序键在 product/客户一致性之前插入「未交付」，
+  输出 2793→**2002(未交付,#2)**→2888→2837，与 Rex #1-#4 顺序一致（v1.6 全量零回归）。
 - **省份锚定** `_province_of()`：890798 跨省农信社串场剔除（190 个跨省候选 → 福建本省 3 项），
   同省集成商/驻场保留（890736 2837 客户=湖南云移信息安全技术有限公司）。
 - **820 POC 首引**：type_pref 提前到活跃态之前（890736 首引 POC 2793）。
@@ -41,7 +43,9 @@
   - `subject_research`（课题类，890768）：标题/申请原因（新增 `apply_reason` 字段抽取，
     field12980 sqly）含 课题/揭榜/赛迪/攻关
   - `poc_reason`（890754）：签约项**产品命中 + 授权未到期**（在服务期）仍申请 POC
-  - `resource_plan`（890798）：签约项部分交付部分验收 + 授权已到期
+  - `resource_plan`（890798）：触发源为 820「PoC/试用内容及注意事项」(field13071) 流程备注
+    本身含明确时限+指定人力（「12月17日开标…一周内完成，请分配给…工程师吴庆宇」）；
+    890697「Android应用加固」/890815「延期一个月」/「无」均不命中（正则区分）
   - `signed_acceptance`（890697/890798）：签约项已交付未验收/部分交付 + 授权已到期
   - `deliver_date`（890736）：820 存在未交付签约项
   - `poc_extension`：审批链含「延期」意见（**已删除**——890815 延期是下游方宁意见，
@@ -49,13 +53,14 @@
 - 渲染层 `render_remark`：注改为「注：第一条；第二条」分号连贯、去「提示：」前缀（贴合 Rex 手批）。
 
 ## 3. 新增字段/资产
-- `FieldMap.apply_reason`（815 提前实施申请原因，field12980；820 暂空）+
-  `ProjectOrder.apply_reason` 解析（浏览框结构 `maindata.field12980.value`）。
+- `FieldMap.apply_reason`（815 提前实施申请原因，field12980）+ `ProjectOrder.apply_reason`。
+- `FieldMap.poc_note`（820 PoC/试用内容及注意事项，field13071 PoC_ssnr；
+  值 `maindata.field13071.value`）+ `ProjectOrder.poc_note`——resource_plan 触发源。
 
 ## 4. 测试证据
-- `tests/unit/test_pm_v17.py`：25 用例（省份提取/项目类型/验收标签签约专属/部分交付部分验收/
+- `tests/unit/test_pm_v17.py`：26 用例（省份提取/项目类型/验收标签签约专属/部分交付部分验收/
   820 排序收敛/终态签约不引/场景化注触发）。
-- 全量：**534 passed, 7 skipped（ONES 实时依赖探测）, 1 deselected（c5 企微依赖）**，零回归。
+- 全量：**535 passed, 7 skipped（ONES 实时依赖探测）, 1 deselected（c5 企微依赖）**，零回归。
 - 在线实查（CDP 9333 + ones.basic 自动登录，无需人工）：6 单输出与上文 §2 一致。
 
 ## 5. 已知边界（不臆造）

@@ -1031,6 +1031,12 @@ def _select(
     refs.sort(key=lambda r: (
         0 if project_type(r.name) in type_pref else 1,
         0 if r.status_label in _ACTIVE else 1,
+        # v1.7（Rex 2026-12-05 890736 实证 #2）：同类型活跃项内，**未交付最需推进 →
+        #   优先于已交付未验收，且不受产品命中/客户一致性影响**。Rex 顺序 2002（未交付，
+        #   2026-08，产品未命中）→ 2888 → 2837（均已交付未验收，2888 产品命中）；
+        #   此前 product/ci 键把命中的 2888 提到未交付的 2002 前。类型键仍居首
+        #   （POC 2793 首引不受影响）；916 提前实施未交付优先同理加强。
+        0 if r.status_label == "未交付" else 1,
         0 if r.matched_products else 1,
         # v1.6（Rex 2026-12-03 890491 实证）：客户信息与最终用户强一致者优先。
         #   3712（客户信息=精灵汽车南宁，义务名 6/14 含精灵）vs 1825（客户信息=智马达，

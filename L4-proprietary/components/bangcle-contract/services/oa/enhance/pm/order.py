@@ -85,6 +85,7 @@ class ProjectOrder:
     workflow_id: str = ""
     title: str = ""
     apply_reason: str = ""             # 申请原因/理由（v1.7：815 课题类识别）
+    poc_note: str = ""                 # PoC/试用内容及注意事项（v1.7：820 资源排期识别）
     applicant: str = ""
     apply_time: str = ""
     urgency: str = ""
@@ -238,6 +239,8 @@ def parse(raw_dir: Path, request_id: str, workflow_id: str,
     o.final_user = _value(md.get(fm.final_user)) or _value(md.get(fm.final_user_text))
     if getattr(fm, "apply_reason", ""):
         o.apply_reason = _value(md.get(fm.apply_reason))
+    if getattr(fm, "poc_note", ""):
+        o.poc_note = _value(md.get(fm.poc_note))
     o.pm = _value(md.get(fm.pm))
     o.region_manager = _value(md.get(fm.region_manager)) if fm.region_manager else ""
     o.region_owner = _value(md.get(fm.region_owner)) if fm.region_owner else ""

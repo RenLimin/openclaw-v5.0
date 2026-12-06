@@ -53,6 +53,7 @@ class FieldMap:
     item_sow: str = ""                # 标准实施内容
     item_custom: str = ""             # 是否定制
     apply_reason: str = ""            # 申请原因/理由（815 sqly field12980；v1.7 课题类识别）
+    poc_note: str = ""                # PoC/试用内容及注意事项（820 PoC_ssnr field13071；v1.7 资源排期识别）
     field_semantics: Dict[str, str] = field(default_factory=dict)
 
 
@@ -94,6 +95,7 @@ _MAPS: Dict[str, FieldMap] = {
         item_category="field29767", item_type="field29768", item_name="field29954",
         item_code="field13136", item_qty="field13098", item_unit="field26932",
         item_sow="field26934", item_custom="field26933",
+        poc_note="field13071",
     ),
 }
 

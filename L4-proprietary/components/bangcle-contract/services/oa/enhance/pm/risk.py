@@ -6,6 +6,8 @@
 """
 from __future__ import annotations
 
+import re
+
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Sequence
 
@@ -41,6 +43,14 @@ _RISK_ORDER = (
     "deliver_date",
     "poc_extension",
 )
+
+# v1.7：820「PoC/试用内容及注意事项」(field13071) 资源排期信号——
+# 明确时限（开标/截止/X日内）或指定人力（请分配…工程师/驻场/资源排期/人力）。
+# 「延期一个月」是时长而非时限/排期，不命中（890815）。
+_RE_RESOURCE = re.compile(
+    r"开标|截[止至]|(?:\d+|一|两|二|三|几)\s*(?:日|天|周|个?月)\s*内"
+    r"|请?分配给?[^，。；,;]{0,12}(?:工程师|经理|人员|团队)"
+    r"|远程支持工程师|驻场|资源排期|人力")
 
 
 def _dedup(items: Sequence[str]) -> List[str]:
@@ -230,10 +240,14 @@ def assess(
                 "立项前，请与营销侧明确同客户同产品已交付且在服务期内，POC 申请的原因！",
             ))
 
-        # 7) 资源排期（仅 890798）：存在部分交付部分验收的签约项且授权已到期
-        #    （在施但授权将止/已止）→ 与安服确认资源排期。
-        #    890754 1323 同状态但授权至 2027 未到期 → 不触发。
-        if any(r.status_label == "部分交付部分验收" and _expired(r) for r in signed):
+        # 7) 资源排期（890798）：触发源是 820「PoC/试用内容及注意事项」(field13071)
+        #    流程备注本身含**明确时限 + 指定人力**（890798：「12月17日开标…一周内需要完成，
+        #    请分配给远程支持工程师吴庆宇」）→ Rex 据此注「请参考流程备注信息与安服团队
+        #    确认资源排期」。不依赖参考项目状态（避免与 signed_acceptance 共因）。
+        #    排期信号：开标/截止/X日内 等时限，或「请分配…工程师/人员」人力安排；
+        #    「延期一个月」(890815) 是时长而非时限/排期，不命中。
+        note = (getattr(order, "poc_note", "") or "").strip()
+        if note and note != "无" and _RE_RESOURCE.search(note):
             risks.append(Risk(
                 "resource_plan", "提示",
                 "立项前，请参考流程备注信息与安服团队确认资源排期",

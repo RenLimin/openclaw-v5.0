@@ -179,6 +179,8 @@ class _O:
     customer = ""
     final_user = "测试客户"
     project_code = ""
+    apply_reason = ""
+    poc_note = ""
 
 
 def test_risk_subject_research():
@@ -221,15 +223,25 @@ def test_risk_poc_reason_not_when_license_expired():
     assert "signed_acceptance" in codes
 
 
-def test_risk_resource_plan_partial_expired():
-    """890798 2850：部分交付部分验收 + 授权已到期 → 资源排期 + 催验收。"""
+def test_risk_resource_plan_poc_note():
+    """890798：PoC 注意事项含明确时限+指定人力（开标/一周内/工程师）→ 资源排期注。
+    触发源是流程备注 field13071，与参考项目状态无关。"""
     from services.oa.enhance.pm.risk import assess
     o = _O()
-    r = _signed("2850", "部分交付部分验收", "2024-09-24 ~ 2026-11-04")
+    o.poc_note = "12月17日开标，有一个新的APP三端需要做合规检测，一周内需要完成，请分配给远程支持工程师吴庆宇"
+    r = _signed("2850", "已交付未验收", "2024-09-24 ~ 2026-11-04")
     codes = [x.code for x in assess(o, [r], None)]
     assert "resource_plan" in codes
     assert "signed_acceptance" in codes
-    assert "poc_reason" not in codes   # 产品未命中
+
+
+def test_risk_resource_plan_not_on_plain_note():
+    """890697「Android应用加固」/890815「延期一个月」/「无」→ 不触发资源排期。"""
+    from services.oa.enhance.pm.risk import assess
+    for note in ("Android应用加固", "原账号延期一个月", "无", ""):
+        o = _O(); o.poc_note = note
+        codes = [x.code for x in assess(o, [_signed("2901", "已交付未验收")], None)]
+        assert "resource_plan" not in codes, note
 
 
 def test_risk_delivered_no_license_no_chase():
