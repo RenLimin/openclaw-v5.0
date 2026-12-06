@@ -297,11 +297,15 @@ def _candidate_projects_by_name(end_user: str, customer: str,
     return out
 
 def _agent_resale_checks(result: LineageResult, *, end_user: str,
-                         customer: str, contract_name: str) -> bool:
-    """代理商转售两级核查（v1.8，Rex 890821 实批）。
+                         customer: str, contract_name: str,
+                         party_type: str = "") -> bool:
+    """代理商转售两级核查（v1.8 起；v1.9 增结构化信号）。
 
-    识别：最终用户名（去公司后缀后的核心名）未出现在合同名/甲方中，而合同以另一
-    渠道商名义签订（华讯采购合同，最终用户宁波通商银行）→ 代理商转售。
+    识别代理转售（合同以渠道商名义签订、最终用户为第三方）：
+      · **v1.9 权威信号**：OA maindata field27999（甲方类型 jflx）party_type=="2"
+        即代理商——即使附件文件名按最终用户命名（890839「元鼎智能…合同」、890910
+        「华闻合同」）也必须判转售，不再被文件名启发短路。
+      · **v1.8 回退启发**：party_type 缺失的旧单，按合同名/甲方是否含最终用户品牌推断。
     输出两条只读提示：① 明确最终用户↔代理商已签相关合同；② 明确两级验收方式
     （我司↔代理商、代理商↔最终用户）。
     """
@@ -309,16 +313,28 @@ def _agent_resale_checks(result: LineageResult, *, end_user: str,
     core = re.sub(r"(股份有限|有限责任|有限)?公司$", "", eu).strip()
     name = contract_name or ""
     party = customer or ""
-    if not core or len(core) < 2 or not name:
+    if not eu:
         return False
-    # 最终用户品牌已在合同名/甲方中 → 直签（如「东莞证券鸿蒙…续约」含「东莞证券」）。
-    if core in name or core in party or eu in name:
-        return False
-    # 续约/续保但合同名完全不含最终用户品牌（买方名≠最终用户，如「华讯app加固合同」
-    # 的最终用户是宁波通商银行）→ 代理/渠道转售，提示两级合同与两级验收（非阻断）。
-    # 去公司后缀后的最短可读品牌（如「宁波通商银行」→「宁波通商」）也未命中才判间接。
-    short_core = core[:4] if len(core) >= 4 else core
-    if short_core and short_core in name:
+
+    # v1.9：OA 结构化权威字段——甲方类型=代理商（selectvalue "2"）→ 直接判转售。
+    structural_agent = (str(party_type or "").strip() == "2")
+
+    if not structural_agent:
+        # 回退启发（仅旧单无 party_type 时）：
+        if not core or len(core) < 2 or not name:
+            return False
+        # 最终用户品牌已在合同名/甲方中 → 直签（如「东莞证券鸿蒙…续约」含「东莞证券」）。
+        if core in name or core in party or eu in name:
+            return False
+        # 续约/续保但合同名完全不含最终用户品牌（买方名≠最终用户，如「华讯app加固合同」
+        # 的最终用户是宁波通商银行）→ 代理/渠道转售，提示两级合同与两级验收（非阻断）。
+        # 去公司后缀后的最短可读品牌（如「宁波通商银行」→「宁波通商」）也未命中才判间接。
+        short_core = core[:4] if len(core) >= 4 else core
+        if short_core and short_core in name:
+            return False
+
+    # 幂等：同一 result 不重复产出（防御多处调用）。
+    if any(f.kind == "agent_two_level_contract" for f in result.findings):
         return False
     result.findings.append(LineageFinding(
         "关注", "agent_two_level_contract",
@@ -440,9 +456,7 @@ def _fallback_renewal_by_name(result: LineageResult, *, end_user: str,
                             for p in others)))
         hit = True
 
-    if hit:
-        _agent_resale_checks(result, end_user=end_user,
-                             customer=customer, contract_name=contract_name)
+    # v1.9：两级结构核查已上移到 check_lineage 主入口统一执行，此处不再耦合调用。
     return hit
 
 
@@ -460,6 +474,20 @@ def check_lineage(*, body_text: str, form: Optional[OrderForm] = None,
     result.nature = cls["nature"]
     result.nature_label = NATURE_LABEL[cls["nature"]]
     result.original_contract_no = cls["original_contract_no"]
+
+    # v1.9：代理商转售两级结构核查——只依赖 OA 表单（甲方类型/最终用户/合同名），
+    #   与「新签/续约」「ONES 能否反查到原项目」无关，故在所有追溯 return 之前统一执行一次。
+    #   修 v1.8 门控盲区：890839（新签）/890910（续约但原项目查无）此前被早退吞掉。
+    if form is not None:
+        try:
+            _agent_resale_checks(
+                result,
+                end_user=getattr(form, "end_user", "") or "",
+                customer=getattr(form, "contract_party_a", "") or "",
+                contract_name=getattr(form, "contract_name", "") or "",
+                party_type=getattr(form, "party_type", "") or "")
+        except Exception:  # noqa: BLE001 - 结构核查失败不阻断原项目追溯
+            pass
 
     if result.nature == NATURE_NEW:
         # 新签无原合同追溯项；若正文却带了 XSZS（少见），仍追溯一次
@@ -525,13 +553,7 @@ def check_lineage(*, body_text: str, form: Optional[OrderForm] = None,
     # 分性质判定
     if result.nature == NATURE_RENEWAL:
         _judge_renewal(result, projects, new_start_raw)
-        # v1.8：代理商转售两级核查（最终用户↔代理商合同 + 两级验收，890821 实批）
-        try:
-            _agent_resale_checks(result, end_user=(form.end_user if form else "") or "",
-                                 customer=(form.contract_party_a if form else "") or "",
-                                 contract_name=(form.contract_name if form else "") or "")
-        except Exception:  # noqa: BLE001
-            pass
+        # v1.9：代理商转售两级核查已上移主入口统一执行（覆盖新签/原项目查无各路径）。
         # v1.7 G2：续约场景客户有进行中提前实施项目 → 追认提示
         try:
             _adv_retroactive_check(result, end_user=(form.end_user if form else "") or "",

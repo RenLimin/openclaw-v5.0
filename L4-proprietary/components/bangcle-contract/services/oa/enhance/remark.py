@@ -199,6 +199,16 @@ def render_remark(
                 str(f.get("message", "")).replace("\n", " ")[:110]))
         if len(_fs) > 3:
             lines.append("…另有 %d 条（见 approval-summary.json）" % (len(_fs) - 3))
+    elif ln and any(str(f.get("kind", "")).startswith("agent_two_level")
+                    for f in (ln.get("findings") or [])):
+        # v1.9：新签无原合同追溯，但若 OA 甲方类型=代理商，仍渲染两级结构核查提示。
+        _ag = [f for f in (ln.get("findings") or [])
+               if str(f.get("kind", "")).startswith("agent_two_level")]
+        lines.append("R4 代理商两级结构核查：%s（ONES 实时 %s）" % (
+            ln.get("nature_label", "新签"), ln.get("queried_at") or _DATE))
+        for i, f in enumerate(_ag[:2], 1):
+            lines.append("%d. [%s] %s" % (
+                i, f.get("level", ""), str(f.get("message", "")).replace("\n", " ")[:110]))
 
     # R3 合同全文条款/风险点（仅提供原文时）
     if contract_text and (cl or rp):
