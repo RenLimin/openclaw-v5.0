@@ -159,4 +159,40 @@ CREATE TABLE IF NOT EXISTS cockpit_key_account (
 
 CREATE INDEX IF NOT EXISTS idx_cockpit_keyacct_year
     ON cockpit_key_account(effective_year, status);
+-- B class ONES raw snapshots (DESIGN-BCLASS-ONES-SLA §5)
+CREATE TABLE IF NOT EXISTS ones_impl_task_snapshot (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    batch_id INTEGER NOT NULL REFERENCES cockpit_import_batch(id),
+    task_number INTEGER NOT NULL,
+    task_name TEXT,
+    status_category TEXT,
+    status_name TEXT,
+    plan_start INTEGER,
+    plan_end INTEGER,
+    actual_start INTEGER,
+    actual_finish INTEGER,
+    create_time INTEGER,
+    extra_json TEXT,
+    UNIQUE(batch_id, task_number)
+);
+CREATE INDEX IF NOT EXISTS idx_ones_impl_snap_batch
+    ON ones_impl_task_snapshot(batch_id, status_category);
+
+CREATE TABLE IF NOT EXISTS ones_ticket_snapshot (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    batch_id INTEGER NOT NULL REFERENCES cockpit_import_batch(id),
+    task_number INTEGER NOT NULL,
+    task_name TEXT,
+    status_category TEXT,
+    status_name TEXT,
+    priority TEXT,
+    product TEXT,
+    actual_start INTEGER,
+    actual_finish INTEGER,
+    create_time INTEGER,
+    extra_json TEXT,
+    UNIQUE(batch_id, task_number)
+);
+CREATE INDEX IF NOT EXISTS idx_ones_ticket_snap_batch
+    ON ones_ticket_snapshot(batch_id, status_category);
 """

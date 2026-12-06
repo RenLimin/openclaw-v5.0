@@ -1,0 +1,56 @@
+# B 类 KPI（K6/K7/K15）ONES 口径配置
+# DESIGN-BCLASS-ONES-SLA-v1.0.md（owner 2026-12-06 审核通过）
+# ⚠️ 阈值唯一权威来源：ONES wiki space Xf2tGjRs / page WmLSZKYx《客户问题及故障处理要求》
+#    本文件是该 wiki 的受控镜像；wiki 改阈值时需重新抓取对账（后续加变更检测）。
+meta:
+  caliber_version: "bclass-ones-sla-1.0"
+  wiki_space: Xf2tGjRs
+  wiki_page: WmLSZKYx
+  wiki_url: "https://ones.bangcle.com/wiki/#/team/RZxvwUZ8/space/Xf2tGjRs/page/WmLSZKYx"
+  extracted_at: "2026-12-06"
+  caliber_kind: customer_promised   # owner 拍板：对外客户承诺 SLA（非内部 OLA）
+
+ones:
+  team_uuid: RZxvwUZ8
+  issue_type_impl: "87NHT5Ye"        # 任务/产品实施
+  issue_type_ticket: "83ufpXoB"      # 工单
+  sub_issue_type_ticket: "3kHAYgap" # 子工单
+  # 自定义字段 uuid（GraphQL 取法 _<uuid>，秒级 epoch）
+  field:
+    impl_start: D7DEhUBB             # 任务开始时间节点
+    impl_finish: 3H1oSw7B            # 任务完成时间节点
+    ticket_start: SnMd7pEp           # 工单开始时间节点
+    ticket_finish: SHhoWvPT          # 工单完成时间节点
+    product: "5KyWLnLx"           # 所属产品（object {value}）
+    priority: field012            # 优先级（枚举：最高/较高/普通/较低）
+    customer_grade: "9Da3uSfi"    # 客户级别（type2 自由文本，实测多为空；SAB/CDE 分级留未来增强）
+  # 权威视图（仅口径交叉校验，不作 K6 分母）
+  view:
+    impl_over7d: BVL9LsVB            # JF-产品实施任务-超7天未完成
+    ticket_after_sales_over7d: 4BBG8PZT  # JF-产品售后工单-超7天未解决
+
+# K7：优先级 → 对外承诺解决 SLA（小时）。较低=同迭代周期，不纳入及时率。
+# O-1 实测：工单无客户级别(SAB/CDE)字段 → 普通档默认取较宽 CDE=168h。
+sla_hours_by_priority:
+  最高: 8
+  较高: 48
+  普通: 168        # CDE=7天（customer_grade_default: CDE）
+  较低: null       # 同产品迭代周期 → excluded
+customer_grade_default: CDE
+priority_unknown_policy: unknown     # 未知优先级不静默归并 → unknown，不进 K7 分母
+
+# K6 / K7 滚动窗口（月）
+window_months: 3
+# 覆盖率门槛：可判定样本 < min_sample 或覆盖率 < min_coverage → live-partial
+min_sample: 30
+min_coverage: 0.20
+
+# K15：成熟产品售后工单，年度同比（2026 vs 2025），中位数，目标 -5%
+k15:
+  scope: mature_after_sales
+  statistic: median
+  baseline_year: 2025
+  current_year: 2026
+  target_change: -0.05
+  mature_products_file: config/cockpit/ones_mature_products.yaml
+  # 清单未核定前 K15 输出 live-partial + coverage，不用全量冒充
