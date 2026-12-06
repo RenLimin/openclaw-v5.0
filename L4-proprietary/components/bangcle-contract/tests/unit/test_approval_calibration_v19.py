@@ -103,3 +103,55 @@ def test_request_title_rendered_in_remark_header():
 # 8) OrderForm.to_dict 带出 request_title
 def test_orderform_request_title_dict():
     assert OrderForm(request_id="x", request_title="T").to_dict()["request_title"] == "T"
+
+
+# 9) 纯行政区划短锚点必须剔除，防跨省/市同地名的不同法人误召回（890928 实证）
+def test_pure_region_short_anchor_pruned():
+    a = lineage._end_user_anchors("四川省总工会")
+    assert "四川省总工会" in a          # 全称保留
+    assert "四川省总" in a              # 含主体字的短锚点保留
+    assert "四川省" not in a            # 纯省名泛锚点剔除（误召回四川医保局的根因）
+    a2 = lineage._end_user_anchors("深圳市元鼎智能创新有限公司")
+    assert "深圳市" not in a2 and "深圳市元" in a2
+    # 黄金单锚点不受影响（尾字非行政区划）
+    assert "宁波通" in lineage._end_user_anchors("宁波通商银行股份有限公司")
+    assert "东莞证" in lineage._end_user_anchors("东莞证券股份有限公司")
+
+
+# 10) 跨客户项目（省医保局）不得通过「四川省总工会」锚点校验
+def test_foreign_legal_entity_fails_anchor():
+    anchors = lineage._end_user_anchors("四川省总工会")
+    foreign = "【SSXM-2025-1022-3163】四川省医疗保障局提前实施2025-10-2"
+    own = "【SSXM-xxxx】四川省总工会移动安全2026"
+    assert not any(a in foreign for a in anchors)   # 不同法人不召回
+    assert any(a in own for a in anchors)           # 本客户仍命中
+
+
+# 11) 明细产品目录标签「服务续签/产品续签」不得把增购单误判成续约（890928 实证）
+def test_nature_product_catalog_label_not_renewal():
+    body = ("销售类别\t老客户增购\t合同类型\t正式合同\n"
+            "Android应用加固软件V7.0\tSP-AAP-7.0-PC-PLUS\t服务续签\t安全保护线\n"
+            "iOS应用加固软件V4.0\tSP-IAP-4.0-PC\t服务续签\t安全保护线\n")
+    form = OrderForm(request_id="890928",
+                     contract_name="四川总工会2026年移动安全服务合同20261206",
+                     end_user="四川省总工会", party_type="2", items=[])
+    assert lineage.classify_nature(body, form)["nature"] == lineage.NATURE_NEW
+
+
+# 12) 叙述层「续保」真凭证仍判续约（890821：类别填错但续保附件/条款在）
+def test_nature_narrative_xubao_still_renewal():
+    body = ("产品续签\n"  # 明细标签（应被剥离）
+            "附件：厂家直下续保服务.docx\n条款：续保清单如下\n"
+            "服务开始日期：2026-07-14\n服务结束日期：2027-07-13\n")
+    form = OrderForm(request_id="890821", contract_name="华讯app加固合同",
+                     end_user="宁波通商银行股份有限公司", items=[])
+    assert lineage.classify_nature(body, form)["nature"] == lineage.NATURE_RENEWAL
+
+
+# 13) 主表「老客户续约」仍判续约（890834/890910）
+def test_nature_main_renewal_keyword():
+    body = "销售类别\t老客户续约\n原销售合同编号：XSZS2411120906\n"
+    form = OrderForm(request_id="890910", contract_name="华闻合同",
+                     end_user="华闻期货有限公司", items=[])
+    c = lineage.classify_nature(body, form)
+    assert c["nature"] == lineage.NATURE_RENEWAL and c["original_contract_no"] == "XSZS2411120906"

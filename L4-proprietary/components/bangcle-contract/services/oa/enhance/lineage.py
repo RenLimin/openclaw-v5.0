@@ -99,8 +99,12 @@ def classify_nature(body_text: str, form: Optional[OrderForm] = None,
     ``{"nature", "original_contract_no"}``。
     纯本地解析（body/合同名），不触网。
     """
-    text = body_text or ""
+    raw_text = body_text or ""
     name = (form.contract_name if form else "") or ""
+    # v1.9（890928 实证）：明细表产品行有「服务类型目录下拉」，选项含「产品续签/服务续签」
+    # （selectvalue 3，与产品型号 SP-xxx 并列），那是产品分类标签、非合同性质叙述；
+    # 真续约在主表必有「老客户续约/续约」或条款「续保」等真凭证。匹配性质词前先剥离该目录标签。
+    text = raw_text.replace("产品续签", "").replace("服务续签", "")
     # field10441 风格句子「该流程为合同编号XSZS…合同的终止协议」在 body 渲染版同样出现
     nature = NATURE_NEW
     original = ""
@@ -119,10 +123,12 @@ def classify_nature(body_text: str, form: Optional[OrderForm] = None,
           or ("框架协议的补充" in text) or ("框架合同" in text and "补充合同" in text)):
         nature = NATURE_FRAMEWORK_AMEND
     # 3) 续约/续签
-    elif any(k in text for k in ("老客户续约", "产品续签", "续约", "续签")) or \
+    elif any(k in text for k in ("老客户续约", "续保", "续约", "续签")) or \
             any(k in name for k in ("续约", "续签", "2027", "2026")) and ("续" in text):
-        # 末项保守：仅当正文确有「续」才按年份推断，避免新签 2027 合同误判
-        if any(k in text for k in ("老客户续约", "产品续签", "续约", "续签")):
+        # 末项保守：仅当正文确有「续」才按年份推断，避免新签 2027 合同误判。
+        # 「续保」为强续约叙述词（890821 实证：明细标签剥离后，续保附件/条款是唯一真凭证）；
+        # 明细产品目录标签「产品续签」已在上方剥离，不再计入。
+        if any(k in text for k in ("老客户续约", "续保", "续约", "续签")):
             nature = NATURE_RENEWAL
 
     # 原合同编号：终止分类句中的 XSZS 最可信；否则取正文全部 XSZS 中「非本单」者
@@ -206,13 +212,27 @@ def _contract_keyword(contract_name: str, end_user: str, customer: str) -> str:
     return re.sub(r"[\s（）()【】\-—_]", "", kw).strip()
 
 
+# 短锚点恰停在行政区划边界（省/市/区/县/旗/盟/州）即为纯地名泛锚点：
+# 如「四川省总工会」前3字=「四川省」会跨客户误召回「四川省医疗保障局」（890928 实证），
+# 「深圳市…」前3字=「深圳市」同理。全称锚点精确、不受此限。
+_RE_PURE_REGION_TAIL = re.compile(r"[省市区县旗盟州]$")
+
+
 def _end_user_anchors(end_user: str, customer: str = "") -> List[str]:
-    """最终用户硬锚点（去括号全称 + 前 4/3/2 字）。代理商名不进锚点。"""
+    """最终用户硬锚点（去括号全称 + 前 4/3 字短锚点）。代理商名不进锚点。
+
+    v1.9：短锚点若退化为纯行政区划名（尾字为省/市/区/县…）则剔除，防止跨省/市
+    同地名的不同法人客户被误召回；保留含主体字的短锚点（如「四川省总」「深圳市元」）。
+    """
     anchors: List[str] = []
     bare = re.sub(r"[（(].*?[）)]", "", end_user or "").strip()
     for token in (bare, bare[:4], bare[:3]):
-        if token and len(token) >= 2 and token not in anchors:
-            anchors.append(token)
+        if not token or len(token) < 2 or token in anchors:
+            continue
+        # 仅对短锚点（非全称）做纯地名过滤
+        if token != bare and _RE_PURE_REGION_TAIL.search(token):
+            continue
+        anchors.append(token)
     return anchors
 
 

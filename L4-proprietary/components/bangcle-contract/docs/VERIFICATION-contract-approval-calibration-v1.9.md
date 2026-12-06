@@ -64,3 +64,31 @@ verdict 不变：890839=退回补充（真实 block：验收方式未明确）�
   - approval-summary.json todos.request_name 由空回填为流程标题。
 - 改动追加：`oa_form.py`（request_title + 读 meta.json）、`remark.py`（抬头）、
   `orchestrator.py`（TodoItem 回填）、`cli/contractctl.py`（终端行）。
+
+## 7. 增补验收：第 3 单 890928（王哲·四川总工会）两处误报修复
+
+实时发现 workflowid=757 当前 **3 单**待办：890839、890910、**890928（当天新建）**。处理 890928 时查出并修掉两处误报：
+
+1. **跨客户锚点误召回**：最终用户「四川省总工会」短锚点退化出纯省名「四川省」，把不同法人
+   「四川省医疗保障局」提前实施项目 SSXM-2025-1022-3163 召回。修复 `_end_user_anchors`：
+   短锚点尾字为省/市/区/县/旗/盟/州行政区划则剔除（保留「四川省总」）。
+2. **明细产品标签污染性质**：明细表产品行「服务类型目录下拉」选了 3 次「服务续签」，
+   被 classify_nature 当续约信号，误判续约并要求核对原合同号。修复：性质匹配前剥离
+   「产品续签/服务续签」目录标签；续约词补「续保」（890821 真凭证）。
+
+6 单性质分类终验（全对）：890821/890834/890910=renewal，890777/890839/**890928**=new。
+890928 在线复验：R4=代理商两级结构核查（**新签**，成都骤驰→四川省总工会，三重信号印证），
+省医保局项目消失，不再要求核对原合同号。
+
+- 新增单测 9–13（锚点纯地名剔除、跨法人不召回、产品标签不判续约、续保真凭证判续约、主表续约词）。
+- 本任务相关全套：**533 passed, 2 skipped**（另见下方第 8 节：2 个失败为别会话写回 WIP，非本任务）。
+- 三单最终在线复跑（tmp/oa-approval-20261206-final）：890839/890910 结论零副作用，890928 三处全对。
+
+## 8. 已隔离的非本任务失败（不处理、仅留证）
+
+全量出现 2 个失败：`test_oa_approval_log.py::test_oa_connector_real_write_rejected`、
+`test_oa_writeback_capability.py::test_full_dry_run_chain_records_simulated_confirmed_effect`。
+经 git 核实属**别的会话未提交 WIP**（`contract_review/ontology_bridge/oa_connector.py` 已改、
+`write_endpoint.py` 与 `test_oa_writeback_capability.py` 为未跟踪新文件）：新冻结消息串
+「P4.2 未闭合」与旧测试期望串「P4.2 写端点契约未闭合」不一致的半成品。与本任务
+（services/oa/enhance 合同核查）无 import 交集，按「不碰并行会话 WIP」红线未改动，交还原会话收口。
