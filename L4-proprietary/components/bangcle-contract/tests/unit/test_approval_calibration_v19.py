@@ -87,3 +87,19 @@ def test_agent_check_idempotent():
     lineage._agent_resale_checks(res, **kw)
     n2 = len([f for f in res.findings if f.kind == "agent_two_level_contract"])
     assert n1 == n2 == 1
+
+
+# 7) 流程标题进入 remark 抬头（人读锚点，不再只剩单号）
+def test_request_title_rendered_in_remark_header():
+    from services.oa.enhance.remark import render_remark
+    f = OrderForm(request_id="890839", request_title="销售合同审核流程-曾铭-2026-12-04",
+                  contract_name="元鼎智能-安全服务销售合同",
+                  end_user="深圳市元鼎智能创新有限公司", items=[])
+    out = render_remark(f, checks=[])
+    head = out.splitlines()
+    assert head[1] == "流程：销售合同审核流程-曾铭-2026-12-04（OA 单号 890839）"
+
+
+# 8) OrderForm.to_dict 带出 request_title
+def test_orderform_request_title_dict():
+    assert OrderForm(request_id="x", request_title="T").to_dict()["request_title"] == "T"

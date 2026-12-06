@@ -295,6 +295,9 @@ def run_approval(
             # 3) 解析表单 + R1/R2
             form = parse_order_form(raw_dir, rid)
             res.form = form
+            # v1.9：--requestid 直跑时待办无标题，用单据 meta 流程标题回填（人读锚点）。
+            if not t.request_name and getattr(form, "request_title", ""):
+                t.request_name = form.request_title
             enhanced = run_enhance(
                 request_id=rid,
                 raw_dir=raw_dir,

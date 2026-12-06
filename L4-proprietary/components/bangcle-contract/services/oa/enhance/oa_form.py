@@ -137,6 +137,7 @@ class OrderForm:
     """OA 单据解析结果（R1/R2 共同输入）。"""
 
     request_id: str = ""
+    request_title: str = ""
     end_user: str = ""
     contract_party_a: str = ""
     party_type: str = ""
@@ -153,6 +154,7 @@ class OrderForm:
     def to_dict(self) -> Dict[str, Any]:
         return {
             "request_id": self.request_id,
+            "request_title": self.request_title,
             "end_user": self.end_user,
             "contract_party_a": self.contract_party_a,
             "party_type": self.party_type,
@@ -224,6 +226,16 @@ def parse_order_form(raw_dir: Path, request_id: str) -> OrderForm:
 
     form = OrderForm(request_id=request_id)
     form.__dict__.update(_parse_main_fields(main_raw))
+    # OA 流程标题（如「销售合同审核流程-曾铭-2026-12-04」）在 capture 落盘的 meta.json；
+    # best-effort：缺失/损坏不影响主解析（fail-open，仅显示层信息）。
+    meta_path = Path(raw_dir) / request_id / "meta.json"
+    if meta_path.exists():
+        try:
+            form.request_title = str(
+                (json.loads(meta_path.read_text(encoding="utf-8")) or {}).get("title") or ""
+            ).strip()
+        except (json.JSONDecodeError, OSError):
+            form.request_title = ""
     if detail_raw is not None:
         form.items = _parse_items(detail_raw)
     form.field_semantics = {

@@ -120,6 +120,10 @@ def render_remark(
 
     lines: List[str] = []
     lines.append("【审批建议】%s" % verdict)
+    # v1.9：OA 流程标题置顶（人能直接对上是哪个审批单），单号作括号锚点。
+    _req_title = _form_field(form, "request_title") or ""
+    if _req_title:
+        lines.append("流程：%s（OA 单号 %s）" % (_req_title, form.request_id))
     lines.append(
         "合同：%s（%s，%s 元，%s）" % (
             _form_field(form, "contract_name") or "【未取到】",

@@ -361,7 +361,9 @@ def cmd_oa_approval(args) -> int:
             print("  ⚠️  %s: %s" % (r["request_id"], r["error"]))
         else:
             verdict = [l for l in r["remark"].splitlines() if l.startswith("【审批建议】")]
-            print("  • %s %s" % (r["request_id"], verdict[0] if verdict else ""))
+            _title = ((r.get("form") or {}).get("request_title") or "").strip()
+            _label = ("%s（%s）" % (_title, r["request_id"])) if _title else r["request_id"]
+            print("  • %s %s" % (_label, verdict[0] if verdict else ""))
     return 0
 
 

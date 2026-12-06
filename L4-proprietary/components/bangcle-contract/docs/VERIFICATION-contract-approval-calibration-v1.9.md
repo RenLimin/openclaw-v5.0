@@ -54,3 +54,13 @@ verdict 不变：890839=退回补充（真实 block：验收方式未明确）�
 - 全程 OA 只读，无任何审批/退回/转发写操作；不启用云端多模态。
 - field27999 选项全集未取全时以 value「2」为代理商判据（5 单实测稳定）。
 - 旧单无 party_type 时保留 v1.8 文件名启发，不改变既有行为。
+
+## 6. 增补验收：OA 流程标题人读可见（owner 反馈）
+
+- 单测：v19 文件新增第 7/8 用例（抬头渲染、to_dict）；**全量 550 passed, 2 skipped, 1 deselected**。
+- 在线复验（两单）：
+  - 报告抬头：`流程：销售合同审核流程-曾铭-2026-12-04（OA 单号 890839）` / `…何钰其…（890910）`；
+  - CLI 结果行：`• 销售合同审核流程-曾铭-2026-12-04（890839） 【审批建议】退回补充`；
+  - approval-summary.json todos.request_name 由空回填为流程标题。
+- 改动追加：`oa_form.py`（request_title + 读 meta.json）、`remark.py`（抬头）、
+  `orchestrator.py`（TodoItem 回填）、`cli/contractctl.py`（终端行）。

@@ -78,3 +78,16 @@ value=「0」直签 / 「2」代理商（选择框 selectvalue）。结构化信
 - 全程 OA 只读；不审批/退回/转发。
 - 不启用云端多模态；合同字节不出本机。
 - 仅采信 OA 结构化字段 + 保留旧启发回退；未取得 27999 全集文本映射时以 value「2」为代理商判据（5 单实测）。
+
+## 7. 增补（owner 反馈）：OA 流程标题必须人读可见
+
+owner 反馈「单号（890839/890910）无法直接理解，要明确是哪个流程（标题）」。
+根因：`--requestid` 直跑时 orchestrator 构造 `TodoItem(request_name="")`，而 OA 流程标题
+（如「销售合同审核流程-曾铭-2026-12-04」）其实已由 capture 落盘在 `meta.json.title`，只是没接入报告。
+
+修法（纯显示层，fail-open）：
+- `oa_form.OrderForm` 增 `request_title`，`parse_order_form` best-effort 读 `meta.json.title`（缺失不 fail）；
+- `remark.render_remark` 抬头在【审批建议】下加「流程：<标题>（OA 单号 <rid>）」；
+- orchestrator 用解析到的标题回填空 `TodoItem.request_name`（summary todos 不再空）；
+- CLI 终端结果行由「• 890839」改为「• <流程标题>（890839）」。
+- 新增 2 个单测（抬头渲染 / to_dict）；全量 550 passed。
