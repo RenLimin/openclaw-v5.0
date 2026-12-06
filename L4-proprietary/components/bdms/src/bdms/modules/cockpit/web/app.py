@@ -81,6 +81,22 @@ def create_app() -> FastAPI:
         finally:
             conn.close()
 
+    @app.get("/cockpit/api/key-account-candidates")
+    def key_account_candidates(
+        year: str = "2026",
+        all_years: bool = False,
+        cutoff: str | None = None,
+        period: str = "202606",
+    ):
+        conn = _db.get_connection()
+        try:
+            conn.row_factory = __import__("sqlite3").Row
+            return Q.key_account_candidates(
+                conn, year=None if all_years else year,
+                cutoff=cutoff, period=period, include_designated=True)
+        finally:
+            conn.close()
+
     @app.get("/cockpit/", response_class=HTMLResponse)
     def page():
         return HTMLResponse(_PAGE)

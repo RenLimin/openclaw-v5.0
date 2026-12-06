@@ -18,7 +18,11 @@
   .card .n{font-size:28px;font-weight:700;margin-top:4px}.card .l{color:var(--mut);font-size:12px}
   section{margin-top:26px}h2{font-size:15px;margin:0 0 12px;color:#cdd8f0}
   table{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;overflow:hidden}
-  th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);font-size:13px}
+  th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);font-size:13px;vertical-align:top;word-break:break-word}
+  #dist td{vertical-align:middle}
+  #risks td:nth-child(3){min-width:240px;max-width:380px}
+  #risks td:nth-child(6){max-width:200px}
+  #risks td:nth-child(7){white-space:nowrap}
   th{color:var(--mut);font-weight:600;background:#161d2e}
   tr:last-child td{border-bottom:none}
   .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600}
@@ -27,12 +31,19 @@
   .miss{background:rgba(239,91,91,.18);color:var(--bad)}
   .na{background:rgba(91,103,131,.22);color:var(--mut)}
   .lvl-高{color:var(--bad);font-weight:700}.lvl-中{color:var(--warn);font-weight:700}
-  .bar{height:8px;border-radius:4px;background:#243049;overflow:hidden;margin-top:6px}
+  .barwrap{display:flex;align-items:center;gap:10px}
+  .bar{height:8px;border-radius:4px;background:#243049;overflow:hidden;flex:1;min-width:60px}
   .bar>i{display:block;height:100%;background:var(--accent)}
-  .risk-row{background:rgba(239,91,91,.55)}
+  .barwrap small{width:48px;text-align:right;flex:none}
+  .risk-row{background:rgba(239,91,91,.10)}
   .muted{color:var(--mut)}
   .tag{font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:4px;padding:1px 6px}
   code{color:#9fc0ff}
+  .seg{display:inline-flex;gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-left:10px;vertical-align:middle}
+  .seg button{background:transparent;color:var(--mut);border:0;padding:5px 12px;cursor:pointer;font-size:12px}
+  .seg button.on{background:var(--accent);color:#fff}
+  .esc{color:var(--bad);font-weight:700}
+  .st-active{color:var(--ok)} .st-candidate{color:var(--warn)} .st-revoked{color:var(--mut)}
 </style>
 </head>
 <body>
@@ -57,6 +68,20 @@
   <section>
     <h2>风险清单（Top 100，高风险优先）<span class="muted" id="risktotal"></span></h2>
     <table id="risks"><thead><tr><th>级</th><th>规则</th><th>履约项</th><th>负责人</th><th>部门</th><th>最终用户</th><th>状态</th><th>命中</th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <section>
+    <h2>重点客户候选（D17 · 含税年额≥50万 · 待人工核定）
+      <span class="seg" id="yaSeg">
+        <button data-all="0" class="on">当年归档</button>
+        <button data-all="1">跨年累计</button>
+      </span>
+      <span class="muted" id="kasummary"></span>
+    </h2>
+    <table id="ka"><thead><tr>
+      <th>最终用户</th><th>签约客户</th><th>含税年额</th><th>合同数</th>
+      <th>在手风险</th><th>中风险将升高</th><th>核定态</th>
+    </tr></thead><tbody></tbody></table>
   </section>
 </main>
 <script>
@@ -86,8 +111,7 @@ async function main(){
   document.querySelector("#dist tbody").innerHTML=ov.distribution.map(d=>`
     <tr class="${d.is_risk?'risk-row':''}">
       <td>${d.state_code} · ${esc(d.state_name)}</td><td>${d.count}</td>
-      <td><div class="bar"><i style="width:${d.count/max*100}%;background:${d.is_risk?'var(--bad)':'var(--accent)'}"></i></div>
-      <small class="muted">${pct(d.count,ov.total_obligations)}</small></td></tr>`).join("");
+      <td><div class="barwrap"><div class="bar"><i style="width:${d.count/max*100}%;background:${d.is_risk?'var(--bad)':'var(--accent)'}"></i></div><small class="muted">${pct(d.count,ov.total_obligations)}</small></div></td></tr>`).join("");
 
   const kb=await get("/cockpit/api/kpis");
   document.querySelector("#kpis tbody").innerHTML=kb.items.map(k=>{
@@ -99,6 +123,7 @@ async function main(){
       <td class="muted">${esc(k.data_status||(k.data_class==="C"?"manual":"placeholder"))}</td><td class="muted">${esc(k.owner_dept)}</td></tr>`;
   }).join("");
 
+  loadKA(false);
   const rl=await get("/cockpit/api/risks?limit=100");
   document.getElementById("risktotal").textContent=` 共 ${rl.total} 条，显示前 ${rl.items.length}`;
   document.querySelector("#risks tbody").innerHTML=rl.items.map(r=>`
@@ -110,6 +135,28 @@ async function main(){
       <td>${esc(r.current_status)}${r.suppressed_until?' →'+esc(r.suppressed_until):''}</td>
       <td>${r.hit_count}</td></tr>`).join("");
 }
+
+async function loadKA(allYears){
+  const d=await get("/cockpit/api/key-account-candidates?all_years="+allYears);
+  document.getElementById("kasummary").textContent=
+    ` ${d.candidate_count} 家候选 · ${d.candidates_with_risks} 家有在手风险 · 核定后 ${d.medium_risks_would_escalate_total} 条中风险将自动升高`;
+  document.querySelector("#ka tbody").innerHTML=d.items.map(k=>`
+    <tr>
+      <td>${esc(k.end_user_name)}</td>
+      <td class="muted">${esc(k.customer_name)}</td>
+      <td>${(k.annual_amount/10000).toFixed(1)}万</td>
+      <td>${k.contract_count}</td>
+      <td>${k.open_risks}</td>
+      <td class="${k.medium_risks_would_escalate?'esc':'muted'}">${k.medium_risks_would_escalate}</td>
+      <td class="st-${esc(k.designation_status)}">${({candidate:"待核定",active:"已核定",revoked:"已撤销"})[k.designation_status]||k.designation_status}</td>
+    </tr>`).join("");
+}
+document.querySelectorAll("#yaSeg button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("#yaSeg button").forEach(x=>x.classList.remove("on"));
+  b.classList.add("on");
+  loadKA(b.dataset.all==="1");
+}));
+
 main().catch(e=>{document.getElementById("cutoff").textContent="加载失败: "+e.message;});
 </script>
 </body>

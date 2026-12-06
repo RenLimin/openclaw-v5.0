@@ -126,3 +126,78 @@ def risk_list(conn: sqlite3.Connection, cutoff: Optional[str] = None,
             LIMIT ? OFFSET ?""", params + [limit, offset]).fetchall()
     return {"cutoff": cutoff, "total": int(total), "limit": limit,
             "offset": offset, "items": [dict(r) for r in rows]}
+
+
+def _finance_rows(conn, period: str) -> list[dict]:
+    import json
+    # 独立 cockpit 库可能无财报摄取表：表缺失时返回空，候选即 0（不 500）
+    exists = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='rr_sheet_row'").fetchone()
+    if not exists:
+        return []
+    out = []
+    for r in conn.execute(
+            "SELECT data FROM rr_sheet_row WHERE period=? AND sheet='预算执行表' AND data IS NOT NULL",
+            (period,)).fetchall():
+        try:
+            out.append(json.loads(r["data"]))
+        except (ValueError, TypeError):
+            continue
+    return out
+
+
+def key_account_candidates(conn, *, year: str = "2026",
+                           cutoff: Optional[str] = None,
+                           period: str = "202606",
+                           include_designated: bool = False) -> dict:
+    """D17 重点客户候选（只读，不落库）。
+
+    按 build_key_accounts_from_finance_rows（合同号去重→最终用户合并）算候选，
+    LEFT JOIN cockpit_key_account 标注是否已核定，并从当前风险清单预览
+    open_risks / medium_risks（中风险将自动升高的数量）。
+    名单默认不含已撤销/已核定项（include_designated 可展开）。
+    """
+    from bdms.modules.cockpit.risk_engine import build_key_accounts_from_finance_rows
+    cutoff = cutoff or latest_cutoff(conn)
+    rows = _finance_rows(conn, period)
+    cands = build_key_accounts_from_finance_rows(rows, year=year)
+
+    designated = {r["end_user_name"]: dict(r) for r in conn.execute(
+        "SELECT * FROM cockpit_key_account WHERE effective_year=?", (year,)).fetchall()}
+
+    # 当前风险按最终用户聚合
+    risk_agg: dict[str, dict] = {"open": {}, "mid": {}}
+    if cutoff:
+        for r in conn.execute(
+                """SELECT end_user_name, level, COUNT(*) n FROM cockpit_risk_item
+                   WHERE cutoff_date=? AND current_status!='closed' AND end_user_name!=''
+                   GROUP BY end_user_name, level""", (cutoff,)).fetchall():
+            eu = r["end_user_name"]
+            risk_agg["open"][eu] = risk_agg["open"].get(eu, 0) + int(r["n"])
+            if r["level"] == "中":
+                risk_agg["mid"][eu] = int(r["n"])
+
+    items = []
+    for c in cands:
+        eu = c["end_user_name"]
+        d = designated.get(eu)
+        status = d["status"] if d else "candidate"
+        if not include_designated and d is not None:
+            continue
+        items.append({
+            "end_user_name": eu, "customer_name": c["customer_name"],
+            "annual_amount": c["annual_amount"], "contract_count": c.get("contract_count", 0),
+            "designation_status": status,
+            "manual_designated": bool(d and d["manual_designated"]) if d else False,
+            "open_risks": risk_agg["open"].get(eu, 0),
+            "medium_risks_would_escalate": risk_agg["mid"].get(eu, 0),
+        })
+    will = sum(1 for i in items if i["medium_risks_would_escalate"] > 0 and i["designation_status"] != "active")
+    return {
+        "year": year, "finance_period": period, "cutoff": cutoff,
+        "threshold": 500000.0, "candidate_count": len(items),
+        "candidates_with_risks": sum(1 for i in items if i["open_risks"] > 0),
+        "medium_risks_would_escalate_total": sum(i["medium_risks_would_escalate"] for i in items),
+        "candidates_would_escalate": will,
+        "items": items,
+    }

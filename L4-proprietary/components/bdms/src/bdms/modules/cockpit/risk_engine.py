@@ -287,7 +287,8 @@ def merge_key_account_amounts(contracts: list[dict], year: str = "2026") -> list
     """
     from collections import defaultdict
     agg: dict[str, dict] = defaultdict(
-        lambda: {"end_user_name": "", "customer_names": {}, "annual_amount": 0.0})
+        lambda: {"end_user_name": "", "customer_names": {},
+                 "annual_amount": 0.0, "contract_count": 0})
     for ctr in contracts:
         eu = (ctr.get("end_user_name") or "").strip()
         if not eu:
@@ -298,6 +299,7 @@ def merge_key_account_amounts(contracts: list[dict], year: str = "2026") -> list
             a["annual_amount"] += float(ctr.get("amount") or 0.0)
         except (TypeError, ValueError):
             pass
+        a["contract_count"] += 1
         cn = (ctr.get("customer_name") or "").strip()
         if cn:
             a["customer_names"][cn] = a["customer_names"].get(cn, 0) + 1
@@ -307,6 +309,7 @@ def merge_key_account_amounts(contracts: list[dict], year: str = "2026") -> list
             cust = max(a["customer_names"], key=a["customer_names"].get) if a["customer_names"] else ""
             out.append({"customer_name": cust, "end_user_name": eu,
                         "annual_amount": round(a["annual_amount"], 2),
+                        "contract_count": a["contract_count"],
                         "effective_year": year, "auto_rule_hit": True})
     out.sort(key=lambda x: -x["annual_amount"])
     return out
