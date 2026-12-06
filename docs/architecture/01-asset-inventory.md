@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-06 17:00 UTC+08:00
+最后生成：2026-12-06 17:02 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -325,8 +325,8 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `52e280c` |
-| Commit 数 | 946 |
+| HEAD | `b4f2051` |
+| Commit 数 | 947 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -491,7 +491,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 > 维护：`L2-infra/components/config/capability-registry/registry.yaml`
 > 门禁：pre-commit `--check --staged`（重复家族脚本命中即阻断并指出权威入口）
 
-**共 87 项能力**（更新于 2026-12-01）
+**共 88 项能力**（更新于 2026-12-01）
 
 | 能力 ID | 名称 | 层 | 权威入口 |
 |---|---|---|---|
@@ -536,6 +536,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 | `bangcle-contract` | 合同智能审查（contractctl） | L4 | `python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py --help` |
 | `bangcle-ppt` | Bangcle PPT 模板系统 | L4 | `node L4-proprietary/components/bangcle-ppt/pptx-automizer/build_final.cjs` |
 | `bdms` | BDMS 交付管理系统（Web + 数据库） | L4 | `python3 -m uvicorn bdms.web.main:app --host 127.0.0.1 --port 8000` |
+| `bdms-cockpit` | 交付经营驾驶舱（九级状态机/确收度/风险闭环/受控KPI/重点客户） | L4 | `PYTHONPATH=src python3 -m uvicorn bdms.modules.cockpit.web.app:app --host 127.0.0.1 --port 8391` |
 | `cissp-trainer` | CISSP 训练器 | L4 | `PYTHONPATH=src python3 -m cissp_trainer.cli init --sample` |
 | `customer-delivery-intelligence` | 客户交付智能工作流（CDI） | L4 | `python3 -m runner.main decide` |
 | `delivery-center` | 交付中心（采集器/月报/导出） | L4 | `python3 -c "from delivery_center.v1.collectors import oa_collector, ones_collector"` |

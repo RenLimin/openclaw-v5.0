@@ -570,6 +570,19 @@ capabilities:
     notes: "确收/收入分析/利润管理等模块；勿直改 db 文件"
     supersedes: []
 
+  - id: bdms-cockpit
+    name: 交付经营驾驶舱（九级状态机/确收度/风险闭环/受控KPI/重点客户）
+    layer: L4
+    domain: finance
+    authority: overlap
+    interfaces: [bdms, cockpit, dashboard, delivery, recognition, risk, kpi, web]
+    entry:
+      - "PYTHONPATH=src python3 -m uvicorn bdms.modules.cockpit.web.app:app --host 127.0.0.1 --port 8391"
+      - "L4-proprietary/components/bdms/src/bdms/modules/cockpit/ (state_engine/recognition/risk_engine/kpi_registry/importer/manual_input/web)"
+    notes: "手动 ONES CSV 导入驱动；九级状态机黄金逐行对齐、K1/K2 个数口径确收度、状态码自动风险+抑制生命周期、15 受控指标注册表、重点客户候选(待人工核定)；独立子应用 /cockpit/，不改 bdms/web/main.py；设计 docs/DESIGN-DASHBOARD-COCKPIT-v1.0.md，验收 docs/VERIFICATION-DASHBOARD-COCKPIT-v1.0.md"
+    scheduling: on_demand
+    supersedes: []
+
   - id: cissp-trainer
     name: CISSP 训练器
     layer: L4
