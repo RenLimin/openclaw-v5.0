@@ -1,0 +1,95 @@
+"""驾驶舱独立 FastAPI 子应用（M4）。
+
+端点（全部只读；写动作 ack/escalate/suppress 一期不暴露 HTTP，留 CLI/后续）：
+  GET /cockpit/                 单页总览
+  GET /cockpit/api/overview     九级分布 + 风险汇总
+  GET /cockpit/api/kpis         受控指标注册表 + 最近期值
+  GET /cockpit/api/risks        风险清单（level/status/rule/key/分页）
+  GET /cockpit/api/health       健康探针
+刻意独立：不改 bdms/web/main.py。
+"""
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import HTMLResponse, JSONResponse
+
+from bdms.core import db as _db
+from . import queries as Q
+
+_PAGE = (Path(__file__).resolve().parent / "page.html").read_text(encoding="utf-8")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # 确保 cockpit 表存在（幂等 CREATE IF NOT EXISTS + registry 种子）
+    from bdms.modules.cockpit.schema import COCKPIT_SCHEMA
+    from bdms.modules.cockpit.kpi_registry import seed_registry
+    conn = _db.get_connection()
+    try:
+        conn.executescript(COCKPIT_SCHEMA)
+        seed_registry(conn)
+        conn.commit()
+    finally:
+        conn.close()
+    yield
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(title="交付经营驾驶舱", version="0.4.0", lifespan=lifespan)
+
+    @app.get("/cockpit/api/health")
+    def health():
+        return {"ok": True}
+
+    @app.get("/cockpit/api/overview")
+    def overview(cutoff: str | None = None):
+        conn = _db.get_connection()
+        try:
+            conn.row_factory = __import__("sqlite3").Row
+            return Q.overview(conn, cutoff)
+        finally:
+            conn.close()
+
+    @app.get("/cockpit/api/kpis")
+    def kpis(cutoff: str | None = None):
+        conn = _db.get_connection()
+        try:
+            conn.row_factory = __import__("sqlite3").Row
+            return {"cutoff": cutoff or Q.latest_cutoff(conn),
+                    "items": Q.kpi_board(conn, cutoff)}
+        finally:
+            conn.close()
+
+    @app.get("/cockpit/api/risks")
+    def risks(
+        cutoff: str | None = None,
+        level: str | None = Query(None, pattern="^(高|中)$"),
+        status_filter: str | None = Query(None, alias="status"),
+        rule_code: str | None = None,
+        key_only: bool = False,
+        limit: int = Query(100, ge=1, le=500),
+        offset: int = Query(0, ge=0),
+    ):
+        conn = _db.get_connection()
+        try:
+            conn.row_factory = __import__("sqlite3").Row
+            return Q.risk_list(conn, cutoff, level, status_filter, rule_code,
+                               key_only, limit, offset)
+        finally:
+            conn.close()
+
+    @app.get("/cockpit/", response_class=HTMLResponse)
+    def page():
+        return HTMLResponse(_PAGE)
+
+    @app.get("/cockpit", response_class=HTMLResponse)
+    def page_slash():
+        return HTMLResponse(_PAGE)
+
+    return app
+
+
+app = create_app()

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>交付经营驾驶舱</title>
+<style>
+  :root{--bg:#0f1420;--card:#1a2233;--line:#2a3550;--txt:#e6ecf7;--mut:#8a97b3;
+        --ok:#2fbf71;--warn:#e6a23c;--bad:#ef5b5b;--na:#5b6783;--accent:#4c8dff}
+  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);
+    font:14px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+  header{padding:18px 24px;border-bottom:1px solid var(--line);display:flex;
+    align-items:baseline;gap:14px;flex-wrap:wrap}
+  h1{font-size:18px;margin:0}.cut{color:var(--mut);font-size:13px}
+  main{padding:22px 24px;max-width:1280px;margin:0 auto}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+  .card .n{font-size:28px;font-weight:700;margin-top:4px}.card .l{color:var(--mut);font-size:12px}
+  section{margin-top:26px}h2{font-size:15px;margin:0 0 12px;color:#cdd8f0}
+  table{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;overflow:hidden}
+  th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);font-size:13px}
+  th{color:var(--mut);font-weight:600;background:#161d2e}
+  tr:last-child td{border-bottom:none}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600}
+  .met{background:rgba(47,191,113,.18);color:var(--ok)}
+  .partial{background:rgba(230,162,60,.18);color:var(--warn)}
+  .miss{background:rgba(239,91,91,.18);color:var(--bad)}
+  .na{background:rgba(91,103,131,.22);color:var(--mut)}
+  .lvl-高{color:var(--bad);font-weight:700}.lvl-中{color:var(--warn);font-weight:700}
+  .bar{height:8px;border-radius:4px;background:#243049;overflow:hidden;margin-top:6px}
+  .bar>i{display:block;height:100%;background:var(--accent)}
+  .risk-row{background:rgba(239,91,91,.55)}
+  .muted{color:var(--mut)}
+  .tag{font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:4px;padding:1px 6px}
+  code{color:#9fc0ff}
+</style>
+</head>
+<body>
+<header>
+  <h1>🦞 交付经营驾驶舱</h1>
+  <span class="cut" id="cutoff">加载中…</span>
+  <span class="tag">手动导入驱动 · 数字挂截止日</span>
+</header>
+<main>
+  <div class="cards" id="cards"></div>
+
+  <section>
+    <h2>九级履约状态分布</h2>
+    <table id="dist"><thead><tr><th>状态</th><th>数量</th><th style="width:40%">占比</th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <section>
+    <h2>受控指标（注册表 15 项）</h2>
+    <table id="kpis"><thead><tr><th>编码</th><th>指标</th><th>类</th><th>值</th><th>目标</th><th>判定</th><th>数据态</th><th>责任</th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <section>
+    <h2>风险清单（Top 100，高风险优先）<span class="muted" id="risktotal"></span></h2>
+    <table id="risks"><thead><tr><th>级</th><th>规则</th><th>履约项</th><th>负责人</th><th>部门</th><th>最终用户</th><th>状态</th><th>命中</th></tr></thead><tbody></tbody></table>
+  </section>
+</main>
+<script>
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function get(u){const r=await fetch(u);if(!r.ok)throw new Error(u+" "+r.status);return r.json();}
+function pct(v,total){return total?(v/total*100).toFixed(1)+"%":"-";}
+function pill(status,dataStatus,dataClass){
+  if(status===null||status===undefined){
+    let t=dataStatus==="manual"?"待填报":dataStatus==="ok"?"缺值":(dataClass==="C"?"待填报":"待接入");
+    return `<span class="pill na">${t}</span>`;
+  }
+  const m={met:"达标",partial:"接近",miss:"未达"};
+  return `<span class="pill ${status}">${m[status]||status}</span>`;
+}
+async function main(){
+  const ov=await get("/cockpit/api/overview");
+  if(ov.empty){document.getElementById("cutoff").textContent="尚无导入数据";return;}
+  document.getElementById("cutoff").textContent="截止日 "+ov.cutoff;
+  const hi=ov.risk_by_level["高"]||0, mid=ov.risk_by_level["中"]||0;
+  document.getElementById("cards").innerHTML=[
+    ["履约项总数",ov.total_obligations],["风险项",ov.risk_total],
+    ["高风险",hi],["中风险",mid],
+    ["风险占比",ov.risk_ratio?(ov.risk_ratio*100).toFixed(1)+"%":"-"],
+  ].map(([l,n])=>`<div class="card"><div class="l">${l}</div><div class="n">${n}</div></div>`).join("");
+
+  const max=Math.max(...ov.distribution.map(d=>d.count),1);
+  document.querySelector("#dist tbody").innerHTML=ov.distribution.map(d=>`
+    <tr class="${d.is_risk?'risk-row':''}">
+      <td>${d.state_code} · ${esc(d.state_name)}</td><td>${d.count}</td>
+      <td><div class="bar"><i style="width:${d.count/max*100}%;background:${d.is_risk?'var(--bad)':'var(--accent)'}"></i></div>
+      <small class="muted">${pct(d.count,ov.total_obligations)}</small></td></tr>`).join("");
+
+  const kb=await get("/cockpit/api/kpis");
+  document.querySelector("#kpis tbody").innerHTML=kb.items.map(k=>{
+    const val=k.value===null||k.value===undefined ? "—" : (k.unit==="rate"?(k.value*100).toFixed(1)+"%":k.value);
+    const tgt=k.target===null||k.target===undefined ? "—" : (k.unit==="rate"?(k.target*100).toFixed(1)+"%":k.target);
+    return `<tr><td><code>${esc(k.kpi_code)}</code></td><td>${esc(k.kpi_name)}</td>
+      <td><span class="tag">${esc(k.data_class)}</span></td><td>${val}</td><td>${tgt}</td>
+      <td>${pill(k.status,k.data_status,k.data_class)}</td>
+      <td class="muted">${esc(k.data_status||(k.data_class==="C"?"manual":"placeholder"))}</td><td class="muted">${esc(k.owner_dept)}</td></tr>`;
+  }).join("");
+
+  const rl=await get("/cockpit/api/risks?limit=100");
+  document.getElementById("risktotal").textContent=` 共 ${rl.total} 条，显示前 ${rl.items.length}`;
+  document.querySelector("#risks tbody").innerHTML=rl.items.map(r=>`
+    <tr><td class="lvl-${esc(r.level)}">${esc(r.level)}${r.auto_escalated?' ⬆':''}</td>
+      <td class="muted">${esc(r.rule_code)}</td>
+      <td>${esc(r.pob_title)}<br><small class="muted">${esc(r.bi_pob_id)}</small></td>
+      <td>${esc(r.owner)}</td><td class="muted">${esc(r.dept)}</td>
+      <td class="muted">${esc(r.end_user_name)}${r.is_key_account?' ⭐':''}</td>
+      <td>${esc(r.current_status)}${r.suppressed_until?' →'+esc(r.suppressed_until):''}</td>
+      <td>${r.hit_count}</td></tr>`).join("");
+}
+main().catch(e=>{document.getElementById("cutoff").textContent="加载失败: "+e.message;});
+</script>
+</body>
+</html>

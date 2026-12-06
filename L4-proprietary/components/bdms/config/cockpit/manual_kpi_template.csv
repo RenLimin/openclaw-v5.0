@@ -1,0 +1,8 @@
+cutoff_date,period_grain,kpi_code,value,numerator,denominator,reported_by,note
+2026-09-30,month,K8,,,,,AI 赋能-落地项目数（个）
+2026-09-30,month,K9,,,,,AI 赋能-覆盖客户数（个）
+2026-09-30,month,K10,,,,,AI 赋能-带来收入（万元）
+2026-09-30,month,K11,,,,,资产沉淀-团队提交数（件）
+2026-09-30,month,K12,,,,,资产沉淀-被采纳数（件）
+2026-09-30,month,K13,,,,,客户投诉率-交付项目（投诉数/交付项目数）
+2026-09-30,month,K14,,,,,客户投诉率-实施工单（投诉工单/总工单）
