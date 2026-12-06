@@ -6,7 +6,8 @@ from bdms.modules.cockpit.schema import COCKPIT_SCHEMA
 from bdms.modules.cockpit import risk_engine as re_mod
 from bdms.modules.cockpit.risk_engine import (
     evaluate_snapshot, regenerate_for_cutoff, take_action,
-    upsert_key_account, merge_key_account_amounts)
+    upsert_key_account, merge_key_account_amounts,
+    build_key_accounts_from_finance_rows)
 
 
 @pytest.fixture()
@@ -118,3 +119,33 @@ def test_merge_key_account_by_end_user_d17(conn):
     assert len(out) == 1
     assert out[0]["end_user_name"] == "最终用户X"
     assert out[0]["annual_amount"] == 550000 and out[0]["auto_rule_hit"] is True
+
+
+def test_build_key_accounts_dedups_contract_amount_per_obligation():
+    """BM 合同额在每个履约义务行重复，必须按合同号去重，不能按行累加。"""
+    rows = [
+        # 合同 C1=60万，3 个履约义务行，每行 BM 都是 600000（去重后应只算一次）
+        {"B": "C1", "customer": "代理A", "end_user": "最终X", "BM": 600000, "D": "202603"},
+        {"B": "C1", "customer": "代理A", "end_user": "最终X", "BM": 600000, "D": "202603"},
+        {"B": "C1", "customer": "代理A", "end_user": "最终X", "BM": 600000, "D": "202603"},
+        # 合同 C2=20万 同最终用户，单份不过阈值，但与 C1 合并 80 万过线（多份合同合并）
+        {"B": "C2", "customer": "代理B", "end_user": "最终X", "BM": 200000, "D": "202605"},
+        # 小额用户：40 万不过线
+        {"B": "C3", "customer": "直签", "end_user": "小额Y", "BM": 400000, "D": "202601"},
+    ]
+    out = build_key_accounts_from_finance_rows(rows, year="2026")
+    assert len(out) == 1
+    assert out[0]["end_user_name"] == "最终X"
+    # 60万(去重一次)+20万 = 80万，而非 60*3+20=200万
+    assert out[0]["annual_amount"] == 800000
+
+
+def test_build_key_accounts_year_filter():
+    rows = [
+        {"B": "OLD", "customer": "c", "end_user": "历年客户", "BM": 500000, "D": "202506"},
+        {"B": "NEW", "customer": "c", "end_user": "当年客户", "BM": 500000, "D": "202601"},
+    ]
+    assert len(build_key_accounts_from_finance_rows(rows, year="2026")) == 1
+    assert build_key_accounts_from_finance_rows(rows, year="2026")[0]["end_user_name"] == "当年客户"
+    # year=None 不按年过滤，历年+当年都纳入
+    assert len(build_key_accounts_from_finance_rows(rows, year=None)) == 2

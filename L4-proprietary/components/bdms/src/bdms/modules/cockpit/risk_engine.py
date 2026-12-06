@@ -310,3 +310,51 @@ def merge_key_account_amounts(contracts: list[dict], year: str = "2026") -> list
                         "effective_year": year, "auto_rule_hit": True})
     out.sort(key=lambda x: -x["annual_amount"])
     return out
+
+
+# ─────────────────── 重点客户：财报合同级聚合（D17）───────────────────
+def build_key_accounts_from_finance_rows(rows, year: str = "2026") -> list[dict]:
+    """从财报「预算执行表」投影行（已投影为规范字母）算重点客户。
+
+    关键去重：BM=**合同签约总额（含税）**，在同一合同的每个履约义务行重复出现，
+    必须先按合同号 B 去重取一次，再按**最终用户**合并其名下多份合同，
+    否则合同额会被履约义务行数成倍放大（实测 21.5 万合同 ×N 行被重复累加）。
+
+    rows 字段（投影后）：
+      B 合同号、customer 客户名(202606扩展键)、end_user 最终用户(扩展键)、
+      BM 含税签约金额、D 合同归档月份(规范)。
+    year：仅统计归档年份==year 的合同（"年度合同金额"口径）；传 None 则不按年过滤。
+    """
+    def _s(v):
+        return "" if v is None else str(v).strip()
+
+    def _num(v):
+        try:
+            return float(v) if v not in (None, "") else 0.0
+        except (TypeError, ValueError):
+            return 0.0
+
+    # 合同级去重：b → {end_user,customer,amount,arch_year}
+    contracts: dict[str, dict] = {}
+    for d in rows:
+        b = _s(d.get("B"))
+        if not b:
+            continue
+        eu = _s(d.get("end_user"))
+        cust = _s(d.get("customer"))
+        amt = _num(d.get("BM"))
+        arch = _s(d.get("D"))[:4]        # 规范 D=合同归档月份(YYYYMM…)
+        prev = contracts.get(b)
+        if prev is None:
+            contracts[b] = {"end_user_name": eu, "customer_name": cust,
+                            "amount": amt, "arch_year": arch}
+        else:
+            # 同合同多行：金额取最大非零（合同额各行应一致），补齐空客户字段
+            prev["amount"] = max(prev["amount"], amt)
+            prev["end_user_name"] = prev["end_user_name"] or eu
+            prev["customer_name"] = prev["customer_name"] or cust
+            prev["arch_year"] = prev["arch_year"] or arch
+
+    pool = [c for c in contracts.values()
+            if c["end_user_name"] and (year is None or c["arch_year"] == year)]
+    return merge_key_account_amounts(pool, year=year or "")
