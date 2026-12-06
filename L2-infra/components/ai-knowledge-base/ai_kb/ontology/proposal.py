@@ -25,6 +25,7 @@ from .connectors.base import (
     WritebackConnector,
 )
 from .connectors.saga import (
+    CanaryHalt,
     SagaExecutionError,
     SagaOrchestrator,
     SagaReport,
@@ -762,6 +763,7 @@ class ProposalService:
         )
         saga = SagaContext()
         saga_report: Optional[SagaReport] = None
+        pending_effects: List[Dict[str, Any]] = []
 
         try:
             # 3) 应用 change_set（库内：把参数声明的对象字段变更写入
@@ -780,10 +782,50 @@ class ProposalService:
                     steps.append(SagaStep(
                         name=ckey, connector=self.connectors[ckey],
                     ))
+                # P4/P8.1: per-step readback evidence + first-step canary.
+                def _step_effect_hook(step, ctx, seq):
+                    conn = step.connector
+                    rb = None
+                    try:
+                        rb = conn.readback(ctx)
+                    except Exception:
+                        rb = None
+                    if rb is None:
+                        outcome, matched, receipt, payload = (
+                            "indeterminate", None, None, None)
+                    else:
+                        matched = bool(rb.get("matched"))
+                        receipt = rb.get("receipt")
+                        payload = rb.get("payload")
+                        outcome = classify_outcome(receipt, matched)
+                    pending_effects.append({
+                        "step_seq": seq, "connector_key": conn.name,
+                        "outcome": outcome, "receiver_receipt": receipt,
+                        "readback_payload": payload,
+                        "readback_matched": matched,
+                        "canary": 1 if seq == 0 else 0,
+                    })
+                    # canary gate: only steps whose connector explicitly
+                    # requires independent confirmation (external, non-
+                    # compensable writes like OA) halt on an unconfirmed
+                    # first step. Local/reversible connectors without the
+                    # flag keep their legacy behaviour (evidence recorded,
+                    # no halt) — backward compatible.
+                    requires = bool(getattr(
+                        conn, "requires_confirm", False))
+                    if seq == 0 and requires and outcome != "confirmed":
+                        raise CanaryHalt("canary_unconfirmed")
+
                 orchestrator = SagaOrchestrator(steps)
-                saga_report = orchestrator.run()
+                saga_report = orchestrator.run(
+                    step_effect_hook=_step_effect_hook)
                 if not saga_report.ok:
+                    # persist forensic evidence before raising so it survives
+                    # the business rollback in the except handler below.
                     raise SagaExecutionError(saga_report)
+                for eff in pending_effects:
+                    WriteEffectRecorder(self.db).record(
+                        proposal_id=proposal_id, commit=False, **eff)
                 connector_name = "+".join(saga_report.executed_steps)
             else:
                 saga.add_step("apply_change_set")
@@ -868,6 +910,14 @@ class ProposalService:
         except Exception as exc:
             # ROLLBACK 本地事务
             self.db.conn.rollback()
+            # P8.1 黑匣子：canary/逐步效果证据是只追加取证记录，
+            # 不随业务事务回滚而消失（rollback 后在新事务补登）。
+            for eff in pending_effects:
+                try:
+                    WriteEffectRecorder(self.db).record(
+                        proposal_id=proposal_id, commit=True, **eff)
+                except Exception:
+                    pass
             if saga_report is not None:
                 # 多步 Saga：补偿已在编排器内完成；按报告决定降级
                 if saga_report.reconciliation_required:

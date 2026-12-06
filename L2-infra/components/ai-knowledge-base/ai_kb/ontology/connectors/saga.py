@@ -12,6 +12,15 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
 from .base import CompensationUnavailable, SagaContext, WritebackConnector
+from typing import Callable
+
+
+class CanaryHalt(Exception):
+    """首步（canary）写后读回未确认 → 主动中止后续步骤。
+
+    与普通 apply 失败一样进入逆序补偿；report.error 带调用方给定原因
+    （如 'canary_unconfirmed'），便于区分"写没写成"与"读回不符"。
+    """
 
 
 class SagaExecutionError(Exception):
@@ -70,18 +79,30 @@ class SagaOrchestrator:
         self.steps = steps
         self.context = context or SagaContext()
 
-    def run(self) -> SagaReport:
+    def run(
+        self,
+        step_effect_hook: Optional[
+            Callable[["SagaStep", SagaContext, int], None]
+        ] = None,
+    ) -> SagaReport:
+        """按序执行。每步 apply 成功后调用 step_effect_hook(step, ctx, seq)。
+
+        hook 抛 CanaryHalt（或任意异常）视为该步失败：停止后续步骤并进入
+        逆序补偿；典型用途是首步写后 readback 不确认即中止（canary 闸）。
+        """
         report = SagaReport(ok=False)
         succeeded: List[str] = []
 
         # 正向：按序 apply
-        for step in self.steps:
+        for seq, step in enumerate(self.steps):
             report.executed_steps.append(step.name)
             if step.payload is not None:
                 self.context.payloads[step.name] = step.payload
             try:
                 step.connector.apply(self.context)
                 succeeded.append(step.name)
+                if step_effect_hook is not None:
+                    step_effect_hook(step, self.context, seq)
             except Exception as exc:
                 report.failed_step = step.name
                 report.error = str(exc)
@@ -111,6 +132,7 @@ class SagaOrchestrator:
 
 
 __all__ = [
+    "CanaryHalt",
     "SagaExecutionError",
     "SagaOrchestrator",
     "SagaReport",
