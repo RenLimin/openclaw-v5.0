@@ -16,6 +16,7 @@ target 解析复用 connector.py 的两路径模式：
 """
 from __future__ import annotations
 
+import json
 import os
 import sys
 from datetime import datetime
@@ -43,10 +44,15 @@ from ai_kb.ontology import (  # noqa: E402
     SagaContext,
     WritebackConnector,
 )
+from .write_endpoint import FrozenWriteEndpoint  # noqa: E402
 
 
 def _now() -> str:
     return datetime.now().isoformat()
+
+
+def _json_or_null(v: Any) -> str:
+    return json.dumps(v, ensure_ascii=False) if v is not None else "null"
 
 
 class OaWritebackConnector(WritebackConnector):
@@ -60,10 +66,15 @@ class OaWritebackConnector(WritebackConnector):
         step_name: str = "oa_writeback",
         dry_run: bool = True,
         target: Optional[Dict[str, Any]] = None,
+        endpoint: Optional[Any] = None,
     ) -> None:
         self.step_name = step_name
         self.dry_run = dry_run
         self.target = target or {}
+        # 真实写端点插口；默认 FrozenWriteEndpoint（fail-closed）。
+        self.endpoint = endpoint if endpoint is not None else FrozenWriteEndpoint()
+        # 外部、不可补偿写：多步 Saga 首步必须写后独立确认（canary）。
+        self.requires_confirm = True
 
     # --- target 解析（与 ContractWritebackConnector 同模式）---
     def _resolve_target(self, ctx: SagaContext) -> Dict[str, Any]:
@@ -81,11 +92,18 @@ class OaWritebackConnector(WritebackConnector):
     def apply(self, ctx: SagaContext) -> None:
         target = self._resolve_target(ctx)
         if not self.dry_run:
-            # P4.2 抓包契约 + Rex 二次授权 + 测试单据白名单到位前，禁止真实写。
-            raise RuntimeError(
-                "P4.2 写端点契约未闭合，禁止真实写回 "
-                "(需测试流程单据 + Rex 二次授权 + 增量文档 p4-write-v1.1)"
-            )
+            # 真实写唯一入口是 endpoint 插口；默认 FrozenWriteEndpoint
+            # fail-closed。即便注入了真实 endpoint，装配层还须先校验
+            # 「单据白名单 + owner 当次明确指令」（P4.2）。
+            receipt = self.endpoint.submit(target)
+            ctx.mark_success(self.name, {
+                "dry_run": False,
+                "requestid": target.get("requestid"),
+                "action": target.get("action"),
+                "receipt": receipt,
+                "recorded_at": _now(),
+            })
+            return
         # dry-run：只落审计（经 ctx），绝不发起任何 HTTP 请求。
         ctx.mark_success(self.name, {
             "dry_run": True,
@@ -95,6 +113,27 @@ class OaWritebackConnector(WritebackConnector):
             "recorded_at": _now(),
             "note": "P4.2 未闭合：仅审计，未向 OA 发起写请求",
         })
+
+    def readback(self, ctx: SagaContext) -> Optional[Dict[str, Any]]:
+        """写后独立核验。
+
+        - dry_run=True：返回显式 simulated=True 的模拟确认（绝不与真实
+          confirmed 混淆），用于零风险贯通证据链与评测。
+        - dry_run=False：委托真实端点读回；冻结端点恒返 None
+          （→ indeterminate，外部写默认不可自证）。
+        """
+        target = self._resolve_target(ctx)
+        if self.dry_run:
+            return {
+                "matched": True,
+                "receipt": None,
+                "payload": (
+                    '{"simulated": true, "dry_run": true, '
+                    '"requestid": %s}' % _json_or_null(target.get("requestid"))
+                ),
+                "simulated": True,
+            }
+        return self.endpoint.readback(target)
 
     def compensate(self, ctx: SagaContext) -> None:
         # 恒抛：OA 外部写不可物理回滚，需人工冲销工单。

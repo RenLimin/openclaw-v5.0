@@ -114,7 +114,7 @@ def test_oa_connector_real_write_rejected_bridge_level(bridge):
     conn = OaWritebackConnector(dry_run=False)
     ctx = SagaContext()
     ctx.payloads["oa_writeback"] = {"requestid": "882663", "action": "提交"}
-    with pytest.raises(RuntimeError, match="P4.2 写端点契约未闭合"):
+    with pytest.raises(RuntimeError, match="P4.2.*冻结|冻结.*P4.2"):
         conn.apply(ctx)
 
 
