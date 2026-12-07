@@ -50,6 +50,48 @@ _BILLID_RE = re.compile(r"(?:billid[=:\"'?\s]*|open(?:Card|Detail)?\s*\(['\"\s]*
 _CONTRACT_NO_RE = re.compile(r"XSZS[-A-Za-z0-9]*", re.IGNORECASE)
 
 
+def _norm_no(value: Any) -> str:
+    """归一化合同号用于精确包含匹配：大写 + 只保留字母数字。
+
+    使查询号 ``KJ190926043`` 能命中锚点文本 ``KJ190926043脱敏``、
+    ``KJ-190926043`` 等形态；中文/连字符/空白一律剥离。
+    """
+    return re.sub(r"[^A-Za-z0-9]", "", str(value or "")).upper()
+
+
+def select_exact_billid(contract_no: str, matches: List[Dict[str, Any]]) -> str:
+    """从台账检索行中选出唯一精确命中的 billid（fail-closed 纯函数）。
+
+    命中口径：归一化后的查询号被某行 contract_no 或 title **包含**。
+    - 零命中 → LedgerError（禁止模糊首条兜底，防止张冠李戴）；
+    - 命中行映射到多个不同 billid → LedgerError（需人工消歧）；
+    - 唯一 billid → 返回。
+    """
+    q = _norm_no(contract_no)
+    chosen = [
+        m for m in (matches or [])
+        if q in _norm_no(m.get("contract_no", ""))
+        or q in _norm_no(m.get("title", ""))
+    ]
+    if not chosen:
+        raise LedgerError(
+            "台账无精确命中：%s（该台账 modeId=112 仅覆盖销售合同 XSZS；"
+            "若为课题/其他类型合同，销售台账不收录，不得用其它合同顶替）"
+            % contract_no
+        )
+    billids: List[str] = []
+    for m in chosen:
+        bid = str(m.get("billid", ""))
+        if bid and bid not in billids:
+            billids.append(bid)
+    if len(billids) > 1:
+        raise LedgerError(
+            "台账命中多个 billid，需人工消歧：%s -> %s（命中 %d 行）"
+            % (contract_no, ",".join(billids), len(chosen))
+        )
+    return billids[0]
+
+
 def extract_billids(text: str) -> List[str]:
     """从任意 HTML 片段/JS 字符串提取 billid（去重保序）。
 
@@ -185,16 +227,9 @@ def search_billids(
                 pg.wait_for_timeout(6000)
 
                 html = pg.evaluate(_COLLECT_JS)
-                results = parse_search_results(html)
-                if not results:
-                    body = pg.evaluate(
-                        "function(){return document.body?document.body.innerText.substring(0,30000):'';}"
-                    )
-                    for b in extract_billids(body)[:20]:
-                        results.append(
-                            {"contract_no": contract_no, "billid": b, "title": ""}
-                        )
-                return results
+                # fail-closed：只用锚点解析结果；筛选未生效时页面返回的是台账
+                # 默认列表（与查询号无关），绝不用 body 里的任意 billid 兜底伪造命中。
+                return parse_search_results(html)
             finally:
                 browser.close()
     except LedgerError:
@@ -258,13 +293,14 @@ def fetch_contract_by_no(
                 "OA 会话已失效；先 contractctl oa-login（耗一次 IMAP 验证码）"
             )
 
-    # 2) 台账检索 → billid
+    # 2) 台账检索 → billid（fail-closed：必须精确命中，禁止模糊首条兜底）
     matches = search_billids(contract_no, storage_state=storage_state)
-    if not matches:
-        raise LedgerError("台账检索无结果：%s" % contract_no)
-    exact = [m for m in matches if m["contract_no"] == contract_no]
-    chosen = exact or matches
-    billid = chosen[0]["billid"]
+    billid = select_exact_billid(contract_no, matches)
+    chosen = [
+        m for m in matches
+        if _norm_no(contract_no) in _norm_no(m.get("contract_no", ""))
+        or _norm_no(contract_no) in _norm_no(m.get("title", ""))
+    ]
 
     # 3) 拉卡片 + 附件（API→自愈→浏览器兜底 全链路）
     from .entry import get_contract_with_fallback
