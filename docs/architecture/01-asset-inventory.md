@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-07 11:45 UTC+08:00
+最后生成：2026-12-07 13:24 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -325,8 +325,8 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `5f891ff` |
-| Commit 数 | 968 |
+| HEAD | `99d9feb` |
+| Commit 数 | 971 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -491,7 +491,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 > 维护：`L2-infra/components/config/capability-registry/registry.yaml`
 > 门禁：pre-commit `--check --staged`（重复家族脚本命中即阻断并指出权威入口）
 
-**共 88 项能力**（更新于 2026-12-01）
+**共 89 项能力**（更新于 2026-12-07）
 
 | 能力 ID | 名称 | 层 | 权威入口 |
 |---|---|---|---|
@@ -546,6 +546,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 | `revenue-recognition` | 收入确认（v1） | L4 | `python3 -m revenue_recognition.v1.main` |
 | `oa-session` | OA 会话建立与复用 | L4 | `python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py oa-login` |
 | `oa-contract-fetch` | OA 合同原文/附件拉取 | L4 | `python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py oa-fetch --oa-billid <id>` |
+| `oa-attach-ui-download` | OA 单据附件 UI 端到端直接下载 | L4 | `python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py oa-dl-attach <requestid...` |
 | `oa-ledger-export` | OA 合同台账导出 | L4 | `delivery_center.v1.collectors.oa_collector::collect_contract_ledger_chrome(month)` |
 | `oa-workflow-ones` | OA 工作流 → ONES 字段导出 | L4 | `python3 L4-proprietary/skills/ones-browser-export/scripts/oa_workflow_ones.py --code <OA编码>` |
 | `oa-todo-dist` | OA 待办分发 | L4 | `python3 L4-proprietary/skills/ones-browser-export/scripts/oa_todo_dist.py --save` |

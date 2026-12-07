@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 from fastapi import FastAPI, Request, HTTPException
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from jinja2 import FileSystemLoader
@@ -21,14 +21,6 @@ from jinja2 import FileSystemLoader
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 TEMPLATES_DIR = BASE_DIR / "templates"
-COMPONENT_DIR = BASE_DIR.parents[2]
-
-# Canonical Markdown manuals exposed read-only for the in-chat Board viewer.
-# Keep these as files on disk; the Board fetches and renders them at runtime.
-MANUAL_DOCS = {
-    "revenue-analysis-manual.md": STATIC_DIR / "docs" / "revenue-analysis-manual.md",
-    "OPERATIONS-v2.1.md": COMPONENT_DIR / "OPERATIONS-v2.1.md",
-}
 
 # ── L2 web-common 组件库 ──
 def _find_web_common() -> Path | None:
@@ -60,23 +52,6 @@ app = FastAPI(
     description="交付管理系统：交付月报 / 确认收入 / 交付基础数据 / 统计看板 / 系统设定",
     lifespan=lifespan,
 )
-
-
-@app.middleware("http")
-async def allow_manual_cross_origin(request: Request, call_next):
-    """Allow the OpenClaw Board to read whitelisted local Markdown manuals."""
-    manual_name = request.url.path.removeprefix("/docs/")
-    is_manual = request.url.path.startswith("/docs/") and manual_name in MANUAL_DOCS
-    if request.method == "OPTIONS" and is_manual:
-        response = Response(status_code=204)
-    else:
-        response = await call_next(request)
-    if is_manual:
-        response.headers["Access-Control-Allow-Origin"] = "*"
-        response.headers["Access-Control-Allow-Methods"] = "GET, HEAD, OPTIONS"
-        response.headers["Vary"] = "Origin"
-    return response
-
 
 if STATIC_DIR.exists():
     app.mount("/static/app", StaticFiles(directory=str(STATIC_DIR)), name="static-app")
@@ -183,17 +158,6 @@ async def page_revenue_analysis(request: Request):
 @app.get("/master-data", response_class=HTMLResponse)
 async def page_master_data(request: Request):
     return _render(request, "master_data.html", {"active_page": "master"})
-
-
-@app.get("/docs/{manual_name}")
-async def manual_markdown(manual_name: str):
-    manual_path = MANUAL_DOCS.get(manual_name)
-    if manual_path is None or not manual_path.is_file():
-        return JSONResponse(status_code=404, content={"error": "manual not found"})
-    return FileResponse(
-        manual_path.resolve(),
-        media_type="text/markdown; charset=utf-8",
-    )
 
 
 @app.get("/dashboard", response_class=HTMLResponse)
