@@ -145,3 +145,10 @@ class TestBackendPriority:
         high = [b for b in backends if b.name == "pri_test_high"][0]
         low = [b for b in backends if b.name == "pri_test_low"][0]
         assert high.priority < low.priority
+
+def test_rapidocr_supports_cli_default_lang():
+    """CLI 默认 chi_sim+eng 必须被 rapidocr 后端声明支持（否则 auto 发现失效）"""
+    from ocr_engine.backends.rapidocr import RapidOCRBackend
+    b = RapidOCRBackend()
+    assert b.supports_lang("chi_sim+eng") is True
+    assert b.supports_lang("ch+en") is True

@@ -19,7 +19,7 @@ class RapidOCRBackend(OCRBackend):
 
     name = "rapidocr"
     priority = 20  # 次高优先级（默认主引擎，轻量快速）
-    supports_languages = ["ch", "en", "ch+en"]
+    supports_languages = ["ch", "chi_sim", "en", "eng", "ch+en", "chi_sim+eng"]
 
     def load(self, lang: str = "chi_sim+eng") -> bool:
         try:
