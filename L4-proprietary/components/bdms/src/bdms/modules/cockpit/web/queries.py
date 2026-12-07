@@ -73,23 +73,31 @@ def overview(conn: sqlite3.Connection, cutoff: Optional[str] = None) -> dict:
 def kpi_board(conn: sqlite3.Connection, cutoff: Optional[str] = None,
               batch_id: Optional[int] = None) -> list[dict]:
     """注册表 LEFT JOIN 最近一期 KPI 值。占位/缺值 status=None、data_status 透传。"""
-    cutoff = cutoff or latest_cutoff(conn)
-    sql = """SELECT r.kpi_code, r.kpi_name, r.weight, r.target, r.target_op,
-                    r.tolerance, r.owner_dept, r.kpi_type, r.data_class,
-                    r.algorithm_ref, r.unit, r.enabled,
-                    v.value, v.numerator, v.denominator, v.status,
-                    v.data_status, v.period_grain
-             FROM cockpit_kpi_registry r
-             LEFT JOIN cockpit_kpi_value v
-               ON v.kpi_code=r.kpi_code AND v.cutoff_date=?
-             {batch}
-             ORDER BY r.kpi_code"""
-    params: list = [cutoff]
+    # B 类（ONES 直采）与 A 类（pob 快照）cutoff 可能不同：按指标各自取最新期值。
     if batch_id is not None:
-        sql = sql.format(batch="AND v.batch_id=?")
-        params.append(batch_id)
+        sql = """SELECT r.kpi_code, r.kpi_name, r.weight, r.target, r.target_op,
+                        r.tolerance, r.owner_dept, r.kpi_type, r.data_class,
+                        r.algorithm_ref, r.unit, r.enabled,
+                        v.value, v.numerator, v.denominator, v.status,
+                        v.data_status, v.period_grain, v.cutoff_date AS value_cutoff
+                 FROM cockpit_kpi_registry r
+                 LEFT JOIN cockpit_kpi_value v
+                   ON v.kpi_code=r.kpi_code AND v.batch_id=?
+                 ORDER BY r.kpi_code"""
+        params: list = [batch_id]
     else:
-        sql = sql.format(batch="")
+        sql = """SELECT r.kpi_code, r.kpi_name, r.weight, r.target, r.target_op,
+                        r.tolerance, r.owner_dept, r.kpi_type, r.data_class,
+                        r.algorithm_ref, r.unit, r.enabled,
+                        v.value, v.numerator, v.denominator, v.status,
+                        v.data_status, v.period_grain, v.cutoff_date AS value_cutoff
+                 FROM cockpit_kpi_registry r
+                 LEFT JOIN cockpit_kpi_value v
+                   ON v.id = (SELECT id FROM cockpit_kpi_value
+                              WHERE kpi_code=r.kpi_code
+                              ORDER BY cutoff_date DESC, id DESC LIMIT 1)
+                 ORDER BY r.kpi_code"""
+        params = []
     out = []
     for r in conn.execute(sql, params).fetchall():
         d = dict(r)

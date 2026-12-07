@@ -195,4 +195,19 @@ CREATE TABLE IF NOT EXISTS ones_ticket_snapshot (
 );
 CREATE INDEX IF NOT EXISTS idx_ones_ticket_snap_batch
     ON ones_ticket_snapshot(batch_id, status_category);
+
+CREATE TABLE IF NOT EXISTS cockpit_mature_product (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    product_name TEXT NOT NULL,
+    match_mode TEXT NOT NULL DEFAULT 'contains',   -- contains / exact
+    status TEXT NOT NULL DEFAULT 'active',         -- active / revoked
+    designated_by TEXT NOT NULL DEFAULT 'Rex',
+    designated_year INTEGER NOT NULL DEFAULT 2026,
+    note TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+    UNIQUE(product_name, designated_year)
+);
+CREATE INDEX IF NOT EXISTS idx_cockpit_mature_year
+    ON cockpit_mature_product(designated_year, status);
 """

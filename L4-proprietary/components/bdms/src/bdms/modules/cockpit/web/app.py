@@ -27,6 +27,18 @@ class RiskActionIn(BaseModel):
     reason: str = ""
     suppress_until: str | None = None
 
+
+class MatureProductIn(BaseModel):
+    product_name: str
+    match_mode: str = "contains"
+    year: int = 2026
+    designated_by: str = "Rex"
+    note: str = ""
+
+
+class MatureRevokeIn(BaseModel):
+    operator: str = "Rex"
+
 _PAGE = (Path(__file__).resolve().parent / "page.html").read_text(encoding="utf-8")
 
 
@@ -117,6 +129,61 @@ def create_app() -> FastAPI:
                     reason=body.reason, suppress_until=body.suppress_until)
             except KeyError:
                 raise HTTPException(status_code=404, detail="风险不存在")
+            except ValueError as e:
+                raise HTTPException(status_code=400, detail=str(e))
+        finally:
+            conn.close()
+
+    @app.get("/cockpit/api/mature-products")
+    def mature_products_list(year: int = 2026):
+        from bdms.modules.cockpit.mature_products import list_mature_products
+        conn = _db.get_connection()
+        try:
+            conn.row_factory = __import__("sqlite3").Row
+            return {"year": year,
+                    "items": list_mature_products(conn, year, include_revoked=True)}
+        finally:
+            conn.close()
+
+    @app.post("/cockpit/api/mature-products")
+    def mature_products_add(body: MatureProductIn):
+        from bdms.modules.cockpit.mature_products import add_mature_product
+        conn = _db.get_connection()
+        try:
+            conn.row_factory = __import__("sqlite3").Row
+            try:
+                r = add_mature_product(
+                    conn, product_name=body.product_name,
+                    match_mode=body.match_mode, year=body.year,
+                    designated_by=body.designated_by, note=body.note)
+            except ValueError as e:
+                raise HTTPException(status_code=400, detail=str(e))
+            return {"ok": True, **r}
+        finally:
+            conn.close()
+
+    @app.post("/cockpit/api/mature-products/{product_id}/revoke")
+    def mature_products_revoke(product_id: int, body: MatureRevokeIn):
+        from bdms.modules.cockpit.mature_products import revoke_mature_product
+        conn = _db.get_connection()
+        try:
+            conn.row_factory = __import__("sqlite3").Row
+            ok = revoke_mature_product(conn, product_id, body.operator)
+            if not ok:
+                raise HTTPException(status_code=404, detail="清单条目不存在或已撤销")
+            return {"ok": True}
+        finally:
+            conn.close()
+
+    @app.post("/cockpit/api/bclass/recompute")
+    def bclass_recompute():
+        """基于最新一期 ones 快照重算 K6/K7/K15（不重新采集；采集另行触发）。"""
+        from bdms.modules.cockpit.bclass_runner import recompute_latest
+        conn = _db.get_connection()
+        try:
+            conn.row_factory = __import__("sqlite3").Row
+            try:
+                return recompute_latest(conn)
             except ValueError as e:
                 raise HTTPException(status_code=400, detail=str(e))
         finally:

@@ -207,20 +207,28 @@ class DurationChangeResult:
     detail: dict = field(default_factory=dict)
 
 
-def _is_mature(product: Optional[str], products: list[str], how: str) -> bool:
-    if not product or not products:
+def _is_mature(product: Optional[str], products: list[str], how: str,
+                 name: Optional[str] = None) -> bool:
+    """成熟产品匹配。ONES 实测：工单「所属产品」字段是分类枚举（其他/产品质量/…），
+    真实产品标记在名称前缀（【威胁感知】/【黑盒6.0】…）→ 优先用 name 匹配，
+    product 字段兜底（分类值通常不命中，但保留口径）。
+    双向包含：清单词出现在名称中（威胁感知 ⊂ 【威胁感知】…）。"""
+    if not products:
         return False
-    product = str(product)
+    candidates = [str(n) for n in (name, product) if n]
+    if not candidates:
+        return False
     if how == "exact":
-        return product in products
-    return any(p in product or product in p for p in products)
+        return any(c in products for c in candidates)
+    return any(p in c or c in p for c in candidates for p in products)
 
 
 def ticket_durations(records: list[dict], year: int,
                      mature_products: list[str], match: str) -> list[float]:
     out = []
     for r in records:
-        if not _is_mature(r.get("product"), mature_products, match):
+        if not _is_mature(r.get("product"), mature_products, match,
+                          name=r.get("name")):
             continue
         st, fin = _to_dt(r.get("start")), _to_dt(r.get("finish"))
         if st is None or fin is None:

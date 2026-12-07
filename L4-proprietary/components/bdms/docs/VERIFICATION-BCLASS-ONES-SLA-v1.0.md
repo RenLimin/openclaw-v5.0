@@ -64,3 +64,59 @@ PY
 - launchd 天级调度 + scheduler-guard 登记（闭环铁律：组件须有可持续触发机制）→ M6 收口。
 - K15 成熟产品清单 owner 核定。
 - 批量补录脏数据在 ONES 侧核对/采集层标记。
+
+---
+
+# 验收增补 v1.1 — 接入驾驶舱 + 成熟产品清单 Web UI 落库（2026-12-07）
+
+owner 2026-12-06 拍板：**「先把 K6/K7 接进驾驶舱，BDMS 系统保留 Web UI 进行『成熟产品清单』的维护」**。
+
+> 更正 §1 AC6 旧表述：当时写「77 passed」，实际可见命令输出为 `tests/cockpit/` **66 passed**（口径含混，特此更正）。本增补后实测 `tests/cockpit/` **72 passed**（原 66 + 新增 6）。
+
+## 6. 本增补范围与改动
+
+| 项 | 内容 |
+|---|---|
+| 新表 | `cockpit_mature_product`（product_name/match_mode/status/designated_by/designated_year/note，`UNIQUE(product_name,designated_year)`，幂等建表） |
+| 仓储 | `mature_products.py`：list / active_names / add（撤销项自动重新激活）/ revoke |
+| KPI 板 | `kpi_board` 由「单 cutoff join」改为**每指标各自取最新一期值**，解决 B 类 cutoff=2026-12-06 与 A 类 POB cutoff=2026-10-23 无法同显；输出新增 `value_cutoff` |
+| 修真 bug | K15 取数原 SELECT 缺 `product` 却把 `r[1]`（priority）当 product；已补列并修正索引 |
+| K15 口径修正 | ONES「所属产品」字段实测为**分类枚举**（其他/产品质量/产品功能…18 值），真实产品名在工单名称前缀（【威胁感知】801 条/【黑盒6.0】…）→ `_is_mature` 改为**优先 name、product 兜底**双向包含匹配 |
+| 新 API | `GET /cockpit/api/mature-products`、`POST`、`POST /{id}/revoke`、`POST /cockpit/api/bclass/recompute`（仅基于最新快照重算，不重新采集） |
+| 采集幂等 | `_get_or_create_batch`：同 (sha,cutoff) 复用批次，修固定虚拟 sha 重采 UNIQUE 冲突 |
+| 页面 | 新增「K15 成熟产品清单维护」区（增/撤销/重算）；KPI 表加「数据截止」列；**修空数据时 KPI 表不渲染缺陷**（原 `ov.empty` 直接 return，导致无 A 类数据时 B 类也不可见） |
+
+## 7. 正式库真实结果（`data/bdms.db`，cutoff 2026-12-06）
+
+写库前备份：`data/bdms.db.bak-20261207-pre-bclass`（438MB）。真实快照由临时库迁入（ATTACH 遇 src 锁，改双连接分块；COUNT 权威核验 impl=23210 / ticket=11752、无重复），KPI 由 `compute_kpis` 在正式库**派生**（非拷贝派生值）。
+
+| KPI | 值 | data_status | 判定 | 数据截止 |
+|---|---|---|---|---|
+| K6 实施部署及时率 | **0.20** | live-partial | miss | 2026-12-06 |
+| K7 工单解决及时率 | **0.029412** | live | miss | 2026-12-06 |
+| K15 工单时长下降 | None（清单空） | live-partial | 待接入 | 2026-12-06 |
+
+`/cockpit/api/kpis` 真实 HTTP 验证：K6/K7 显示真值，A 类 POB 仍取 2026-10-23，两类截止日并存。
+
+## 8. K15 Web UI 闭环（真实 Chrome 点击，非 mock）
+
+独立临时库（拷正式库真实快照）+ 真实 uvicorn + headless Chrome，模拟人工：
+
+1. 初始清单空 → K15「待接入 / live-partial」（不冒充）；
+2. 页面输入「威胁感知」→ 加入清单（summary 0→1 生效）；
+3. 点「重算 K6/K7/K15」→ **K15=+254.3%（miss / live）**：2026 窗内 47 条、中位 **1194.53h** vs 2025 基准 170 条、中位 **337.15h**——真实数据是**恶化**非下降，如实呈现；
+4. 点「撤销」→ 重算 → K15 回到 None/live-partial（撤销后重算已在正式库同步执行，避免派生值残留）。
+
+截图（gitignore，不入库）：`output/cockpit-visual/k15-before.png`、`k15-after-add.png`、`k15-after-revoke.png`、`k15-maintain.png`。
+视觉自审：无横向溢出（scrollWidth=clientWidth=1440），维护区 7 列含撤销按钮，渲染完整。
+
+## 9. 测试
+
+- `tests/cockpit/` **72 passed**（原 66 + 新增 `test_mature_products_http.py` 6 条：仓储增/撤销/重激活/模式默认 + 真实 HTTP 端到端 CRUD↔K15 联动 + 无快照 400）。
+- 真实 HTTP：子进程 uvicorn + urllib（**不用 TestClient**）；浏览器：headless Chrome + Selenium 真实点击。
+- owner 红线遵守：只改 cockpit 子应用 `modules/cockpit/web/*`，未触碰并行会话 `src/bdms/web/main.py`、`tests/test_manual_markdown_http.py`、`wecom-default-dm-1313/`。
+
+## 10. 遗留（M6 收口，非本切片阻塞）
+- launchd 天级调度 + scheduler-guard manifest 登记（可持续触发机制）。
+- K15 +254% 的恶化需 owner/ONES 侧核对（是否仍受 2025-04-08→2026-12-02 批量补录时长污染；威胁感知 2025 基准 337h 是否偏乐观）。
+- 成熟产品清单由 owner 在 Web UI 自行核定维护（落库即可，无需改代码/改 yaml）。

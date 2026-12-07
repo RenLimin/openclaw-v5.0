@@ -74,7 +74,7 @@
 
   <section>
     <h2>受控指标（注册表 15 项）</h2>
-    <table id="kpis"><thead><tr><th>编码</th><th>指标</th><th>类</th><th>值</th><th>目标</th><th>判定</th><th>数据态</th><th>责任</th></tr></thead><tbody></tbody></table>
+    <table id="kpis"><thead><tr><th>编码</th><th>指标</th><th>类</th><th>值</th><th>目标</th><th>判定</th><th>数据态</th><th>数据截止</th><th>责任</th></tr></thead><tbody></tbody></table>
   </section>
 
   <section>
@@ -98,6 +98,26 @@
       <th>在手风险</th><th>中风险将升高</th><th>核定态</th>
     </tr></thead><tbody></tbody></table>
   </section>
+
+  <section>
+    <h2>K15 成熟产品清单维护
+      <span class="muted" id="mpsummary"></span>
+      <label class="opbox">操作人 <input id="mpoperator" value="Rex" size="8"/></label>
+    </h2>
+    <div class="inlineform" style="margin:0 0 10px">
+      <input type="text" id="mpname" placeholder="产品名（如：移动应用加固平台）" style="width:260px"/>
+      <select id="mpmode" style="background:#10182a;color:var(--txt);border:1px solid var(--line);border-radius:5px;padding:3px 6px">
+        <option value="contains">包含匹配</option>
+        <option value="exact">精确匹配</option>
+      </select>
+      <input type="text" id="mpnote" placeholder="备注（可选）" style="width:200px"/>
+      <button id="mpadd" style="background:var(--accent);color:#fff;border:0;border-radius:5px;padding:4px 12px;cursor:pointer">加入清单</button>
+      <button id="mprecompute" style="background:#22304d;color:var(--txt);border:1px solid var(--line);border-radius:5px;padding:4px 12px;cursor:pointer">重算 K6/K7/K15</button>
+    </div>
+    <table id="mp"><thead><tr>
+      <th>产品名</th><th>匹配</th><th>状态</th><th>核定人</th><th>备注</th><th>更新时间</th><th>操作</th>
+    </tr></thead><tbody></tbody></table>
+  </section>
 </main>
 <script>
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -113,7 +133,12 @@ function pill(status,dataStatus,dataClass){
 }
 async function main(){
   const ov=await get("/cockpit/api/overview");
-  if(ov.empty){document.getElementById("cutoff").textContent="尚无导入数据";return;}
+  if(ov.empty){
+    document.getElementById("cutoff").textContent="尚无导入数据";
+    document.getElementById("cards").innerHTML=
+      [["履约项总数","—"],["风险项","—"],["高风险","—"],["中风险","—"],["风险占比","—"]]
+      .map(([l,n])=>`<div class="card"><div class="l">${l}</div><div class="n">${n}</div></div>`).join("");
+  } else {
   document.getElementById("cutoff").textContent="截止日 "+ov.cutoff;
   const hi=ov.risk_by_level["高"]||0, mid=ov.risk_by_level["中"]||0;
   document.getElementById("cards").innerHTML=[
@@ -128,14 +153,19 @@ async function main(){
       <td>${d.state_code} · ${esc(d.state_name)}</td><td>${d.count}</td>
       <td><div class="barwrap"><div class="bar"><i style="width:${d.count/max*100}%;background:${d.is_risk?'var(--bad)':'var(--accent)'}"></i></div><small class="muted">${pct(d.count,ov.total_obligations)}</small></div></td></tr>`).join("");
 
+  } // else ov.empty
+
   const kb=await get("/cockpit/api/kpis");
   document.querySelector("#kpis tbody").innerHTML=kb.items.map(k=>{
     const val=k.value===null||k.value===undefined ? "—" : (k.unit==="rate"?(k.value*100).toFixed(1)+"%":k.value);
     const tgt=k.target===null||k.target===undefined ? "—" : (k.unit==="rate"?(k.target*100).toFixed(1)+"%":k.target);
+    const bcls=k.data_class==="B";
     return `<tr><td><code>${esc(k.kpi_code)}</code></td><td>${esc(k.kpi_name)}</td>
       <td><span class="tag">${esc(k.data_class)}</span></td><td>${val}</td><td>${tgt}</td>
       <td>${pill(k.status,k.data_status,k.data_class)}</td>
-      <td class="muted">${esc(k.data_status||(k.data_class==="C"?"manual":"placeholder"))}</td><td class="muted">${esc(k.owner_dept)}</td></tr>`;
+      <td class="muted">${esc(k.data_status||(k.data_class==="C"?"manual":"placeholder"))}</td>
+      <td class="muted">${bcls?esc(k.value_cutoff||"—"):""}</td>
+      <td class="muted">${esc(k.owner_dept)}</td></tr>`;
   }).join("");
 
   loadKA(false);
@@ -210,6 +240,67 @@ document.querySelectorAll("#yaSeg button").forEach(b=>b.addEventListener("click"
   b.classList.add("on");
   loadKA(b.dataset.all==="1");
 }));
+
+
+async function loadMP(){
+  const d=await get("/cockpit/api/mature-products?year=2026");
+  const active=d.items.filter(x=>x.status==="active").length;
+  document.getElementById("mpsummary").textContent=` ${active} 项生效 / ${d.items.length} 项总计 · K15 仅统计生效清单`;
+  document.querySelector("#mp tbody").innerHTML=d.items.map(x=>`
+    <tr data-id="${x.id}" class="${x.status==='revoked'?'muted':''}">
+      <td>${esc(x.product_name)}</td>
+      <td class="muted">${x.match_mode==="exact"?"精确":"包含"}</td>
+      <td class="st-${x.status==='active'?'active':'revoked'}">${x.status==="active"?"生效":"已撤销"}</td>
+      <td class="muted">${esc(x.designated_by)}</td>
+      <td class="muted">${esc(x.note||"")}</td>
+      <td class="muted">${esc(x.updated_at)}</td>
+      <td>${x.status==="active"?`<button class="rabtn sup" data-revoke="1">撤销</button>`:""}</td>
+    </tr>`).join("");
+}
+document.getElementById("mpadd").onclick=async()=>{
+  const product_name=document.getElementById("mpname").value.trim();
+  if(!product_name){showToast("请填写产品名",true);return;}
+  const body={product_name,match_mode:document.getElementById("mpmode").value,
+    note:document.getElementById("mpnote").value.trim(),
+    designated_by:document.getElementById("mpoperator").value.trim()||"Rex",year:2026};
+  const r=await fetch("/cockpit/api/mature-products",{method:"POST",
+    headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(!r.ok){const e=await r.json().catch(()=>({}));showToast("失败: "+(e.detail||r.status),true);return;}
+  document.getElementById("mpname").value="";document.getElementById("mpnote").value="";
+  showToast("已加入清单");loadMP();
+};
+document.querySelector("#mp tbody").addEventListener("click",async e=>{
+  const btn=e.target.closest("[data-revoke]");if(!btn)return;
+  const id=btn.closest("tr").dataset.id;
+  const operator=document.getElementById("mpoperator").value.trim()||"Rex";
+  const r=await fetch(`/cockpit/api/mature-products/${id}/revoke`,{method:"POST",
+    headers:{"Content-Type":"application/json"},body:JSON.stringify({operator})});
+  if(!r.ok){showToast("撤销失败 "+r.status,true);return;}
+  showToast("已撤销");loadMP();
+});
+document.getElementById("mprecompute").onclick=async()=>{
+  const btn=document.getElementById("mprecompute");btn.disabled=true;btn.textContent="重算中…";
+  try{
+    const r=await fetch("/cockpit/api/bclass/recompute",{method:"POST"});
+    const d=await r.json();
+    if(!r.ok){showToast("重算失败: "+(d.detail||r.status),true);return;}
+    showToast(`重算完成 cutoff=${d.cutoff} K7=${(d.K7.value*100).toFixed(1)}%`);
+    const kb=await get("/cockpit/api/kpis");
+    document.querySelector("#kpis tbody").innerHTML=kb.items.map(k=>{
+      const val=k.value===null||k.value===undefined?"—":(k.unit==="rate"?(k.value*100).toFixed(1)+"%":k.value);
+      const tgt=k.target===null||k.target===undefined?"—":(k.unit==="rate"?(k.target*100).toFixed(1)+"%":k.target);
+      const bcls=k.data_class==="B";
+      return `<tr><td><code>${esc(k.kpi_code)}</code></td><td>${esc(k.kpi_name)}</td>
+        <td><span class="tag">${esc(k.data_class)}</span></td><td>${val}</td><td>${tgt}</td>
+        <td>${pill(k.status,k.data_status,k.data_class)}</td>
+        <td class="muted">${esc(k.data_status||(k.data_class==="C"?"manual":"placeholder"))}</td>
+        <td class="muted">${bcls?esc(k.value_cutoff||"—"):""}</td>
+        <td class="muted">${esc(k.owner_dept)}</td></tr>`;
+    }).join("");
+  }catch(err){showToast("重算失败: "+err.message,true);}
+  finally{btn.disabled=false;btn.textContent="重算 K6/K7/K15";}
+};
+loadMP();
 
 main().catch(e=>{document.getElementById("cutoff").textContent="加载失败: "+e.message;});
 </script>
