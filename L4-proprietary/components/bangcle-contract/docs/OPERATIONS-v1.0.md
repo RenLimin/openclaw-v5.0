@@ -83,6 +83,26 @@ contractctl report <review_id> --format xlsx
 
 > **OA 审查取数顺序**（2026-10-29 起）：① 优先把合同**附件原文**（pdf/docx/扫描件）数字化走全文管线（method=`oa_attachment`，与本地上传同口径）；② 无可用附件时回退卡片摘要 / 主字段拼接文本（method=`oa_cube`）。早期版本只审字段摘要、不审正文的偏差已修复。
 
+### OA 单据附件「界面直接下载」（2026-12-07 起，能力 `oa-attach-ui-download`）
+
+已知单据 **requestid** 时，无需预知 fileid，驱动真实 OA UI 端到端下载附件（headless chromium + storage_state）：
+
+```bash
+# 先列单据附件（只读，不下载）
+contractctl oa-dl-attach 634481 --list
+
+# 下载全部附件到目录
+contractctl oa-dl-attach 634481 data/reports/oa-attachments
+
+# 只下文件名含某子串的附件 + 合同号 fail-closed 校验（不符即删并退出码 2）
+contractctl oa-dl-attach 634481 ./out --name-contains KJ190926043BC --expect-contract-no KJ190926043BC
+```
+
+- UI 链路：workflow 单据 `a.wea-field-link` → 文档详情弹窗 → `i.icon-coms-download2` → 浏览器 download 落盘；magic 校验（PK/OLE2/PDF/图片）。
+- 走 **launch + storage_state**，**不用 CDP 9333**（CDP 不支持下载拦截）。
+- 会话失效先 `contractctl oa-login`（耗一次 IMAP 验证码）。
+- 详见 `docs/VERIFICATION-oa-attach-ui-download-v1.0.md`。
+
 ---
 
 ## 4a. 合同运营对象（Contract Ontology Bridge，v1.1）

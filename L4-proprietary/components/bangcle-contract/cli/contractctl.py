@@ -196,6 +196,41 @@ def cmd_oa_login(args) -> int:
     return 0 if ok else 1
 
 
+def cmd_oa_dl_attach(args) -> int:
+    """OA 单据附件 UI 端到端直接下载（只读：界面发现→点击→下载落盘）。"""
+    from services.oa.ui_download import (
+        download_request_attachments, list_request_attachments, OaUiDownloadError)
+
+    try:
+        if args.list_only:
+            _progress("列出单据 %s 附件（不下载）" % args.requestid)
+            refs = list_request_attachments(args.requestid)
+            if not refs:
+                print("单据 %s 无附件" % args.requestid)
+                return 1
+            print("✅ 共 %d 个附件：" % len(refs))
+            for r in refs:
+                print("  -", r["title"])
+            return 0
+
+        _progress("UI 端到端下载单据 %s 附件 → %s" % (args.requestid, args.out_dir))
+        result = download_request_attachments(
+            args.requestid,
+            args.out_dir,
+            name_contains=args.name_contains,
+            expect_contract_no=args.expect_contract_no,
+        )
+    except OaUiDownloadError as e:
+        print("❌", e)
+        return 2
+
+    print("✅ 下载完成（%d/%d）" % (len(result["downloaded"]),
+                              len(result["all_attachments"])))
+    for f in result["downloaded"]:
+        print("  %s (%d B) -> %s" % (f["saved_as"], f["size"], f["local_path"]))
+    return 0
+
+
 def cmd_oa_enhance(args) -> int:
     """OA 销售合同审查增强（只读：履约义务 ONES 实时 + 概算一致性）。"""
     from services.oa.enhance.runner import run_enhance
@@ -618,6 +653,20 @@ def main(argv=None) -> int:
     p_fetch.add_argument("--heal", action="store_true",
                          help="会话失效时自动重建（耗一次 IMAP 验证码）")
     p_fetch.set_defaults(func=cmd_oa_fetch)
+
+    p_dl = sub.add_parser(
+        "oa-dl-attach",
+        help="OA 单据附件 UI 端到端直接下载（界面发现→点击→下载落盘，只读）")
+    p_dl.add_argument("requestid", help="OA workflow requestid（如 634481）")
+    p_dl.add_argument("out_dir", nargs="?", help="落盘目录",
+                      default="data/reports/oa-attachments")
+    p_dl.add_argument("--name-contains", default="",
+                      help="仅下载文件名包含该子串的附件（默认全部）")
+    p_dl.add_argument("--expect-contract-no", default="",
+                      help="合同号 fail-closed 校验：落盘文件名必须含此编号")
+    p_dl.add_argument("--list", dest="list_only", action="store_true",
+                      help="只列出单据附件，不下载")
+    p_dl.set_defaults(func=cmd_oa_dl_attach)
 
     p_enh = sub.add_parser("oa-enhance", help="OA 销售合同审查增强（只读：履约义务+概算）")
     p_enh.add_argument("--requestid", required=True, help="OA requestid（如 886377）")

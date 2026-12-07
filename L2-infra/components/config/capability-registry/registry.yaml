@@ -32,7 +32,7 @@
 #   新增资产必须显式写出 scheduling 键（--lifecycle --require-scheduling 门禁）；
 #   存量缺字段按 on_demand 对待（非阻断），仅实测已接线才贴 scheduled（DESIGN §3.4）。
 version: 1
-updated: 2026-12-01
+updated: 2026-12-07
 
 # ── 重复建设高危目录（门禁扫描范围） ──
 high_risk_dirs:
@@ -686,7 +686,21 @@ capabilities:
     entry:
       - "python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py oa-fetch --oa-billid <id>"
       - "L4-proprietary/components/bangcle-contract/services/oa::get_contract_with_fallback"
-    notes: "API 优先，浏览器兜底（CubeClient）；合同正文权威来源=OA，BDMS 摘要不可替代"
+    notes: "API 优先，浏览器兜底（CubeClient）；合同正文权威来源=OA，BDMS 摘要不可替代。已知 fileid 的附件二进制下载见 services/oa/enhance/attachment.py::download_ref；界面直接下载见 oa-attach-ui-download"
+    supersedes: []
+
+  - id: oa-attach-ui-download
+    name: OA 单据附件 UI 端到端直接下载
+    layer: L4
+    domain: oa
+    authority: overlap
+    interfaces: [oa, attachment, download, browser, playwright, workflow]
+    entry:
+      - "python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py oa-dl-attach <requestid> <out_dir> [--name-contains <子串>] [--expect-contract-no <合同号>] [--list]"
+      - "L4-proprietary/components/bangcle-contract/services/oa/ui_download.py::download_request_attachments"
+      - "L4-proprietary/components/bangcle-contract/services/oa/ui_download.py::list_request_attachments"
+    state_file: "~/.openclaw/data/clm-oa-recon/state.json"
+    notes: "补齐 oa-contract-fetch 缺口：无需预知 fileid，驱动真实 OA UI——workflow 单据 a.wea-field-link[title] → expect_popup 文档详情页 → i.icon-coms-download2 → Playwright download save_as。headless chromium + storage_state（非 CDP9333，CDP 不支持 download 拦截）。fail-closed：会话失效/无附件/零命中/空文件/magic 不符/合同号不符（不符即删）均报错。实测 2026-12-07 requestid=634481 KJ190926043BC.zip 4660644B PK"
     supersedes: []
 
   - id: oa-ledger-export
