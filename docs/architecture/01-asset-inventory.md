@@ -4,11 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-<<<<<<< HEAD
-最后生成：2026-12-07 13:24 UTC+08:00
-=======
-最后生成：2026-12-07 13:38 UTC+08:00
->>>>>>> f68e584 (chore: 收口资产清单——重跑 gen_asset_inventory 消除过期工作树残留（修正 bangcle-contract 模块数 129→131，HEAD 指针前滚至 99d9feb/commit 971）；oa-attach-ui-download 已收录)
+最后生成：2026-12-08 15:46 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -329,8 +325,8 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `99d9feb` |
-| Commit 数 | 971 |
+| HEAD | `225f354` |
+| Commit 数 | 974 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -358,7 +354,7 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | `maintenance` | 3 | 0 | 1 | `L2-infra/components/maintenance` |
 | `memory-embedding` | 3 | 0 | 1 | `L2-infra/components/memory-embedding` |
 | `memory-promotion-gate` | 8 | 0 | 6 | `L2-infra/components/memory-promotion-gate` |
-| `model-scheduling` | 23 | 0 | 8 | `L2-infra/components/model-scheduling` |
+| `model-scheduling` | 24 | 0 | 9 | `L2-infra/components/model-scheduling` |
 | `observability` | 14 | 0 | 4 | `L2-infra/components/observability` |
 | `ocr-digitalization` | 24 | 0 | 7 | `L2-infra/components/ocr-digitalization` |
 | `office-generation` | 16 | 0 | 6 | `L2-infra/components/office-generation` |
@@ -392,9 +388,9 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | 组件 | Python 模块 | 文档 | 测试 | 路径 |
 |---|---|---|---|---|
 | `.deprecated` | 24 | 0 | 0 | `L4-proprietary/components/.deprecated` |
-| `bangcle-contract` | 129 | 41 | 3 | `L4-proprietary/components/bangcle-contract` |
+| `bangcle-contract` | 131 | 42 | 3 | `L4-proprietary/components/bangcle-contract` |
 | `bangcle-ppt` | 32 | 0 | 6 | `L4-proprietary/components/bangcle-ppt` |
-| `bdms` | 229 | 16 | 43 | `L4-proprietary/components/bdms` |
+| `bdms` | 229 | 17 | 43 | `L4-proprietary/components/bdms` |
 | `cissp-trainer` | 24 | 0 | 9 | `L4-proprietary/components/cissp-trainer` |
 | `customer-delivery-intelligence` | 21 | 7 | 1 | `L4-proprietary/components/customer-delivery-intelligence` |
 | `delivery-center` | 81 | 0 | 16 | `L4-proprietary/components/delivery-center` |

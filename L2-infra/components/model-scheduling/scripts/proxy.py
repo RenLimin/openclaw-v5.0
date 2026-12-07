@@ -6,6 +6,7 @@
 
 import argparse
 import asyncio
+import hashlib
 import json
 import logging
 import os
@@ -412,6 +413,95 @@ def select_model(task_type: str) -> dict | None:
             return model
     return None
 
+
+# ─── v1.2 会话感知分散路由 ───
+# 设计: DESIGN-DETAIL-v1.2-session-spread.md
+# 粘性 key 用 W3C Trace Context 的 trace-id（OpenAI/JS SDK 自动携带，已实测）:
+#   traceparent: 00-<32hex trace-id>-<16hex span-id>-01
+# 同回合请求流同 trace-id → 同起点（稳定）；不同回合/会话不同 trace-id → 自动分散。
+
+def _extract_spread_key(headers: dict, request: dict) -> str:
+    """按配置的 sticky_key_sources 顺序提取粘性 key（取第一个非空）。"""
+    routing = watcher.get("routing.yaml")
+    spread_cfg = routing.get("session_spread", {})
+    if not spread_cfg.get("enabled", False):
+        return ""
+    sources = spread_cfg.get("sticky_key_sources", [])
+    for src in sources:
+        if "header" in src:
+            hname = src["header"].lower()
+            val = headers.get(hname, "")
+            if not val:
+                continue
+            if hname == "traceparent":
+                # 格式 00-<traceid>-<spanid>-01 → 取 trace-id 段；畸形则跳过此源
+                parts = val.split("-")
+                if len(parts) >= 2 and len(parts[1]) == 32:
+                    return parts[1]
+                continue
+            return val
+        if "body_field" in src:
+            fname = src["body_field"]
+            val = request.get(fname, "")
+            if val:
+                return str(val)
+    return ""
+
+
+def _sticky_start_index(key: str, chain_len: int) -> int:
+    """稳定 hash → 链起点。空 key 返回 0（= v1.1 确定性首项）。"""
+    if not key or chain_len <= 1:
+        return 0
+    digest = hashlib.md5(key.encode("utf-8")).hexdigest()
+    return int(digest[:8], 16) % chain_len
+
+
+def _spread_chain(chain: list, key: str, gate) -> list:
+    """粘性起点 + 轻量 least-busy 重排链首。
+
+    - 粘性: hash(key) % len(chain) 决定起点，旋转链使起点居首；
+    - least-busy: 在链前半段窗口内选 inflight 最少的模型移到首位；
+      （保留高优先级模型大致在前，同时把流量从排队严重的模型上引开）
+    - 空 key / 链太短 / 配置关闭 → 原样返回（= v1.1 行为）。
+    """
+    routing = watcher.get("routing.yaml")
+    spread_cfg = routing.get("session_spread", {})
+    if not spread_cfg.get("enabled", False):
+        return chain
+    if not chain or len(chain) < spread_cfg.get("min_chain_length", 3):
+        return chain
+    mode = spread_cfg.get("mode", "sticky_hash_least_busy")
+    start = _sticky_start_index(key, len(chain))
+    rotated = chain[start:] + chain[:start]
+    if mode == "sticky_hash_least_busy" and key and gate is not None:
+        window_ratio = spread_cfg.get("least_busy_window_ratio", 0.5)
+        window = max(1, int(len(rotated) * window_ratio))
+        window = min(window, len(rotated))
+        head = rotated[:window]
+        least = min(
+            head,
+            key=lambda m: gate.inflight_for(m.get("provider", "")),
+        )
+        idx = rotated.index(least)
+        if idx > 0:
+            rotated = [rotated[idx]] + rotated[:idx] + rotated[idx + 1:]
+    return rotated
+
+
+def select_model(task_type: str, spread_key: str = "", gate=None) -> dict | None:
+    """返回 chain 第一个模型（v1.2: 支持会话感知分散）。"""
+    chain = build_fallback_chain(task_type)
+    if chain:
+        chain = _spread_chain(chain, spread_key, gate)
+        return chain[0]
+    # 兜底: 所有 active 模型按 priority（稳定排序: priority → id）
+    models_config = watcher.get("models.yaml")
+    models = {m["id"]: m for m in models_config.get("models", [])}
+    for model in sorted(models.values(), key=lambda m: (m.get("priority", 99), m.get("id", ""))):
+        if model.get("status") == "active":
+            return model
+    return None
+
 # ─── API Key 获取 ───
 def get_api_key(provider_id: str) -> str:
     """获取 provider API key。
@@ -558,7 +648,7 @@ class ProxyHandler:
                 body = b""
 
             if path in ("/v1/chat/completions", "/chat/completions") and method == "POST":
-                await self._handle_chat(body, writer)
+                await self._handle_chat(body, writer, headers)
             elif path in ("/v1/embeddings", "/embeddings") and method == "POST":
                 await self._handle_embeddings(body, writer)
             elif path in ("/v1/models", "/models") and method == "GET":
@@ -672,7 +762,9 @@ class ProxyHandler:
         await writer.drain()
         logger.info(f"Embedding response: {len(all_embeddings)} vectors, {total_usage['total_tokens']} tokens")
 
-    async def _handle_chat(self, body: bytes, writer):
+    async def _handle_chat(self, body: bytes, writer, headers: dict | None = None):
+        """处理 chat 请求 — 路由 + 转发。headers 用于 v1.2 会话感知分散路由。"""
+        headers = headers or {}
         self.request_count += 1
         logger.debug(f"RAW body first 300 bytes: {body[:300]}")
         try:
@@ -722,6 +814,18 @@ class ProxyHandler:
         if not chain:
             await self._send_error(503, "No available model", writer)
             return
+        # v1.2 会话感知分散路由：trace-id 粘性起点 + least-busy
+        spread_key = _extract_spread_key(headers, request)
+        spread_cfg = watcher.get("routing.yaml").get("session_spread", {})
+        if spread_cfg.get("enabled", False) and spread_key:
+            before = [m["id"] for m in chain]
+            chain = _spread_chain(chain, spread_key, self.gate)
+            after = [m["id"] for m in chain]
+            if before != after:
+                logger.info(
+                    f"[spread] key_hash={hashlib.md5(spread_key.encode()).hexdigest()[:8]} "
+                    f"起点调整: {before[0]} → {after[0]} (链长 {len(chain)})"
+                )
         fallback_path = []
         last_error = None
         last_status = 500

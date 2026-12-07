@@ -16,6 +16,30 @@
 
 ---
 
+## 2026-12-07: v1.2 会话感知分散路由（多会话并发限流治理）
+
+**背景**: Rex 同时使用 6 个会话执行任务，全部打同一模型 → 触发并发限流 + 单 provider 配额快速耗尽（12-06 实测 coding-plan-2 weekly quota、coding-plan 5h quota 双双 429）。
+
+**根因**: 路由是确定性 fallback chain——所有会话同类请求都取链首第一模型，无任何分散。
+
+**修复（v1.2）**:
+1. `scripts/proxy.py` 新增 `_extract_spread_key()` / `_spread_chain()`：
+   - 粘性 key = W3C Trace Context `traceparent` 头的 trace-id（OpenAI/JS SDK 自动携带，零配置，已实测）；
+   - `sticky_hash`：`md5(trace-id) % 链长` 决定链起点 → 同回合同模型（稳定），不同回合/会话自动分散；
+   - `sticky_hash_least_busy`（默认）：链前半段窗口内选 inflight 最少的 provider 移首位；
+   - 空 key / 链长 < min_chain_length / enabled=false → 原样返回（完全旁路 = v1.1 行为）。
+2. `scripts/throttle.py` 新增 per-provider inflight 计数 `_inflight_by_provider` + 只读 `inflight_for()`
+   （v1.1 只有全局 inflight，least-busy 需要 provider 粒度）。
+3. `config/routing.yaml` 新增 `session_spread:` 段（enabled/mode/sticky_key_sources/least_busy_window_ratio/min_chain_length），热更新生效。
+
+**验证**:
+- 102 tests passed（84 旧 + 18 新 `tests/test_session_spread.py`）；
+- 真实请求：4 个不同 trace-id → 4 个不同起点（含跨 provider coding-plan vs coding-plan-2）；
+- 同一 trace-id 幂等（同起点）；fallback / throttle gate 不受影响；
+- 详情: `DESIGN-DETAIL-v1.2-session-spread.md` / `VERIFICATION-v1.3-session-spread.md`。
+
+---
+
 ## 2026-12-02: 伪 UTC 时间戳致 TTL 锁死 ~9h + 超 TTL 不重启冷却（新会话 402 事故）
 
 **现象**: 新会话（dashboard:887918de，Auto Smart Routing）发消息即报

@@ -119,3 +119,18 @@ throttle:
     inflight_ratio_threshold: 0.7
     base_seconds: 1.0
     max_seconds: 10.0
+
+# ── v1.2 会话感知分散路由（多会话并发限流治理）──────────────────────
+# 设计: DESIGN-DETAIL-v1.2-session-spread.md ｜ 关闭即热更新旁路，无需重启
+# 粘性 key 用 traceparent 头 trace-id（OpenAI/JS SDK 自动携带，已实测 2026-12-07）
+# 同回合请求流同 trace-id → 同起点；不同回合/会话 → 自动分散到不同模型
+session_spread:
+  enabled: true                    # 总开关，false 则完全旁路 = v1.1 行为
+  mode: "sticky_hash_least_busy"   # 策略：sticky_hash | sticky_hash_least_busy
+  sticky_key_sources:              # key 提取优先级（按顺序取第一个非空）
+  - header: traceparent           # W3C Trace Context（已实测，SDK 自动带）
+  - header: X-OpenClaw-Session-Id
+  - body_field: user
+  - header: X-Forwarded-For
+  least_busy_window_ratio: 0.5     # least-busy 扫描窗口占链长比例（0 = 纯粘性，1 = 全局）
+  min_chain_length: 3              # 链长 < 此值时不做分散（模型太少分散无意义）

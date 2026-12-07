@@ -145,6 +145,7 @@ class GlobalGate:
         # max_concurrent 热更新后需重建，否则闸门仍是旧容量
         self._sem: Optional[asyncio.Semaphore] = None
         self._inflight = 0
+        self._inflight_by_provider: dict[str, int] = {}   # v1.2: per-provider 在途计数
         self._last_send = 0.0
 
         provs = (providers_config or {}).get("providers", {}) or {}
@@ -166,6 +167,11 @@ class GlobalGate:
 
     def inflight_ratio(self) -> float:
         return self._inflight / self.max_concurrent if self.max_concurrent > 0 else 1.0
+
+    def inflight_for(self, provider_id: str) -> int:
+        """v1.2: 返回 provider 当前在途请求数（只读快照，路由启发式用）。"""
+        with self._lock:
+            return self._inflight_by_provider.get(provider_id, 0)
 
     def _throttle_for(self, provider_id: str, providers_config: dict) -> Optional[ProviderThrottle]:
         """取该 provider 的桶；不存在则按当前配置构建。"""
@@ -221,6 +227,7 @@ class GlobalGate:
         async with self.sem:
             with self._lock:
                 self._inflight += 1
+                self._inflight_by_provider[provider_id] = self._inflight_by_provider.get(provider_id, 0) + 1
                 last = self._last_send
                 delay = 0.0
                 if self.min_interval > 0 and last > 0:
@@ -238,6 +245,11 @@ class GlobalGate:
             finally:
                 with self._lock:
                     self._inflight -= 1
+                    n = self._inflight_by_provider.get(provider_id, 0) - 1
+                    if n <= 0:
+                        self._inflight_by_provider.pop(provider_id, None)
+                    else:
+                        self._inflight_by_provider[provider_id] = n
 
 
 def load_gate(watcher, now: Callable[[], float] = time.monotonic) -> GlobalGate:
