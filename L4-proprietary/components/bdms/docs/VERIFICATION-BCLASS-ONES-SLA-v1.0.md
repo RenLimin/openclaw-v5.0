@@ -15,7 +15,7 @@
 | AC2 | 真实数据冒烟（真实 HTTP 非 mock） | **通过** | 实施任务 23210 条 / 工单 11752 条真实直采落库（临时库 `/tmp/bclass_test.db`） |
 | AC3 | SLA 套档 4 优先级 100% 单测 | **通过** | `test_k7_sla_bands`（8h/48h/168h 边界）；未知优先级不归并 `test_k7_unknown_priority_not_merged` |
 | AC4 | 空值留空不进分母、coverage 正确 | **通过** | `test_k6_missing_plan_excluded_unknown`；K6 实测 unknown=8、coverage=0.385 |
-| AC5 | 端到端：采集→快照→KPI→页面 | **部分** | 采集→快照→KPI 全通；**页面挂载未做**（web/main.py 并行在途，按红线不触碰，KPI 值已落表可供 UI 读取） |
+| AC5 | 端到端：采集→快照→KPI→页面 | **通过** | 已挂载独立子应用 `/cockpit/`（端口 8391），K6/K7/K15 + 成熟产品清单 Web 维护闭环；真实 HTTP 子进程 E2E（非 TestClient）CRUD↔K15 联动已通过（test_mature_products_http.py，测试库样本 2/1→K15=-0.76）；**真实 Chromium 点击闭环（正式库副本 8392）通过**：空清单 K15=`—` → 加入「威胁感知」重算 **K15=+2.543（254.3%，n=47/170，live）** → 撤销重算回 `—`，零 JS 错误，截图 `output/cockpit-visual/k15-{before,after-add,after-revoke}.png`（不入库）（web/main.py 并行在途，按红线未触碰，cockpit 独立起服） |
 | AC6 | 回归 A 类零变化 | **通过** | 全 cockpit 测试 **77 passed**（原 66 + 新增 11），无失败 |
 | AC7 | 产出 VERIFICATION + registry 登记 | 本文档；**registry 登记待 M6 收口**（新增算法 ref 已在 registry 种子占位 `cockpit.ones_sla.*`，无需新增条目） |
 
@@ -60,7 +60,7 @@ PY
 - 无人值守调度（launchd + scheduler-guard manifest 登记）属 **M6 收口**，本切片未接（见 §5）。
 
 ## 5. 遗留（非本切片阻塞）
-- 页面挂载 web/main.py（并行在途，红线不触碰）→ M6 收口。
+- ~~页面挂载 web/main.py~~ → 已改走独立子应用 `modules/cockpit/web/app.py`，挂载 `/cockpit/`（端口 8391）闭环（2026-12-07）；不触碰并行在途的 web/main.py。
 - launchd 天级调度 + scheduler-guard 登记（闭环铁律：组件须有可持续触发机制）→ M6 收口。
 - K15 成熟产品清单 owner 核定。
 - 批量补录脏数据在 ONES 侧核对/采集层标记。
