@@ -4,7 +4,11 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
+<<<<<<< HEAD
 最后生成：2026-12-07 13:24 UTC+08:00
+=======
+最后生成：2026-12-07 13:38 UTC+08:00
+>>>>>>> f68e584 (chore: 收口资产清单——重跑 gen_asset_inventory 消除过期工作树残留（修正 bangcle-contract 模块数 129→131，HEAD 指针前滚至 99d9feb/commit 971）；oa-attach-ui-download 已收录)
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
