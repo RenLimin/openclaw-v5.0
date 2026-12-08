@@ -48,7 +48,7 @@ if [ ! -f "$SYNC" ]; then
     echo "⚠️  未找到凭据自检脚本，跳过 pre-push 凭据检查: $SYNC"
 else
     SCOPE_ARG=""
-    for ref in "${REFS[@]}"; do
+    for ref in "${REFS[@]+"${REFS[@]}"}"; do
         IFS='|' read -r local_ref local_sha remote_ref remote_sha <<< "$ref"
         if [ "$remote_sha" = "0000000000000000000000000000000000000000" ]; then
             base="$(git rev-parse --verify --quiet origin/HEAD 2>/dev/null | sed 's#.*/##')" || true
@@ -91,7 +91,7 @@ if [ ! -f "$ASSET_GATE" ]; then
     echo "⚠️  未找到资产门禁脚本，跳过 pre-push 资产检查: $ASSET_GATE"
 else
     GATE_RAN=0
-    for ref in "${REFS[@]}"; do
+    for ref in "${REFS[@]+"${REFS[@]}"}"; do
         IFS='|' read -r local_ref local_sha remote_ref remote_sha <<< "$ref"
         if [ "$remote_sha" = "0000000000000000000000000000000000000000" ]; then
             # 新分支: 与远端默认分支比较

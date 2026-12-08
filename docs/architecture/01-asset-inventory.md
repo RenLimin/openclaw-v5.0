@@ -325,8 +325,8 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `ac48551` |
-| Commit 数 | 978 |
+| HEAD | `35e6a4e` |
+| Commit 数 | 982 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -343,7 +343,7 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | `backup` | 0 | 0 | 0 | `L2-infra/components/backup` |
 | `browser-automation` | 2 | 0 | 1 | `L2-infra/components/browser-automation` |
 | `capability-router` | 15 | 0 | 7 | `L2-infra/components/capability-router` |
-| `config` | 23 | 0 | 11 | `L2-infra/components/config` |
+| `config` | 24 | 0 | 11 | `L2-infra/components/config` |
 | `context-guardian` | 0 | 0 | 0 | `L2-infra/components/context-guardian` |
 | `context-management` | 8 | 0 | 3 | `L2-infra/components/context-management` |
 | `credentials` | 6 | 0 | 3 | `L2-infra/components/credentials` |
@@ -491,7 +491,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 > 维护：`L2-infra/components/config/capability-registry/registry.yaml`
 > 门禁：pre-commit `--check --staged`（重复家族脚本命中即阻断并指出权威入口）
 
-**共 96 项能力**（更新于 2026-12-07）
+**共 97 项能力**（更新于 2026-12-07）
 
 | 能力 ID | 名称 | 层 | 权威入口 |
 |---|---|---|---|
@@ -586,7 +586,8 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 | `skill-product-manager-expert` | 产品管理专家（skill，统一入口） | L4 | `L4-proprietary/skills/product-manager-expert/SKILL.md` |
 | `build-rules-ai-capability` | 资产建设统一规则（Ontology×Harness×FDE 三支柱） | L2 | `docs/architecture/BUILD-RULES-asset-construction-v2.0.md` |
 | `run-rules-agent-operation` | 运行与应答统一规则（P0-P3 体系 + 交付质量闭环） | L2 | `docs/architecture/RUN-RULES-agent-operation-v1.0.md` |
-| `incident-redlines-index` | 事故红线索引（族 C 工程纪律，15 条） | L2 | `docs/architecture/INCIDENT-REDLINES-index-v1.0.md` |
+| `incident-redlines-index` | 事故红线索引（族 C 工程纪律，16 条） | L2 | `docs/architecture/INCIDENT-REDLINES-index-v1.0.md` |
+| `isolation-test-safety` | 隔离测试防误触门禁（set -euo pipefail + cd 保护） | L2 | `L2-infra/components/config/isolation_test_safety_check.py` |
 | `rules-map-system-norms` | 系统规范全景图（规则地图 + 优先级关系） | L2 | `docs/architecture/RULES-MAP-system-norms-v1.0.md` |
 | `research-ontology-enterprise-semantics` | 调研：Ontology 企业级业务语义（五要素） | L2 | `docs/research/RESEARCH-ontology-enterprise-semantics-v1.0.md` |
 | `research-fde-spec-driven` | 调研：FDE 专家式建设方法论（Spec-Driven Development） | L2 | `docs/research/RESEARCH-fde-spec-driven-construction-v1.0.md` |

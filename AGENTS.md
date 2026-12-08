@@ -435,6 +435,17 @@ python3 L2-infra/components/session-recovery/scripts/task_tracker.py start \
 - Always 后台 exec 同理：派生的进程确认结束/失败后及时 `process kill`，不留游离 find/grep（见长任务后台纪律）。
 <!-- observed: 2026-12-08 | status: active -->
 
+**会话间 Git 隔离与推送协作铁律 ★★★（2026-12-08，11 提交分叉需 rebase 事故）：**
+- 现象：并行会话各自在 main 上提交未及时推送，远端另有 revert 提交 → 本地 11 个提交与远端分叉，推送时才发现，需 rebase 才能合入；pre-push hook 还因 bash 3.2 空数组 bug 崩溃挡路。
+- 根因：① 推前不 fetch，不知道远端已前进；② 冲突发生时业务任务被打断但无明确暂停纪律；③ hook 跨 shell 版本兼容差。
+- Always **推送前必 `git fetch origin <branch>`**，用 `git merge-base --is-ancestor` 确认 fast-forward；发现分叉**立即暂停业务任务**，先解决同步问题再继续。
+- Always **单会话单职责**：每个会话只改自己任务范围内的文件；禁止越界修改其他会话正在做的模块。跨会话共享文件（如 AGENTS.md、registry、资产清单）改动必须先确认无并行修改。
+- Never `git push --force` 到受保护分支（main / master），哪怕 owner 口头说过；必须走 PR 或显式 `--force-with-lease` 双确认。
+- Always **大范围 rebase / 历史改写前先备份**：`git update-ref refs/backup/<标识> HEAD`，留可恢复锚点。
+- Always **生成物冲突一律重生成、不手工合并**（资产清单、registry 等自动生成文件，rebase 冲突直接跑脚本重生成再 add）。
+- Never 推送失败就无脑重试——先诊断原因（网络？权限？hook？冲突？），同一命令无确认不重复执行。
+<!-- observed: 2026-12-08 | status: active -->
+
 **多会话并行建设：** 必须先读 `docs/conventions/multi-session-build.md`，按 `L2-infra/components/session-isolation/scripts/cli.py` 创建任务卡。
 
 **会话隔离铁律 ★★★（2026-11-03，FB-20261103-03）：**

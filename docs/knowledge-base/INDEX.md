@@ -102,22 +102,22 @@ python3 scripts/kb_index.py --validate  # schema 校验（pre-commit 已集成�
 | [ADR-202608-014](./by-category/project-experience/adr/ADR-202608-014-error-auto-handling.md) | L2 错误自动处理(检测→分级→自愈闭环) | L2 | develop | accepted |
 | [ADR-202608-015](./by-category/project-experience/adr/ADR-202608-015-dynamic-compaction-model-routing.md) | 上下文压缩模型动态路由 —— 解耦 compaction 与静态配置 | L2 | design | accepted |
 | [ADR-202608-016](./by-category/project-experience/adr/ADR-202608-016-office-document-generation.md) | L2 Office 文档生成能力 — Word/Excel/PPT 多库工具链 | L2 | develop | accepted |
-| [ADR-202608-017](./by-category/project-experience/adr/ADR-202608-017-bangcle-ppt-template.md) | 将 Bangcle 官方 PPT 模板注册为 L4 专有业务层组件 | L4 | — | accepted |
-| [ADR-202608-018](./by-category/project-experience/adr/ADR-202608-018-context-management.md) | L2 上下文管理 — 两层压缩防线 + 生命周期治理 | L2 | — | accepted |
-| [ADR-202608-019](./by-category/project-experience/adr/ADR-202608-019-sandbox-isolation.md) | L2 沙箱隔离 — Docker 后端 + 加固基线 | L2 | — | accepted |
-| [ADR-202608-020](./by-category/project-experience/adr/ADR-202608-020-model-scheduling.md) | L2 模型调度 — 智能模型路由 + 多级 fallback | L2 | — | accepted |
-| [ADR-202608-021](./by-category/project-experience/adr/ADR-202608-021-system-backup.md) | L2 系统备份 — 每日自动 Git 备份 + 手动备份 | L2 | — | accepted |
-| [ADR-202608-022](./by-category/project-experience/adr/ADR-202608-022-bdms-delivery-center.md) | L4 BDMS 交付中心运营引擎 — 数据采集 + 业务引擎 + 报告生成 | L4 | — | accepted |
-| [ADR-202609-018](./by-category/project-experience/adr/ADR-202609-018-sales-contract-approval.md) | 销售合同审批模块（SCA-001）建设与层级归属 | L4 | — | accepted |
-| [ADR-202609-023](./by-category/project-experience/adr/ADR-202609-023-ocr-digitalization.md) | L2 OCR 文档数字化组件（OCR-001）建设 | L2 | — | accepted |
-| [ADR-202609-024](./by-category/project-experience/adr/ADR-202609-024-session-isolation-sharing.md) | L2 会话隔离与共享 — 跨会话状态协作机制 | L2 | design | proposed |
-| [ADR-202609-025](./by-category/project-experience/adr/ADR-202609-025-delivery-management-framework.md) | L3 通用交付管理框架设计（DMS-Framework） | L3,L4 | — | accepted |
-| [ADR-202609-026](./by-category/project-experience/adr/ADR-202609-026-personal-finance-framework-L3.md) | L3 家庭及个人理财通用框架（FIN）建设与层级归属 | L3,L4 | — | accepted |
+| [ADR-202608-017](./by-category/project-experience/adr/ADR-202608-017-bangcle-ppt-template.md) | 将 Bangcle 官方 PPT 模板注册为 L4 专有业务层组件 | L4 | manage | accepted |
+| [ADR-202608-018](./by-category/project-experience/adr/ADR-202608-018-context-management.md) | L2 上下文管理 — 两层压缩防线 + 生命周期治理 | L2 | manage | accepted |
+| [ADR-202608-019](./by-category/project-experience/adr/ADR-202608-019-sandbox-isolation.md) | L2 沙箱隔离 — Docker 后端 + 加固基线 | L2 | manage | accepted |
+| [ADR-202608-020](./by-category/project-experience/adr/ADR-202608-020-model-scheduling.md) | L2 模型调度 — 智能模型路由 + 多级 fallback | L2 | manage | accepted |
+| [ADR-202608-021](./by-category/project-experience/adr/ADR-202608-021-system-backup.md) | L2 系统备份 — 每日自动 Git 备份 + 手动备份 | L2 | manage | accepted |
+| [ADR-202608-022](./by-category/project-experience/adr/ADR-202608-022-bdms-delivery-center.md) | L4 BDMS 交付中心运营引擎 — 数据采集 + 业务引擎 + 报告生成 | L4 | manage | accepted |
+| [ADR-202609-018](./by-category/project-experience/adr/ADR-202609-018-sales-contract-approval.md) | 销售合同审批模块（SCA-001）建设与层级归属 | L4 | manage | accepted |
+| [ADR-202609-023](./by-category/project-experience/adr/ADR-202609-023-ocr-digitalization.md) | L2 OCR 文档数字化组件（OCR-001）建设 | L2 | manage | accepted |
+| [ADR-202609-024](./by-category/project-experience/adr/ADR-202609-024-session-isolation-sharing.md) | L2 会话隔离与共享 — 跨会话状态协作机制 | L2 | design | accepted |
+| [ADR-202609-025](./by-category/project-experience/adr/ADR-202609-025-delivery-management-framework.md) | L3 通用交付管理框架设计（DMS-Framework） | L3,L4 | manage | accepted |
+| [ADR-202609-026](./by-category/project-experience/adr/ADR-202609-026-personal-finance-framework-L3.md) | L3 家庭及个人理财通用框架（FIN）建设与层级归属 | L3,L4 | manage | accepted |
 | [ADR-202609-027](./by-category/project-experience/adr/ADR-202609-027-fin-l4-system-design.md) | FIN-L4 家庭理财管理系统 — 架构决策 | L4 | design | accepted |
-| [ADR-202609-028](./by-category/project-experience/adr/ADR-202609-028-l0-installation-layer.md) | L0 系统安装层设计 | L0 | — | proposed |
-| [ADR-202609-029](./by-category/project-experience/adr/ADR-202609-029-l3-office-business-dimension.md) | L3 Office 业务维度设计 — 通用知识 + 模板 + 角色 | L3 | develop | proposed |
+| [ADR-202609-028](./by-category/project-experience/adr/ADR-202609-028-l0-installation-layer.md) | L0 系统安装层设计 | L0 | manage | accepted |
+| [ADR-202609-029](./by-category/project-experience/adr/ADR-202609-029-l3-office-business-dimension.md) | L3 Office 业务维度设计 — 通用知识 + 模板 + 角色 | L3 | develop | accepted |
 | [ADR-202610-035](./by-category/project-experience/adr/ADR-202610-035-prompt-rule-system.md) | Agent Prompt 规则体系（P0-P3 纵切层）与应答契约治理 | L0,L1,L2,L3,L4 | develop | accepted |
-| [ADR-202611-036](./by-category/project-experience/adr/ADR-202611-036-session-boundary-guard.md) | 会话边界护栏 — 跨会话工具调用的机制性拦截 | L2 | design | proposed |
+| [ADR-202611-036](./by-category/project-experience/adr/ADR-202611-036-session-boundary-guard.md) | 会话边界护栏 — 跨会话工具调用的机制性拦截 | L2 | design | accepted |
 | [EXP-20260821-001](./by-category/project-experience/correct/EXP-20260821-001-tavily-tools-also-allow.md) | Tavily plugin 显式工具通过 tools.alsoAllow 解锁（绕过 tools.profile=coding 的 deny） | L1,L2 | develop | active |
 | [EXP-20260821-002](./by-category/project-experience/correct/EXP-20260821-002-github-file-credential-helper.md) | GitHub token 用 file-based credential helper 配置（避免明文入 git config） | L2 | develop | active |
 | [EXP-20260821-003](./by-category/project-experience/correct/EXP-20260821-003-compaction-model-delegation.md) | 跨模型会话溢出死锁 — 用 compaction.model 委托大 ctx 模型解压 | L1 | manage | superseded |
@@ -130,24 +130,25 @@ python3 scripts/kb_index.py --validate  # schema 校验（pre-commit 已集成�
 | [EXP-20260823-010](./by-category/project-experience/correct/EXP-20260823-010-heuristics-instead-of-evidence.md) | 用启发式代替证据 — 记录造假、dry-run 幻觉、局部检查三种同源错误 | L1,L2 | manage | active |
 | [EXP-20260824-011](./by-category/project-experience/correct/EXP-20260824-011-catalog-is-not-entitlement.md) | 平台目录 ≠ 当前套餐权限 — 邻近信息源代替权威源的第三次同源错误 | L1,L2 | manage | active |
 | [EXP-20260824-012](./by-category/project-experience/correct/EXP-20260824-012-kb-phase3-readiness.md) | 知识库阶段 3 就绪度 — 补齐六项子能力，但拒绝人为凑触发条件 | L2 | design | active |
-| [EXP-20260901-018](./by-category/project-experience/correct/EXP-20260901-018-ppt-capability-deep-research.md) | PPT 生成能力深度调研 — pptxgenjs 高级能力边界 + 业界对比 | — | — | active |
+| [EXP-20260901-018](./by-category/project-experience/correct/EXP-20260901-018-ppt-capability-deep-research.md) | PPT 生成能力深度调研 — pptxgenjs 高级能力边界 + 业界对比 | L4 | manage | active |
+| [EXP-20260902-001](./by-category/project-experience/correct/EXP-20260902-001-contract-approval-skill.md) | Subagent 输出截断问题的规避方案 | L2 | manage | — |
 | [EXP-20260903-001](./by-category/project-experience/correct/EXP-20260903-001-ocr-coordinate-system.md) | OCR 坐标系统一陷阱：DPI 不一致导致 bbox 偏移 | L3 | develop | active |
 | [EXP-20260903-002](./by-category/project-experience/correct/EXP-20260903-002-audit-scope-filter.md) | 合同审核 scope 防误报：给审核规则加上"位置意识" | L4 | develop | active |
-| [EXP-20260903-006](./by-category/project-experience/correct/EXP-20260903-006-dms-framework-phase1.md) | DMS 框架 Phase 1 核心引擎建设经验 | — | — | — |
-| [EXP-20260903-007](./by-category/project-experience/correct/EXP-20260903-007-dms-framework-phase2.md) | DMS 框架 Phase 2 通用模块建设经验 | — | — | — |
-| [EXP-20260903-008](./by-category/project-experience/correct/EXP-20260903-008-dms-framework-phase3.md) | DMS 框架 Phase 3 知识库建设经验 | — | — | — |
-| [EXP-20260903-009](./by-category/project-experience/correct/EXP-20260903-009-dms-framework-phase4.md) | DMS 框架 Phase 4 端到端验证经验 | — | — | — |
-| [EXP-20260903-010](./by-category/project-experience/correct/EXP-20260903-010-dms-framework-l3-complete.md) | DMS Framework L3 Complete | — | — | — |
-| [EXP-20260915-013](./by-category/project-experience/correct/EXP-20260915-013-double-entry-bookkeeping-for-family.md) | 借贷记账法在家庭理财中的落地实践 | L4 | — | active |
-| [EXP-20260915-014](./by-category/project-experience/correct/EXP-20260915-014-decimal-precision-finance.md) | 财务系统的浮点精度陷阱 — Decimal 全链路实践 | L4 | — | active |
-| [EXP-20260915-015](./by-category/project-experience/correct/EXP-20260915-015-bank-statement-import-4-formats.md) | 银行流水导入的 4 格式适配实战（招行/工行/支付宝/微信） | L4 | — | active |
-| [EXP-20260915-016](./by-category/project-experience/correct/EXP-20260915-016-web-ui-component-library.md) | L2+L4 分层 Web UI 组件库的构建经验 | L2,L4 | — | active |
-| [EXP-20260915-020](./by-category/project-experience/correct/EXP-20260915-020-dms-module-registry-capability.md) | DMS 能力卡片：模块注册引擎 (ModuleRegistry) | L3 | — | — |
-| [EXP-20260915-021](./by-category/project-experience/correct/EXP-20260915-021-dms-state-machine-capability.md) | DMS 能力卡片：状态机引擎 (StateMachineEngine) | L3 | — | — |
-| [EXP-20260915-022](./by-category/project-experience/correct/EXP-20260915-022-dms-raci-capability.md) | DMS 能力卡片：RACI 职责矩阵引擎 (RACIEngine) | L3 | — | — |
-| [EXP-20260915-023](./by-category/project-experience/correct/EXP-20260915-023-dms-event-bus-capability.md) | DMS 能力卡片：事件总线 (EventBus) | L3 | — | — |
-| [EXP-20260915-024](./by-category/project-experience/correct/EXP-20260915-024-dms-cli-usage-guide.md) | DMS CLI 使用指南 | L3 | — | — |
-| [EXP-20260915-025](./by-category/project-experience/correct/EXP-20260915-025-dms-best-practices.md) | DMS 框架最佳实践与扩展指南 | L3 | — | — |
+| [EXP-20260903-006](./by-category/project-experience/correct/EXP-20260903-006-dms-framework-phase1.md) | DMS 框架 Phase 1 核心引擎建设经验 | L3 | manage | — |
+| [EXP-20260903-007](./by-category/project-experience/correct/EXP-20260903-007-dms-framework-phase2.md) | DMS 框架 Phase 2 通用模块建设经验 | L3 | manage | — |
+| [EXP-20260903-008](./by-category/project-experience/correct/EXP-20260903-008-dms-framework-phase3.md) | DMS 框架 Phase 3 知识库建设经验 | L3 | manage | — |
+| [EXP-20260903-009](./by-category/project-experience/correct/EXP-20260903-009-dms-framework-phase4.md) | DMS 框架 Phase 4 端到端验证经验 | L3 | manage | — |
+| [EXP-20260903-010](./by-category/project-experience/correct/EXP-20260903-010-dms-framework-l3-complete.md) | DMS Framework L3 Complete | L3 | manage | — |
+| [EXP-20260915-013](./by-category/project-experience/correct/EXP-20260915-013-double-entry-bookkeeping-for-family.md) | 借贷记账法在家庭理财中的落地实践 | L4 | manage | active |
+| [EXP-20260915-014](./by-category/project-experience/correct/EXP-20260915-014-decimal-precision-finance.md) | 财务系统的浮点精度陷阱 — Decimal 全链路实践 | L4 | manage | active |
+| [EXP-20260915-015](./by-category/project-experience/correct/EXP-20260915-015-bank-statement-import-4-formats.md) | 银行流水导入的 4 格式适配实战（招行/工行/支付宝/微信） | L4 | manage | active |
+| [EXP-20260915-016](./by-category/project-experience/correct/EXP-20260915-016-web-ui-component-library.md) | L2+L4 分层 Web UI 组件库的构建经验 | L2,L4 | manage | active |
+| [EXP-20260915-020](./by-category/project-experience/correct/EXP-20260915-020-dms-module-registry-capability.md) | DMS 能力卡片：模块注册引擎 (ModuleRegistry) | L3 | manage | — |
+| [EXP-20260915-021](./by-category/project-experience/correct/EXP-20260915-021-dms-state-machine-capability.md) | DMS 能力卡片：状态机引擎 (StateMachineEngine) | L3 | manage | — |
+| [EXP-20260915-022](./by-category/project-experience/correct/EXP-20260915-022-dms-raci-capability.md) | DMS 能力卡片：RACI 职责矩阵引擎 (RACIEngine) | L3 | manage | — |
+| [EXP-20260915-023](./by-category/project-experience/correct/EXP-20260915-023-dms-event-bus-capability.md) | DMS 能力卡片：事件总线 (EventBus) | L3 | manage | — |
+| [EXP-20260915-024](./by-category/project-experience/correct/EXP-20260915-024-dms-cli-usage-guide.md) | DMS CLI 使用指南 | L3 | manage | — |
+| [EXP-20260915-025](./by-category/project-experience/correct/EXP-20260915-025-dms-best-practices.md) | DMS 框架最佳实践与扩展指南 | L3 | manage | — |
 | [EXP-20261003-001](./by-category/project-experience/correct/EXP-20261003-001-48h-ops-retrospective.md) | 48小时运维复盘 — 僵尸任务/Cron污染/DB损坏/凭据丢失 | L1,L2 | manage | active |
 | [EXP-20261112-001](./oa-project-implementation-workflows.md) | Bangcle OA 项目实施管理流程 —— 三类流程结构固化 | L4 | manage | — |
 | [EXP-20261118-001](./oa-contract-review-workflow.md) | Bangcle OA 销售合同审核流程 —— 流程结构固化 | L4 | manage | — |
@@ -178,6 +179,11 @@ python3 scripts/kb_index.py --validate  # schema 校验（pre-commit 已集成�
 | [FIN-R03-IDENTITY](./by-category/business/finance/roles/insurance-advisor/IDENTITY.md) | 保险顾问 — 简介 | — | manage | — |
 | [FIN-R03-REF](./by-category/business/finance/roles/insurance-advisor/references/README.md) | 保险顾问 — 参考知识索引 | — | manage | — |
 | [FIN-R03-SOUL](./by-category/business/finance/roles/insurance-advisor/SOUL.md) | 保险顾问 — 身份人设 | — | manage | — |
+| [KB-L2-001](./by-layer/L2-infrastructure/knowledge/KB-001-css-design-system.md) | CSS 设计系统 | L2 | design | — |
+| [KB-L2-002](./by-layer/L2-infrastructure/knowledge/KB-002-dashboard-ui-patterns.md) | 仪表盘数据可视化 UI 模式 | L2 | design | — |
+| [KB-L2-003](./by-layer/L2-infrastructure/knowledge/KB-003-micro-interactions.md) | 微交互设计模式 | L2 | design | — |
+| [KB-L3-001](./by-layer/L3-generic-business/knowledge/KB-001-finance-dashboard-design.md) | 个人/家庭财务仪表盘设计 | L3 | design | — |
+| [KB-L4-001](./by-layer/L4-proprietary-business/knowledge/KB-001-fin-l4-web-ui-implementation.md) | FIN-L4 Web UI 美化实现记录 | L4 | develop | — |
 | [METHODOLOGY-000](./by-category/business/methodology/README.md) | L3 建设方法论 | — | manage | — |
 | [METHODOLOGY-001](./by-category/business/methodology/dimension-design.md) | 业务维度设计方法 | — | manage | — |
 | [METHODOLOGY-002](./by-category/business/methodology/quality-standard.md) | 质量标准与验证 | — | manage | — |
@@ -270,10 +276,10 @@ python3 scripts/kb_index.py --validate  # schema 校验（pre-commit 已集成�
 
 | layer | design | develop | manage |
 |---|---|---|---|
-| L0 | 0 | 1 | 0 |
+| L0 | 0 | 1 | 1 |
 | L1 | 6 | 3 | 11 |
-| L2 | 16 | 8 | 9 |
-| L3 | 5 | 8 | 0 |
-| L4 | 4 | 5 | 2 |
+| L2 | 16 | 8 | 16 |
+| L3 | 5 | 8 | 13 |
+| L4 | 4 | 5 | 12 |
 
 <!-- kb_index:auto:end -->

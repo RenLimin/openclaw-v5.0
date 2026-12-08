@@ -243,7 +243,45 @@ python3 L2-infra/components/delivery-quality/record.py \
 
 ---
 
-## 七、规则演进机制
+## 七、会话间 Git 隔离与推送协作纪律（B7）
+
+> 子类 **B7 运行时协作**：多会话并行开发时，Git 状态不乱、不互相踩、不强推。
+> 来源：2026-12-08「11 个本地提交 vs 远端分叉」事故（并行会话 + 未同步 push 导致 rebase 才能合入）。
+> 定位：B6 管「单会话内子任务生命周期」，B7 管「多主会话间共享同一仓库时的 Git 协作」——防止工作树污染、提交丢失、强推覆盖。
+
+### 7.1 核心规则
+
+| # | 规则 | 级别 | 机器门禁 / 自检 |
+|---|---|---|---|
+| B7-1 | **单会话单职责**：每个会话只改自己任务范围内的文件；禁止越界修改其他会话正在做的模块 | P0 | （自觉 + code review） |
+| B7-2 | **推送前必 fetch**：任何 `git push` 前，先 `git fetch origin <branch>` 并确认本地是 fast-forward（`git merge-base --is-ancestor origin/main HEAD` 为 0） | P1 | pre-push hook：若本地落后于远端，直接阻断（禁止非 fast-forward push，除非明确 `--force-with-lease` 且 owner 授权） |
+| B7-3 | **冲突即暂停**：推送时发现分叉/冲突，**立即暂停当前任务**，先解决同步问题再继续；禁止带着冲突继续做业务开发 | P0 | 自觉 + 规则要求（rebase 期间不做业务改动） |
+| B7-4 | **冲突解决以远端为准**：rebase 时被动碰到的生成物冲突（资产清单、registry 等），以「重新生成」而非「手工合并」解决；代码冲突需读懂两边再合 | P1 | 生成物一律用脚本重生成 |
+| B7-5 | **禁止 force push** 到受保护分支（main / master）；即使 owner 口头同意也不行，必须通过 PR 或显式 `--force-with-lease` 双确认 | P0 | pre-push hook + GitHub branch protection |
+| B7-6 | **备份再 rebase**：大范围 rebase / 历史改写前，先 `git update-ref refs/backup/... HEAD` 做可恢复备份 | P2 | 自觉 |
+| B7-7 | **推送失败不重试**：一次 push 失败，先诊断原因（网络？权限？冲突？hook？），**禁止无确认地重复执行同一命令** | P1 | 自觉 + 幂等检查 |
+
+### 7.2 标准工作流
+
+```
+1. 开工前: git fetch origin main → 确认是 fast-forward → 若不是，先 rebase
+2. 开发中: 各会话只改自己范围的文件
+3. 提交前: pre-commit 全量门禁通过 + 隔离 index 提交
+4. 推送前: git fetch → 确认 fast-forward → 跑 pre-push hook
+5. 冲突时: 暂停业务 → 解决同步问题 → 重跑测试 → 继续
+6. 推送后: 确认远端 HEAD == 本地 HEAD → 收尾
+```
+
+### 7.3 事故模式与对照
+
+| 事故 | 触发哪条 | 根因 |
+|---|---|---|
+| 2026-12-08 11 提交分叉需 rebase | B7-2 + B7-3 | 并行会话各自提交未及时推送，历史分叉 |
+| 2026-11-30 frontmatter 批量截断 | B7-1 | 单会话越界批量改 26 个文件（但这是单会话内的 bug，不归 B7） |
+
+---
+
+## 八、规则演进机制
 
 ### 7.1 四层变更的不同流程
 
@@ -263,12 +301,13 @@ python3 L2-infra/components/delivery-quality/record.py \
 
 ---
 
-## 八、版本历史
+## 九、版本历史
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
 | v1.0 | 2026-12-08 | 运行与应答统一规则：整合 ADR-035 P0-P3 体系 + answer-spec-base + format-spec-base + 三域契约 + delivery-quality 闭环 + answer-contract-guard |
 | v1.1 | 2026-12-08 | 新增 §六 B6 子 Agent 与后台任务生命周期编排卫生（僵尸卡片事故：发起即核实真启动 + widget 反向清理 + 残骸三件套 + 恢复后重派纪律） |
+| v1.2 | 2026-12-08 | 新增 §七 B7 会话间 Git 隔离与推送协作纪律（11 提交分叉事故：单会话单职责 + 推前必 fetch + 冲突即暂停 + 禁强推 + 备份再 rebase） |
 
 ### 相关文件
 
