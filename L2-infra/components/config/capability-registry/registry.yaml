@@ -1113,14 +1113,48 @@ capabilities:
     supersedes: []
 
   - id: build-rules-ai-capability
-    name: AI 能力建设规则体系（Ontology×Harness×FDE）
+    name: 资产建设统一规则（Ontology×Harness×FDE 三支柱）
     layer: L2
     domain: build-governance
     authority: authoritative
-    interfaces: [build, rules, ontology, harness, fde, capability, governance]
+    interfaces: [build, rules, ontology, harness, fde, capability, governance, construction]
     entry:
+      - "docs/architecture/BUILD-RULES-asset-construction-v2.0.md"
+    notes: "资产建设的唯一权威规则：FDE 五阶段门禁 + Ontology 五要素 MVBO + Harness 可靠执行 + pre-commit 0-11 全量门禁总表 + 提交入库 + 测试验收 7 步法。任何资产建设必须按本规则走。"
+    supersedes:
       - "docs/architecture/BUILD-RULES-AI-capability-engineering-v1.0.md"
-    notes: "新能力建设的统一规则：FDE 五阶段门禁（调研→设计→评审→建设→验证）+ Ontology 五要素 MVBO + Harness 可靠执行状态机；任何新能力建设必读此规则"
+
+  - id: run-rules-agent-operation
+    name: 运行与应答统一规则（P0-P3 体系 + 交付质量闭环）
+    layer: L2
+    domain: run-governance
+    authority: authoritative
+    interfaces: [run, rules, answer, spec, prompt, contract, delivery, quality, P0, P1, P2, P3]
+    entry:
+      - "docs/architecture/RUN-RULES-agent-operation-v1.0.md"
+    notes: "Agent 运行时的统一应答规则：P0 身份宪法 → P1 通用应答契约（answer-spec + format-spec）→ P2 域应答契约 → P3 技能层 + 交付质量反馈闭环。"
+    supersedes: []
+
+  - id: incident-redlines-index
+    name: 事故红线索引（族 C 工程纪律，15 条）
+    layer: L2
+    domain: safety
+    authority: authoritative
+    interfaces: [redline, incident, safety, security, accident, discipline, rules]
+    entry:
+      - "docs/architecture/INCIDENT-REDLINES-index-v1.0.md"
+    notes: "15 条事故换来的血泪教训，分 S（安全）/A（数据完整性）/B（流程纪律）三级。优先级高于资产建设和运行应答的常规流程规则。每条红线有事故编号 + 铁律 + 机器门禁。"
+    supersedes: []
+
+  - id: rules-map-system-norms
+    name: 系统规范全景图（规则地图 + 优先级关系）
+    layer: L2
+    domain: build-governance
+    authority: authoritative
+    interfaces: [rules, map, overview, norms, priority, classification]
+    entry:
+      - "docs/architecture/RULES-MAP-system-norms-v1.0.md"
+    notes: "全系统规则全景盘点：三族分类（资产建设/运行应答/事故红线）+ 优先级关系 + 冲突仲裁。建设前必读，快速定位规则在哪。"
     supersedes: []
 
   - id: research-ontology-enterprise-semantics
