@@ -92,6 +92,14 @@ launchctl kickstart -k "gui/$(id -u)/com.bdms.server"
 
 ---
 
+## 6. 每日自动采集（launchd 调度，2026-12-08 起）
+
+- `com.bdms.bclass-daily`（`~/Library/LaunchAgents/com.bdms.bclass-daily.plist`）**每天 06:30** 执行 `scripts/bclass_daily.py`：
+  ONES GraphQL 直连（**禁用环境代理**，避免本地 Clash 未运行时误报）→ 落原始快照（cutoff=当天）→ 重算 K6/K7/K15 → 写 KPI 值。
+- 同日重复触发幂等：同一 (file_sha256, cutoff) 复用批次，不产生重复快照。
+- 数据源不可用（cookie 失效/网络）→ 显式失败 exit 2，日志 `logs/bclass_daily.log`，不静默产占位值。
+- 手动触发：`launchctl kickstart -k "gui/$(id -u)/com.bdms.bclass-daily"`。
+
 ## 6. 注意事项
 
 - 成熟产品清单只通过 **Web UI 维护**，落库到独立表 `cockpit_mature_product`；**不要手改 yaml**。

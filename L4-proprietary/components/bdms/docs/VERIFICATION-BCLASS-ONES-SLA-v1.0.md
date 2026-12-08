@@ -61,7 +61,7 @@ PY
 
 ## 5. 遗留（非本切片阻塞）
 - ~~页面挂载 web/main.py~~ → 已改走独立子应用 `modules/cockpit/web/app.py`，挂载 `/cockpit/`（端口 8391）闭环（2026-12-07）；不触碰并行在途的 web/main.py。
-- launchd 天级调度 + scheduler-guard 登记（闭环铁律：组件须有可持续触发机制）→ M6 收口。
+- ~~launchd 天级调度 + scheduler-guard 登记~~ → **M6 已收口**（2026-12-08，见 §11/§12）。
 - K15 成熟产品清单 owner 核定。
 - 批量补录脏数据在 ONES 侧核对/采集层标记。
 
@@ -117,7 +117,7 @@ owner 2026-12-06 拍板：**「先把 K6/K7 接进驾驶舱，BDMS 系统保留 
 - owner 红线遵守：只改 cockpit 子应用 `modules/cockpit/web/*`，未触碰并行会话 `src/bdms/web/main.py`、`tests/test_manual_markdown_http.py`、`wecom-default-dm-1313/`。
 
 ## 10. 遗留（M6 收口，非本切片阻塞）
-- launchd 天级调度 + scheduler-guard manifest 登记（可持续触发机制）。
+- ~~launchd 天级调度 + scheduler-guard manifest 登记~~ → **2026-12-08 已闭环**：`com.bdms.bclass-daily` 每天 06:30（`scripts/bclass_daily.py`：cutoff=今天、采集→重算→落 KPI、幂等复用同日批次）；kickstart 实测 exit 0；scheduler-guard 审计通过（无孤儿）。
 - K15 +254% 的恶化需 owner/ONES 侧核对（是否仍受 2025-04-08→2026-12-02 批量补录时长污染；威胁感知 2025 基准 337h 是否偏乐观）。
 - 成熟产品清单由 owner 在 Web UI 自行核定维护（落库即可，无需改代码/改 yaml）。
 

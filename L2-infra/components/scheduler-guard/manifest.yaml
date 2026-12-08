@@ -112,3 +112,8 @@ entries:
   schedule: KeepAlive 常驻 + RunAtLoad
   status: scheduled
   note: 2026-12-05 补齐调度落地——个人 AI 知识库常驻服务（ai-fde 实例，含 fde-exam + ai-ontology domain），绑定 127.0.0.1:8011；launchd bootstrap+kickstart 实测拉起，KeepAlive 自愈通过；根治「验证完就停=哑资产」
+- script: /Users/bangcle/.openclaw/workspace/L4-proprietary/components/bdms/scripts/bclass_daily.py
+  plist: /Users/bangcle/Library/LaunchAgents/com.bdms.bclass-daily.plist
+  schedule: 每天 06:30
+  status: scheduled
+  note: 2026-12-08 补齐调度落地——B类SLA(K6/K7/K15)每日采集+重算（ONES GraphQL 直连，禁用环境代理；cutoff=今天，幂等复用同日批次；cookie 失效显式 exit 2 交 error-scan）

@@ -12,6 +12,7 @@ import logging
 import os
 import time
 import urllib.request
+from urllib.request import ProxyHandler, build_opener
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
@@ -102,8 +103,11 @@ class OnesGraphqlClient:
                 "Accept": "application/json",
                 "User-Agent": "Mozilla/5.0",
             })
+        # ONES 为国内直连站点：显式禁用环境代理（HTTP(S)_PROXY 指向本地 Clash 7897，
+        # 若 Clash 未运行会 Connection refused → 数据源不可用误报）。
+        _opener = build_opener(ProxyHandler({}))
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
+            with _opener.open(req, timeout=timeout) as resp:
                 return json.loads(resp.read().decode())
         except Exception as e:  # noqa: BLE001
             raise OnesSourceError(f"ONES {path} 请求失败: {e}") from e
