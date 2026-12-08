@@ -210,9 +210,42 @@ python3 L2-infra/components/delivery-quality/record.py \
 
 ---
 
-## 六、规则演进机制
+## 六、子 Agent 与后台任务生命周期编排卫生（B6）
 
-### 6.1 四层变更的不同流程
+> 子类 **B6 运行时编排**：谁发起、谁收尾。
+> 来源：2026-12-08「业务调研」僵尸卡片事故（AGENTS.md §子 Agent 生命周期收尾铁律）。
+> 定位：P1-P3 管「单次应答质量」，B6 管「多任务/子会话生命周期」——防止失败 spawn 的会话、widget、进程残骸残留给 owner。
+
+### 6.1 发起即须核实真启动（禁止只发起不核实）
+
+| 信号 | 判定 | 动作 |
+|---|---|---|
+| `subagents list` / `sessions_history` 查得到 + 有 token 流转 | 真启动 | 正常跟踪 |
+| `run-failed-before-reply` / 0 token / 启动即停 / 反复 timeout 切模型 | **未启动** | 不得当成功；按 6.3 收尾 |
+
+### 6.2 widget / 进度卡反向清理（发起者负责）
+
+- 凡 spawn 时建过 dashboard widget（尤其 `session:progress` 指向子 sessionKey），子会话**结束/失败/被清**后必须立即 `dashboard(action=read)` 复查。
+- 指向已死会话（读历史返回 `No session found`）的 widget，立即 `widget_remove`，**不留僵尸卡**。
+- 删除前先 read 快照，确认只动目标 widget；该操作可逆，需要时可重建（sessionKey 留空 = 指向当前会话）。
+
+### 6.3 残骸清理三件套
+
+1. **会话壳**：0 token / 已删会话——确认无落盘产出后不再重派。
+2. **UI 卡**：按 6.2 移除指向死会话的 widget。
+3. **进程**：派生的后台 exec 确认结束/失败后及时 `process kill`，不留游离 find/grep。
+
+### 6.4 中断 / 限流 / 重启恢复后重派纪律
+
+- 重派前先盘点自己此前 spawn 的子任务真实状态：**在跑 / 已完成已落盘 / 死壳**。
+- 已完成且已落盘的**不重派**（避免重复劳动）；死壳先按 6.3 清理再决定是否重派。
+- 判定「是否需要重跑」以实质产出是否落盘为准，不以卡片 stopped/running 状态为准。
+
+---
+
+## 七、规则演进机制
+
+### 7.1 四层变更的不同流程
 
 | 层 | 变更流程 | 谁拍板 |
 |---|---|---|
@@ -221,7 +254,7 @@ python3 L2-infra/components/delivery-quality/record.py \
 | **P2** | 域内 review → 改 spec → 域内 skill 回归测试 | 域负责人 + Rex |
 | **P3** | skill 作者直接改（但不得自定义口径，只能引用 P1/P2） | skill 作者 |
 
-### 6.2 质量反哺路径
+### 7.2 质量反哺路径
 
 交付质量闭环发现的问题，按严重度分流：
 - **high 单次**：立即评估是否收紧 P2/P1 契约
@@ -230,11 +263,12 @@ python3 L2-infra/components/delivery-quality/record.py \
 
 ---
 
-## 七、版本历史
+## 八、版本历史
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
 | v1.0 | 2026-12-08 | 运行与应答统一规则：整合 ADR-035 P0-P3 体系 + answer-spec-base + format-spec-base + 三域契约 + delivery-quality 闭环 + answer-contract-guard |
+| v1.1 | 2026-12-08 | 新增 §六 B6 子 Agent 与后台任务生命周期编排卫生（僵尸卡片事故：发起即核实真启动 + widget 反向清理 + 残骸三件套 + 恢复后重派纪律） |
 
 ### 相关文件
 

@@ -70,6 +70,7 @@
 | **B3 P2 域应答契约** | L3-business/prompts/{project,contract}-answer-spec.md · L4-proprietary/prompts/product-answer-spec.md | 项目/合同/产品三域固定分析维度；风险定级矩阵；同类全部子 skill 强制引用 |
 | **B4 交付质量闭环** | L2-infra/components/delivery-quality/ · AGENTS.md §交付质量反馈闭环 | 反馈→record→review→反哺 P2/黄金 fixture；复发高危反哺 |
 | **B5 应答契约校验** | L2-infra/prompts/tools/check_answer_contract.py · pre-commit step 4 | 黄金基准比对；无信封/无时间戳/静默降级即拦截 |
+| **B6 运行时编排卫生** | RUN-RULES §六 · AGENTS.md §子 Agent 生命周期收尾 | spawn 后核实真启动；widget/进度卡反向清理；残骸三件套（会话壳/UI 卡/进程）；中断限流重启后先盘点再重派 |
 
 ## 3. 族 C：工程纪律（防事故红线——保持独立，不并入 A/B）
 
@@ -90,6 +91,7 @@
 | 会话清理/stale 误杀 | 2026-11-11/17 | 未归档会话被剪枝；长任务纪律 |
 | Gateway 重启安全 | 2026-10-27 | 重启前确认路径；防死循环 |
 | Node 升级恢复语义 | 2026-12-03 | 升级后恢复语义验证 |
+| 子 Agent 僵尸卡片 | 2026-12-08 | spawn 失败会话被清但 widget 残留→发起者负责收尾；见族 B6 |
 
 ## 4. 优先级关系（规则冲突时谁赢）
 

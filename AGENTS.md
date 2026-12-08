@@ -425,6 +425,16 @@ python3 L2-infra/components/session-recovery/scripts/task_tracker.py start \
 - 机器门禁：预算器 `subagent_ctx_guard.py --mode fork` 已计入继承基线（70k）+ 单轮 ≤15 硬上限；轮内溢出由 `compaction_gate.py` midturn-overflow 检测（权重 2，单次 alert/两次 critical）并由 launchd `--fix` 兜底。
 <!-- observed: 2026-12-04 | status: active -->
 
+**子 Agent 生命周期收尾 / 僵尸卡片清理铁律 ★★★（2026-12-08，业务调研僵尸卡片事故）：**
+- 现象：model-scheduling 限流期 spawn/重试子任务，底层会话 **0 token 从未真正启动**（`run-failed-before-reply` / 反复 timeout 切模型），会话稍后被清理；但 dashboard 的 `session:progress` widget 仍钉着已死 sessionKey → 看板残留两张「业务调研」僵尸卡（一张 5 天前旧看板会话 + 一条当天重试），owner 看到来问才发现。
+- 根因：spawn 只管「发起」不核「是否真启动」；为任务建的 widget/进度卡在子会话失败被清后**没有反向清理**；限流恢复后也没盘点既有子任务就盲目重派。
+- Always **spawn/重试子 Agent 后必须核实真启动**：`subagents list` / `sessions_history` 查得到且有 token 流转；命中 `run-failed-before-reply`、0 token、启动即停、反复 timeout 切模型 = **没启动**，不得当成功。
+- Always **凡是 spawn 时建过 dashboard widget（尤其 `session:progress` 指向子 sessionKey）**，子会话结束/失败/被清后必须立即 `dashboard(action=read)` 复查：指向已死会话（`No session found`）的 widget 立即 `widget_remove`，**不留僵尸卡**；删除前先 read 确认只动目标 widget（该操作可逆，需要时可重建为指向当前会话）。
+- Never 把 spawn 失败的 UI/进程/widget 残骸留给 owner 发现——**发起者负责收尾**。
+- Always 限流/网关重启/中断恢复后，重派前先盘点自己此前 spawn 的子任务真实状态（在跑 / 已完成已落盘 / 死壳），已完成的不重派、死壳先清理。
+- Always 后台 exec 同理：派生的进程确认结束/失败后及时 `process kill`，不留游离 find/grep（见长任务后台纪律）。
+<!-- observed: 2026-12-08 | status: active -->
+
 **多会话并行建设：** 必须先读 `docs/conventions/multi-session-build.md`，按 `L2-infra/components/session-isolation/scripts/cli.py` 创建任务卡。
 
 **会话隔离铁律 ★★★（2026-11-03，FB-20261103-03）：**
