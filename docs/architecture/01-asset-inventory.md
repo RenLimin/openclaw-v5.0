@@ -325,8 +325,8 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `86eaa77` |
-| Commit 数 | 977 |
+| HEAD | `ac48551` |
+| Commit 数 | 978 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -491,7 +491,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 > 维护：`L2-infra/components/config/capability-registry/registry.yaml`
 > 门禁：pre-commit `--check --staged`（重复家族脚本命中即阻断并指出权威入口）
 
-**共 95 项能力**（更新于 2026-12-07）
+**共 96 项能力**（更新于 2026-12-07）
 
 | 能力 ID | 名称 | 层 | 权威入口 |
 |---|---|---|---|
@@ -589,5 +589,6 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 | `incident-redlines-index` | 事故红线索引（族 C 工程纪律，15 条） | L2 | `docs/architecture/INCIDENT-REDLINES-index-v1.0.md` |
 | `rules-map-system-norms` | 系统规范全景图（规则地图 + 优先级关系） | L2 | `docs/architecture/RULES-MAP-system-norms-v1.0.md` |
 | `research-ontology-enterprise-semantics` | 调研：Ontology 企业级业务语义（五要素） | L2 | `docs/research/RESEARCH-ontology-enterprise-semantics-v1.0.md` |
+| `research-fde-spec-driven` | 调研：FDE 专家式建设方法论（Spec-Driven Development） | L2 | `docs/research/RESEARCH-fde-spec-driven-construction-v1.0.md` |
 | `research-harness-reliable-execution` | 调研：AI Agent Harness 可靠流程执行 | L2 | `docs/research/RESEARCH-harness-reliable-execution-v1.0.md` |
 

@@ -349,7 +349,7 @@ Step/Tool 级:
 - `docs/architecture/RULES-MAP-system-norms-v1.0.md` — 全系统规则地图 + 优先级关系
 - `docs/research/RESEARCH-ontology-enterprise-semantics-v1.0.md` — Ontology 调研
 - `docs/research/RESEARCH-harness-reliable-execution-v1.0.md` — Harness 调研
-- FDE 调研报告（会话记录）
+- `docs/research/RESEARCH-fde-spec-driven-construction-v1.0.md` — FDE 专家式建设调研（Spec-Driven Development，14 个实测 URL）
 - `L2-infra/components/config/asset_gate.py` — 机器门禁统一入口
 - `L2-infra/components/config/capability-registry/` — 能力注册表
 - `L2-infra/components/scheduler-guard/` — 调度接线门禁

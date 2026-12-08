@@ -1168,6 +1168,17 @@ capabilities:
     notes: "2026-12-08 三路调研（Palantir/MS/OpenAI/Anthropic/Google + 社区 + GitHub 开源），74 URL"
     supersedes: []
 
+  - id: research-fde-spec-driven
+    name: 调研：FDE 专家式建设方法论（Spec-Driven Development）
+    layer: L2
+    domain: research
+    authority: overlap
+    interfaces: [fde, research, spec, driven, development, gate, discovery, build, verify]
+    entry:
+      - "docs/research/RESEARCH-fde-spec-driven-construction-v1.0.md"
+    notes: "2026-12-08 调研（Anthropic/OpenAI/GitHub Spec Kit/Copilot Workspace/AWS Kiro/Palantir + BMad/Superpowers/OpenSpec/ruflo/SPARC/ADR，14 个实测 URL），五阶段门禁流水线的业界依据"
+    supersedes: []
+
   - id: research-harness-reliable-execution
     name: 调研：AI Agent Harness 可靠流程执行
     layer: L2
