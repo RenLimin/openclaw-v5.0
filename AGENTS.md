@@ -11,6 +11,17 @@ This folder is home. Treat it that way.
 查找业界最佳实践必须覆盖：AI Agent官方文档、AI Agent对应社区的方案、GitHub/Clawhub等相关开源网站的方案，不能只找本地已有或用户提供的个别案例。
 <!-- observed: 2026-10-10 | status: active -->
 
+### 隔离测试防误触红线（事故 2026-12-08，registry.yaml 截断）
+
+- 现象：隔离自测脚本用 `$$` 取临时目录（PID 每次 exec 调用不同）→ `cd /tmp/rule-self-test-<新PID>` 失败，但脚本无 `set -euo pipefail` → **在错误 cwd（真实主仓）继续执行** → 把 `echo 'capabilities: []'` 覆盖到真实 registry.yaml（52KB→17B）+ 删掉 .gitignore。事后 `git status` 的 `D`/`??` 假象又干扰了恢复判断。
+- 根因：① 临时目录变量跨调用不稳定（`$$`）；② 无 set -e，cd 失败不终止；③ 裸相对路径写操作（`echo ... > L2-infra/...`），cwd 错误时直接打到真实仓库；④ 测试后无 git status 对比基线自检。
+- Always 隔离/临时测试脚本**必须以 `set -euo pipefail` 开头**（cd 失败即终止，禁止继续执行）。
+- Always `cd "$TESTDIR"` 必须带 `|| exit 1` 保护 + 断言 cwd；测试写文件**必须用绝对路径**（`"$TESTDIR/..."`），禁止裸相对路径。
+- Always 临时目录用 `mktemp -d` + 持久化路径，**禁止跨调用不稳定的 `$$`**。
+- Always 测试结束**必须** `git status` 对比基线，发现意外改动立即恢复（`git checkout --` 或汇报）。
+- 机器门禁：pre-commit **step 12** `isolation_test_safety_check.py`——新增/修改的 shell 测试脚本必须 set -euo pipefail + cd 保护 + 绝对路径写操作，违规 exit 1 阻断。
+<!-- observed: 2026-12-08 | status: active -->
+
 ### 调试路径假象当事实红线（事故 2026-12-02）
 
 - 现象：排查资产清单时，曾在**子目录里用「相对仓库根」的错误路径**查 `git ls-files`，得到「finance-engine 0 跟踪 / 51 个 .py 从未提交」的假象，当成最终事实写进给 owner 的汇报，并据此建议「是否提交这 51 个文件」。owner 拍板「提交」后复核才发现：该目录 **2026-09-07（71f3f2f）就整体入库**，79 文件 / 51 .py 全部已跟踪、未跟踪=0、`git diff HEAD` 零输出。差点基于错误前提执行一次空 add/错误 commit。

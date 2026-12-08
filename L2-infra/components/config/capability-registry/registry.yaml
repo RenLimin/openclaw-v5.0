@@ -1136,14 +1136,25 @@ capabilities:
     supersedes: []
 
   - id: incident-redlines-index
-    name: 事故红线索引（族 C 工程纪律，15 条）
+    name: 事故红线索引（族 C 工程纪律，16 条）
     layer: L2
     domain: safety
     authority: authoritative
     interfaces: [redline, incident, safety, security, accident, discipline, rules]
     entry:
       - "docs/architecture/INCIDENT-REDLINES-index-v1.0.md"
-    notes: "15 条事故换来的血泪教训，分 S（安全）/A（数据完整性）/B（流程纪律）三级。优先级高于资产建设和运行应答的常规流程规则。每条红线有事故编号 + 铁律 + 机器门禁。"
+    notes: "16 条事故换来的血泪教训，分 S（安全）/A（数据完整性）/B（流程纪律）三级。优先级高于资产建设和运行应答的常规流程规则。每条红线有事故编号 + 铁律 + 机器门禁。v1.1 新增 C-16 隔离测试防误触红线。"
+    supersedes: []
+
+  - id: isolation-test-safety
+    name: 隔离测试防误触门禁（set -euo pipefail + cd 保护）
+    layer: L2
+    domain: safety
+    authority: overlap
+    interfaces: [isolation, test, safety, cwd, guard, shell]
+    entry:
+      - "L2-infra/components/config/isolation_test_safety_check.py"
+    notes: "2026-12-08 事故门禁：自测脚本 cd 失败后在错误 cwd（真实主仓）继续执行，截断 registry.yaml + 删 .gitignore。强制新增/修改的 shell 测试脚本带 set -euo pipefail + cd 保护 + 绝对路径写操作。pre-commit step 12。"
     supersedes: []
 
   - id: rules-map-system-norms

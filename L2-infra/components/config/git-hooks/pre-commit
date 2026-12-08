@@ -146,4 +146,21 @@ else
     exit 1
 fi
 
+# --- 12. 隔离测试脚本防误触 (isolation_test_safety_check.py) ---
+# 2026-12-08 事故: 自测脚本 cd 失败后在错误 cwd(主仓) 继续执行,
+#   截断 registry.yaml(52KB→17B) + 删除 .gitignore。
+# 门禁: 新增/修改的 shell 测试脚本必须 set -euo pipefail + cd 保护 + 绝对路径写操作。
+ISOLATION_CHECK="L2-infra/components/config/isolation_test_safety_check.py"
+if [ -f "$ISOLATION_CHECK" ]; then
+    if ! python3 "$ISOLATION_CHECK" --staged; then
+        echo ""
+        echo "❌ pre-commit 拦截: 隔离测试脚本存在 cd 失败继续执行风险"
+        echo "    修复: set -euo pipefail + cd \"$TESTDIR\" || exit 1 + 绝对路径写操作"
+        exit 1
+    fi
+else
+    echo "❌ pre-commit 拦截: 未找到 $ISOLATION_CHECK (fail-closed)"
+    exit 1
+fi
+
 exit 0
