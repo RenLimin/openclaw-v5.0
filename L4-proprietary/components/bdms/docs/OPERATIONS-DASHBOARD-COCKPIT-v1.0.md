@@ -11,18 +11,18 @@
 
 | 项 | 值 |
 |---|---|
-| URL | **http://127.0.0.1:8391/cockpit/** （末尾 `/` 可省略：`/cockpit`） |
-| 部署形态 | 独立子应用，不挂在 8000 主应用下；需单独起 uvicorn |
-| 健康检查 | http://127.0.0.1:8391/cockpit/api/health → `{"ok":true}` |
+| URL | **http://127.0.0.1:8000/cockpit/** （末尾 `/` 可省略：`/cockpit`） |
+| 部署形态 | **方案A 单端口**：驾驶舱路由并入 BDMS 主应用（`bdms.web.main`），全系统只占 8000 一个端口 |
+| 进程/自启 | launchd `com.bdms.server`（`~/Library/LaunchAgents/com.bdms.server.plist`），RunAtLoad + KeepAlive，**开机自启/崩溃自动拉起** |
+| 健康检查 | http://127.0.0.1:8000/cockpit/api/health → `{"ok":true}` |
 
-启动命令（若服务未运行）：
+服务由 launchd 托管，正常情况无需手动启动。如需手动重启：
 
 ```bash
-cd <repo>/L4-proprietary/components/bdms
-PYTHONPATH=src BDMS_DB="$(pwd)/data/bdms.db" \
-  /opt/homebrew/bin/python3 -m uvicorn \
-  bdms.modules.cockpit.web.app:app --host 127.0.0.1 --port 8391
+launchctl kickstart -k "gui/$(id -u)/com.bdms.server"
 ```
+
+> 历史说明：驾驶舱曾以独立子应用单独跑在 8391；2026-12-08 起按方案A并入 8000 主应用，8391 已停用，不再单独起 uvicorn。
 
 ---
 
@@ -52,7 +52,7 @@ PYTHONPATH=src BDMS_DB="$(pwd)/data/bdms.db" \
 ## 4. 人工验收操作步骤（K15 成熟产品清单）
 
 ### 步骤 0：进入
-打开 http://127.0.0.1:8391/cockpit/ ，滚动到 **「K15 成熟产品清单维护」**。初始清单为空，KPI 表 K15 行「值」列为 `—`、数据态 `live-partial`。
+打开 http://127.0.0.1:8000/cockpit/ ，滚动到 **「K15 成熟产品清单维护」**。初始清单为空，KPI 表 K15 行「值」列为 `—`、数据态 `live-partial`。
 
 ### 步骤 1：加入一个成熟产品
 - 产品名：输入 `威胁感知`

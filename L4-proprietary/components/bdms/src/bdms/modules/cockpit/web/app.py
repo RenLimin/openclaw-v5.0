@@ -42,16 +42,23 @@ class MatureRevokeIn(BaseModel):
 _PAGE = (Path(__file__).resolve().parent / "page.html").read_text(encoding="utf-8")
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    # 确保 cockpit 表存在（幂等 CREATE IF NOT EXISTS + registry 种子）
+def init_cockpit_schema(conn) -> None:
+    """确保 cockpit 表存在（幂等 CREATE IF NOT EXISTS + registry 种子）。
+
+    独立子应用由自身 lifespan 调用；并入主应用（单端口）时由主 lifespan 调用。
+    """
     from bdms.modules.cockpit.schema import COCKPIT_SCHEMA
     from bdms.modules.cockpit.kpi_registry import seed_registry
+    conn.executescript(COCKPIT_SCHEMA)
+    seed_registry(conn)
+    conn.commit()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     conn = _db.get_connection()
     try:
-        conn.executescript(COCKPIT_SCHEMA)
-        seed_registry(conn)
-        conn.commit()
+        init_cockpit_schema(conn)
     finally:
         conn.close()
     yield

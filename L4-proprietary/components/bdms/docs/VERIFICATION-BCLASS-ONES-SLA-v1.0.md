@@ -15,7 +15,7 @@
 | AC2 | 真实数据冒烟（真实 HTTP 非 mock） | **通过** | 实施任务 23210 条 / 工单 11752 条真实直采落库（临时库 `/tmp/bclass_test.db`） |
 | AC3 | SLA 套档 4 优先级 100% 单测 | **通过** | `test_k7_sla_bands`（8h/48h/168h 边界）；未知优先级不归并 `test_k7_unknown_priority_not_merged` |
 | AC4 | 空值留空不进分母、coverage 正确 | **通过** | `test_k6_missing_plan_excluded_unknown`；K6 实测 unknown=8、coverage=0.385 |
-| AC5 | 端到端：采集→快照→KPI→页面 | **通过** | 已挂载独立子应用 `/cockpit/`（端口 8391），K6/K7/K15 + 成熟产品清单 Web 维护闭环；真实 HTTP 子进程 E2E（非 TestClient）CRUD↔K15 联动已通过（test_mature_products_http.py，测试库样本 2/1→K15=-0.76）；**真实 Chromium 点击闭环（正式库副本 8392）通过**：空清单 K15=`—` → 加入「威胁感知」重算 **K15=+2.543（254.3%，n=47/170，live）** → 撤销重算回 `—`，零 JS 错误，截图 `output/cockpit-visual/k15-{before,after-add,after-revoke}.png`（不入库）（web/main.py 并行在途，按红线未触碰，cockpit 独立起服） |
+| AC5 | 端到端：采集→快照→KPI→页面 | **通过** | 已挂载独立子应用 `/cockpit/`（端口 8391），K6/K7/K15 + 成熟产品清单 Web 维护闭环；真实 HTTP 子进程 E2E（非 TestClient）CRUD↔K15 联动已通过（test_mature_products_http.py，测试库样本 2/1→K15=-0.76）；**真实 Chromium 点击闭环（正式库副本 8392）通过**：空清单 K15=`—` → 加入「威胁感知」重算 **K15=+2.543（254.3%，n=47/170，live）** → 撤销重算回 `—`，零 JS 错误，截图 `output/cockpit-visual/k15-{before,after-add,after-revoke}.png`（不入库）（web/main.py 并行在途，按红线未触碰，cockpit 独立起服）。**【2026-12-08 v1.1 更新】并行会话已合入，按 owner 方案A已并入主应用，现经单端口 http://127.0.0.1:8000/cockpit/ 提供（launchd 开机自启），8391/8392 已停；见 §11。** |
 | AC6 | 回归 A 类零变化 | **通过** | 全 cockpit 测试 **77 passed**（原 66 + 新增 11），无失败 |
 | AC7 | 产出 VERIFICATION + registry 登记 | 本文档；**registry 登记待 M6 收口**（新增算法 ref 已在 registry 种子占位 `cockpit.ones_sla.*`，无需新增条目） |
 
@@ -120,3 +120,14 @@ owner 2026-12-06 拍板：**「先把 K6/K7 接进驾驶舱，BDMS 系统保留 
 - launchd 天级调度 + scheduler-guard manifest 登记（可持续触发机制）。
 - K15 +254% 的恶化需 owner/ONES 侧核对（是否仍受 2025-04-08→2026-12-02 批量补录时长污染；威胁感知 2025 基准 337h 是否偏乐观）。
 - 成熟产品清单由 owner 在 Web UI 自行核定维护（落库即可，无需改代码/改 yaml）。
+
+
+## 11. v1.1 单端口收口（2026-12-08，方案A）
+
+owner 既定方案A：BDMS 为统一完整系统，**只占一个端口且开机自启**。并行会话合入、`web/main.py` 阻塞解除后完成收口：
+
+- **挂载方式**：`bdms/web/main.py` 末尾 `app.include_router(_create_cockpit_app().router)`，把驾驶舱子应用**全路径路由** `/cockpit/*` 并入主应用（不重复加前缀）；cockpit schema 初始化抽为 `init_cockpit_schema()`，由主 lifespan 调用（`include_router` 不触发子应用 lifespan）；3 处异常处理对 `/cockpit/api/` 一并返回 JSON。
+- **单端口**：全系统仅监听 **8000**（launchd `com.bdms.server`，RunAtLoad+KeepAlive，开机自启/崩溃拉起，默认正式库 `data/bdms.db`）。原手动 8391、临时 8392 已停。
+- **真实 HTTP 复验（8000）**：`/cockpit/api/health` 200；`/cockpit/api/kpis` K6=0.2 live-partial、K7=0.029412 live、K15=None live-partial（cutoff 2026-12-06，与 8391 一致）；`/cockpit/`、`/cockpit` 200 且页面含 `mpname/kpis/K15`；既有路由 `/`、`/revenue`、`/dashboard`、`/api/health` 全 200，零回归。
+- **回归**：`tests/cockpit/` **72 passed**（7.38s）。
+- 手册 URL 口径已同步为 8000（`OPERATIONS-DASHBOARD-COCKPIT-v1.0.md` §1/§4）。

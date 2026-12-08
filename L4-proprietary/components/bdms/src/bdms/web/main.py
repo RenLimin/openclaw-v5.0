@@ -44,6 +44,13 @@ async def lifespan(app: FastAPI):
     """启动时初始化/迁移 schema（幂等：CREATE IF NOT EXISTS + ALTER 补列）。"""
     from bdms.core import db as _db
     _db.init_db()
+    # 驾驶舱表（幂等）：并入主应用后由主 lifespan 初始化（include_router 不触发子应用 lifespan）
+    from bdms.modules.cockpit.web.app import init_cockpit_schema
+    _cconn = _db.get_connection()
+    try:
+        init_cockpit_schema(_cconn)
+    finally:
+        _cconn.close()
     yield
 
 app = FastAPI(
@@ -174,14 +181,14 @@ async def page_settings(request: Request):
 
 @app.exception_handler(ValueError)
 async def value_error_handler(request: Request, exc: ValueError):
-    if request.url.path.startswith("/api/"):
+    if request.url.path.startswith(("/api/", "/cockpit/api/")):
         return JSONResponse(status_code=400, content={"error": str(exc)})
     return _render(request, "error.html", {"error": str(exc)})
 
 
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request: Request, exc: HTTPException):
-    if request.url.path.startswith("/api/"):
+    if request.url.path.startswith(("/api/", "/cockpit/api/")):
         return JSONResponse(status_code=exc.status_code, content={"error": exc.detail})
     return _render(request, "error.html", {"error": exc.detail})
 
@@ -189,7 +196,7 @@ async def http_exception_handler(request: Request, exc: HTTPException):
 @app.exception_handler(Exception)
 async def generic_error_handler(request: Request, exc: Exception):
     msg = str(exc) if __debug__ else "Internal Server Error"
-    if request.url.path.startswith("/api/"):
+    if request.url.path.startswith(("/api/", "/cockpit/api/")):
         return JSONResponse(status_code=500, content={"error": msg})
     return _render(request, "error.html", {"error": msg})
 
@@ -201,3 +208,8 @@ from .api_v2 import router as api_v2_router  # noqa: E402
 
 app.include_router(api_router)
 app.include_router(api_v2_router)
+
+# ── 驾驶舱独立子应用并入主应用（方案A：单端口 8000；路由为全路径 /cockpit/*）──
+# 仅并入路由，子应用自身 lifespan 不触发，schema 初始化已在上方主 lifespan 完成。
+from bdms.modules.cockpit.web.app import create_app as _create_cockpit_app  # noqa: E402
+app.include_router(_create_cockpit_app().router)

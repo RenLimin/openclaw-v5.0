@@ -112,10 +112,11 @@ cd L4-proprietary/components/bdms
 PYTHONPATH=src python3 -m pytest tests/cockpit/ -q
 # 仅真实 HTTP + 浏览器视觉（需系统 Chrome）
 PYTHONPATH=src python3 -m pytest tests/cockpit/test_web_http.py tests/cockpit/test_web_visual.py -q
-# 启动驾驶舱（独立子应用，不改 bdms/web/main.py）
-PYTHONPATH=src BDMS_DB=data/bdms.db python3 -m uvicorn \
-  bdms.modules.cockpit.web.app:app --port 8391
-# 打开 http://127.0.0.1:8391/cockpit/
+# 生产入口（方案A 单端口：驾驶舱已并入主应用，launchd com.bdms.server 开机自启）
+PYTHONPATH=src BDMS_DB=data/bdms.db python3 -m uvicorn bdms.web.main:app --port 8000
+# 打开 http://127.0.0.1:8000/cockpit/
+# 隔离调试仍可单独起子应用（任选空闲端口）：
+#   PYTHONPATH=src python3 -m uvicorn bdms.modules.cockpit.web.app:app --port 8391
 ```
 
 ---
