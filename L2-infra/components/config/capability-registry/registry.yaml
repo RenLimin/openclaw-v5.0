@@ -1112,6 +1112,39 @@ capabilities:
     notes: "L4 产品统一入口：咨询/方案/检准/标的匹配"
     supersedes: []
 
+  - id: build-rules-ai-capability
+    name: AI 能力建设规则体系（Ontology×Harness×FDE）
+    layer: L2
+    domain: build-governance
+    authority: authoritative
+    interfaces: [build, rules, ontology, harness, fde, capability, governance]
+    entry:
+      - "docs/architecture/BUILD-RULES-AI-capability-engineering-v1.0.md"
+    notes: "新能力建设的统一规则：FDE 五阶段门禁（调研→设计→评审→建设→验证）+ Ontology 五要素 MVBO + Harness 可靠执行状态机；任何新能力建设必读此规则"
+    supersedes: []
+
+  - id: research-ontology-enterprise-semantics
+    name: 调研：Ontology 企业级业务语义（五要素）
+    layer: L2
+    domain: research
+    authority: overlap
+    interfaces: [ontology, research, semantics, object, rule, action, permission]
+    entry:
+      - "docs/research/RESEARCH-ontology-enterprise-semantics-v1.0.md"
+    notes: "2026-12-08 三路调研（Palantir/MS/OpenAI/Anthropic/Google + 社区 + GitHub 开源），74 URL"
+    supersedes: []
+
+  - id: research-harness-reliable-execution
+    name: 调研：AI Agent Harness 可靠流程执行
+    layer: L2
+    domain: research
+    authority: overlap
+    interfaces: [harness, research, reliable, execution, checkpoint, retry, hitl]
+    entry:
+      - "docs/research/RESEARCH-harness-reliable-execution-v1.0.md"
+    notes: "2026-12-08 三路调研（OpenAI/Anthropic/Google/AWS/LangGraph/Temporal 等），可靠性机制对照"
+    supersedes: []
+
 # 已登记的合法一次性脚本（门禁白名单；用完即归档/清理）
 allow:
   - path: "L4-proprietary/components/bangcle-contract/scripts/reconcile_oa.py"

@@ -291,6 +291,13 @@ Write It Down: "remember this" → update daily file; lesson learned → update 
 - ❌ 禁止设计文档未审核就开始建设
 - ✅ 每份设计文档必须经 Rex 明确"通过"后才能进入下一阶段
 
+**AI 能力建设规则体系 ★★★（2026-12-08，三支柱：Ontology × Harness × FDE）**
+- 完整规则：`docs/architecture/BUILD-RULES-AI-capability-engineering-v1.0.md`（三份调研：RESEARCH-ontology-enterprise-semantics / RESEARCH-harness-reliable-execution / FDE 调研）。
+- **FDE**：新能力建设必须按 ①调研（DISCOVERY：以顾问身份多轮访谈 USER 直到能写 spec，0 未决项）→ ②设计（先定验收标准/eval rubric 再写实现）→ ③评审（未参与建设的独立上下文对照 spec 逐条核对）→ ④建设（新会话 + tasks + TDD）→ ⑤验证（真实运行 + 命令/输出/截图证据 + registry 入册四同步）五阶段门禁走；上一门不过不得进下一门；`[NEEDS CLARIFICATION]` 禁猜；低风险小改可合并 ①②，但 ④⑤ 机器门禁不可省。
+- **Ontology**：业务语义用五要素 MVBO 表达（objects/relations/rules/actions/security）；规则封装为确定性校验器（SHACL/Pydantic），禁止让 LLM 猜规则；本体 ≠ 知识图谱；Agent 写默认 staging + 人审；权限不靠模型自觉；关键事实带有效期+溯源。
+- **Harness**：可靠性来自运行时——每步落检查点、副作用带幂等键、审批=持久化中断（拦截在动作执行前、沉默≠同意）、决策与动作进同一条 trace；先问能否用确定性 workflow 固定，再给模型自由度。
+- 新能力建设时**先查 registry**（`--query`）确认是否已存在，避免重复建设。 <!-- observed: 2026-12-08 | status: active -->
+
 **旧代码迁移规范：** 迁移前必须先读 DESIGN-DETAIL 文档；旧代码与文档契约不一致时以文档为准；迁移完成后验证数据流、生命周期、接口签名。
 
 **测试规范：** Web/安全功能验收必须用真实 HTTP；禁止用 FastAPI TestClient 测试网络安全/Cookie/访问控制；所有 E2E 自测务必使用真实的模拟人工操作的方式进行；E2E 测试必须覆盖真实用户操作路径；后端 API 应同时兼容多种输入格式。 <!-- observed: 2026-10-07 | status: active -->
