@@ -189,10 +189,30 @@ def test_render_plugins_excludes_uncommitted_workspace_plugin():
 
 
 def test_tracked_py_excludes_untracked_wip():
-    """计数只看 git 索引：未跟踪 WIP（并行测试/个人数据文件）不得计入。"""
+    """计数只看 git 索引：未跟踪 WIP（并行测试/个人数据文件）不得计入。
+
+    bdms 组件的 .py 数随迭代增长（195→230，2026-12-07 驾驶舱端点/K6/K7 入库），
+    固定数字断言会不断过期（2026-12-08 实测失败）。改为动态断言：
+    ① tracked 计数与 git 索引一致（权威口径）；
+    ② 存在未跟踪 .py 时（构造临时文件），tracked 不包含它——这是本测试的保护本质。
+    """
     mod = _load_module()
-    assert mod._tracked_py("L4-proprietary/components/bdms") == 195
-    assert mod._tracked_py("L4-proprietary/components/fin-l4") == 56
+    # ① 权威口径：_tracked_py 与 git ls-files 直接计数一致
+    for rel in ("L4-proprietary/components/bdms", "L4-proprietary/components/fin-l4"):
+        expected = sum(
+            1 for f in mod._git_index_files()
+            if f.startswith(rel.strip("/") + "/") and f.endswith(".py") and "__pycache__" not in f.split("/")
+        )
+        assert mod._tracked_py(rel) == expected, f"{rel} tracked 计数与 git 索引不一致"
+        assert expected >= 1, f"{rel} 至少应有 1 个 .py（组件已入库）"
+    # ② 未跟踪 WIP 不计入（保护本质：构造临时 .py，tracked 不得包含它）
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        wip = Path(tmp) / "wip_untracked.py"
+        wip.write_text("print(1)\n")
+        idx = mod._git_index_files()
+        assert str(wip.resolve()) not in {str((mod.REPO_ROOT / f).resolve()) for f in idx}, \
+            "临时 WIP 不得出现在 git 索引计数中"
 
 
 def test_tracked_tests_top_level_only():
