@@ -111,6 +111,7 @@ templates.env.globals.update({
             "title": "统计看板",
             "items": [
                 {"id": "dashboard", "label": "统计看板", "url": "/dashboard", "icon": "📊"},
+                {"id": "cockpit", "label": "经营驾驶舱", "url": "/cockpit/", "icon": "🛰️"},
             ],
         },
         {
