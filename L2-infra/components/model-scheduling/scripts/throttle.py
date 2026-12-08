@@ -94,6 +94,36 @@ class ProviderThrottle:
         self.tpm.consume(max(1.0, float(est_tokens)))
 
 
+class ProviderSlot:
+    """v1.3: per-provider 并发槽句柄。
+
+    try_acquire_provider 成功返回此对象；必须 await slot.release() 归还
+    （支持 async with）。counted=False 表示 cap 关闭时的 fail-open 空槽，
+    release 不改动计数。
+    """
+
+    __slots__ = ("_gate", "_provider_id", "_released", "_counted")
+
+    def __init__(self, gate, provider_id: str, counted: bool = True):
+        self._gate = gate
+        self._provider_id = provider_id
+        self._released = False
+        self._counted = counted
+
+    async def release(self) -> None:
+        if self._released:
+            return
+        self._released = True
+        if self._counted:
+            await self._gate._release_provider(self._provider_id)
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *exc):
+        await self.release()
+
+
 class GlobalGate:
     """全局并发闸门 + 平滑发送 + KI-02 突发退让。
 
@@ -141,6 +171,16 @@ class GlobalGate:
         self.burst_base = float(bo.get("base_seconds", self.DEFAULTS["burst_backoff"]["base_seconds"]))
         self.burst_max = float(bo.get("max_seconds", self.DEFAULTS["burst_backoff"]["max_seconds"]))
 
+        # ── v1.3: per-provider 并发上限（主次模型溢出）──
+        raw_cap = (routing_config or {}).get("concurrency_cap", {}) or {}
+        cap_cfg = raw_cap if isinstance(raw_cap, dict) else {}
+        self.cap_enabled = bool(cap_cfg.get("enabled", False))
+        self.cap_default = int(cap_cfg.get("default_cap", 3))
+        self.all_full_wait = float(cap_cfg.get("all_full_wait_seconds", 20))
+        # _cap_held[provider] = 当前占用数；_cap_waiters[provider] = 等待 Future 队列
+        self._cap_held: dict[str, int] = {}
+        self._cap_waiters: dict[str, list] = {}
+
         # 异步原语惰性创建（构造时可能没有运行中的事件循环）；
         # max_concurrent 热更新后需重建，否则闸门仍是旧容量
         self._sem: Optional[asyncio.Semaphore] = None
@@ -173,6 +213,105 @@ class GlobalGate:
         with self._lock:
             return self._inflight_by_provider.get(provider_id, 0)
 
+    # ── v1.3: per-provider 并发上限 ─────────────────────────
+    def provider_cap_for(self, provider_id: str, providers_config: dict) -> int:
+        """读取 provider 的 max_concurrent；缺失/非法 → default_cap。"""
+        pconf = (providers_config or {}).get("providers", {}).get(provider_id, {})
+        rl = (pconf or {}).get("rate_limit", {}) or {}
+        val = rl.get("max_concurrent")
+        try:
+            cap = int(val)
+            if cap > 0:
+                return cap
+        except (TypeError, ValueError):
+            pass
+        return self.cap_default
+
+    def provider_held(self, provider_id: str) -> int:
+        """v1.3: 该 provider 已占用的 cap 槽数（权威计数）。"""
+        with self._lock:
+            return self._cap_held.get(provider_id, 0)
+
+    def try_acquire_provider(self, provider_id: str, providers_config: dict):
+        """非阻塞尝试占用一个 per-provider 槽。
+
+        成功 → ProviderSlot（必须 release）；已满 → None。
+        cap 关闭（fail-open）→ counted=False 的空槽，永远成功。
+        """
+        if not self.cap_enabled:
+            return ProviderSlot(self, provider_id, counted=False)
+        cap = self.provider_cap_for(provider_id, providers_config)
+        with self._lock:
+            held = self._cap_held.get(provider_id, 0)
+            if held >= cap:
+                return None
+            self._cap_held[provider_id] = held + 1
+            return ProviderSlot(self, provider_id, counted=True)
+
+    async def acquire_provider(self, provider_id: str, providers_config: dict,
+                               timeout: Optional[float] = None):
+        """阻塞等待一个 per-provider 槽（有界）。超时 → asyncio.TimeoutError。
+
+        用 per-provider Future 队列：一次 release 只唤醒一个等待者，
+        唤醒后复检并抢占（槽位刚空出，应必得），避免惊群与丢唤醒。
+        """
+        if not self.cap_enabled:
+            return ProviderSlot(self, provider_id, counted=False)
+        if timeout is None:
+            timeout = self.all_full_wait
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + max(0.0, timeout)
+        # 标准条件变量口径：「检查空位 + 注册等待 future」必须在同一把锁内原子完成，
+        # 否则 release 可能插在两者之间导致丢唤醒、白等满超时。
+        while True:
+            cap = self.provider_cap_for(provider_id, providers_config)  # 每轮重读，兼容热更新
+            fut: Optional[asyncio.Future] = None
+            with self._lock:
+                if not self.cap_enabled:
+                    return ProviderSlot(self, provider_id, counted=False)
+                held = self._cap_held.get(provider_id, 0)
+                if held < cap:
+                    self._cap_held[provider_id] = held + 1
+                    return ProviderSlot(self, provider_id, counted=True)
+                remaining = deadline - loop.time()
+                if remaining <= 0:
+                    raise asyncio.TimeoutError(
+                        f"provider {provider_id} 并发上限等待超时({timeout}s)")
+                fut = loop.create_future()
+                self._cap_waiters.setdefault(provider_id, []).append(fut)
+            try:
+                await asyncio.wait_for(asyncio.shield(fut), timeout=remaining)
+            except asyncio.TimeoutError:
+                raise
+            finally:
+                with self._lock:
+                    q = self._cap_waiters.get(provider_id)
+                    if q and fut in q:
+                        q.remove(fut)
+                    if q is not None and not q:
+                        self._cap_waiters.pop(provider_id, None)
+                # 被唤醒后回到顶部复检并抢占（槽位刚空出）；抢不到则注册新 future 继续等。
+
+    async def _release_provider(self, provider_id: str) -> None:
+        """归还一个槽；若该 provider 有等待者，唤醒队首一个。"""
+        wake: Optional[asyncio.Future] = None
+        with self._lock:
+            held = self._cap_held.get(provider_id, 0) - 1
+            if held <= 0:
+                self._cap_held.pop(provider_id, None)
+            else:
+                self._cap_held[provider_id] = held
+            q = self._cap_waiters.get(provider_id)
+            while q:  # 取第一个未完成的 future
+                cand = q.pop(0)
+                if not cand.done():
+                    wake = cand
+                    break
+            if q is not None and not q:
+                self._cap_waiters.pop(provider_id, None)
+        if wake is not None:
+            wake.set_result(None)
+
     def _throttle_for(self, provider_id: str, providers_config: dict) -> Optional[ProviderThrottle]:
         """取该 provider 的桶；不存在则按当前配置构建。"""
         with self._lock:
@@ -195,6 +334,18 @@ class GlobalGate:
                 th = self._providers.get(pid)
             if th is not None and isinstance(pconf, dict):
                 th.refresh(pconf)
+
+    def refresh_cap(self, routing_config: Optional[dict]) -> None:
+        """v1.3: 热刷新 concurrency_cap 开关/默认值/全满等待（无需重启）。
+
+        per-provider 的 max_concurrent 每次从传入 providers_config 实时读，
+        无需在此刷新；这里只更新 gate 自身的全局参数。
+        """
+        raw = (routing_config or {}).get("concurrency_cap", {}) or {}
+        cfg = raw if isinstance(raw, dict) else {}
+        self.cap_enabled = bool(cfg.get("enabled", False))
+        self.cap_default = int(cfg.get("default_cap", 3))
+        self.all_full_wait = float(cfg.get("all_full_wait_seconds", 20))
 
     # ── KI-02：突发退让 ─────────────────────────────────────
     def burst_backoff_seconds(self) -> float:

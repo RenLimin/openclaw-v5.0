@@ -16,6 +16,34 @@
 
 ---
 
+## 2026-12-08: v1.3 per-provider 并发上限与溢出（主次模型，默认 3 并发）
+
+**背景**: Rex 明确商用模型有主次之分——主账号应优先吃流量，但每个账号有真实并发上限（观察值~2-3），超过即 429。要求「主模型最多 3 并发，吃满溢出次模型」。
+
+**与 v1.2 的区别**: v1.2 是无脑 hash 摊平（主次不分明）；v1.3 先做 per-provider 硬上限，保留主次优先，仅在主账号满时才溢出。
+
+**修复（v1.3）**:
+1. `scripts/throttle.py`:
+   - per-provider cap 槽计数 `_cap_held` + `ProviderSlot`；
+   - `try_acquire_provider()` 非阻塞抢槽（锁内原子 held<cap → +1，杜绝选路→占坑竞态超卖）；
+   - `acquire_provider()` 有界阻塞等待，标准 condvar 口径（检查+注册同锁原子，一次 release 唤醒队首一个，无丢唤醒/惊群）；
+   - `provider_cap_for()` / `provider_held()` / `refresh_cap()`（热更新）。
+2. `scripts/proxy.py`:
+   - `_apply_capacity_cap()`：held>=cap 的 provider 整体移链尾（可用段 + 满员段）；
+   - spread 仅作用于可用段；路由循环 try-acquire 满则 continue 溢出；
+   - 全满 → 最高优先级账号有界等待 20s，超时 429+Retry-After；
+   - 手动指定模型同样过 cap（满则转自动路由，不绕过）；
+   - `_send_error()` 支持 Retry-After。
+3. `config/providers.yaml`：coding-plan / coding-plan-2 / longCat 各 `max_concurrent: 3`；
+4. `config/routing.yaml`：`concurrency_cap:` 段（热旁路）。
+
+**验证**:
+- 116 tests passed（新增 13 cap 单测 + 1 真 socket HTTP E2E + condvar 唤醒压测）；
+- C8: cap=1 三并发 → 上游 1/1/1 零超卖；反证 cap 关 → 3/0/0（证明断言有效）；
+- 详情: `DESIGN-DETAIL-v1.3-concurrency-cap.md` / `VERIFICATION-v1.4-concurrency-cap.md`。
+
+---
+
 ## 2026-12-07: v1.2 会话感知分散路由（多会话并发限流治理）
 
 **背景**: Rex 同时使用 6 个会话执行任务，全部打同一模型 → 触发并发限流 + 单 provider 配额快速耗尽（12-06 实测 coding-plan-2 weekly quota、coding-plan 5h quota 双双 429）。

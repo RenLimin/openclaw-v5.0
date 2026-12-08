@@ -134,3 +134,13 @@ session_spread:
   - header: X-Forwarded-For
   least_busy_window_ratio: 0.5     # least-busy 扫描窗口占链长比例（0 = 纯粘性，1 = 全局）
   min_chain_length: 3              # 链长 < 此值时不做分散（模型太少分散无意义）
+
+# ── v1.3 主次模型 per-provider 并发上限与溢出 ──────────────────────
+# 设计: DESIGN-DETAIL-v1.3-concurrency-cap.md ｜ 关闭即热更新旁路，无需重启
+# 业务：商用模型有主次；主账号优先吃流量，但每账号在途达阈值（默认3）后溢出到次账号。
+# 粒度 = provider/API key（同一 key 下模型共享 cap）；硬信号量保证绝不超卖。
+concurrency_cap:
+  enabled: true                    # 总开关，false 则完全旁路 = v1.2 行为
+  default_cap: 3                   # 账号未单独配 max_concurrent 时的默认阈值
+  on_full: spillover               # 满则溢出到链上下一可用 provider
+  all_full_wait_seconds: 20        # 所有账号都满：在最高优先级账号上有界排队，超时返 429+Retry-After

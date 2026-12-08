@@ -414,6 +414,39 @@ def select_model(task_type: str) -> dict | None:
     return None
 
 
+# ─── v1.3 per-provider 并发上限（主次模型溢出）───
+# 设计: DESIGN-DETAIL-v1.3-concurrency-cap.md
+# 在 v1.2 spread 之前做硬约束：在途 >= cap 的 provider 整体移到链尾，
+# 使链首段 = 仍有空位的 provider（保留原 priority 顺序），交给 spread 在其中分散。
+
+def _apply_capacity_cap(chain: list, gate, providers_config: dict) -> list:
+    """把已满 provider 的模型整体移到链尾（稳定分区，不改组内顺序）。
+
+    - 前半段: held < cap 的 provider 的模型（按链原顺序 = priority 顺序）
+    - 后半段: held >= cap 的 provider 的模型（仅在全满时兜底）
+    cap 关闭 / 无 gate → 原样返回（= v1.2 行为）。
+    """
+    if gate is None or providers_config is None:
+        return chain
+    routing = watcher.get("routing.yaml") or {}
+    cap_cfg = routing.get("concurrency_cap", {}) or {}
+    if not cap_cfg.get("enabled", False):
+        return chain
+    if not chain:
+        return chain
+    available: list = []
+    full: list = []
+    for model in chain:
+        pid = model.get("provider", "")
+        cap = gate.provider_cap_for(pid, providers_config)
+        held = gate.provider_held(pid)
+        if held >= cap:
+            full.append(model)
+        else:
+            available.append(model)
+    return available + full
+
+
 # ─── v1.2 会话感知分散路由 ───
 # 设计: DESIGN-DETAIL-v1.2-session-spread.md
 # 粘性 key 用 W3C Trace Context 的 trace-id（OpenAI/JS SDK 自动携带，已实测）:
@@ -799,13 +832,28 @@ class ProxyHandler:
                     why = block_reason or f"模型状态 {target.get('status')}"
                     logger.warning(f"手动路由被拒: {user_model} → {why}；转自动路由")
                 else:
-                    logger.info(f"手动路由: {user_model} (provider: {provider_id})")
-                    async with self.gate.gate(provider_id, est, providers_config):
-                        success, status_code, result = await self._forward_once(
-                            request, target, provider_conf, stream, writer)
-                    if success:
-                        return
-                    logger.warning(f"手动模型 {user_model} 失败({status_code})，回退到自动路由")
+                    # v1.3: 手动指定同样受 per-provider 并发上限约束；
+                    # 该账号已满 → 不超卖，转自动路由（自动路由会溢出到次账号）。
+                    cap_cfg_m = watcher.get("routing.yaml").get("concurrency_cap", {}) or {}
+                    self.gate.refresh_cap(watcher.get("routing.yaml"))
+                    manual_slot = None
+                    if cap_cfg_m.get("enabled", False):
+                        manual_slot = self.gate.try_acquire_provider(provider_id, providers_config)
+                        if manual_slot is None:
+                            logger.info(
+                                f"[cap] 手动模型 {user_model} 所属 {provider_id} 并发已满，转自动路由溢出")
+                    if manual_slot is not None or not cap_cfg_m.get("enabled", False):
+                        logger.info(f"手动路由: {user_model} (provider: {provider_id})")
+                        try:
+                            async with self.gate.gate(provider_id, est, providers_config):
+                                success, status_code, result = await self._forward_once(
+                                    request, target, provider_conf, stream, writer)
+                        finally:
+                            if manual_slot is not None:
+                                await manual_slot.release()
+                        if success:
+                            return
+                        logger.warning(f"手动模型 {user_model} 失败({status_code})，回退到自动路由")
 
         # 自动路由(上下文感知: 大请求自动路由到大 ctx 模型)
         if est > 200000:
@@ -814,21 +862,50 @@ class ProxyHandler:
         if not chain:
             await self._send_error(503, "No available model", writer)
             return
-        # v1.2 会话感知分散路由：trace-id 粘性起点 + least-busy
+        # v1.3 per-provider 并发上限：已满 provider 整体移到链尾（主模型优先+溢出）。
+        # 必须在 v1.2 spread 之前——cap 决定“哪些账号还能接”，spread 只在能接的段内分散。
+        cap_cfg = watcher.get("routing.yaml").get("concurrency_cap", {}) or {}
+        self.gate.refresh_cap(watcher.get("routing.yaml"))  # v1.3 热刷新开关
+        cap_enabled = cap_cfg.get("enabled", False)
+        if cap_enabled:
+            pre_cap = [m["id"] for m in chain]
+            chain = _apply_capacity_cap(chain, self.gate, providers_config)
+            # 计算“仍有空位”段长度（cap 段），spread 只重排这一段，满员段保留在尾
+            n_avail = 0
+            for m in chain:
+                pid = m.get("provider", "")
+                if self.gate.provider_held(pid) < self.gate.provider_cap_for(pid, providers_config):
+                    n_avail += 1
+                else:
+                    break
+            if [m["id"] for m in chain] != pre_cap:
+                moved = [m for m in chain[n_avail:]]
+                logger.info(
+                    f"[cap] 已满账号移至链尾溢出: {sorted({m.get('provider') for m in moved})} "
+                    f"(可用 {n_avail}/{len(chain)} 模型)"
+                )
+        else:
+            n_avail = len(chain)
+
+        # v1.2 会话感知分散路由：trace-id 粘性起点 + least-busy（仅作用于可用段）
         spread_key = _extract_spread_key(headers, request)
         spread_cfg = watcher.get("routing.yaml").get("session_spread", {})
-        if spread_cfg.get("enabled", False) and spread_key:
-            before = [m["id"] for m in chain]
-            chain = _spread_chain(chain, spread_key, self.gate)
-            after = [m["id"] for m in chain]
+        if spread_cfg.get("enabled", False) and spread_key and n_avail > 0:
+            avail_seg, tail_seg = chain[:n_avail], chain[n_avail:]
+            before = [m["id"] for m in avail_seg]
+            avail_seg = _spread_chain(avail_seg, spread_key, self.gate)
+            after = [m["id"] for m in avail_seg]
+            chain = avail_seg + tail_seg
             if before != after:
                 logger.info(
                     f"[spread] key_hash={hashlib.md5(spread_key.encode()).hexdigest()[:8]} "
-                    f"起点调整: {before[0]} → {after[0]} (链长 {len(chain)})"
+                    f"起点调整: {before[0]} → {after[0]} (可用段长 {len(avail_seg)})"
                 )
         fallback_path = []
         last_error = None
         last_status = 500
+        full_skipped = 0          # v1.3: 因并发上限被跳过的次数
+        forwarded_attempts = 0    # v1.3: 实际发起转发的次数（区分“全满”与“转发失败”）
 
         for idx, model in enumerate(chain):
             provider_id = model.get("provider", "")
@@ -843,9 +920,24 @@ class ProxyHandler:
             # 热更新：providers/routing 变更后刷新桶参数（无需重启）
             self.gate.refresh_providers(providers_config)
 
-            async with self.gate.gate(provider_id, est, providers_config):
-                success, status_code, result = await self._forward_once(
-                    request, model, provider_conf, stream, writer)
+            # v1.3: per-provider 并发上限——非阻塞 try-acquire，满则溢出到链上下一个 provider。
+            # 用独立 cap 计数（而非 gate 的全局 inflight），从根上杜绝选路→占坑竞态超卖。
+            cap_slot = None
+            if cap_enabled:
+                cap_slot = self.gate.try_acquire_provider(provider_id, providers_config)
+                if cap_slot is None:
+                    full_skipped += 1
+                    logger.info(
+                        f"[cap] {provider_id} 并发已达上限，溢出到下一 provider")
+                    continue
+            try:
+                async with self.gate.gate(provider_id, est, providers_config):
+                    forwarded_attempts += 1
+                    success, status_code, result = await self._forward_once(
+                        request, model, provider_conf, stream, writer)
+            finally:
+                if cap_slot is not None:
+                    await cap_slot.release()
             
             if success:
                 self._mark_provider_success(provider_id)
@@ -882,6 +974,40 @@ class ProxyHandler:
             if status_code in (401, 403):
                 break
         
+        # v1.3: 所有 provider 都因并发上限被跳过（一次转发都没发出）→
+        # 在最高优先级 provider 上有界等待；等到空位则转发，超时 → 429 + Retry-After。
+        if cap_enabled and forwarded_attempts == 0 and full_skipped > 0 and chain:
+            wait_s = float(cap_cfg.get("all_full_wait_seconds", 20))
+            target_model = chain[0]
+            tpid = target_model.get("provider", "")
+            tpconf = providers_config.get("providers", {}).get(tpid, {})
+            logger.warning(
+                f"[cap] 所有账号并发已满，在 {tpid} 上有界等待 {wait_s}s")
+            try:
+                cap_slot = await self.gate.acquire_provider(
+                    tpid, providers_config, timeout=wait_s)
+            except asyncio.TimeoutError:
+                self.error_count += 1
+                logger.error(f"[cap] {tpid} 等待 {wait_s}s 仍满 → 429 Retry-After")
+                await self._send_error(
+                    429,
+                    f"All providers at concurrency capacity; retry after {int(wait_s)}s.",
+                    writer, retry_after=int(wait_s))
+                return
+            try:
+                async with self.gate.gate(tpid, est, providers_config):
+                    success, status_code, result = await self._forward_once(
+                        request, target_model, tpconf, stream, writer)
+            finally:
+                await cap_slot.release()
+            if success:
+                self._mark_provider_success(tpid)
+                logger.info(f"[cap] 等待空位后转发成功: {target_model['id']}")
+                return
+            last_status = status_code
+            last_error = result
+            self._mark_provider_failure(tpid, status_code)
+
         # 所有模型都失败 — 返回聚合诊断而非最后一个错误(避免 Gateway 误判 billing)
         self.error_count += 1
         # 413 只在"上下文确实超限"时返回(链末失败是 400/404/413 等模型拒收)。
@@ -1031,9 +1157,10 @@ class ProxyHandler:
         writer.write(header.encode() + body)
         await writer.drain()
 
-    async def _send_error(self, status: int, message: str, writer):
+    async def _send_error(self, status: int, message: str, writer, retry_after: int | None = None):
         body = json.dumps({"error": {"message": message, "type": "proxy_error"}}).encode()
-        header = f"HTTP/1.1 {status} Error\r\nContent-Type: application/json\r\nContent-Length: {len(body)}\r\nConnection: close\r\n\r\n"
+        extra = f"Retry-After: {retry_after}\r\n" if retry_after else ""
+        header = f"HTTP/1.1 {status} Error\r\nContent-Type: application/json\r\nContent-Length: {len(body)}\r\n{extra}Connection: close\r\n\r\n"
         writer.write(header.encode() + body)
         await writer.drain()
 
