@@ -7,54 +7,85 @@
 <style>
   :root{--bg:#0f1420;--card:#1a2233;--line:#2a3550;--txt:#e6ecf7;--mut:#8a97b3;
         --ok:#2fbf71;--warn:#e6a23c;--bad:#ef5b5b;--na:#5b6783;--accent:#4c8dff}
-  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);
-    font:14px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
-  header{padding:18px 24px;border-bottom:1px solid var(--line);display:flex;
-    align-items:baseline;gap:14px;flex-wrap:wrap}
-  h1{font-size:18px;margin:0}.cut{color:var(--mut);font-size:13px}header a.back{margin-left:auto;color:var(--accent);text-decoration:none;font-size:13px}header a.back:hover{text-decoration:underline}
-  main{padding:22px 24px;max-width:1280px;margin:0 auto}
-  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
-  .card .n{font-size:28px;font-weight:700;margin-top:4px}.card .l{color:var(--mut);font-size:12px}
-  section{margin-top:26px}h2{font-size:15px;margin:0 0 12px;color:#cdd8f0}
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--txt);
+    font:13px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    display:flex;flex-direction:column;overflow:hidden}
+  header{padding:10px 18px;border-bottom:1px solid var(--line);display:flex;
+    align-items:center;gap:12px;flex-wrap:wrap;flex:none}
+  h1{font-size:16px;margin:0}.cut{color:var(--mut);font-size:12px}
+  header a.back{margin-left:auto;color:var(--accent);text-decoration:none;font-size:12px}
+  header a.back:hover{text-decoration:underline}
+  .tag{font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:4px;padding:1px 6px}
+
+  /* 单页布局：内容区占满剩余高度，内部各面板独立滚动，整页不滚 */
+  #layout{flex:1;display:flex;min-height:0}
+  #panels{flex:1;display:flex;flex-direction:column;gap:8px;padding:10px 18px;overflow-y:auto;min-width:0}
+  #panels.no-scroll{overflow:hidden}
+
+  /* 抽屉（穿透查看） */
+  #drawer{width:0;flex:none;background:var(--card);border-left:1px solid var(--line);
+    transition:width .18s ease;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+  #drawer.open{width:420px}
+  #drawer-head{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);flex:none}
+  #drawer-head h3{margin:0;font-size:13px;flex:1;color:#cdd8f0}
+  #drawer-head button{background:transparent;border:0;color:var(--mut);cursor:pointer;font-size:16px}
+  #drawer-body{flex:1;overflow-y:auto;padding:12px 14px}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:10px;flex:none}
+  .panel+.panel{margin-top:8px}
+  .panel-head{display:flex;align-items:center;gap:10px;padding:8px 12px;cursor:pointer;user-select:none}
+  .panel-head h2{font-size:13px;margin:0;color:#cdd8f0;flex:1}
+  .panel-head .arrow{color:var(--mut);font-size:11px;transition:transform .15s}
+  .panel.collapsed .arrow{transform:rotate(-90deg)}
+  .panel-body{overflow:auto;padding:0 12px 10px}
+  .panel.collapsed .panel-body{display:none}
+  .panel-body.maxh{max-height:28vh}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;transition:border-color .12s}
+  .card:hover{border-color:var(--accent)}
+  .card .n{font-size:24px;font-weight:700;margin-top:2px}.card .l{color:var(--mut);font-size:11px}
+
   table{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;overflow:hidden}
-  th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);font-size:13px;vertical-align:top;word-break:break-word}
-  #dist td{vertical-align:middle}
-  #risks td:nth-child(3){min-width:240px;max-width:380px}
-  #risks td:nth-child(6){max-width:200px}
-  #risks td:nth-child(7){white-space:nowrap}
-  th{color:var(--mut);font-weight:600;background:#161d2e}
+  th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);font-size:12px;vertical-align:top;word-break:break-word}
+  th{color:var(--mut);font-weight:600;background:#161d2e;position:sticky;top:0}
   tr:last-child td{border-bottom:none}
-  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600}
+  tbody tr{cursor:pointer}
+  tbody tr:hover{background:#1e2a42}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600}
   .met{background:rgba(47,191,113,.18);color:var(--ok)}
   .partial{background:rgba(230,162,60,.18);color:var(--warn)}
   .miss{background:rgba(239,91,91,.18);color:var(--bad)}
   .na{background:rgba(91,103,131,.22);color:var(--mut)}
   .lvl-高{color:var(--bad);font-weight:700}.lvl-中{color:var(--warn);font-weight:700}
-  .barwrap{display:flex;align-items:center;gap:10px}
-  .bar{height:8px;border-radius:4px;background:#243049;overflow:hidden;flex:1;min-width:60px}
+  .barwrap{display:flex;align-items:center;gap:8px}
+  .bar{height:7px;border-radius:4px;background:#243049;overflow:hidden;flex:1;min-width:50px}
   .bar>i{display:block;height:100%;background:var(--accent)}
-  .barwrap small{width:48px;text-align:right;flex:none}
+  .barwrap small{width:44px;text-align:right;flex:none}
   .risk-row{background:rgba(239,91,91,.10)}
   .muted{color:var(--mut)}
-  .tag{font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:4px;padding:1px 6px}
   code{color:#9fc0ff}
-  .seg{display:inline-flex;gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-left:10px;vertical-align:middle}
-  .seg button{background:transparent;color:var(--mut);border:0;padding:5px 12px;cursor:pointer;font-size:12px}
-  .seg button.on{background:var(--accent);color:#fff}
   .esc{color:var(--bad);font-weight:700}
   .st-active{color:var(--ok)} .st-candidate{color:var(--warn)} .st-revoked{color:var(--mut)}
-  .opbox{font-size:12px;color:var(--mut);font-weight:400;margin-left:10px}
-  .opbox input{background:#10182a;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:3px 6px}
-  .rabtn{background:#22304d;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:12px;margin:0 3px 3px 0;cursor:pointer}
+  .opbox{font-size:11px;color:var(--mut);font-weight:400;margin-left:8px}
+  .opbox input{background:#10182a;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:2px 5px;width:70px}
+  .rabtn{background:#22304d;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:2px 7px;font-size:11px;margin:0 2px 2px 0;cursor:pointer}
   .rabtn:hover{border-color:var(--accent)}
   .rabtn.sup{color:var(--warn)} .rabtn.esc{color:var(--bad)} .rabtn.ack{color:var(--ok)}
   .inlineform{margin-top:4px}
-  .inlineform input,.inlineform button{font-size:12px;margin-right:4px}
-  .inlineform input[type=text]{background:#10182a;color:var(--txt);border:1px solid var(--line);border-radius:5px;padding:3px 6px;width:150px}
-  .inlineform input[type=date]{background:#10182a;color:var(--txt);border:1px solid var(--line);border-radius:5px;padding:2px 6px}
-  .inlineform button{background:var(--accent);color:#fff;border:0;border-radius:5px;padding:3px 10px;cursor:pointer}
-  .toast{position:fixed;right:20px;bottom:20px;background:#1d2c1f;border:1px solid var(--ok);color:var(--ok);padding:10px 16px;border-radius:8px;display:none;font-size:13px}
+  .inlineform input,.inlineform button{font-size:11px;margin-right:3px}
+  .inlineform input[type=text]{background:#10182a;color:var(--txt);border:1px solid var(--line);border-radius:5px;padding:2px 5px;width:130px}
+  .inlineform input[type=date]{background:#10182a;color:var(--txt);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+  .inlineform button{background:var(--accent);color:#fff;border:0;border-radius:5px;padding:2px 8px;cursor:pointer}
+  .seg{display:inline-flex;gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-left:8px;vertical-align:middle}
+  .seg button{background:transparent;color:var(--mut);border:0;padding:4px 10px;cursor:pointer;font-size:11px}
+  .seg button.on{background:var(--accent);color:#fff}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:12px}
+  .kv dt{color:var(--mut);white-space:nowrap}
+  .kv dd{margin:0;word-break:break-word}
+  .toast{position:fixed;right:20px;bottom:20px;background:#1d2c1f;border:1px solid var(--ok);color:var(--ok);padding:9px 14px;border-radius:8px;display:none;font-size:12px;z-index:50}
   .toast.err{background:#3a1f22;border-color:var(--bad);color:var(--bad)}
 </style>
 </head>
@@ -62,64 +93,52 @@
 <header>
   <h1>🦞 交付经营驾驶舱</h1>
   <span class="cut" id="cutoff">加载中…</span>
-  <span class="tag">手动导入驱动 · 数字挂截止日</span>
+  <span class="tag">单页总览 · 点击行穿透查看</span>
   <a class="back" href="/" title="返回 BDMS 主页">← 返回交付管理系统</a>
 </header>
-<main>
-  <div class="cards" id="cards"></div>
-
-  <section>
-    <h2>九级履约状态分布</h2>
-    <table id="dist"><thead><tr><th>状态</th><th>数量</th><th style="width:40%">占比</th></tr></thead><tbody></tbody></table>
-  </section>
-
-  <section>
-    <h2>受控指标（注册表 15 项）</h2>
-    <table id="kpis"><thead><tr><th>编码</th><th>指标</th><th>类</th><th>值</th><th>目标</th><th>判定</th><th>数据态</th><th>数据截止</th><th>责任</th></tr></thead><tbody></tbody></table>
-  </section>
-
-  <section>
-    <h2>风险清单（Top 100，高风险优先）<span class="muted" id="risktotal"></span>
-      <label class="opbox">操作人 <input id="operator" value="Rex" size="8"/></label>
-    </h2>
-    <table id="risks"><thead><tr><th>级</th><th>规则</th><th>履约项</th><th>负责人</th><th>部门</th><th>最终用户</th><th>状态</th><th>命中</th><th>操作</th></tr></thead><tbody id="riskbody"></tbody></table>
-  <div class="toast" id="toast"></div>
-  </section>
-
-  <section>
-    <h2>重点客户候选（D17 · 含税年额≥50万 · 待人工核定）
-      <span class="seg" id="yaSeg">
-        <button data-all="0" class="on">当年归档</button>
-        <button data-all="1">跨年累计</button>
-      </span>
-      <span class="muted" id="kasummary"></span>
-    </h2>
-    <table id="ka"><thead><tr>
-      <th>最终用户</th><th>签约客户</th><th>含税年额</th><th>合同数</th>
-      <th>在手风险</th><th>中风险将升高</th><th>核定态</th>
-    </tr></thead><tbody></tbody></table>
-  </section>
-
-  <section>
-    <h2>K15 成熟产品清单维护
-      <span class="muted" id="mpsummary"></span>
-      <label class="opbox">操作人 <input id="mpoperator" value="Rex" size="8"/></label>
-    </h2>
-    <div class="inlineform" style="margin:0 0 10px">
-      <input type="text" id="mpname" placeholder="产品名（如：移动应用加固平台）" style="width:260px"/>
-      <select id="mpmode" style="background:#10182a;color:var(--txt);border:1px solid var(--line);border-radius:5px;padding:3px 6px">
-        <option value="contains">包含匹配</option>
-        <option value="exact">精确匹配</option>
-      </select>
-      <input type="text" id="mpnote" placeholder="备注（可选）" style="width:200px"/>
-      <button id="mpadd" style="background:var(--accent);color:#fff;border:0;border-radius:5px;padding:4px 12px;cursor:pointer">加入清单</button>
-      <button id="mprecompute" style="background:#22304d;color:var(--txt);border:1px solid var(--line);border-radius:5px;padding:4px 12px;cursor:pointer">重算 K6/K7/K15</button>
+<div id="layout">
+  <div id="panels">
+    <div class="panel">
+      <div class="panel-head"><h2>总览指标</h2><span class="arrow">▼</span></div>
+      <div class="panel-body"><div class="cards" id="cards"></div></div>
     </div>
-    <table id="mp"><thead><tr>
-      <th>产品名</th><th>匹配</th><th>状态</th><th>核定人</th><th>备注</th><th>更新时间</th><th>操作</th>
-    </tr></thead><tbody></tbody></table>
-  </section>
-</main>
+    <div class="panel collapsed maxh-panel">
+      <div class="panel-head"><h2>九级履约状态分布</h2><span class="arrow">▼</span></div>
+      <div class="panel-body maxh"><table id="dist"><thead><tr><th>状态</th><th>数量</th><th style="width:40%">占比</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="panel maxh-panel">
+      <div class="panel-head"><h2>受控指标（注册表 15 项）<span class="opbox">点击行查看口径</span></h2><span class="arrow">▼</span></div>
+      <div class="panel-body maxh"><table id="kpis"><thead><tr><th>编码</th><th>指标</th><th>类</th><th>值</th><th>目标</th><th>判定</th><th>数据态</th><th>截止</th><th>责任</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="panel maxh-panel">
+      <div class="panel-head"><h2>风险清单<span class="muted" id="risktotal"></span><span class="opbox">点击行穿透</span></h2><span class="arrow">▼</span></div>
+      <div class="panel-body maxh"><table id="risks"><thead><tr><th>级</th><th>规则</th><th>履约项</th><th>负责人</th><th>部门</th><th>最终用户</th><th>状态</th><th>命中</th><th>操作</th></tr></thead><tbody id="riskbody"></tbody></table></div>
+    </div>
+    <div class="panel collapsed maxh-panel">
+      <div class="panel-head"><h2>重点客户候选（D17 · 含税年额≥50万）<span class="seg" id="yaSeg"><button data-all="0" class="on">当年归档</button><button data-all="1">跨年累计</button></span><span class="muted" id="kasummary"></span></h2><span class="arrow">▼</span></div>
+      <div class="panel-body maxh"><table id="ka"><thead><tr><th>最终用户</th><th>签约客户</th><th>含税年额</th><th>合同数</th><th>在手风险</th><th>中风险将升高</th><th>核定态</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="panel collapsed maxh-panel">
+      <div class="panel-head"><h2>K15 成熟产品清单维护<span class="muted" id="mpsummary"></span></h2><span class="arrow">▼</span></div>
+      <div class="panel-body maxh">
+        <div class="inlineform" style="margin:0 0 8px">
+          <input type="text" id="mpname" placeholder="产品名（如：移动应用加固平台）" style="width:220px"/>
+          <select id="mpmode" style="background:#10182a;color:var(--txt);border:1px solid var(--line);border-radius:5px;padding:2px 5px"><option value="contains">包含匹配</option><option value="exact">精确匹配</option></select>
+          <input type="text" id="mpnote" placeholder="备注（可选）" style="width:160px"/>
+          <button id="mpadd" style="background:var(--accent);color:#fff;border:0;border-radius:5px;padding:3px 10px;cursor:pointer">加入清单</button>
+          <button id="mprecompute" style="background:#22304d;color:var(--txt);border:1px solid var(--line);border-radius:5px;padding:3px 10px;cursor:pointer">重算 K6/K7/K15</button>
+          <label class="opbox">操作人 <input id="mpoperator" value="Rex" size="6"/></label>
+        </div>
+        <table id="mp"><thead><tr><th>产品名</th><th>匹配</th><th>状态</th><th>核定人</th><th>备注</th><th>更新时间</th><th>操作</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </div>
+  <div id="drawer">
+    <div id="drawer-head"><h3>明细</h3><button id="drawer-close">✕</button></div>
+    <div id="drawer-body"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
 <script>
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 async function get(u){const r=await fetch(u);if(!r.ok)throw new Error(u+" "+r.status);return r.json();}
@@ -132,6 +151,41 @@ function pill(status,dataStatus,dataClass){
   const m={met:"达标",partial:"接近",miss:"未达"};
   return `<span class="pill ${status}">${m[status]||status}</span>`;
 }
+
+/* 折叠面板：手风琴（同一时间只展开一个大面板，保证单页放得下） */
+document.querySelectorAll(".panel-head").forEach(h=>h.addEventListener("click",()=>{
+  const p=h.parentElement;
+  const willExpand=p.classList.contains("collapsed");
+  if(willExpand){
+    document.querySelectorAll("#panels .panel.maxh-panel").forEach(x=>{
+      if(x!==p&&!x.classList.contains("collapsed"))x.classList.add("collapsed");
+    });
+  }
+  p.classList.toggle("collapsed");
+}));
+
+/* 抽屉（穿透查看） */
+const drawer=document.getElementById("drawer");
+function openDrawer(title,html){
+  document.querySelector("#drawer-head h3").textContent=title;
+  document.getElementById("drawer-body").innerHTML=html;
+  drawer.classList.add("open");
+}
+document.getElementById("drawer-close").onclick=()=>drawer.classList.remove("open");
+
+function renderKpis(items){
+  document.querySelector("#kpis tbody").innerHTML=items.map(k=>{
+    const val=k.value===null||k.value===undefined?"—":(k.unit==="rate"?(k.value*100).toFixed(1)+"%":k.value);
+    const tgt=k.target===null||k.target===undefined?"—":(k.unit==="rate"?(k.target*100).toFixed(1)+"%":k.target);
+    const bcls=k.data_class==="B";
+    return `<tr data-kpi="${esc(k.kpi_code)}"><td><code>${esc(k.kpi_code)}</code></td><td>${esc(k.kpi_name)}</td>
+      <td><span class="tag">${esc(k.data_class)}</span></td><td>${val}</td><td>${tgt}</td>
+      <td>${pill(k.status,k.data_status,k.data_class)}</td>
+      <td class="muted">${esc(k.data_status||(k.data_class==="C"?"manual":"placeholder"))}</td>
+      <td class="muted">${bcls?esc(k.value_cutoff||"—"):""}</td>
+      <td class="muted">${esc(k.owner_dept)}</td></tr>`;
+  }).join("");
+}
 async function main(){
   const ov=await get("/cockpit/api/overview");
   if(ov.empty){
@@ -140,34 +194,52 @@ async function main(){
       [["履约项总数","—"],["风险项","—"],["高风险","—"],["中风险","—"],["风险占比","—"]]
       .map(([l,n])=>`<div class="card"><div class="l">${l}</div><div class="n">${n}</div></div>`).join("");
   } else {
-  document.getElementById("cutoff").textContent="截止日 "+ov.cutoff;
-  const hi=ov.risk_by_level["高"]||0, mid=ov.risk_by_level["中"]||0;
-  document.getElementById("cards").innerHTML=[
-    ["履约项总数",ov.total_obligations],["风险项",ov.risk_total],
-    ["高风险",hi],["中风险",mid],
-    ["风险占比",ov.risk_ratio?(ov.risk_ratio*100).toFixed(1)+"%":"-"],
-  ].map(([l,n])=>`<div class="card"><div class="l">${l}</div><div class="n">${n}</div></div>`).join("");
+    document.getElementById("cutoff").textContent="截止日 "+ov.cutoff;
+    const hi=ov.risk_by_level["高"]||0, mid=ov.risk_by_level["中"]||0;
+    const cards=[
+      ["履约项总数",ov.total_obligations],["风险项",ov.risk_total],
+      ["高风险",hi],["中风险",mid],
+      ["风险占比",ov.risk_ratio?(ov.risk_ratio*100).toFixed(1)+"%":"-"],
+    ];
+    document.getElementById("cards").innerHTML=cards.map(([l,n])=>
+      `<div class="card" data-card="${esc(l)}"><div class="l">${l}</div><div class="n">${n}</div></div>`).join("");
+    document.querySelectorAll("#cards .card").forEach(c=>c.addEventListener("click",()=>{
+      const label=c.dataset.card;
+      const rows=ov.distribution.map(d=>
+        `<tr><td>${d.state_code} · ${esc(d.state_name)}</td><td>${d.count}</td><td>${pct(d.count,ov.total_obligations)}</td></tr>`).join("");
+      openDrawer(label,"<h4>分布明细</h4><table><thead><tr><th>状态</th><th>数量</th><th>占比</th></tr></thead><tbody>"+rows+"</tbody></table>");
+    }));
 
-  const max=Math.max(...ov.distribution.map(d=>d.count),1);
-  document.querySelector("#dist tbody").innerHTML=ov.distribution.map(d=>`
-    <tr class="${d.is_risk?'risk-row':''}">
-      <td>${d.state_code} · ${esc(d.state_name)}</td><td>${d.count}</td>
+    const max=Math.max(...ov.distribution.map(d=>d.count),1);
+    document.querySelector("#dist tbody").innerHTML=ov.distribution.map(d=>`
+      <tr class="${d.is_risk?'risk-row':''}"><td>${d.state_code} · ${esc(d.state_name)}</td><td>${d.count}</td>
       <td><div class="barwrap"><div class="bar"><i style="width:${d.count/max*100}%;background:${d.is_risk?'var(--bad)':'var(--accent)'}"></i></div><small class="muted">${pct(d.count,ov.total_obligations)}</small></div></td></tr>`).join("");
-
-  } // else ov.empty
+  }
 
   const kb=await get("/cockpit/api/kpis");
-  document.querySelector("#kpis tbody").innerHTML=kb.items.map(k=>{
-    const val=k.value===null||k.value===undefined ? "—" : (k.unit==="rate"?(k.value*100).toFixed(1)+"%":k.value);
-    const tgt=k.target===null||k.target===undefined ? "—" : (k.unit==="rate"?(k.target*100).toFixed(1)+"%":k.target);
-    const bcls=k.data_class==="B";
-    return `<tr><td><code>${esc(k.kpi_code)}</code></td><td>${esc(k.kpi_name)}</td>
-      <td><span class="tag">${esc(k.data_class)}</span></td><td>${val}</td><td>${tgt}</td>
-      <td>${pill(k.status,k.data_status,k.data_class)}</td>
-      <td class="muted">${esc(k.data_status||(k.data_class==="C"?"manual":"placeholder"))}</td>
-      <td class="muted">${bcls?esc(k.value_cutoff||"—"):""}</td>
-      <td class="muted">${esc(k.owner_dept)}</td></tr>`;
-  }).join("");
+  renderKpis(kb.items);
+
+  /* KPI 行穿透：口径详情 */
+  document.querySelector("#kpis tbody").addEventListener("click",e=>{
+    const tr=e.target.closest("tr[data-kpi]");if(!tr)return;
+    const code=tr.dataset.kpi;
+    const k=kb.items.find(x=>x.kpi_code===code);if(!k)return;
+    const val=k.value===null?"—":(k.unit==="rate"?(k.value*100).toFixed(2)+"%":k.value);
+    openDrawer(code+" · "+k.kpi_name,`
+      <dl class="kv">
+        <dt>值</dt><dd>${val}</dd>
+        <dt>目标</dt><dd>${k.target===null?"—":(k.unit==="rate"?(k.target*100).toFixed(1)+"%":k.target)}（${k.target_op==="ge"?"≥":"≤"}）</dd>
+        <dt>容差</dt><dd>${k.tolerance??"—"}</dd>
+        <dt>分子</dt><dd>${k.numerator??"—"}</dd>
+        <dt>分母</dt><dd>${k.denominator??"—"}</dd>
+        <dt>数据类</dt><dd>${k.data_class}</dd>
+        <dt>数据态</dt><dd>${k.data_status??"—"}</dd>
+        <dt>截止日</dt><dd>${k.value_cutoff??"—"}</dd>
+        <dt>算法</dt><dd><code>${esc(k.algorithm_ref??"—")}</code></dd>
+        <dt>责任</dt><dd>${esc(k.owner_dept)}</dd>
+        <dt>周期</dt><dd>${k.period_grain??"—"}</dd>
+      </dl>`);
+  });
 
   loadKA(false);
   await loadRisks();
@@ -190,6 +262,34 @@ async function loadRisks(){
           <button class="rabtn esc" data-act="escalate">升级</button>
           <button class="rabtn sup" data-act="suppress">忽略</button>`:esc(r.current_status)}
       </td></tr>`).join("");
+
+  /* 风险行穿透：全字段 + 同客户关联风险 */
+  document.querySelectorAll("#riskbody tr").forEach(tr=>{
+    tr.addEventListener("click",async e=>{
+      if(e.target.closest(".rabtn"))return;
+      const r=rl.items.find(x=>x.risk_key===tr.dataset.key);if(!r)return;
+      let extra="";
+      if(r.end_user_name){
+        try{
+          const same=await get("/cockpit/api/risks?end_user="+encodeURIComponent(r.end_user_name)+"&limit=50");
+          if(same.items.length>1)
+            extra=`<h4>同客户关联风险（${same.items.length}）</h4><table><thead><tr><th>级</th><th>规则</th><th>履约项</th><th>状态</th></tr></thead><tbody>`+
+              same.items.map(x=>`<tr><td class="lvl-${esc(x.level)}">${esc(x.level)}</td><td class="muted">${esc(x.rule_code)}</td><td>${esc(x.pob_title)}</td><td>${esc(x.current_status)}</td></tr>`).join("")+"</tbody></table>";
+        }catch(_){}
+      }
+      openDrawer("风险 · "+r.risk_key,`
+        <dl class="kv">
+          <dt>级别</dt><dd><span class="lvl-${esc(r.level)}">${esc(r.level)}</span>${r.auto_escalated?' ⬆自动升级':''}</dd>
+          <dt>规则</dt><dd><code>${esc(r.rule_code)}</code></dd>
+          <dt>履约项</dt><dd>${esc(r.pob_title)}<br><span class="muted">${esc(r.bi_pob_id)}</span></dd>
+          <dt>状态码</dt><dd>${r.state_code}</dd>
+          <dt>负责人</dt><dd>${esc(r.owner)} · ${esc(r.dept)}</dd>
+          <dt>最终用户</dt><dd>${esc(r.end_user_name)}${r.is_key_account?' ⭐重点客户':''}</dd>
+          <dt>当前状态</dt><dd>${esc(r.current_status)}${r.suppressed_until?' → '+esc(r.suppressed_until):''}</dd>
+          <dt>命中次数</dt><dd>${r.hit_count}</dd>
+        </dl>${extra}`);
+    });
+  });
 }
 function showToast(msg,err){const t=document.getElementById("toast");t.textContent=msg;t.className=err?"toast err":"toast";t.style.display="block";clearTimeout(window.__tt);window.__tt=setTimeout(()=>t.style.display="none",2600);}
 
@@ -208,7 +308,7 @@ document.getElementById("riskbody").addEventListener("click",async e=>{
     if(!reason){showToast("请填写原因",true);return;}
     const until=needDate?form.querySelector(".until").value:"";
     if(needDate&&!until){showToast("忽略必须选到期日",true);return;}
-    const operator=document.getElementById("operator").value.trim()||"unknown";
+    const operator=document.getElementById("operator")?.value.trim()||"Rex";
     try{
       const resp=await fetch(`/cockpit/api/risks/${encodeURIComponent(key)}/action`,{
         method:"POST",headers:{"Content-Type":"application/json"},
@@ -224,24 +324,35 @@ document.getElementById("riskbody").addEventListener("click",async e=>{
 async function loadKA(allYears){
   const d=await get("/cockpit/api/key-account-candidates?all_years="+allYears);
   document.getElementById("kasummary").textContent=
-    ` ${d.candidate_count} 家候选 · ${d.candidates_with_risks} 家有在手风险 · 核定后 ${d.medium_risks_would_escalate_total} 条中风险将自动升高`;
+    ` ${d.candidate_count} 家候选 · ${d.candidates_with_risks} 家有在手风险`;
   document.querySelector("#ka tbody").innerHTML=d.items.map(k=>`
-    <tr>
-      <td>${esc(k.end_user_name)}</td>
-      <td class="muted">${esc(k.customer_name)}</td>
-      <td>${(k.annual_amount/10000).toFixed(1)}万</td>
-      <td>${k.contract_count}</td>
+    <tr data-eu="${esc(k.end_user_name)}">
+      <td>${esc(k.end_user_name)}</td><td class="muted">${esc(k.customer_name)}</td>
+      <td>${(k.annual_amount/10000).toFixed(1)}万</td><td>${k.contract_count}</td>
       <td>${k.open_risks}</td>
       <td class="${k.medium_risks_would_escalate?'esc':'muted'}">${k.medium_risks_would_escalate}</td>
       <td class="st-${esc(k.designation_status)}">${({candidate:"待核定",active:"已核定",revoked:"已撤销"})[k.designation_status]||k.designation_status}</td>
     </tr>`).join("");
+  /* 重点客户行穿透：该客户风险清单 */
+  document.querySelectorAll("#ka tbody tr").forEach(tr=>{
+    tr.addEventListener("click",async e=>{
+      const eu=tr.dataset.eu;if(!eu)return;
+      try{
+        const rl=await get("/cockpit/api/risks?end_user="+encodeURIComponent(eu)+"&limit=50");
+        openDrawer("重点客户风险 · "+eu,`
+          <p class="muted">${rl.total} 条在手风险（该客户）</p>
+          <table><thead><tr><th>级</th><th>规则</th><th>履约项</th><th>状态</th><th>命中</th></tr></thead><tbody>`+
+          rl.items.map(x=>`<tr><td class="lvl-${esc(x.level)}">${esc(x.level)}</td><td class="muted">${esc(x.rule_code)}</td><td>${esc(x.pob_title)}</td><td>${esc(x.current_status)}</td><td>${x.hit_count}</td></tr>`).join("")+"</tbody></table>");
+      }catch(err){showToast("加载失败: "+err.message,true);}
+    });
+  });
 }
 document.querySelectorAll("#yaSeg button").forEach(b=>b.addEventListener("click",()=>{
+  const p=b.closest(".panel"); if(p&&p.classList.contains("collapsed")){p.classList.remove("collapsed");}
   document.querySelectorAll("#yaSeg button").forEach(x=>x.classList.remove("on"));
   b.classList.add("on");
   loadKA(b.dataset.all==="1");
 }));
-
 
 async function loadMP(){
   const d=await get("/cockpit/api/mature-products?year=2026");
@@ -287,17 +398,7 @@ document.getElementById("mprecompute").onclick=async()=>{
     if(!r.ok){showToast("重算失败: "+(d.detail||r.status),true);return;}
     showToast(`重算完成 cutoff=${d.cutoff} K7=${(d.K7.value*100).toFixed(1)}%`);
     const kb=await get("/cockpit/api/kpis");
-    document.querySelector("#kpis tbody").innerHTML=kb.items.map(k=>{
-      const val=k.value===null||k.value===undefined?"—":(k.unit==="rate"?(k.value*100).toFixed(1)+"%":k.value);
-      const tgt=k.target===null||k.target===undefined?"—":(k.unit==="rate"?(k.target*100).toFixed(1)+"%":k.target);
-      const bcls=k.data_class==="B";
-      return `<tr><td><code>${esc(k.kpi_code)}</code></td><td>${esc(k.kpi_name)}</td>
-        <td><span class="tag">${esc(k.data_class)}</span></td><td>${val}</td><td>${tgt}</td>
-        <td>${pill(k.status,k.data_status,k.data_class)}</td>
-        <td class="muted">${esc(k.data_status||(k.data_class==="C"?"manual":"placeholder"))}</td>
-        <td class="muted">${bcls?esc(k.value_cutoff||"—"):""}</td>
-        <td class="muted">${esc(k.owner_dept)}</td></tr>`;
-    }).join("");
+    renderKpis(kb.items);
   }catch(err){showToast("重算失败: "+err.message,true);}
   finally{btn.disabled=false;btn.textContent="重算 K6/K7/K15";}
 };

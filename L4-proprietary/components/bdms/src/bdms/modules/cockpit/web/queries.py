@@ -108,6 +108,8 @@ def kpi_board(conn: sqlite3.Connection, cutoff: Optional[str] = None,
 def risk_list(conn: sqlite3.Connection, cutoff: Optional[str] = None,
               level: Optional[str] = None, status_filter: Optional[str] = None,
               rule_code: Optional[str] = None, key_only: bool = False,
+              end_user: Optional[str] = None,
+              state_code: Optional[int] = None,
               limit: int = 100, offset: int = 0) -> dict:
     cutoff = cutoff or latest_cutoff(conn)
     where = ["cutoff_date=?"]
@@ -122,6 +124,10 @@ def risk_list(conn: sqlite3.Connection, cutoff: Optional[str] = None,
         where.append("rule_code=?"); params.append(rule_code)
     if key_only:
         where.append("is_key_account=1")
+    if end_user:
+        where.append("end_user_name=?"); params.append(end_user)
+    if state_code is not None:
+        where.append("state_code=?"); params.append(state_code)
     wsql = " AND ".join(where)
     total = conn.execute(
         f"SELECT COUNT(*) n FROM cockpit_risk_item WHERE {wsql}", params).fetchone()["n"]

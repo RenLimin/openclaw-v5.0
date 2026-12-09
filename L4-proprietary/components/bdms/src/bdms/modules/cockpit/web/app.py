@@ -97,6 +97,8 @@ def create_app() -> FastAPI:
         status_filter: str | None = Query(None, alias="status"),
         rule_code: str | None = None,
         key_only: bool = False,
+        end_user: str | None = None,
+        state_code: int | None = Query(None, ge=1, le=9),
         limit: int = Query(100, ge=1, le=500),
         offset: int = Query(0, ge=0),
     ):
@@ -104,7 +106,7 @@ def create_app() -> FastAPI:
         try:
             conn.row_factory = __import__("sqlite3").Row
             return Q.risk_list(conn, cutoff, level, status_filter, rule_code,
-                               key_only, limit, offset)
+                               key_only, end_user, state_code, limit, offset)
         finally:
             conn.close()
 
