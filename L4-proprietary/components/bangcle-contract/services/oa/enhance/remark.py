@@ -17,7 +17,8 @@
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
+import re
 from typing import Any, Dict, List, Optional
 
 from .checks import CheckResult
@@ -53,6 +54,130 @@ def derive_verdict(checks: List[CheckResult], *, contract_text: bool = False) ->
     if any(c.level == "manual" for c in checks):
         return "退回补充（待人工复核）" if contract_text else "退回补充（待原文）"
     return "同意"
+
+
+def _parse_date(s: str):
+    for fmt in ("%Y-%m-%d", "%Y/%m/%d", "%Y年%m月%d日"):
+        try:
+            return date(*map(int, re.findall(r"\d+", s)[:3]))
+        except Exception:
+            continue
+    return None
+
+def human_opinion(form, checks, r1=None, r2=None, *, history_delivery=None,
+                  clauses=None, risk_points=None, lineage=None,
+                  contract_text=False, attachment_kind=None,
+                  contract_source=None) -> List[str]:
+    r1 = r1 or {}; r2 = r2 or {}; hd = history_delivery or {}; ln = lineage or {}
+    blocks = [c for c in checks if c.level == "block"]
+    warns = [c for c in checks if c.level == "warn"]
+    ln_findings = (ln.get("findings") or []) if ln else []
+    opinions: List[str] = []
+
+    def _find(kind: str) -> List[Dict[str, Any]]:
+        return [f for f in ln_findings if f.get("kind") == kind]
+
+    _pub = [c for c in blocks + warns if "公有云" in c.message]
+    _cov = [c for c in blocks + warns if c.check_id == "item_contract_coverage"]
+    _neg = [c for c in blocks + warns if "冲减" in c.message or "负向" in c.message]
+    asc = _find("amend_signed_chain")
+    adv = _find("adv_retroactive") + _find("adv_retroactive_candidate")
+    # 最终 verdict（含 R4/lineage 抬升逻辑，与 render_remark 一致）
+    verdict = derive_verdict(checks, contract_text=bool(contract_text))
+    # lineage 抬升判定（对齐 render_remark v1.7 G5：硬异常/需人工 kind 抬升 verdict）
+    _ln_findings = ln_findings
+    _LN_NON_BLOCKING_KINDS = {"renewal_gap", "amend_signed_chain", "adv_retroactive",
+                              "renewal_continuous"}
+    _ln_hard = [f for f in _ln_findings
+                if f.get("level") in ("异常", "人工")
+                and f.get("kind") not in _LN_NON_BLOCKING_KINDS]
+    _ln_review_kinds = {"renewal_origin_name_fallback"}
+    _ln_need_review = bool(ln) and ln.get("nature") not in ("new", "", None) and (
+        bool(_ln_hard)
+        or any(f.get("kind") in _ln_review_kinds for f in _ln_findings))
+    if _ln_need_review and verdict == "同意":
+        verdict = "退回补充（待人工复核）"
+
+    # ---- 无 block：追认 > 原合同关联 > 公有云 > 无异议（对齐 5 单）----
+    if not blocks:
+        # 0) verdict 被抬升（R4/lineage 硬异常或人工核实项）→ 先输出人工句，不写「无异议」
+        if verdict != "同意":
+            # 两级核查（agent_two_level_*）：授权链路 + 验收
+            _tw = _find("agent_two_level_contract") + _find("agent_two_level_acceptance")
+            if _tw:
+                # 精简：只取「动作句」（第一句，去括号细节），对齐人工短句风格
+                _m = str(_tw[0].get("message", "")).split("。")[0]
+                _m = re.sub(r"（[^）]*）", "", _m)
+                _m = re.sub(r"最终用户：|合同名义方非最终用户：", "", _m)
+                opinions.append("请明确最终用户与代理商之间的授权链路与两级验收方式（%s）" % _m[:80])
+            # 原合同追溯失败（人工 kind）
+            for f in _ln_findings:
+                if f.get("level") == "人工" and f.get("kind") not in _LN_NON_BLOCKING_KINDS:
+                    opinions.append(str(f.get("message", ""))[:90])
+                    break
+            if not opinions:
+                opinions.append("请人工复核（存在未闭环核查项，见下方明细）")
+            return opinions
+        # 1) 追认（890717：提前实施起始 < 新合同起期 → 追认句；890747：不追认）
+        if adv:
+            m = adv[0].get("message", "")
+            adv_start = re.search(r"授权自\s*([0-9]{4}-[0-9]{2}-[0-9]{2})", m)
+            new_start = None
+            for f in ln_findings:
+                if f.get("kind") == "renewal_gap":
+                    ns = re.search(r"新合同\s*([0-9]{4}-[0-9]{2}-[0-9]{2})\s*起", f.get("message", ""))
+                    if ns:
+                        new_start = _parse_date(ns.group(1)); break
+            if adv_start and new_start:
+                a = _parse_date(adv_start.group(1)); n = new_start
+                if a and n and a < n:
+                    codes = re.findall(r"SSXM-\d+-\d+-\d+", m)
+                    dates = re.findall(r"授权自\s*([0-9]{4}-[0-9]{2}-[0-9]{2})\s*[~至]\s*([0-9]{4}-[0-9]{2}-[0-9]{2})", m)
+                    code = codes[0] if codes else "SSXM-?"
+                    if dates:
+                        opinions.append("无异议。另，是否追认提前实施%s交付内容（授权自%s-%s）" % (code, dates[0][0], dates[0][1]))
+                    else:
+                        opinions.append("无异议。另，是否追认提前实施%s交付内容" % code)
+                    return opinions
+        # 2) 原合同关联（890780）
+        if asc:
+            f = asc[0]
+            m = f.get("message", "")
+            codes = re.findall(r"SSXM-\d+-\d+-\d+", m)
+            dlabel = "已交付已验收" if "已交付已验收" in m else "待确认"
+            if codes:
+                opinions.append("注：原销售合同%s对应签约项目%s（%s）" % (ln.get("original_contract_no") or "XSZS?", codes[0], dlabel))
+            else:
+                opinions.append("注：原销售合同%s对应签约项目待确认（请人工核对原交付/授权）" % (ln.get("original_contract_no") or "XSZS?"))
+            return opinions
+        # 3) 公有云（890790）
+        if _pub:
+            opinions.append("公有云软件交付，不涉及安装部署，请按照我司标准合同模版条款编写。")
+            return opinions
+        # 4) 无异议（890747）
+        opinions.append("无异议")
+        return opinions
+
+    # ---- 有 block：退回补充，意见句只点最关键业务项（对齐 890793）----
+    if _cov:
+        m = _cov[0].message
+        svc = re.search(r"「([^」]+)」", m)
+        opinions.append("如下服务未在概算/流程中，请补充：%s" % (svc.group(1) if svc else ""))
+    elif _neg:
+        amt = re.search(r"-?[\d,]+\.?\d*", _neg[0].message)
+        opinions.append("负向冲减金额 %s 元未见冲减事由，请补充（业务原因 + 已付款/开票处理）" % (amt.group(0) if amt else ""))
+    elif _pub:
+        opinions.append("公有云软件交付，不涉及安装部署，请按照我司标准合同模版条款编写。")
+    else:
+        opinions.append(blocks[0].message[:80])
+    if asc:
+        f = asc[0]
+        m = f.get("message", "")
+        codes = re.findall(r"SSXM-\d+-\d+-\d+", m)
+        dlabel = "已交付已验收" if "已交付已验收" in m else "待确认"
+        if codes:
+            opinions.append("注：原销售合同%s对应签约项目%s（%s）" % (ln.get("original_contract_no") or "XSZS?", codes[0], dlabel))
+    return opinions
 
 
 def render_remark(
@@ -124,6 +249,17 @@ def render_remark(
     _req_title = _form_field(form, "request_title") or ""
     if _req_title:
         lines.append("流程：%s（OA 单号 %s）" % (_req_title, form.request_id))
+    # v1.10：人工风格审批意见（对齐 Rex 实批 5 单黄金标注；只呈现不改变 verdict）
+    _ops = human_opinion(
+        form, checks, r1, r2,
+        history_delivery=hd, clauses=cl, risk_points=rp, lineage=ln,
+        contract_text=bool(contract_text), attachment_kind=attachment_kind,
+        contract_source=contract_source,
+    )
+    if _ops:
+        lines.append("【审批意见】")
+        for i, o in enumerate(_ops, 1):
+            lines.append("%d. %s" % (i, o))
     lines.append(
         "合同：%s（%s，%s 元，%s）" % (
             _form_field(form, "contract_name") or "【未取到】",
