@@ -1115,8 +1115,8 @@ def render_capability_registry() -> list[str]:
 
     lines.append(f"**共 {len(caps)} 项能力**（更新于 {raw.get('updated', '?')}）")
     lines.append("")
-    lines.append("| 能力 ID | 名称 | 层 | 权威入口 |")
-    lines.append("|---|---|---|---|")
+    lines.append("| 能力 ID | 名称 | 类型 | 层 | 权威入口 |")
+    lines.append("|---|---|---|---|---|")
     for c in caps:
         entry = c.get("entry") or []
         first = entry[0] if entry else "—"
@@ -1124,7 +1124,8 @@ def render_capability_registry() -> list[str]:
             first = first[:93] + "..."
         first = first.replace("|", "\\|")
         name = str(c.get("name", "")).replace("|", "\\|")
-        lines.append(f"| `{c.get('id', '?')}` | {name} | {c.get('layer', '?')} | `{first}` |")
+        ctype = str(c.get("type", "—") or "—")
+        lines.append(f"| `{c.get('id', '?')}` | {name} | {ctype} | {c.get('layer', '?')} | `{first}` |")
     lines.append("")
     return lines
 

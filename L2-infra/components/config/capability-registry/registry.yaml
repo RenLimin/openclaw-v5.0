@@ -31,6 +31,18 @@
 #   - schedule_label: scheduled 时建议填 launchd job label（如 ai.openclaw.memory-promotion）。
 #   新增资产必须显式写出 scheduling 键（--lifecycle --require-scheduling 门禁）；
 #   存量缺字段按 on_demand 对待（非阻断），仅实测已接线才贴 scheduled（DESIGN §3.4）。
+#
+# 字段说明（2026-12-09 DESIGN-v1.2 新增）：
+#   - type: 资产类型（按 AI Agent 通用控制流分类法）。枚举：
+#       workflow — 预定义编排的固定步骤链（LLM+工具按固定顺序，每步输入/处理/输出可枚举，
+#                  人工可在关键节点介入）；如 oa-approval
+#       agent    — LLM 自主决定工具调用序列与目标路径（动态规划/多轮自我修正）
+#       skill    — 给 agent 的指令型能力包（SKILL.md 路由+流程说明，本身不含运行时）
+#       tool     — 单一原子工具（无多步编排）
+#       service  — 常驻服务（HTTP/DB/守护进程）
+#       library  — 库（无独立入口，被其他资产调用）
+#       pipeline — 数据管道（ETL/批处理）
+#     缺省：不填视为未声明（非阻断）；新登记的多步编排资产必须显式标 workflow。
 version: 1
 updated: 2026-12-07
 
@@ -533,10 +545,11 @@ capabilities:
   # ══════════ L4 专有业务组件 ══════════
   - id: bangcle-contract
     name: 合同智能审查（contractctl）
+    type: workflow   # oa-approval=固定步骤链（发现待办→捕获→R1/R2/R1b/R4→固定核查→条款→备注）；oa-project-mgmt 同；clauses/history-delivery 为 tool 型子能力
     layer: L4
     domain: contract
     authority: overlap
-    interfaces: [contract, review, oa, ontology, cli]
+    interfaces: [contract, review, oa, ontology, cli, workflow]
     entry:
       - "python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py --help"
       - "python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py oa-fetch --oa-billid <id>"

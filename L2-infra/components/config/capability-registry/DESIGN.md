@@ -29,6 +29,7 @@ duplicate_family_patterns: [文件名家族正则]
 capabilities:
   - id: ones-export              # 稳定标识，不删只迁移
     name: ONES 项目数据导出
+    type: tool                    # 资产类型（v1.2）：workflow|agent|skill|tool|service|library|pipeline
     layer: L4
     interfaces: [ones, export, browser]   # 查询关键词
     entry: ["..."]               # 可直接调用的路径/命令（禁止「见文档」）
@@ -40,6 +41,24 @@ allow: [{path, reason}]          # 合法一次性脚本白名单
 
 > `health:` 是 2026-11-23 新增字段（见 §3.4）。只有「能力可用」可被机器证明时才会用到，
 > 属于**可选**：没有探针的能力只需保证 entry 可调用并在 notes 写明运行态前提。
+
+### 3.1.1 `type` 资产类型字段（v1.2，2026-12-09）
+
+按 AI Agent 通用控制流分类法标注，回答「这个能力是不是工作流」：
+
+| type | 定义 |
+|---|---|
+| `workflow` | 预定义编排的固定步骤链（LLM+工具按固定顺序，每步输入/处理/输出可枚举，人工可在关键节点介入） |
+| `agent` | LLM 自主决定工具调用序列与目标路径（动态规划/多轮自我修正） |
+| `skill` | 给 agent 的指令型能力包（SKILL.md 路由+流程说明，本身不含运行时） |
+| `tool` | 单一原子工具（无多步编排） |
+| `service` | 常驻服务（HTTP/DB/守护进程） |
+| `library` | 库（无独立入口，被其他资产调用） |
+| `pipeline` | 数据管道（ETL/批处理） |
+
+缺省不填=未声明（非阻断）；**新登记的多步编排资产必须显式标 `workflow`**。
+组件容器与工作流内容可共存：组件 `type` 取其主能力（如 bangcle-contract=workflow），
+纯原子子能力（clauses/history-delivery）在 notes/entry 注明为 tool 型。
 ```
 
 ### 3.2 五条防线（业界对标）
