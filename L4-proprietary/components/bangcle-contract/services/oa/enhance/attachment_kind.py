@@ -29,7 +29,7 @@ KIND_LABEL = {
 # 邮件头/邮件体强特征（中英文邮箱客户端）
 _EMAIL_HEAD_HINTS = (
     "发件人", "收件人", "收件人；", "抄送", "发送时间", "主 题", "主题：", "主题:",
-    "EXTERNAL", "@", "回复：", "回复:", "Fw:", "FW:", "Re:", "Fwd:",
+    "EXTERNAL", "回复：", "回复:", "Fw:", "FW:", "Re:", "Fwd:",
     "你好", "谢谢", "您好",
 )
 _EMAIL_AT = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
@@ -66,12 +66,14 @@ class AttachmentKind:
 def _has_email_header(text: str) -> tuple[bool, List[str]]:
     hits = [h for h in _EMAIL_HEAD_HINTS if h in text]
     has_at = bool(_EMAIL_AT.search(text))
-    if has_at and "@" not in hits:
+    if has_at:
         hits.append("@邮箱")
-    # 至少 2 个邮件特征（含邮箱），或显式邮件头字段，才算邮件，避免合同里的单个 @ 误判
+    # 显式强邮件头字段直接判邮件；否则需真邮箱 + ≥1 个其他邮件头特征
+    # （合同正文里孤立邮箱地址不构成邮件，v1.12）
     strong = {"发件人", "收件人", "抄送", "发送时间", "主题：", "主题:", "EXTERNAL"}
     strong_hit = [h for h in hits if h in strong]
-    is_email = bool(strong_hit) or (has_at and len([h for h in hits if h != "@邮箱"]) >= 1)
+    other = [h for h in hits if h not in strong and h != "@邮箱"]
+    is_email = bool(strong_hit) or (has_at and len(other) >= 1)
     return is_email, hits[:6]
 
 
@@ -87,9 +89,15 @@ def classify_attachment_kind(name: str = "", text: str = "",
     is_email, email_hits = _has_email_header(t)
 
     # 1) 续约/顺延确认函（邮件里明确「顺延壹年」等）
+    #    v1.12：正式合同强结构（>=4）优先于弱续约信号——「节假日顺延」是法务套话，
+    #    正式续签合同仍是合同，不能豁免 fixed_checks。
+    struct_hits_pre = [h for h in _CONTRACT_STRUCT_HINTS if h in t]
+    is_strong_contract = len(struct_hits_pre) >= 4
     renew_hits = [h for h in _RENEW_HINTS if h in t]
+    strong_renew_hits = [h for h in renew_hits if h != "顺延"]
     period_m = _RENEW_PERIOD.search(t)
-    if (period_m or (renew_hits and nature == "renewal")) and (is_email or renew_hits):
+    renew_signal = bool(period_m) or bool(strong_renew_hits) or (renew_hits and nature == "renewal")
+    if renew_signal and (is_email or renew_hits) and not is_strong_contract:
         ev = ["续约措辞:%s" % "、".join(sorted(set(renew_hits))[:4])]
         if period_m:
             ev.append("含期间表述「%s」" % period_m.group(0).replace("\n", ""))
