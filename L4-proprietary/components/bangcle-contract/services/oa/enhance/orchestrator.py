@@ -338,8 +338,9 @@ def run_approval(
             res.checks = run_fixed_checks(
                 form, body, ctext, non_contract_kind=_non_contract)
 
-            # 4c) 仅正式合同才做条款拆解 + 风险点（Rex 2026-11-24/11-27；v1.8 限类型）
-            if ctext and _kind.is_contract:
+            # 4c) 条款拆解 + 风险点（v1.11：只要有原文就按正式合同方式解析；
+            #     附件类型仅用于 fixed_checks 豁免与备注标注，不再跳过拆解）
+            if ctext:
                 _amend_mode = _nature == "amendment"
                 cr = _build_contract_review(ctext, amendment_mode=_amend_mode)
                 res.clauses = cr.get("clauses") or {}
@@ -359,7 +360,7 @@ def run_approval(
                                        clauses=res.clauses,
                                        risk_points=res.risk_points,
                                        lineage=res.lineage,
-                                       contract_text=bool(ctext) and res.attachment_kind.get("kind") == "contract",
+                                       contract_text=bool(ctext),  # v1.11：有原文即显示条款风险段
                                        contract_source=contract_source,
                                        attachment_kind=res.attachment_kind,
                                        attachment_method=(res.attachment or {}).get("method"))
