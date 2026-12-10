@@ -716,6 +716,23 @@ capabilities:
     notes: "补齐 oa-contract-fetch 缺口：无需预知 fileid，驱动真实 OA UI——workflow 单据 a.wea-field-link[title] → expect_popup 文档详情页 → i.icon-coms-download2 → Playwright download save_as。headless chromium + storage_state（非 CDP9333，CDP 不支持 download 拦截）。fail-closed：会话失效/无附件/零命中/空文件/magic 不符/合同号不符（不符即删）均报错。实测 2026-12-07 requestid=634481 KJ190926043BC.zip 4660644B PK"
     supersedes: []
 
+  - id: jira-rest-readonly
+    name: JIRA 内网 Server 版 REST 只读取数
+    layer: L4
+    domain: jira
+    authority: overlap
+    interfaces: [jira, rest, api, basic-auth, search, readonly]
+    entry:
+      - "python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py jira-search --ping"
+      - "python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py jira-search --jql '<JQL>' [--fields <f>] [--json-out <p>]"
+      - "python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py jira-search --saidi [--json-out <p>]"
+      - "L4-proprietary/components/bangcle-contract/services/jira/client.py::JiraClient"
+      - "L4-proprietary/components/bangcle-contract/services/jira/saidi_search.py::keyword_sweep/filter_saidi/classify"
+    state_file: "~/.openclaw/data/jira/config.json"
+    scheduling: on_demand
+    notes: "API 优先而非浏览器（关键选型）：JIRA Server/Data Center REST API v2 + Basic Auth，比 Playwright 稳定/可分页/可单测/可审计；浏览器仅在管理员禁 REST 时降级（本期不实现）。强制直连绕本机代理 ProxyHandler({}) + 忽略内网过期证书。凭据仅来自环境变量 JIRA_USER/JIRA_TOKEN 或仓库外 ~/.openclaw/data/jira/config.json(chmod600)，绝不入库。fail-closed：401/403→JiraAuthError(退出3)、不可达/超时→JiraUnavailable(退出4，不得解读为无记录)、缺凭据→JiraError。只读 GET。--saidi 固化赛迪17词扫描：7168并集→summary专项特征→75条（平台API验证6/赛迪测试床47/3IN上海13剔除/车企8）。实测 2026-12-10"
+    supersedes: []
+
   - id: oa-ledger-export
     name: OA 合同台账导出
     layer: L4

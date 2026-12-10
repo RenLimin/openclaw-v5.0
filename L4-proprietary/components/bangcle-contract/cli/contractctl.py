@@ -10,6 +10,7 @@
   clauses --file <path>           （条款拆解：L3 受控库，含必备条款缺失）
   history-delivery --contract-no <no> [--end-user <name>]  （历史交付问题盘点，ONES 实时只读）
   ontology register/submit/approve/reject/status/proposals  （Contract Ontology Bridge）
+  jira-search --ping | --jql '<JQL>' | --saidi            （JIRA REST 只读取数）
 
 分步进度：>10s 操作打印当前步骤（进度条铁律）。
 """
@@ -229,6 +230,72 @@ def cmd_oa_dl_attach(args) -> int:
     for f in result["downloaded"]:
         print("  %s (%d B) -> %s" % (f["saved_as"], f["size"], f["local_path"]))
     return 0
+
+
+def cmd_jira_search(args) -> int:
+    """JIRA 只读取数（API 优先，非浏览器）。
+
+    三种模式：
+      --ping                     连通/认证探针
+      --jql '<JQL>'              原生 JQL 检索（自动分页）
+      --saidi                    赛迪专项多关键词扫描→去重→专项过滤→分组
+    """
+    from services.jira import JiraClient, JiraError, JiraAuthError, JiraUnavailable
+    from services.jira.saidi_search import keyword_sweep, filter_saidi, classify
+
+    try:
+        client = JiraClient()
+        if args.ping:
+            _progress("JIRA 连通+认证探针")
+            client.ping()
+            print("✅ JIRA 会话有效（REST API + Basic Auth 直连）")
+            return 0
+
+        if args.saidi:
+            _progress("赛迪专项多关键词全量扫描（17 词，自动分页）")
+            sweep = keyword_sweep(client)
+            _progress("并集 %d 条 → summary 专项特征过滤" % sweep["union_count"])
+            saidi = filter_saidi(sweep["issues"])
+            groups = classify(saidi)
+            payload = {
+                "per_keyword": sweep["per_keyword"],
+                "union_count": sweep["union_count"],
+                "saidi_count": len(saidi),
+                "saidi_issues": saidi,
+                "groups": {k: v for k, v in groups.items()},
+            }
+            out = args.json_out or "-"
+            text = json.dumps(payload, ensure_ascii=False, indent=1)
+            if out != "-":
+                Path(out).write_text(text, encoding="utf-8")
+                print("✅ 写入 %s" % out)
+            print("并集 %d 条，专项相关 %d 条" % (sweep["union_count"], len(saidi)))
+            for g, items in groups.items():
+                print("  %-26s %d" % (g, len(items)))
+            if out == "-":
+                print(text)
+            return 0
+
+        if args.jql:
+            _progress("JQL 检索：%s" % args.jql)
+            res = client.search(args.jql, fields=args.fields, limit=args.limit)
+            payload = {"total": res["total"], "count": len(res["issues"]), "issues": res["issues"]}
+            text = json.dumps(payload, ensure_ascii=False, indent=1)
+            if args.json_out and args.json_out != "-":
+                Path(args.json_out).write_text(text, encoding="utf-8")
+                print("✅ total=%d fetched=%d → %s" % (res["total"], len(res["issues"]), args.json_out))
+            else:
+                print(text)
+            return 0
+
+        print("需指定 --ping / --jql / --saidi 之一", file=sys.stderr)
+        return 1
+    except JiraAuthError as e:
+        print("❌ 认证失败：", e, file=sys.stderr); return 3
+    except JiraUnavailable as e:
+        print("❌ 数据源不可达（fail-closed，不得解读为无记录）：", e, file=sys.stderr); return 4
+    except JiraError as e:
+        print("❌", e, file=sys.stderr); return 2
 
 
 def cmd_oa_enhance(args) -> int:
@@ -770,6 +837,18 @@ def main(argv=None) -> int:
     p_op.add_argument("--limit", type=int, default=100)
     p_op.add_argument("--ai-kb", default=None)
     p_op.set_defaults(func=cmd_ont_proposals)
+
+    p_jira = sub.add_parser(
+        "jira-search",
+        help="JIRA 只读取数（API 优先）：--ping | --jql | --saidi",
+    )
+    p_jira.add_argument("--ping", action="store_true", help="连通/认证探针")
+    p_jira.add_argument("--jql", help='原生 JQL，如 text ~ 赛迪')
+    p_jira.add_argument("--saidi", action="store_true", help="赛迪专项多关键词扫描+分组")
+    p_jira.add_argument("--fields", default="summary,status,project,created,updated")
+    p_jira.add_argument("--limit", type=int, default=5000)
+    p_jira.add_argument("--json-out", help="结果落盘 JSON 路径（默认打印 stdout）")
+    p_jira.set_defaults(func=cmd_jira_search)
 
     args = parser.parse_args(argv)
     if args.out_dir is None:

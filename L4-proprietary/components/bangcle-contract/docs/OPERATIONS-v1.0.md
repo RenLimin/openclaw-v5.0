@@ -105,6 +105,23 @@ contractctl oa-dl-attach 634481 ./out --name-contains KJ190926043BC --expect-con
 
 ---
 
+## 4-jira. JIRA 只读取数（2026-12-10 起，能力 `jira-rest-readonly`）
+
+REST API + Basic Auth（非浏览器），强制直连绕本机代理、忽略内网过期证书。
+凭据仅来自环境变量 `JIRA_USER/JIRA_TOKEN` 或仓库外 `~/.openclaw/data/jira/config.json`（chmod 600）。
+
+```bash
+# 连通/认证探针
+contractctl jira-search --ping
+# 原生 JQL（自动分页）
+contractctl jira-search --jql 'text ~ "赛迪"' --json-out /tmp/jira.json
+# 赛迪专项 17 词扫描 → 去重 7168 → summary 专项过滤 75 → 分组落盘
+contractctl jira-search --saidi --json-out /tmp/saidi_sweep.json
+```
+
+退出码：0 正常｜2 其它错误｜3 认证失败（401/403）｜4 数据源不可达（fail-closed，不得解读为无记录）。
+仅只读 GET；合同号 KJ* 在 JIRA 无记录属正常。详见 docs/DESIGN|VERIFICATION-jira-rest-readonly-v1.0.md。
+
 ## 4a. 合同运营对象（Contract Ontology Bridge，v1.1）
 
 > 合同作为 L2 运营对象（object_type=`contract`）经 Proposal Gate 执行 submit/approve/reject；
@@ -209,6 +226,7 @@ contracts.oa_billid
 ---
 
 ## 8. 变更历史
+- 2026-12-10：新增 `jira-search`（能力 `jira-rest-readonly`），REST API 只读取数 + 赛迪专项扫描；凭据仓库外 600，fail-closed。
 
 | 日期 | 版本 | 变更 |
 |---|---|---|
