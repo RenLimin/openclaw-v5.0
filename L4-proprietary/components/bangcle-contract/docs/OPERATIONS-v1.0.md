@@ -122,6 +122,20 @@ contractctl jira-search --saidi --json-out /tmp/saidi_sweep.json
 退出码：0 正常｜2 其它错误｜3 认证失败（401/403）｜4 数据源不可达（fail-closed，不得解读为无记录）。
 仅只读 GET；合同号 KJ* 在 JIRA 无记录属正常。详见 docs/DESIGN|VERIFICATION-jira-rest-readonly-v1.0.md。
 
+## 4c. OA 流程附件审计（v1.13）
+
+DOM 级真实附件判定（泛微 wea-upload-list），杜绝「找第一个文件链接就点」误抓页面残留元素。
+
+```bash
+# 审计单个流程：附件判定 JSON + 表单正文归档 Markdown
+contractctl oa-workflow-audit --requestid 282101 --out /tmp/oa-wf-audit
+```
+
+- 输出：JSON（attachments/rel_resources/empty_upload_fields/note）+ 归档 md（附件判定 + 完整表单正文含审批链）
+- 空附件显式标注 `attachments: []`（无附件 ≠ 抓取失败）
+- 会话过期自动调 `refresh_oa_session()` 自愈（复用 browser_fallback 进程级共享驱动）
+- 全程只读；归档落本地。详见 docs/DESIGN|VERIFICATION-INCREMENT-oa-workflow-attachment-audit-v1.13.md。
+
 ## 4a. 合同运营对象（Contract Ontology Bridge，v1.1）
 
 > 合同作为 L2 运营对象（object_type=`contract`）经 Proposal Gate 执行 submit/approve/reject；
@@ -227,6 +241,7 @@ contracts.oa_billid
 
 ## 8. 变更历史
 - 2026-12-10：新增 `jira-search`（能力 `jira-rest-readonly`），REST API 只读取数 + 赛迪专项扫描；凭据仓库外 600，fail-closed。
+- 2026-12-10：新增 `oa-workflow-audit`（能力 `oa-workflow-attachment-audit` v1.13），DOM 级真实附件判定 + 表单归档 + 会话自愈；驱动=4 流程误抓同名 zip 事故。
 
 | 日期 | 版本 | 变更 |
 |---|---|---|

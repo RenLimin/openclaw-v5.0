@@ -11,6 +11,7 @@
   history-delivery --contract-no <no> [--end-user <name>]  （历史交付问题盘点，ONES 实时只读）
   ontology register/submit/approve/reject/status/proposals  （Contract Ontology Bridge）
   jira-search --ping | --jql '<JQL>' | --saidi            （JIRA REST 只读取数）
+  oa-workflow-audit --requestid <rid> [--out <dir>]       （OA 流程附件审计+归档，只读）
 
 分步进度：>10s 操作打印当前步骤（进度条铁律）。
 """
@@ -607,6 +608,71 @@ def _bridge(args):
     return ContractOntologyBridge(args.db, ai_kb)
 
 
+def cmd_oa_workflow_audit(args) -> int:
+    """OA 流程附件审计（只读）：DOM 级判定真实附件（wea-upload-list），归档表单正文。
+
+    链路：storage_state 会话 → 打开 requestid 表单页 → audit_workflow_attachment
+          （附件/相关资源/空字段）→ archive_workflow 落盘 Markdown。
+    会话过期自动调 refresh_oa_session() 自愈（复用 browser_fallback，不打扰用户）。
+    """
+    from services.oa.enhance.workflow_audit import audit_workflow_attachment, archive_workflow
+    from services.oa.browser_fallback import refresh_oa_session
+    from services.oa.cube import DEFAULT_STORAGE_STATE
+
+    import os as _os
+    rid = str(args.requestid)
+    out_dir = args.out or "tmp/oa-workflow-audit"
+    env = {**_os.environ, "NO_PROXY": "*", "no_proxy": "*"}
+    _progress(f"OA 流程附件审计 requestid={rid}（只读）")
+
+    # 会话探测 + 审计统一复用 browser_fallback 的进程级共享驱动
+    # （_shared_playwright 缓存 sync_playwright().start()，全程不 stop，随进程退出清理；
+    #   refresh_oa_session() 内部也走同一缓存，杜绝 "Sync API inside asyncio loop"）
+    from services.oa.browser_fallback import _shared_playwright
+    base = "https://oa.bangcle.com"
+    need_heal = False
+    pw = _shared_playwright()
+    try:
+        browser = pw.chromium.launch(headless=True, env=env)
+        try:
+            ctx = browser.new_context(storage_state=str(DEFAULT_STORAGE_STATE))
+            pg = ctx.new_page()
+            pg.goto(base + f"/spa/workflow/static4form/index.html?_rdm=1#/main/workflow/req?requestid={rid}",
+                    wait_until="networkidle", timeout=45000)
+            pg.wait_for_timeout(4000)
+            if "login" in pg.url.lower() or pg.url.lower().endswith("ReqNoRight") or "Login" in pg.title():
+                need_heal = True
+        finally:
+            browser.close()
+    except Exception as e:  # noqa: BLE001
+        _progress(f"会话探测异常 {str(e)[:80]}，尝试自愈")
+        need_heal = True
+
+    if need_heal:
+        _progress("OA 会话失效，自动重建（refresh_oa_session）")
+        if not refresh_oa_session():
+            print("❌ OA 会话重建失败（无凭据或验证未过）")
+            return 3
+
+    # 正式审计（用自愈后的 storage_state；同一共享驱动）
+    browser = pw.chromium.launch(headless=True, env=env)
+    try:
+        ctx = browser.new_context(storage_state=str(DEFAULT_STORAGE_STATE))
+        pg = ctx.new_page()
+        pg.goto(base + f"/spa/workflow/static4form/index.html?_rdm=1#/main/workflow/req?requestid={rid}",
+                wait_until="networkidle", timeout=45000)
+        pg.wait_for_timeout(4000)
+        result = audit_workflow_attachment(rid, pg)
+        out_path = archive_workflow(rid, pg, out_dir, result=result)
+    finally:
+        try: browser.close()
+        except Exception:  # noqa: BLE001
+            pass
+    print(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))
+    print("归档:", out_path)
+    print("附件判定:", result.note or f"{len(result.attachments)} 个表单附件 / {len(result.rel_resources)} 个相关资源")
+    return 0
+
 def cmd_ont_register(args) -> int:
     """登记合同为运营对象（幂等）。"""
     from contract_review.ontology_bridge import ContractRegistry
@@ -849,6 +915,14 @@ def main(argv=None) -> int:
     p_jira.add_argument("--limit", type=int, default=5000)
     p_jira.add_argument("--json-out", help="结果落盘 JSON 路径（默认打印 stdout）")
     p_jira.set_defaults(func=cmd_jira_search)
+    p_wf_audit = sub.add_parser(
+        "oa-workflow-audit",
+        help="OA 流程附件审计（只读：DOM 级真实附件判定 + 表单正文归档；会话过期自动自愈）",
+    )
+    p_wf_audit.add_argument("--requestid", required=True, help="OA requestid（如 282101）")
+    p_wf_audit.add_argument("--out", default=None, help="归档输出目录（默认 tmp/oa-workflow-audit）")
+    p_wf_audit.set_defaults(func=cmd_oa_workflow_audit)
+
 
     args = parser.parse_args(argv)
     if args.out_dir is None:
