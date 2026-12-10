@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-09 19:41 UTC+08:00
+最后生成：2026-12-10 18:25 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -325,8 +325,8 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `9664cfe` |
-| Commit 数 | 989 |
+| HEAD | `cb9eca5` |
+| Commit 数 | 993 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -388,9 +388,9 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | 组件 | Python 模块 | 文档 | 测试 | 路径 |
 |---|---|---|---|---|
 | `.deprecated` | 24 | 0 | 0 | `L4-proprietary/components/.deprecated` |
-| `bangcle-contract` | 131 | 42 | 3 | `L4-proprietary/components/bangcle-contract` |
+| `bangcle-contract` | 138 | 51 | 3 | `L4-proprietary/components/bangcle-contract` |
 | `bangcle-ppt` | 32 | 0 | 6 | `L4-proprietary/components/bangcle-ppt` |
-| `bdms` | 230 | 17 | 43 | `L4-proprietary/components/bdms` |
+| `bdms` | 231 | 17 | 43 | `L4-proprietary/components/bdms` |
 | `cissp-trainer` | 24 | 0 | 9 | `L4-proprietary/components/cissp-trainer` |
 | `customer-delivery-intelligence` | 21 | 7 | 1 | `L4-proprietary/components/customer-delivery-intelligence` |
 | `delivery-center` | 81 | 0 | 16 | `L4-proprietary/components/delivery-center` |
@@ -455,7 +455,7 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 
 | 名称 | 描述 | 路径 | 完成证据 |
 |---|---|---|---|
-| bangcle-contract | — | `L4-proprietary/components/bangcle-contract` | `OPERATIONS-v1.0.md`, `VERIFICATION-contract-approval-calibration-v1.2.md`, `VERIFICATION-contract-approval-calibration-v1.7.md` |
+| bangcle-contract | — | `L4-proprietary/components/bangcle-contract` | `OPERATIONS-v1.0.md`, `VERIFICATION-attachment-kind-guard-v1.12.md`, `VERIFICATION-contract-approval-calibration-v1.2.md` |
 | Bangcle PPT 模板系统 | 基于梆梆安全官方 VI 规范的 PPT 模板生成系统，提供 DSL + 模板引擎 + 34 个预置模板，一键生成符... | `L4-proprietary/components/bangcle-ppt` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 | BDMS — Bangcle 交付管理系统 | — | `L4-proprietary/components/bdms` | `OPERATIONS-REVENUE-ANALYSIS-WEB-v1.1.md`, `OPERATIONS-REVENUE-FORECAST-v1.0.md`, `OPERATIONS-v2.1.md` |
 | CISSP Trainer — CISSP 学习系统 v2 | 1. **安全基础入门** — 域 1、2 达到 50% 掌握度 | `L4-proprietary/components/cissp-trainer` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
@@ -491,7 +491,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 > 维护：`L2-infra/components/config/capability-registry/registry.yaml`
 > 门禁：pre-commit `--check --staged`（重复家族脚本命中即阻断并指出权威入口）
 
-**共 97 项能力**（更新于 2026-12-07）
+**共 98 项能力**（更新于 2026-12-07）
 
 | 能力 ID | 名称 | 类型 | 层 | 权威入口 |
 |---|---|---|---|---|
@@ -547,6 +547,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 | `oa-session` | OA 会话建立与复用 | — | L4 | `python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py oa-login` |
 | `oa-contract-fetch` | OA 合同原文/附件拉取 | — | L4 | `python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py oa-fetch --oa-billid <id>` |
 | `oa-attach-ui-download` | OA 单据附件 UI 端到端直接下载 | — | L4 | `python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py oa-dl-attach <requestid...` |
+| `jira-rest-readonly` | JIRA 内网 Server 版 REST 只读取数 | — | L4 | `python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py jira-search --ping` |
 | `oa-ledger-export` | OA 合同台账导出 | — | L4 | `delivery_center.v1.collectors.oa_collector::collect_contract_ledger_chrome(month)` |
 | `oa-workflow-ones` | OA 工作流 → ONES 字段导出 | — | L4 | `python3 L4-proprietary/skills/ones-browser-export/scripts/oa_workflow_ones.py --code <OA编码>` |
 | `oa-todo-dist` | OA 待办分发 | — | L4 | `python3 L4-proprietary/skills/ones-browser-export/scripts/oa_todo_dist.py --save` |

@@ -23,9 +23,10 @@ from pathlib import Path
 from typing import Any, Optional
 
 from openpyxl import load_workbook
+from openpyxl.utils import get_column_letter
 
 from bdms.core import db as _db
-from bdms.core.header_mapper import HeaderMapper, read_header
+from bdms.core.header_mapper import HeaderMapper, normalize_header, read_header
 from bdms.modules.base import ImportError_
 
 from .config import (
@@ -78,10 +79,77 @@ def _row_to_dict(ws_row: tuple, field_idx: dict[str, int],
     return row
 
 
+def _build_dynamic_budget_columns(headers: list[str], year: int = 2026) -> tuple[dict[str, str], int]:
+    """按表头动态构建预算执行表列映射（202609 布局，适配实际月列逐月演进）。
+
+    静态基础列（A–O）沿用 BUDGET_COLUMNS（2026 语义），J/K/L 位随年度漂移：
+      - 2026：J=截止20251231已确收 / K=2026年及以后计划确收 / L=年初未立项
+      - 2025：J=截止20241231已确收金额 / K=2025年及以后计划确收 / L=年初未立项
+      - 2025 早版（202504 前）：无 J/K/L（9 列后直接计划月），缺失置空不报错
+    月份列动态解析（year 参数化）：
+      - 计划月：表头中的 {year}01..{year}12 → P..AA（固定 12 列）
+      - 累计列：表头 "{year}01-{N}预计/确收/提前完成/滞后未完成" → AC/AE/AF（N 动态）
+      - 实际月：表头中的 {year}01..{year}xx → AG 起（列数 = N，随版本演进）
+    返回 (columns, actual_months_count)。N 由累计列解析；找不到累计列时按
+    AG 起实际月列计数兜底。
+    """
+    import re as _re
+    yy = str(year)[2:]
+    cols: dict[str, str] = {}
+    # 静态基础列（A–O）；J/K/L 按年度替换
+    for letter in list("ABCDEFGHIJKLMNO"):
+        if letter in BUDGET_COLUMNS:
+            cols[letter] = BUDGET_COLUMNS[letter]
+    if year == 2025:
+        cols["A"] = "合同类型"
+        cols["J"] = "截止20241231已确收金额"
+        cols["K"] = "年初-2025年及以后计划确收"
+        cols["L"] = "年初-未立项&项目异常未计划确收"
+    # 计划月 P–AA（year 参数化）
+    pat = _re.compile(rf"{year}\d{{2}}")
+    plan = sorted({h for h in headers if pat.fullmatch(str(h) or "")})
+    plan = [h for h in plan if str(h).startswith(str(year))]
+    for i, h in enumerate(plan[:12]):
+        cols[get_column_letter(16 + i)] = h
+    # 累计列：{year}01-N预计/确收/提前完成/滞后未完成
+    m = _re.search(rf"{year}01-(\d{{2}})预计", "".join(str(h or "") for h in headers))
+    n_actual = int(m.group(1)) if m else 0
+    if m:
+        n = m.group(1)
+        cols["AB"] = f"{year}年预计"
+        cols["AC"] = f"{year}01-{n}预计"
+        cols["AD"] = f"{year}01-{n}确收"
+        cols["AE"] = f"{year}01-{n}提前完成"
+        cols["AF"] = f"{year}01-{n}滞后未完成"
+    # 实际月 AG 起（列数 = n_actual；找不到时按表头 {year}xx 在 AB 后的个数兜底）
+    if n_actual == 0:
+        after = [h for h in headers if pat.fullmatch(str(h) or "")]
+        n_actual = len(after) - 12 if len(after) > 12 else 0
+    for i in range(n_actual):
+        mo = f"{year}{i+1:02d}"
+        cols[get_column_letter(33 + i)] = mo
+    # 消失/备注列（AQ/AR/AS，随实际列右移）
+    rem = [h for h in headers if h and ("消失" in str(h) or "重拆" in str(h) or "备注" in str(h))]
+    # 基础 AB 之后固定：消失金额/消失备注/重拆（实际列占 AG..，其后是消失）
+    start = 33 + n_actual
+    for i, h in enumerate(rem[:3]):
+        cols[get_column_letter(start + i)] = h
+    return cols, n_actual
+
+
 def _detect_budget_layout(headers: list[str]) -> str:
-    """预算执行表结构探测：'202606'（93 列） / '202609'（45 列）。"""
+    """预算执行表结构探测：'2025'（年度参数化 45 列布局） / '202606'（93 列） / '202609'（45 列）。
+
+    2025 版式特征：计划月表头为 202501..202512、A 列=合同类型、累计列 202501-N预计。
+    2026 版式：计划月 202601..202612、A 列=分类。
+    """
+    import re as _re
+    h = {str(x).strip() for x in headers if x}
+    plan25 = sum(1 for x in h if _re.fullmatch(r"2025\d{2}", x))
+    plan26 = sum(1 for x in h if _re.fullmatch(r"2026\d{2}", x))
+    if plan25 >= 6 and plan26 == 0:
+        return "2025"
     from .config import _norm_set, _BUDGET_HITS_202606, _BUDGET_HITS_202609
-    h = {x.strip() for x in headers if x}
     hit6 = len(h & _BUDGET_HITS_202606)
     hit9 = len(h & _BUDGET_HITS_202609)
     # 202606 专属列（偏差/周报/产线区）命中即判定 202606。
@@ -120,7 +188,8 @@ def _project_202606_row(src: dict[str, Any],
 def _read_sheet_rows(path: Path, sheet: str, header_row: int,
                      columns: dict[str, str],
                      extra_columns: dict[str, str] | None = None,
-                     zero_semantic: bool = False) -> tuple[list[str], list[dict], list[str]]:
+                     zero_semantic: bool = False,
+                     actual_start_letter: str | None = None) -> tuple[list[str], list[dict], list[str]]:
     """读 sheet 数据。返回 (字段名列表, 行字典列表, 缺失列)。"""
     wb = load_workbook(path, data_only=True, read_only=True)
     try:
@@ -129,6 +198,19 @@ def _read_sheet_rows(path: Path, sheet: str, header_row: int,
         ws = wb[sheet]
         headers = read_header(ws, header_row)
         field_idx = _build_field_index(headers, columns)
+        # 实际月列按列位置兜底：AG 起连续列，表头名与计划月区重复（202501 出现两次），
+        # nth 消歧会错位到计划区；直接按列号 33.. 定位（列位是布局契约，非表头名）。
+        if actual_start_letter:
+            from openpyxl.utils import column_index_from_string
+            start = column_index_from_string(actual_start_letter)  # 1-based
+            for L in list(columns):
+                if len(L) == 2 and column_index_from_string(L) >= start and columns[L]:
+                    field_idx[L] = column_index_from_string(L)
+        # 首列分类兜底：202605 预算执行表 A 列表头为空（06 月起才写"分类"），
+        # 导致 A 列（分类=新签/递延）按表头名匹配失败 → category 全空。
+        # A 列是数据源首列、内容恒为新签/递延，表头缺失时按列位置 1 兜底。
+        if "A" not in field_idx and columns.get("A") and headers and not normalize_header(headers[0]):
+            field_idx["A"] = 1
         all_fields = list(columns.keys())
         if extra_columns:
             for field, header in extra_columns.items():
@@ -177,12 +259,28 @@ def _read_budget_rows(path: Path) -> tuple[list[str], list[dict], list[str], str
             missing = [f for f in BUDGET_COLUMNS_202606 if f not in src_idx]
             return fields, rows, missing, layout
 
-        # 202609：45 列 + 计算列 AT–AX（若存在）
+        # 2025：年度参数化动态列（A=合同类型、J=截止20241231已确收、计划/实际月 2025xx）
+        if layout == "2025":
+            dyn_cols, n_actual = _build_dynamic_budget_columns(headers, year=2025)
+            fields, rows, missing = _read_sheet_rows(
+                Path(path), SHEET_BUDGET, HEADER_ROW_BUDGET,
+                dyn_cols, extra_columns=COMPUTED_HEADERS,
+                zero_semantic=True,
+                actual_start_letter="AG",
+            )
+            return fields, rows, missing, layout
+
+        # 202609：45 列 + 计算列 AT–AX（若存在）。
+        # 动态列映射：实际月列随版本演进（202605 到 AG..AK，202610 到 AP），
+        # 累计列 202601-N 的 N 也随版本变化，固定 BUDGET_COLUMNS 会丢列/错位。
+        dyn_cols, n_actual = _build_dynamic_budget_columns(headers, year=2026)
         fields, rows, missing = _read_sheet_rows(
             Path(path), SHEET_BUDGET, HEADER_ROW_BUDGET,
-            BUDGET_COLUMNS, extra_columns=COMPUTED_HEADERS,
+            dyn_cols, extra_columns=COMPUTED_HEADERS,
             zero_semantic=True,
+            actual_start_letter="AG",
         )
+        # 动态列缺失判定：实际月列 AG.. 缺失才报（静态基础列缺失仅提示）
         return fields, rows, missing, layout
     finally:
         wb.close()
@@ -238,26 +336,58 @@ class RevenueAnalysisImporter:
         }
 
     def import_plan_draft(self, excel_path: Path, period: str) -> dict:
-        """导入「计划确收底稿」（自动探测 202606 45 列 / 202609 52 列）。"""
+        """导入「计划确收底稿」（自动探测 202606 45 列 / 202609 52 列 / 2025 43 列）。
+
+        2025 版式 sheet 名逐版演进：202506「计划验收导入-递延」、202507「计划验收导入底稿」、
+        202508+「计划确收底稿」；表头与 2026 同构（D=合同编号-去虚拟、AP=截止20241231已确收、
+        AQ=2025年及以后计划确收），列位一致，仅年度字样漂移。
+        """
         wb = load_workbook(excel_path, data_only=True, read_only=True)
         try:
+            import re as _re
+            # 2025 sheet 名变体
+            sheet = SHEET_DRAFT
             if SHEET_DRAFT not in wb.sheetnames:
-                raise ImportError_(f"缺少 Sheet: {SHEET_DRAFT}")
-            ws = wb[SHEET_DRAFT]
+                for cand in ("计划验收导入-递延", "计划验收导入底稿"):
+                    if cand in wb.sheetnames:
+                        sheet = cand
+                        break
+                else:
+                    raise ImportError_(f"缺少 Sheet: {SHEET_DRAFT}")
+            ws = wb[sheet]
             headers = read_header(ws, HEADER_ROW_DRAFT)
-            from .config import _DRAFT_HITS_202606, _DRAFT_HITS_202609
-            h = {x.strip() for x in headers if x}
-            hit6 = len(h & _DRAFT_HITS_202606)
-            hit9 = len(h & _DRAFT_HITS_202609)
-            columns = DRAFT_COLUMNS_202606 if hit6 >= hit9 else DRAFT_COLUMNS
-            layout = "202606" if hit6 >= hit9 else "202609"
+            # 2025 版式判定（底稿无月度列，靠 sheet 名变体 + 表头年度字样）：
+            #   202506「计划验收导入-递延」/ 202507「计划验收导入底稿」，
+            #   表头含「截止20241231已确收」/「2025年及以后计划确收」
+            is_2025 = (sheet != SHEET_DRAFT) or any(
+                "2024" in str(x) or "2025年" in str(x) for x in headers if x)
+            if is_2025:
+                # 2025 底稿列映射：复用 2026 底稿字母位，仅年度字样列替换；
+                # D=合同编号-去虚拟（2025 特有，2026 的 D=合同编号），
+                # F=合同编号（2025 第二个"合同编号"）
+                columns = dict(DRAFT_COLUMNS)
+                columns["D"] = "合同编号-去虚拟"
+                columns["F"] = "合同编号"
+                columns["AP"] = "截止20241231已确收"
+                columns["AQ"] = "2025年及以后计划确收"
+                # 2025 底稿无 AR/AS（计划-消失金额/消失原因）→ 允许缺失
+                layout = "2025"
+            else:
+                from .config import _DRAFT_HITS_202606, _DRAFT_HITS_202609
+                h = {x.strip() for x in headers if x}
+                hit6 = len(h & _DRAFT_HITS_202606)
+                hit9 = len(h & _DRAFT_HITS_202609)
+                columns = DRAFT_COLUMNS_202606 if hit6 >= hit9 else DRAFT_COLUMNS
+                layout = "202606" if hit6 >= hit9 else "202609"
         finally:
             wb.close()
         fields, rows, missing = _read_sheet_rows(
-            Path(excel_path), SHEET_DRAFT, HEADER_ROW_DRAFT, columns,
+            Path(excel_path), sheet, HEADER_ROW_DRAFT, columns,
         )
         conn = _db.get_connection(self.db_path)
         try:
+            # 落库 sheet 名规范化为 SHEET_DRAFT（源 sheet 变体：计划验收导入-递延/底稿
+            # 语义同为「计划确收底稿」，engine 按 SHEET_DRAFT 查询才不漏检）
             n = _db.save_sheet_rows(conn, period, SHEET_DRAFT, fields, rows,
                                     prefix=PREFIX, overwrite=True)
             conn.commit()
