@@ -400,9 +400,15 @@ class RevenueAnalysisImporter:
         }
 
     def import_ledgers(self, excel_path: Path, period: str) -> dict:
-        """导入台账冻结 sheet（月度汇总记录/履约汇总记录）。
+        """导入台账备查 sheet（月度汇总记录/履约汇总记录）。
 
-        §7.3 口径：台账 = 人工月报冻结快照，历史行原样导入、不回写。
+        口径（owner 2026-12-12 拍板，财务报表逻辑层）：
+        台账两页是「差异分析」工具的临时产物，并非财务正式月报必含的冻结
+        快照（财务月报只有 汇总/预算执行表/计划确收底稿/Sheet2 四页）。故定位为
+        **可选备查**：有则原样导入，无则不算缺数、不阻断、不告警为缺陷。
+        关键保护：缺页时绝不写空、不覆盖该期已存在的台账（2026-12-10 reload
+        曾用无台账导出件把台账静默覆盖成 0 行，本逻辑已杜绝）。
+        missing_sheets 仅作「该源文件是否附带台账」的可观测信息返回。
         """
         conn = _db.get_connection(self.db_path)
         counts: dict[str, int] = {}
@@ -415,8 +421,8 @@ class RevenueAnalysisImporter:
                                             rows, prefix=PREFIX, overwrite=True)
                     counts[sheet] = n
                 else:
-                    # 台账页缺失必须显式标记（2026-12-10 reload 曾静默覆盖成 0 行，
-                    # 属数据源不可用却当正常输出的缺陷）。不阻断主导入，但绝不静默。
+                    # 可选备查页缺失：正常情况（财务月报本不含），不写库、
+                    # 不覆盖已有台账，仅记录以便上层观察本文件是否附带台账。
                     counts[sheet] = 0
                     missing_sheets.append(sheet)
             conn.commit()
@@ -425,8 +431,9 @@ class RevenueAnalysisImporter:
         return {
             "period": period,
             "ledgers": counts,
+            "ledgers_optional": True,
             "missing_sheets": missing_sheets,
-            "ledgers_complete": not missing_sheets,
+            "ledgers_present": not missing_sheets,
             "source_path": str(excel_path),
         }
 
