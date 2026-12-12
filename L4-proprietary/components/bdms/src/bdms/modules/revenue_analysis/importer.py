@@ -103,7 +103,7 @@ def _build_dynamic_budget_columns(headers: list[str], year: int = 2026) -> tuple
     if year == 2025:
         cols["A"] = "合同类型"
         cols["J"] = "截止20241231已确收金额"
-        cols["K"] = "年初-2025年及以后计划确收"
+        cols["K"] = "2025年及以后计划确收"
         cols["L"] = "年初-未立项&项目异常未计划确收"
     # 计划月 P–AA（year 参数化）
     pat = _re.compile(rf"{year}\d{{2}}")
@@ -406,6 +406,7 @@ class RevenueAnalysisImporter:
         """
         conn = _db.get_connection(self.db_path)
         counts: dict[str, int] = {}
+        missing_sheets: list[str] = []
         try:
             for sheet, cfg in LEDGER_SHEETS.items():
                 headers, rows = _read_ledger_sheet(Path(excel_path), sheet, cfg)
@@ -414,13 +415,18 @@ class RevenueAnalysisImporter:
                                             rows, prefix=PREFIX, overwrite=True)
                     counts[sheet] = n
                 else:
+                    # 台账页缺失必须显式标记（2026-12-10 reload 曾静默覆盖成 0 行，
+                    # 属数据源不可用却当正常输出的缺陷）。不阻断主导入，但绝不静默。
                     counts[sheet] = 0
+                    missing_sheets.append(sheet)
             conn.commit()
         finally:
             conn.close()
         return {
             "period": period,
             "ledgers": counts,
+            "missing_sheets": missing_sheets,
+            "ledgers_complete": not missing_sheets,
             "source_path": str(excel_path),
         }
 

@@ -7,7 +7,9 @@
   202606「计划确收底稿」36397 行 → plan_draft
 """
 
+import gzip
 import json
+import shutil
 import sqlite3
 from pathlib import Path
 
@@ -19,9 +21,13 @@ from bdms.modules.revenue.projector import (
     RevenueSemanticProjector,
 )
 
-# canonical 库（只读）
-CANONICAL = Path(__file__).resolve().parents[1] / "data" / "bdms.db"
-CANONICAL_REVENUE = Path(__file__).resolve().parents[1] / "data" / "revenue.db"
+# 冻结 202606 黄金（宽表四表子集 + 三语义黄金表，同源）。
+# 不读 data/*.db 活库：2026-12-10 全量 reload 后活库前进到 202610 且台账 sheet
+# 缺失，会让「黄金对账」随生产漂移而恒红。基准必须不可变。
+# 夹具由 tests/fixtures/build_golden_202606.py 从 reload 前快照生成。
+FIXTURE_GZ = Path(__file__).resolve().parent / "fixtures" / "golden_202606.db.gz"
+CANONICAL: Path | None = None      # 宽表库（夹具解压后赋值）
+CANONICAL_REVENUE: Path | None = None  # 语义黄金库（同一冻结库）
 
 
 def _wide_rows(db_path: Path, period: str, sheet: str) -> list[dict]:
@@ -48,9 +54,21 @@ def _skip_empty(rows: list[dict], key: str = "B") -> list[dict]:
     return out
 
 
+@pytest.fixture(scope="module", autouse=True)
+def golden_db(tmp_path_factory):
+    """解压冻结 202606 黄金到 tmp，并绑定模块级 CANONICAL*（全用例生效）。"""
+    global CANONICAL, CANONICAL_REVENUE
+    db = tmp_path_factory.mktemp("golden") / "golden_202606.db"
+    with gzip.open(FIXTURE_GZ, "rb") as fi, open(db, "wb") as fo:
+        shutil.copyfileobj(fi, fo)
+    CANONICAL = db
+    CANONICAL_REVENUE = db
+    return db
+
+
 @pytest.fixture(scope="module")
-def projector_tmp(tmp_path_factory):
-    """在 tmp 库上跑投影（宽表读 canonical bdms.db 只读，语义表写 tmp）。"""
+def projector_tmp(golden_db, tmp_path_factory):
+    """在 tmp 语义库上跑投影（宽表读冻结黄金只读，结果写 tmp）。"""
     tmp = tmp_path_factory.mktemp("projector")
     sem_db = tmp / "revenue.db"
     proj = RevenueSemanticProjector(wide_db=CANONICAL, semantic_db=sem_db)
