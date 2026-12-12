@@ -22,7 +22,7 @@ providers:
     api_type: "openai-completions"
     auth_type: "bearer"
     api_key_ref: "coding-plan-2"
-    enabled: true
+    enabled: false  # 2026-12-10 订阅失效(400 InvalidSubscription),临时禁用；修复订阅后改回 true
     health_check:
       endpoint: "/models"
       timeout_ms: 5000

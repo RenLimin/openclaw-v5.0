@@ -66,3 +66,34 @@ usage_tracking:
       usage_url: ""
       billing_url: ""
       api_available: false
+
+# ── v1.5 智能故障隔离与自愈 (2026-12-10 事故) ─────────────
+# 设计: DESIGN-DETAIL-v1.5-abnormal-status-auto-quarantine.md
+# 热更新: 修改后约 10s 自动生效，无需重启代理
+
+auto_quarantine:
+  enabled: true                        # 总开关；关闭则完全旁路（退回 v1.4 行为）
+  structural_failure_threshold: 3      # 连续 N 次结构性失败 → 隔离
+  window_seconds: 300                  # 滑动窗口（当前按内存计数未用，预留）
+  cooldown_seconds: 3600               # structural/exhausted 冷却时长
+  probe_interval_seconds: 900          # 主动探活周期（仅探测非 healthy）
+  probe_max_tokens: 5                  # 探活最小请求
+  structural_error_codes: [400, 401, 403, 404]
+
+# 事故二：网络瞬断韧性（DNS/TCP 瞬断不重罚活 provider）
+network_resilience:
+  enabled: true
+  rapid_retry_seconds: 30              # 前 N-1 次失败后，30s 内做一次快速复测
+  rapid_retry_timeout_seconds: 5
+  network_fail_threshold: 3            # 复测确认后第 3 次才隔离
+  cooldown_dns_seconds: 300            # DNS/TCP（链路侧）短冷却 5min
+  cooldown_upstream_seconds: 1800      # 502/504（服务端侧）冷却 30min
+  cooldown_escalate_seconds: 3600      # 连续 2 周期失败升级 1h
+  never_isolate_last_provider: true    # 唯一可用 provider 不被剔空（degraded 带病保留）
+
+# 事故二：人工纠正保护期（运维止血动作不被自动反馈秒覆盖）
+manual_override:
+  enabled: true
+  default_protection_seconds: 1800     # 人工 healthy 的默认保护期 30min
+  allow_downgrade_to_degraded: true    # 保护期内最多降到 degraded，不直接 unreachable/exhausted
+  confirm_after_protection: true       # 保护期结束补一次确认探活再定状态

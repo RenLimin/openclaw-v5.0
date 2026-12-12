@@ -141,7 +141,86 @@ def classify_429(error_text: str) -> str:
     return "ratelimit"
 
 
-HEALTH_TTL_SECONDS = 3600  # exhausted/unreachable 冷却时长
+HEALTH_TTL_SECONDS = 3600  # exhausted/unreachable 默认冷却时长（旧数据兼容）
+
+# ─── v1.5: 错误分类常量 ───
+STRUCTURAL_ERROR_CODES_400 = {"invalidsubscription", "subscription", "expired",
+                              "invalid_api_key", "auth_failed", "model_not_found"}
+STRUCTURAL_ERROR_CODES_403 = {"quota", "permission", "forbidden", "insufficient_privilege"}
+STRUCTURAL_ERROR_CODES_404 = {"model not found", "invalid model", "model does not exist"}
+
+
+def classify_error(status_code: int, error_text: str = "") -> str:
+    """统一错误分类：把 HTTP 状态码 + 错误文本映射到隔离语义。
+
+    返回值:
+      - success              : 成功
+      - exhausted            : 配额/余额耗尽（长期,长冷却,跳过路由）
+      - rate_limit           : 突发限流（短暂退让,不隔离）
+      - structural_failure   : 订阅/密钥/权限/模型不存在（结构性,隔离）
+      - network_upstream     : 服务端侧网络故障（502/504,长冷却）
+      - network_link         : 链路侧网络故障（DNS/TCP 拒绝,短冷却）
+      - upstream_error       : 服务端偶发错误（500等,不隔离,仅 fallback）
+      - unknown              : 未知/不处理
+    """
+    if status_code == 200:
+        return "success"
+
+    text = (error_text or "").lower()
+
+    if status_code == 402:
+        return "exhausted"
+
+    if status_code == 429:
+        return "exhausted" if classify_429(error_text) == "quota" else "rate_limit"
+
+    if status_code == 401:
+        return "structural_failure"
+
+    if status_code == 400:
+        # 仅当 body 含结构性关键词时才隔离；普通参数错误不归因 provider
+        for kw in STRUCTURAL_ERROR_CODES_400:
+            if kw in text.replace(" ", "_") or kw in text:
+                return "structural_failure"
+        return "unknown"
+
+    if status_code == 403:
+        for kw in STRUCTURAL_ERROR_CODES_403:
+            if kw in text:
+                return "structural_failure"
+        # 403 不含配额/权限关键词 → 当限流处理
+        return "rate_limit"
+
+    if status_code == 404:
+        for kw in STRUCTURAL_ERROR_CODES_404:
+            if kw in text:
+                return "structural_failure"
+        return "unknown"
+
+    if status_code in (502, 504):
+        return "network_upstream"
+
+    if 500 <= status_code < 600:
+        return "upstream_error"
+
+    return "unknown"
+
+
+def classify_network_error(error_name: str) -> str:
+    """aiohttp 网络异常名称 → 故障侧。
+
+    DNS / TCP 连接拒绝 / 连接重置 = 链路侧（短冷却）
+    读超时 / 服务器超时 / 代理错误 = 服务端侧（长冷却）
+    """
+    name = (error_name or "").lower()
+    link_markers = ("dns", "connecterror", "connection refused",
+                    "connection reset", "nodename", "servname", "getaddrinfo")
+    if any(m in name for m in link_markers):
+        return "network_link"
+    if "timeout" in name or "timed_out" in name or "serverdisconnected" in name:
+        return "network_upstream"
+    # 其他网络异常默认按链路侧处理（保守：宁可短冷却）
+    return "network_link"
 
 
 def _health_age_seconds(last_checked: str) -> float | None:
@@ -159,43 +238,59 @@ def _health_age_seconds(last_checked: str) -> float | None:
         return None
 
 
-def _write_provider_health(provider_id: str, status: str, detail: str) -> bool:
+def _write_provider_health(provider_id: str, status: str, detail: str,
+                            cooldown: int | None = None,
+                            escalation_level: int = 0,
+                            strip_manual: bool = False) -> bool:
     """把 provider 健康状态写入 usage.json(大小写不敏感匹配)。
+
+    新增 v1.5 参数:
+      cooldown: 冷却时长（秒），None 用默认 HEALTH_TTL_SECONDS
+      escalation_level: 连续失败升级层级
+      strip_manual: True 时清除 manual 标记（保护期结束后正式隔离用）
 
     exhausted 时钟策略（修复 2026-12-02 二次缺陷）：
     - TTL 内重复 402 → 冻结 last_checked（防时钟被反复刷新导致 1h 自愈永不到达）；
-    - 超 TTL 后那次【新鲜试探】再撞 402 → 刷新时钟到现在，开启新一轮 1h 冷却。
-      旧逻辑无条件冻结 → 读取侧 TTL 已过期会把 exhausted 放行成 unknown 去试探，
-      试探又 402、时钟却不重启，于是【每个请求都白撞一次 402】而非每小时探一次。
+    - 超 TTL 后那次【新鲜试探】再撞 402 → 刷新时钟到现在，开启新一轮冷却。
     """
     usage_path = Path(__file__).parent.parent / "config" / "usage.json"
+    cd = cooldown if cooldown is not None else HEALTH_TTL_SECONDS
     try:
         usage = json.loads(usage_path.read_text()) if usage_path.exists() else {}
         providers = usage.setdefault("providers", {})
         for pid, pdata in providers.items():
             if pid.lower() == provider_id.lower():
                 h = pdata.setdefault("health", {})
+                # 冻结逻辑：exhausted/exhausted 且 TTL 内不刷时钟（用分级 cooldown 判定）
                 if status == "exhausted" and h.get("status") == "exhausted":
+                    prev_cd = int(h.get("cooldown", HEALTH_TTL_SECONDS))
                     age = _health_age_seconds(h.get("last_checked", ""))
-                    # TTL 内：冻结；无时间戳/无法解析/已超 TTL：这是一次新鲜试探，重启冷却时钟
-                    if age is not None and age <= HEALTH_TTL_SECONDS:
-                        logger.info(f"Provider {provider_id} 仍 {detail}, 冷却期内保持 exhausted (last_checked 不刷新, {int(HEALTH_TTL_SECONDS - age)}s 后再试探)")
+                    if age is not None and age <= prev_cd:
+                        logger.info(f"Provider {provider_id} 仍 {detail}, 冷却期内保持 exhausted (last_checked 不刷新, {max(0, int(prev_cd - age))}s 后再试探)")
                         return True
-                    logger.info(f"Provider {provider_id} 超 TTL 新鲜试探仍 {detail}, 重启 1h 冷却时钟")
+                    logger.info(f"Provider {provider_id} 超冷却新鲜试探仍 {detail}, 重启 {cd}s 冷却时钟")
                 h["status"] = status
                 h["detail"] = detail
-                h["last_checked"] = _utc_now_iso()  # 真 UTC，禁用本地时钟拼 +00:00（事故 2026-12-02）
+                h["last_checked"] = _utc_now_iso()
+                h["cooldown"] = cd
+                h["escalation_level"] = escalation_level
+                if strip_manual:
+                    h.pop("manual", None)
+                    h.pop("manual_until", None)
                 usage_path.write_text(json.dumps(usage, indent=2, ensure_ascii=False))
-                logger.info(f"Provider {provider_id} 标记 {status}: {detail}")
+                logger.info(f"Provider {provider_id} 标记 {status} (cooldown={cd}s, esc={escalation_level}): {detail}")
                 return True
-        # provider 不在 usage.json 里 → 新建条目
-        providers[provider_id] = {"health": {
+        # 新建条目
+        new_health = {
             "status": status,
             "detail": detail,
-            "last_checked": _utc_now_iso(),  # 真 UTC，禁用本地时钟拼 +00:00（事故 2026-12-02）
-        }}
+            "last_checked": _utc_now_iso(),
+            "cooldown": cd,
+            "escalation_level": escalation_level,
+        }
+        providers[provider_id] = {"health": new_health}
         usage_path.write_text(json.dumps(usage, indent=2, ensure_ascii=False))
-        logger.info(f"Provider {provider_id} 新建并标记 {status}: {detail}")
+        logger.info(f"Provider {provider_id} 新建并标记 {status} (cooldown={cd}s): {detail}")
         return True
     except Exception as e:
         logger.warning(f"写入 provider 健康状态失败: {e}")
@@ -205,10 +300,10 @@ def _write_provider_health(provider_id: str, status: str, detail: str) -> bool:
 def _get_provider_health(provider_id: str) -> str:
     """从 usage.json 获取 provider 健康状态(大小写不敏感)。
 
-    TTL 自动降级:
-    - unreachable 状态超过 HEALTH_TTL_SECONDS(1小时) → 自动降级为 unknown
-      让请求去实际试探，避免永久跳过某个 provider
-    - exhausted / healthy 不受 TTL 影响
+    TTL 自动降级(v1.5 支持分级冷却):
+    - exhausted/unreachable: 超 cooldown → 降级 unknown 重新试探
+      cooldown 缺省 = HEALTH_TTL_SECONDS(3600)，DNS 瞬断类可能只有 300s
+    - degraded/healthy: 不受 TTL 影响
     """
     import time as _time
     usage_data = watcher.get("usage.json") if hasattr(watcher, "get") else {}
@@ -219,13 +314,10 @@ def _get_provider_health(provider_id: str) -> str:
             health = pdata.get("health", {})
             status = health.get("status", "")
             last_checked = health.get("last_checked", "")
-            # exhausted(余额不足) → 跳过(与 unreachable 同待遇),带 TTL 自愈
-            #
-            # 2026-11-08 修复(根因): 旧逻辑把 exhausted 降级为 degraded(仅排到链尾),
-            # 当其他 provider 全部 unreachable 时,链尾 exhausted 模型成为唯一选择,
-            # 每次请求都撞 402 → 刷新 last_checked → TTL 永远归零 → 永久卡死。
-            # 现改为: exhausted 直接跳过(不参与路由),TTL 到期后降级 unknown 重新试探。
-            # 若无其他可用模型,由调用方 fail-fast 报"无可用 provider",不再撞 402。
+            # v1.5: 读取分级冷却；旧数据无 cooldown 走默认 3600s
+            cooldown = int(health.get("cooldown", HEALTH_TTL_SECONDS))
+
+            # exhausted → 跳过路由 + TTL 自愈
             if status == "exhausted":
                 if last_checked:
                     try:
@@ -234,14 +326,14 @@ def _get_provider_health(provider_id: str) -> str:
                         if checked_time.tzinfo is None:
                             checked_time = checked_time.replace(tzinfo=timezone.utc)
                         age_seconds = now - checked_time.timestamp()
-                        if age_seconds > 3600:  # 1 hour TTL
-                            logger.info(f"Provider {provider_id} exhausted 已超 1h TTL，自动降级为 unknown 重新试探")
+                        if age_seconds > cooldown:
+                            logger.info(f"Provider {provider_id} exhausted 已超 {cooldown}s 冷却，自动降级为 unknown 重新试探")
                             return "unknown"
                     except (ValueError, TypeError):
                         pass
                 logger.debug(f"Provider {provider_id} exhausted，跳过路由")
                 return "unreachable"
-            # unreachable TTL 自动降级
+            # unreachable → TTL 自动降级
             if status == "unreachable" and last_checked:
                 try:
                     from datetime import datetime, timezone
@@ -249,13 +341,42 @@ def _get_provider_health(provider_id: str) -> str:
                     if checked_time.tzinfo is None:
                         checked_time = checked_time.replace(tzinfo=timezone.utc)
                     age_seconds = now - checked_time.timestamp()
-                    if age_seconds > 3600:  # 1 hour TTL
-                        logger.info(f"Provider {provider_id} unreachable 已超 1h TTL，自动降级为 unknown")
+                    if age_seconds > cooldown:
+                        logger.info(f"Provider {provider_id} unreachable 已超 {cooldown}s 冷却，自动降级为 unknown")
                         return "unknown"
                 except (ValueError, TypeError):
                     pass
             return status
     return ""
+
+
+def _is_manual_protected(provider_id: str) -> bool:
+    """检查 provider 是否处于人工保护期内。
+
+    保护期内: 自动反馈最多降级到 degraded，不能直接 unreachable/exhausted。
+    """
+    usage_data = watcher.get("usage.json") if hasattr(watcher, "get") else {}
+    providers = usage_data.get("providers", {})
+    import time as _time
+    now = _time.time()
+    for pid, pdata in providers.items():
+        if pid.lower() != provider_id.lower():
+            continue
+        h = pdata.get("health", {})
+        if not h.get("manual"):
+            return False
+        manual_until = h.get("manual_until", "")
+        if not manual_until:
+            return False
+        try:
+            from datetime import datetime, timezone
+            t = datetime.fromisoformat(manual_until)
+            if t.tzinfo is None:
+                t = t.replace(tzinfo=timezone.utc)
+            return now < t.timestamp()
+        except (ValueError, TypeError):
+            return False
+    return False
 
 def _provider_block_reason(provider_id: str, providers_config: dict) -> str | None:
     """provider 级不可用原因；None 表示可尝试。
@@ -608,44 +729,226 @@ class ProxyHandler:
     def __init__(self):
         self.request_count = 0
         self.error_count = 0
-        # provider 连续失败计数（运行时健康反馈，零额外网络请求）
-        self._provider_fail_streak: dict[str, int] = {}
+        # v1.5: 失败按类别分桶计数（网络 / structural）
+        self._fail_streak: dict[str, dict[str, int]] = {}  # {provider: {kind: count}}
+        # 上一次快速复测时间（防止每次失败都打探测请求）
+        self._last_rapid_retry: dict[str, float] = {}
         self.session = aiohttp.ClientSession(
             connector=aiohttp.TCPConnector(limit=10)
         )
         # v1.1：跨会话错峰闸门（KI-01/KI-02）。配置缺失/关闭即旁路，行为退回 v1.0
         self.gate = GlobalGate(watcher.get("routing.yaml"), watcher.get("providers.yaml"))
 
-    def _mark_provider_failure(self, provider_id: str, status_code: int):
-        """运行时失败反馈：连续 3 次网络/5xx 失败 → 标记 unreachable（写入 usage.json）。
-        与 402(exhausted) 同通道，复用 TTL 自愈机制（1h 后自动降级 unknown 重新试探）。
-        仅处理网络类错误(502/504)，不处理 4xx(鉴权/参数)和限流(429)。
-        """
-        if status_code not in (502, 504):
-            return
-        usage_path = Path(__file__).parent.parent / "config" / "usage.json"
-        try:
-            streak = self._provider_fail_streak.get(provider_id, 0) + 1
-            self._provider_fail_streak[provider_id] = streak
-            if streak >= 3:
-                usage = json.loads(usage_path.read_text())
-                providers = usage.setdefault("providers", {})
-                for pid, pdata in providers.items():
-                    if pid.lower() == provider_id.lower():
-                        pdata.setdefault("health", {})["status"] = "unreachable"
-                        # 真 UTC，禁用本地时钟拼 +00:00（事故 2026-12-02：否则 1h TTL 变 ~9h）
-                        pdata["health"]["last_checked"] = _utc_now_iso()
-                        pdata["health"]["detail"] = f"连续 {streak} 次网络失败自动标记"
-                usage_path.write_text(json.dumps(usage, indent=2, ensure_ascii=False))
-                logger.warning(f"Provider {provider_id} 连续 {streak} 次网络失败 → 标记 unreachable（1h TTL 自愈）")
-                self._provider_fail_streak[provider_id] = 0
-        except Exception as e:
-            logger.warning(f"标记 provider 失败状态异常: {e}")
+    # ─── v1.5 配置读取 ───
+    def _cfg(self):
+        """获取 v1.5 相关配置（config.yaml → auto_quarantine + network_resilience + manual_override）。"""
+        cfg = watcher.get("config.yaml") if hasattr(watcher, "get") else {}
+        aq = cfg.get("auto_quarantine", {})
+        nr = cfg.get("network_resilience", {})
+        mo = cfg.get("manual_override", {})
+        return {
+            "structural_threshold": int(aq.get("structural_failure_threshold", 3)),
+            "network_threshold": int(nr.get("network_fail_threshold", 3)),
+            "rapid_retry_seconds": float(nr.get("rapid_retry_seconds", 30)),
+            "rapid_retry_timeout": float(nr.get("rapid_retry_timeout_seconds", 5)),
+            "cooldown_dns": int(nr.get("cooldown_dns_seconds", 300)),
+            "cooldown_upstream": int(nr.get("cooldown_upstream_seconds", 1800)),
+            "cooldown_escalate": int(nr.get("cooldown_escalate_seconds", 3600)),
+            "never_isolate_last": bool(nr.get("never_isolate_last_provider", True)),
+            "manual_protection": bool(mo.get("enabled", True)),
+            "manual_protection_seconds": int(mo.get("default_protection_seconds", 1800)),
+            "allow_downgrade_to_degraded": bool(mo.get("allow_downgrade_to_degraded", True)),
+            "_enabled": bool(aq.get("enabled", True)),
+        }
 
+    def _streak(self, provider_id: str, kind: str) -> int:
+        return self._fail_streak.setdefault(provider_id, {}).get(kind, 0)
+
+    def _inc_streak(self, provider_id: str, kind: str) -> int:
+        d = self._fail_streak.setdefault(provider_id, {})
+        d[kind] = d.get(kind, 0) + 1
+        return d[kind]
+
+    def _reset_streak(self, provider_id: str, kind: str | None = None):
+        if kind:
+            if provider_id in self._fail_streak:
+                self._fail_streak[provider_id].pop(kind, None)
+        else:
+            self._fail_streak.pop(provider_id, None)
+
+    # ─── v1.5 统一健康反馈入口 ───
     def _mark_provider_success(self, provider_id: str):
-        """成功后重置失败计数。"""
-        if provider_id in self._provider_fail_streak:
-            del self._provider_fail_streak[provider_id]
+        """成功后：清零所有失败计数，清零 escalation。"""
+        self._reset_streak(provider_id)
+
+    def _record_failure(self, provider_id: str, kind: str, error_detail: str = ""):
+        """统一记录失败并决定是否隔离。
+
+        kind: structural_failure / network_link / network_upstream / exhausted / rate_limit
+        """
+        cfg = self._cfg()
+        if not cfg["_enabled"]:
+            return
+
+        if kind in ("rate_limit", "upstream_error", "unknown"):
+            # 这些不隔离，只 fallback
+            return
+
+        if kind == "exhausted":
+            # 直接标记（402 / 429 quota）
+            self._do_isolate(provider_id, "exhausted", error_detail or "配额耗尽",
+                             cooldown=HEALTH_TTL_SECONDS, escalation_level=0)
+            return
+
+        if kind == "structural_failure":
+            streak = self._inc_streak(provider_id, "structural")
+            threshold = cfg["structural_threshold"]
+            if streak >= threshold:
+                self._do_isolate(provider_id, "exhausted",
+                                 f"连续 {streak} 次结构性失败 ({error_detail[:50]}) → 隔离",
+                                 cooldown=HEALTH_TTL_SECONDS)
+                self._reset_streak(provider_id, "structural")
+            return
+
+        # network_link / network_upstream
+        streak = self._inc_streak(provider_id, "network")
+        threshold = cfg["network_threshold"]
+        # 前 threshold-1 次：尝试快速复测（30s 内已测过则跳过）
+        if streak < threshold:
+            self._maybe_rapid_retry(provider_id, kind)
+            return
+
+        # 第 threshold 次：已复测确认（前两次已触发复测）→ 隔离
+        # 先判断是否最后可用 provider
+        if cfg["never_isolate_last"] and self._is_last_available_provider(provider_id):
+            self._do_isolate(provider_id, "degraded",
+                             f"最后可用 provider，网络故障降级 degraded 不剔除 ({error_detail[:50]})",
+                             cooldown=cfg["cooldown_dns"] if kind == "network_link" else cfg["cooldown_upstream"])
+        else:
+            cooldown = cfg["cooldown_dns"] if kind == "network_link" else cfg["cooldown_upstream"]
+            esc = self._get_escalation_level(provider_id)
+            if esc >= 1:
+                cooldown = cfg["cooldown_escalate"]
+            detail = f"连续 {streak} 次{'链路侧' if kind == 'network_link' else '服务端侧'}网络失败 → 自动标记"
+            self._do_isolate(provider_id, "unreachable", detail,
+                             cooldown=cooldown, escalation_level=esc + 1)
+        self._reset_streak(provider_id, "network")
+
+    def _handle_network_failure(self, provider_id: str, kind: str):
+        """网络失败处理（给测试 & 上层调用的入口）。kind = network_link / network_upstream。"""
+        self._record_failure(provider_id, kind, "network failure")
+
+    def _mark_structural_failure(self, provider_id: str):
+        """结构性失败处理（给测试 & 上层调用的入口）。"""
+        self._record_failure(provider_id, "structural_failure", "structural failure")
+
+    def _do_isolate(self, provider_id: str, target_status: str, detail: str,
+                    cooldown: int = 3600, escalation_level: int = 0):
+        """执行实际隔离写入。若处于人工保护期，降级为 degraded（而非直接 unreachable/exhausted）。"""
+        cfg = self._cfg()
+        # 人工保护期：最多降 degraded
+        if cfg["manual_protection"] and target_status in ("unreachable", "exhausted") \
+                and _is_manual_protected(provider_id):
+            if cfg["allow_downgrade_to_degraded"]:
+                logger.warning(f"Provider {provider_id} 在人工保护期内，失败降级为 degraded（不直接 {target_status}）")
+                _write_provider_health(provider_id, "degraded",
+                                       f"保护期内降级（原 {target_status}: {detail[:60]}）",
+                                       cooldown=cooldown, escalation_level=escalation_level)
+            else:
+                logger.warning(f"Provider {provider_id} 在人工保护期内，拒绝自动标记 {target_status}")
+            return
+        _write_provider_health(provider_id, target_status, detail,
+                               cooldown=cooldown, escalation_level=escalation_level)
+
+    def _maybe_rapid_retry(self, provider_id: str, kind: str):
+        """前 N-1 次网络失败后，若在 rapid_retry_seconds 内未测过则快速复测。
+        复测成功 → 清零 streak；失败 → 不动作，等下一次失败累积到阈值。
+        """
+        import time as _t
+        cfg = self._cfg()
+        now = _t.time()
+        last = self._last_rapid_retry.get(provider_id, 0)
+        if now - last < cfg["rapid_retry_seconds"]:
+            return  # 冷却内，不重复打
+        self._last_rapid_retry[provider_id] = now
+        # 异步复测（fire and forget，不阻塞当前请求）
+        try:
+            import asyncio
+            loop = asyncio.get_event_loop()
+            if loop.is_running():
+                asyncio.ensure_future(self._async_rapid_retry(provider_id, kind))
+        except Exception:
+            pass
+
+    async def _async_rapid_retry(self, provider_id: str, kind: str):
+        """异步执行快速复测。成功则清零 streak。"""
+        ok = await self._rapid_retry_probe(provider_id)
+        if ok:
+            logger.info(f"Provider {provider_id} 快速复测成功（{kind}），清零失败计数")
+            self._reset_streak(provider_id, "network")
+        else:
+            logger.debug(f"Provider {provider_id} 快速复测仍失败（{kind}）")
+
+    async def _rapid_retry_probe(self, provider_id: str) -> bool:
+        """快速复测：最小 GET /models 请求，超时 5s。成功返回 True。"""
+        providers_config = watcher.get("providers.yaml") if hasattr(watcher, "get") else {}
+        pconf = {}
+        for pid, c in providers_config.get("providers", {}).items():
+            if pid.lower() == provider_id.lower():
+                pconf = c
+                break
+        base_url = pconf.get("base_url", "")
+        if not base_url:
+            return False
+        api_key = get_api_key(provider_id)
+        if not api_key:
+            return False
+        cfg = self._cfg()
+        timeout = aiohttp.ClientTimeout(total=cfg["rapid_retry_timeout"])
+        url = base_url.rstrip("/") + "/models"
+        try:
+            async with self.session.get(url, headers={"Authorization": f"Bearer {api_key}"},
+                                        timeout=timeout) as r:
+                return r.status == 200
+        except Exception:
+            return False
+
+    def _get_escalation_level(self, provider_id: str) -> int:
+        """读取当前 escalation 级别。"""
+        usage_data = watcher.get("usage.json") if hasattr(watcher, "get") else {}
+        for pid, pdata in usage_data.get("providers", {}).items():
+            if pid.lower() == provider_id.lower():
+                return int(pdata.get("health", {}).get("escalation_level", 0))
+        return 0
+
+    def _is_last_available_provider(self, provider_id: str) -> bool:
+        """检查该 provider 是否是『配置中启用 + 健康状态非 unreachable/exhausted』的唯一候选。
+
+        注意：这是一个『尽力而为』的检查——在隔离前预判，避免把最后一个可用的也干掉导致全链空。
+        """
+        providers_config = watcher.get("providers.yaml") if hasattr(watcher, "get") else {}
+        count = 0
+        for pid, pconf in providers_config.get("providers", {}).items():
+            if not pconf.get("enabled", False):
+                continue
+            h = _get_provider_health(pid)
+            if h in ("unreachable", "exhausted"):
+                if pid.lower() == provider_id.lower():
+                    # 这个 provider 本身就是挂的，不算可用
+                    continue
+                continue
+            count += 1
+            if count > 1:
+                return False
+        # count <= 1 时：如果它就是那个可用的 → True
+        return count <= 1
+
+    # ─── 旧方法兼容（保持外部接口） ───
+    def _mark_provider_failure(self, provider_id: str, status_code: int):
+        """兼容旧调用：502/504 走 network_upstream 分类。"""
+        kind = classify_error(status_code, "")
+        if kind == "network_upstream":
+            self._record_failure(provider_id, "network_upstream", f"HTTP {status_code}")
 
 
     async def handle_request(self, reader, writer):
@@ -947,32 +1250,36 @@ class ProxyHandler:
             
             last_status = status_code
             last_error = result
-            # 运行时健康反馈：连续网络失败 → 标记 unreachable（TTL 自愈）
-            self._mark_provider_failure(provider_id, status_code)
-            # 配额类故障 → 标记 provider exhausted（1h TTL 自愈）
-            # 2026-11-10 修复: 429 按错误码分类处理。
-            #   402 / 429+AccountQuotaExceeded → exhausted（账号级配额耗尽,换模型无用）
-            #   429+RequestBurstTooFast     → 不标记（突发限流,短暂退让即可,隔离 provider 反而扩大故障）
-            if status_code == 402:
-                _write_provider_health(provider_id, "exhausted", "402 余额不足 (proxy 运行时标记)")
-            elif status_code == 429:
-                kind = classify_429(str(result))
-                if kind == "quota":
-                    _write_provider_health(provider_id, "exhausted", "429 配额耗尽 (proxy 运行时标记)")
+            # v1.5 统一健康反馈
+            # 502/504 若是网络层异常（DNS/连接拒绝/超时），细分为 network_link vs network_upstream
+            err_text = str(result)
+            if status_code == 502 and err_text.startswith("Network error:"):
+                # 提取异常类名
+                import re
+                m = re.search(r"Network error: ([A-Za-z0-9_]+):", err_text)
+                if m:
+                    error_kind = classify_network_error(m.group(1))
                 else:
-                    logger.info(f"Provider {provider_id} 429 限流(非配额耗尽), 不标记 exhausted")
-                    # v1.1 KI-02：高并发时就地重试会叠加压力 → 感知 inflight 后退让再继续
-                    backoff = self.gate.burst_backoff_seconds()
-                    if backoff > 0:
-                        logger.warning(
-                            f"突发限流 + 高并发(inflight={self.gate.inflight()}, "
-                            f"{self.gate.inflight_ratio():.0%}) → 退让 {backoff}s 后再 fallback"
-                        )
-                        await asyncio.sleep(backoff)
-            # 4xx 中只有 401/403 不可重试(鉴权问题,换 provider 也没用)
-            # 402(余额不足)、429(限流/配额)、404(模型不存在) → 继续 fallback
-            if status_code in (401, 403):
-                break
+                    error_kind = classify_error(status_code, err_text)
+            else:
+                error_kind = classify_error(status_code, err_text)
+            if error_kind in ("exhausted", "structural_failure", "network_upstream", "network_link"):
+                self._record_failure(provider_id, error_kind, err_text[:100])
+            elif error_kind == "rate_limit":
+                # 429 突发限流：短暂退让（v1.1 KI-02），不标记
+                backoff = self.gate.burst_backoff_seconds()
+                if backoff > 0:
+                    logger.warning(
+                        f"突发限流 + 高并发(inflight={self.gate.inflight()}, "
+                        f"{self.gate.inflight_ratio():.0%}) → 退让 {backoff}s 后再 fallback"
+                    )
+                    await asyncio.sleep(backoff)
+            # 不可重试的结构性错误：跳出 fallback 链（换 provider 也没用）
+            if error_kind == "structural_failure":
+                # 仅在 provider 级别真的结构性失败时 break；模型级 404 应继续试其他模型
+                # 400/401/403 是账号级，break；404 model not found 是模型级，继续 fallback
+                if status_code in (400, 401, 403):
+                    break
         
         # v1.3: 所有 provider 都因并发上限被跳过（一次转发都没发出）→
         # 在最高优先级 provider 上有界等待；等到空位则转发，超时 → 429 + Retry-After。
@@ -1315,6 +1622,115 @@ async def startup_probe():
         logger.critical("⚠️ 所有 provider 不可用！proxy 将以 degraded 模式启动")
 
 
+async def periodic_probe_loop(handler: ProxyHandler):
+    """v1.5 周期性探活：只探测【非 healthy】的 provider，避免活 provider 被过期误标饿死。
+
+    - 周期 = auto_quarantine.probe_interval_seconds（默认 900s = 15min）
+    - 用最小 chat 请求（max_tokens=probe_max_tokens）而非 /models（避免 402 误判）
+    - 成功 → healthy + 清零 escalation；失败 → 保持原状态（不恶化，由运行时反馈负责）
+    """
+    import time as _t
+    await asyncio.sleep(60)  # 启动后先等 1min，让启动探活 + 流量稳定
+    while True:
+        try:
+            cfg = handler._cfg()
+            if not cfg["_enabled"]:
+                await asyncio.sleep(60)
+                continue
+            interval = cfg.get("probe_interval_seconds", 900)
+            await _probe_unhealthy_providers(handler, cfg)
+            await asyncio.sleep(interval)
+        except asyncio.CancelledError:
+            logger.info("周期性探活任务已取消")
+            return
+        except Exception as e:
+            logger.error(f"周期性探活异常: {e}")
+            await asyncio.sleep(60)
+
+
+async def _probe_unhealthy_providers(handler: ProxyHandler, cfg: dict):
+    """遍历所有非 healthy 且 enabled 的 provider，挨个发最小 chat 请求。"""
+    providers_config = watcher.get("providers.yaml") if hasattr(watcher, "get") else {}
+    usage_data = watcher.get("usage.json") if hasattr(watcher, "get") else {}
+    providers = providers_config.get("providers", {})
+    usage_providers = usage_data.get("providers", {})
+    models_config = watcher.get("models.yaml") if hasattr(watcher, "get") else {}
+
+    # 为每个 provider 找一个可用 model（用于最小 chat 探测）
+    def _pick_model(pid: str) -> str | None:
+        for m in models_config.get("models", []):
+            if m.get("provider", "").lower() == pid.lower() and m.get("status") == "active":
+                return m.get("model_id") or m.get("id")
+        return None
+
+    restored = 0
+    probed = 0
+    for pid, pconf in providers.items():
+        if not pconf.get("enabled", False):
+            continue
+        h = usage_providers.get(pid, {}).get("health", {})
+        status = h.get("status", "healthy")
+        if status == "healthy":
+            continue  # 只探非 healthy 的
+        # 排除仍在冷却期内的（没必要探）
+        cooldown = int(h.get("cooldown", HEALTH_TTL_SECONDS))
+        age = _health_age_seconds(h.get("last_checked", ""))
+        if age is not None and age < cooldown and status in ("exhausted", "unreachable"):
+            continue
+
+        model_id = _pick_model(pid)
+        if not model_id:
+            continue
+
+        probed += 1
+        ok = await _probe_provider_chat(pid, model_id, cfg.get("probe_max_tokens", 5))
+        if ok:
+            _write_provider_health(pid, "healthy",
+                                   f"主动探活成功（{model_id}），自动恢复",
+                                   cooldown=cooldown, escalation_level=0,
+                                   strip_manual=False)
+            restored += 1
+            handler._reset_streak(pid)
+
+    if probed > 0:
+        logger.info(f"周期性探活: 探测 {probed} 个非 healthy provider，恢复 {restored} 个")
+
+
+async def _probe_provider_chat(provider_id: str, model_id: str, max_tokens: int = 5) -> bool:
+    """对指定 provider 发一个最小 chat 请求，成功返回 True。
+
+    失败静默返回 False，不影响主流程。
+    """
+    import aiohttp as _aio
+    base_url = ""
+    api_key = get_api_key(provider_id)
+    if not api_key:
+        return False
+    providers_config = watcher.get("providers.yaml") if hasattr(watcher, "get") else {}
+    for pid, c in providers_config.get("providers", {}).items():
+        if pid.lower() == provider_id.lower():
+            base_url = c.get("base_url", "")
+            break
+    if not base_url:
+        return False
+    url = base_url.rstrip("/") + "/chat/completions"
+    payload = {
+        "model": model_id,
+        "messages": [{"role": "user", "content": "hi"}],
+        "max_tokens": max_tokens,
+    }
+    try:
+        timeout = _aio.ClientTimeout(total=30)
+        async with _aio.ClientSession() as s:
+            async with s.post(url, headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            }, json=payload, timeout=timeout) as r:
+                return r.status == 200
+    except Exception:
+        return False
+
+
 async def main():
     parser = argparse.ArgumentParser(description="model-scheduling 代理服务")
     parser.add_argument("--host", default="127.0.0.1")
@@ -1339,8 +1755,19 @@ async def main():
     logger.info(f"代理服务已启动: {addr[0]}:{addr[1]}")
     print(f"✅ 代理服务已启动: {addr[0]}:{addr[1]}")
 
+    # v1.5：周期性探活（后台 task，解决"活 provider 被过期误标饿死"）
+    probe_task = asyncio.create_task(
+        periodic_probe_loop(handler),
+        name="periodic-health-probe"
+    )
+
     async with server:
         await server.serve_forever()
+    probe_task.cancel()
+    try:
+        await probe_task
+    except asyncio.CancelledError:
+        pass
 
 
 if __name__ == "__main__":
