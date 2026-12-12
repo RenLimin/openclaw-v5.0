@@ -21,7 +21,8 @@ from datetime import date, datetime
 import re
 from typing import Any, Dict, List, Optional
 
-from .checks import CheckResult
+from .note_types import build_note_types
+from .checks import CheckResult, parse_body_fields
 from .oa_form import OrderForm
 
 _DATE = datetime.now().strftime("%Y-%m-%d")
@@ -64,7 +65,73 @@ def _parse_date(s: str):
             continue
     return None
 
+
+def _opinions_from_note_hits(note_hits):
+    """v1.15：把 note_type 命中翻译成内容点句（保留类型顺序，去重）。
+
+    只取内容点、不学句式；block/adv 类型逐条给内容点，pass(无异议) 单独成句。
+    """
+    if not note_hits:
+        return []
+    lines: List[str] = []
+    seen = set()
+    # 结论类 pass 放最后处理；先 block/adv
+    ordered = sorted(note_hits, key=lambda h: 0 if getattr(h, "level", "") == "block" else 1)
+    for h in ordered:
+        for cp in getattr(h, "content_points", []) or []:
+            cp = (cp or "").strip()
+            if cp and cp not in seen:
+                seen.add(cp)
+                lines.append(cp)
+    return lines
+
+
 def human_opinion(form, checks, r1=None, r2=None, *, history_delivery=None,
+                  clauses=None, risk_points=None, lineage=None,
+                  contract_text=False, attachment_kind=None,
+                  contract_source=None, note_hits=None) -> List[str]:
+    """审批意见。
+
+    v1.15：传入 ``note_hits``（build_note_types 产物）时，在 v1.10 基础上
+    叠加人工金标准 note_type 的内容点；未传时完全等同 v1.10（向后兼容）。
+    """
+    legacy = _human_opinion_legacy(
+        form, checks, r1, r2, history_delivery=history_delivery,
+        clauses=clauses, risk_points=risk_points, lineage=lineage,
+        contract_text=contract_text, attachment_kind=attachment_kind,
+        contract_source=contract_source)
+    if not note_hits:
+        return legacy
+
+    note_lines = _opinions_from_note_hits(note_hits)
+    # verdict_no_objection：note 层判定无异议时，直接收敛为「无异议」
+    # （但保留 v1.10 追认/原合同关联等信息句——它们是信息补充而非退回项）
+    types_ = {getattr(h, "note_type", "") for h in note_hits}
+    if "verdict_no_objection" in types_:
+        # legacy 在无退回时可能已含追认/原合同/公有云信息句，保留它们
+        return legacy if legacy else ["无异议"]
+    if not note_lines:
+        return legacy
+    has_block_type = any(getattr(h, "level", "") == "block" for h in note_hits)
+    # 有 block/adv 类型时，legacy 的「裸无异议」是 v1.10 在 checks 为空时的默认结论，
+    # 与 note 层退回项矛盾，须剔除；note 层有 block 时「请人工复核」占位也剔除
+    # （note 已给出具体退回内容点）。追认/原合同关联等信息句保留。
+    def _is_placeholder(x: str) -> bool:
+        x = (x or "").strip()
+        if x == "无异议":
+            return True
+        if has_block_type and x.startswith("请人工复核"):
+            return True
+        return False
+    legacy_keep = [x for x in legacy if x not in note_lines and not _is_placeholder(x)]
+    merged: List[str] = []
+    for ln_ in note_lines + legacy_keep:
+        if ln_ not in merged:
+            merged.append(ln_)
+    return merged
+
+
+def _human_opinion_legacy(form, checks, r1=None, r2=None, *, history_delivery=None,
                   clauses=None, risk_points=None, lineage=None,
                   contract_text=False, attachment_kind=None,
                   contract_source=None) -> List[str]:
@@ -195,6 +262,9 @@ def render_remark(
     contract_text: bool = False,
     attachment_kind: Optional[Dict[str, Any]] = None,
     attachment_method: Optional[str] = None,
+    body_text: Optional[str] = None,
+    chain_entries: Optional[List[Dict[str, Any]]] = None,
+    contract_text_content: Optional[str] = None,
 ) -> str:
     """渲染标准审批备注。
 
@@ -243,6 +313,26 @@ def render_remark(
     if _ln_need_review and verdict == "同意":
         verdict = "退回补充（待人工复核）"
 
+    # v1.15：note_type 类型层提前计算（其 block/结论参与 verdict 定稿）
+    _note_hits = []
+    if body_text is not None:
+        try:
+            _bf = parse_body_fields(body_text)
+            _note_hits = build_note_types(
+                form, _bf, checks,
+                clauses=cl, risk_points=rp, lineage=ln,
+                contract_text=contract_text_content or "",
+                chain_entries=chain_entries)
+        except Exception:  # noqa: BLE001 - 类型层失败不阻断主备注
+            _note_hits = []
+    # note 层结论/退回抬升建议（避免「同意」与税务等 block 并存的矛盾）
+    _nt_types = {getattr(h, "note_type", "") for h in _note_hits}
+    _nt_has_block = any(getattr(h, "level", "") == "block" for h in _note_hits)
+    if "verdict_reject" in _nt_types:
+        verdict = "不同意"
+    elif _nt_has_block and verdict == "同意":
+        verdict = "退回补充"
+
     lines: List[str] = []
     lines.append("【审批建议】%s" % verdict)
     # v1.9：OA 流程标题置顶（人能直接对上是哪个审批单），单号作括号锚点。
@@ -254,7 +344,7 @@ def render_remark(
         form, checks, r1, r2,
         history_delivery=hd, clauses=cl, risk_points=rp, lineage=ln,
         contract_text=bool(contract_text), attachment_kind=attachment_kind,
-        contract_source=contract_source,
+        contract_source=contract_source, note_hits=_note_hits or None,
     )
     if _ops:
         lines.append("【审批意见】")
@@ -359,7 +449,8 @@ def render_remark(
         # v1.7：必备真缺/疑似漏抽从「豁免后」的 risk_points 统计，避免补充协议
         # 已豁免条款仍被计为真缺（890780 实证）。
         _n_absent = sum(1 for x in _pts if x.get("source") == "CLAUSE_MISSING")
-        _n_missed = sum(1 for x in _pts if x.get("source") == "CLAUSE_MISSED")
+        _n_missed = sum(1 for x in _pts if x.get("source") in
+                        ("CLAUSE_MISSED", "L3_FORMAT_MISSED"))
         _n_exempt = sum(1 for x in _pts if x.get("level") == "exempt")
         _n_lo = sum(1 for x in _pts if x.get("level") == "low")
         _exempt_note = "｜补充协议豁免 %d" % _n_exempt if _n_exempt else ""

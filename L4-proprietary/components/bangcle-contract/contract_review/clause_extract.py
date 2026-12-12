@@ -17,6 +17,7 @@ from __future__ import annotations
 import os
 import re
 from typing import Any, Dict, List, Optional
+from .parser import parse_shallow
 
 
 def _default_l3_component_root() -> str:
@@ -274,10 +275,22 @@ def extract_clauses(
             })
 
     required_total = sum(1 for m in categories.values() if m.get("required"))
+
+    # v1.14：L3 标签式主体抽取对叙述版式抽不到（892403「本合同由 A 与 B 签订」），
+    # 用 L4 浅解析叙述式正则兜底 name（只填空，不覆盖 L3 已抽到的结构化字段）。
+    party_a = dict(parsed.party_a or {})
+    party_b = dict(parsed.party_b or {})
+    if not (party_a.get("name") or "").strip() or not (party_b.get("name") or "").strip():
+        shallow = parse_shallow(full_text)
+        if not (party_a.get("name") or "").strip() and shallow.party_a:
+            party_a["name"] = shallow.party_a
+        if not (party_b.get("name") or "").strip() and shallow.party_b:
+            party_b["name"] = shallow.party_b
+
     return {
         "title": (parsed.title or "").strip(),
-        "party_a": dict(parsed.party_a or {}),
-        "party_b": dict(parsed.party_b or {}),
+        "party_a": party_a,
+        "party_b": party_b,
         "clauses": clauses,
         "missing_required": missing,
         "unsupported_categories": unsupported,

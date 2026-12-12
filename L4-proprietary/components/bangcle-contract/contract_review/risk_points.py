@@ -17,6 +17,7 @@ from typing import Any, Dict, List, Optional
 
 from .digitize import DigitizedText
 from . import risk as risk_mod
+from . import parser as _parser
 from .clause_extract import extract_clauses, ClauseExtractError
 
 # 状态展示标签
@@ -28,6 +29,33 @@ STATUS_LABEL = {
 }
 
 _LEVEL_RANK = {"high": 3, "medium": 2, "low": 1}
+
+# v1.14：合同存在性强信号阈值——满足 ≥3 项即认为「合同成立、仅抽取器不适配版式」，
+# 此时 L3 关键词 high fail 不得直接计 high，降级为疑似漏抽转人工（892403 实证）。
+_STRONG_CONTRACT_MIN_LEN = 300
+
+
+def _strong_contract_evidence(text: str) -> Dict[str, Any]:
+    """判断非标准版式合同是否具备「合同成立」的强证据。
+
+    信号（满足 ≥3 项成立）：
+      1) 含合同/协议标题词且正文足够长；
+      2) 检出 ≥2 个组织机构主体（公司/银行/研究院…）；
+      3) 检出金额数字（≥4 位或万元）；
+      4) 含签署/盖章/生效词；
+      5) 含日期。
+    """
+    t = text or ""
+    signals = {
+        "title": bool(_parser._CONTRACT_TITLE_HINT.search(t)) and len(t) >= _STRONG_CONTRACT_MIN_LEN,
+        "parties": len(_parser._ORG_NAME_PATTERN.findall(t)) >= 2,
+        "amount": bool(_parser._SIGNAL_AMOUNT_PATTERN.search(t)),
+        "sign": bool(_parser._SIGN_HINT.search(t)),
+        "date": bool(_parser._DATE_PATTERN.search(t)),
+    }
+    hit = sum(1 for v in signals.values() if v)
+    return {"hit": hit, "strong": hit >= 3, "signals": signals}
+
 
 # v1.7（Rex 2026-12-04 890780 实证）：补充协议只约定差异/增购条款，
 # 违约/争议/知产/保密/不可抗力/解除等通用条款依法以原合同为准
@@ -90,6 +118,12 @@ def build_risk_points(
     try:
         report = risk_mod.run_risk(digitized, l3_component_root)
         rule_version = report.get("rule_set_version", "")
+        # v1.14：补充协议豁免模式不套用强证据保护（避免放行）；普通合同才计算。
+        evidence_guard = (
+            {"hit": 0, "strong": False, "signals": {}}
+            if amendment_mode else _strong_contract_evidence(text))
+        if evidence_guard["strong"]:
+            degraded.append("EXTRACTOR_FORMAT_MISMATCH")
         # 法条白名单断言：非 pass 的 finding 其 law 必须可回溯受控库
         for f in report.get("findings", []):
             if f.get("status") == "pass":
@@ -98,14 +132,29 @@ def build_risk_points(
             exempt = amendment_mode and rid_.startswith(
                 _AMEND_EXEMPT_RULE_PREFIXES)
             evidence = _snippet(text, f.get("item", "")) or "未检出对应表述"
+            level = f.get("risk", "low")
+            status = f.get("status", "warning")
+            missed_by_format = False
+            # v1.14：非标准版式强保护——合同存在性强证据成立时，L3 high 关键词 fail
+            # 多为抽取器不适配版式（没抽到≠没写），降级为疑似漏抽转人工，不抬 high。
+            if (not exempt and level == "high" and status == "fail"
+                    and evidence_guard["strong"]):
+                missed_by_format = True
+                level = "low"
+                status = "warning"
+                evidence = (
+                    "合同存在强信号（命中 %d/5：%s），本条关键词未命中，"
+                    "疑似抽取器不适配版式（没抽到≠没写），转人工核对原文"
+                    % (evidence_guard["hit"],
+                       "、".join(k for k, v in evidence_guard["signals"].items() if v)))
             points.append({
-                "source": "L3_CHECK_RULES",
+                "source": "L3_FORMAT_MISSED" if missed_by_format else "L3_CHECK_RULES",
                 "rule_id": rid_,
                 "category": f.get("category", ""),
                 "item": f.get("item", ""),
                 # 补充协议：继承类条款豁免 → 不抬风险（exempt/继承原合同）
-                "level": "exempt" if exempt else f.get("risk", "low"),
-                "status": "exempt" if exempt else f.get("status", "warning"),
+                "level": "exempt" if exempt else level,
+                "status": "exempt" if exempt else status,
                 "law": f.get("law", ""),
                 "evidence": ("补充协议：该条款以原合同约定为准，豁免完整合同必备校验"
                              if exempt else evidence),

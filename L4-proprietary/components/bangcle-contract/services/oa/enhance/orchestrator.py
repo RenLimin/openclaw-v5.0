@@ -26,6 +26,7 @@ from .checks import CheckResult, parse_body_fields, run_fixed_checks
 from .oa_form import OrderForm, OrderFormError, parse_order_form
 from .remark import render_remark
 from .runner import run_enhance
+from .lineage import _agent_resale_checks, LineageResult, NATURE_NEW
 from .attachment import fetch_contract_text
 from .todo import TodoItem, discover_todos
 
@@ -165,7 +166,10 @@ def _build_contract_review(
         out["warnings"].extend(_party_mixing_warnings(cl.get("party_a") or {},
                                                       cl.get("party_b") or {}))
         if rp.get("degraded"):
-            out["degraded"].extend(rp["degraded"])
+            # v1.14：EXTRACTOR_FORMAT_MISMATCH 是「版式不适配疑似漏抽」质量信号，
+            # 非数据源降级（文本层抽取成功），不进 ⚠️数据源降级行；在 R3 行以疑似漏抽体现。
+            out["degraded"].extend(
+                d for d in rp["degraded"] if d != "EXTRACTOR_FORMAT_MISMATCH")
         if cl.get("stats", {}).get("missing_required"):
             # 条款缺失不阻断审批，仅提示（low/missing）
             pass
@@ -335,6 +339,39 @@ def run_approval(
             res.attachment_kind = _kind.to_dict()
             _non_contract = "" if _kind.is_contract else _kind.kind
 
+            # 4b2) v1.14：R4 补充核查——表单甲方为空时，用合同原文甲方补判转售结构。
+            #   892442 实证：OA 表单甲方字段空（直销口径）、合同附件甲方=内蒙古信雅达
+            #   ≠ 最终用户国能互通 → 渠道/代理结构，仅靠表单判不出，必须回退原文。
+            if ctext and (res.lineage or {}).get("nature") == NATURE_NEW:
+                _ln = res.lineage
+                _lnr = LineageResult(queried_at=_ln.get("queried_at") or "")
+                _lnr.nature = NATURE_NEW
+                _form = form
+                _pa_contract = ""
+                try:
+                    from contract_review.parser import parse_shallow
+                    _pa_contract = (parse_shallow(ctext).party_a or "").strip()
+                except Exception:  # noqa: BLE001 - 抽取失败不阻断
+                    pass
+                try:
+                    _agent_resale_checks(
+                        _lnr,
+                        end_user=getattr(_form, "end_user", "") or "",
+                        customer=getattr(_form, "contract_party_a", "") or "",
+                        contract_name=getattr(_form, "contract_name", "") or "",
+                        party_type=getattr(_form, "party_type", "") or "",
+                        contract_text_party_a=_pa_contract)
+                except Exception:  # noqa: BLE001
+                    pass
+                if _lnr.findings:
+                    _ln = dict(_ln)
+                    _ln["findings"] = list(_ln.get("findings") or []) + [
+                        f.__dict__ if hasattr(f, "__dict__") else {"kind": f.kind,
+                                                                  "level": f.level,
+                                                                  "message": f.message}
+                        for f in _lnr.findings]
+                    res.lineage = _ln
+
             res.checks = run_fixed_checks(
                 form, body, ctext, non_contract_kind=_non_contract)
 
@@ -354,6 +391,12 @@ def run_approval(
                     json.dump({"request_id": rid, **cr}, fh, ensure_ascii=False, indent=2)
 
             # 5) 标准备注
+            # v1.15：审批链前置节点意见（从已捕获 raw 读，不触网；缺失为空）
+            try:
+                from .note_types import read_chain_entries_from_raw
+                _chain_entries = read_chain_entries_from_raw(raw_dir, rid)
+            except Exception:  # noqa: BLE001
+                _chain_entries = []
             res.remark = render_remark(form, res.checks, res.r1, res.r2,
                                        degraded=res.degraded,
                                        history_delivery=res.history_delivery,
@@ -363,7 +406,10 @@ def run_approval(
                                        contract_text=bool(ctext),  # v1.11：有原文即显示条款风险段
                                        contract_source=contract_source,
                                        attachment_kind=res.attachment_kind,
-                                       attachment_method=(res.attachment or {}).get("method"))
+                                       attachment_method=(res.attachment or {}).get("method"),
+                                       body_text=body,
+                                       chain_entries=_chain_entries,
+                                       contract_text_content=ctext)
             (out_dir / ("remark-%s.md" % rid)).write_text(res.remark, encoding="utf-8")
         except OrderFormError as exc:
             res.error = "OrderFormError: %s" % exc

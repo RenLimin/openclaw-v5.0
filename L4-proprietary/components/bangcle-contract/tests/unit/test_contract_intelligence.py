@@ -145,7 +145,7 @@ def test_risk_points_structure_and_law():
     pts_obj = build_risk_points(DigitizedText(full_text=SAMPLE, method="txt"))
     pts = pts_obj["points"]
     for p in pts:
-        assert p["source"] in ("L3_CHECK_RULES", "CLAUSE_MISSING", "CLAUSE_MISSED")
+        assert p["source"] in ("L3_CHECK_RULES", "L3_FORMAT_MISSED", "CLAUSE_MISSING", "CLAUSE_MISSED")
         assert p["level"] in ("high", "medium", "low")
         if p["source"] == "CLAUSE_MISSING":
             assert p["rule_id"].startswith("C-"), p["rule_id"]

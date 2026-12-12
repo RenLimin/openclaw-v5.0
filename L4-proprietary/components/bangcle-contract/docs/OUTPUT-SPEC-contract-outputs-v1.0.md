@@ -70,7 +70,22 @@
 ```
 
 **诚实性规范**：
-- 风险点 `source` 三值：`L3_CHECK_RULES`（受控规则）/ `CLAUSE_MISSING`（条款真缺，status=missing）/ `CLAUSE_MISSED`（疑似漏抽，status=warning，转人工，**不计**入缺失统计）。
+- 风险点 `source` 取值：`L3_CHECK_RULES`（受控规则）/ `L3_FORMAT_MISSED`（v1.14，版式不适配疑似漏抽）/ `CLAUSE_MISSING`（条款真缺，status=missing）/ `CLAUSE_MISSED`（疑似漏抽，status=warning，转人工，**不计**入缺失统计）。
+
+> v1.14（2026-12-11，892403 实证）**非标准版式疑似漏抽保护**：
+> 文本层抽取成功但结构化关键词未命中时（如叙述式「本服务合同由 A（客户）与 B（服务提供方）签订」、
+> 价目表合计金额），L3 high 规则不得直接判 high fail。`risk_points` 在 L4 适配层计算
+> 「合同存在性强信号」（标题词且正文≥300字 / ≥2组织主体 / 金额 / 签署盖章 / 日期，命中≥3）：
+> - 强信号成立：high fail 降级 `level=low / status=warning / source=L3_FORMAT_MISSED`，
+>   evidence 标注「合同存在强信号（命中 N/5…），疑似抽取器不适配版式，转人工核对」，
+>   **不计 fail、不抬 overall**；`degraded` 追加 `EXTRACTOR_FORMAT_MISMATCH`，remark R3 行体现「疑似漏抽」。
+> - 强证据不足（极简/空白合同）：维持原 high fail，**不借保护放水**。
+> - 法条仍只来自 L3（`L3_FORMAT_MISSED` 仅改 level/status/source/evidence，不造法条）；L3 受控库不改。
+>
+> v1.14 **R4 弱信号抑制**：OA 甲方结构化名为空时，按合同性质分流——新签（nature=new）信号不足
+> **不判转售**（禁止用合同名顶替名义方，892403）；续约/框架保留 v1.8 合同名启发（890821）。
+> 甲方与我司同字号（如「梆梆」）判集团内部授权，finding kind=`intragroup_authorization`，
+> 中性文案，不用「代理商/授权断裂」措辞（891787）。权威信号 `party_type=="2"` 不受影响。
 - `degraded` 非空 = 数据源降级，输出必须显式标注，**不得**伪装为「无风险」。
 - `unsupported_categories`（无提取器类别）**不参与缺失判定**，须随报告展示，供人工知晓覆盖盲区。
 - 修复后：`missing_required` 每项必带 `confirmation`（`confirmed_absent` / `extractor_missed`）与 `evidence`。
@@ -109,6 +124,20 @@ Rex 实批黄金标注（`tmp/oa-approval-20261204/groundtruth757.json` 五单�
 - 有 block → 只点最关键业务项：分项覆盖（890793）/ 负向冲减 / 公有云；
 - verdict 被 R4/lineage 抬升（≠同意）→ 输出人工句（授权链路/两级验收、原合同反查失败）。
 不改变 verdict 推导；只呈现。核查清单与溯源链保留（fail-closed 门禁依赖）。
+
+**v1.15「note_type 类型层」（对齐人工金标准 21 单 22 类型，一期 C/A/B/D）**：
+由 `build_note_types()`（`services/oa/enhance/note_types.py`）从现有 form/body_fields/
+clauses/risk_points/lineage/审批链条目确定性映射，每类产出 NoteTypeHit
+`{note_type, domain(A..G), level(block/adv/pass), content_points[], evidence, source, requires_human}`。
+- 一期类型：C 税务（`tax_software_copyright_split` 软著按 13% 分项 /
+  `tax_service_split` 服务化全文一致 / `tax_product_service_split` 产品13%+服务6% 拆分）；
+  A 结论（`verdict_no_objection` / `verdict_reject` / `verdict_defer_other_dept`）；
+  B 验收（`acceptance_clarify` / `acceptance_email_deemed`）；D（`consist_date_range`）。
+- 【审批建议】随类型定稿：命中 `verdict_reject` → **不同意**；存在任意 note block 且原判定同意 → **退回补充**。
+- 【审批意见】在 v1.10 短句基础上叠加各类型 content_points；有退回类型时剔除与之一致的裸「无异议」占位，杜绝矛盾输出。
+- 诚实边界：疑似软著（白名单外）仅标 `requires_human`、税率已 13% 不打扰；多税率「6%和13%」视为已拆分不报；
+  信号不足（如跨部门财务意见未在审批链、合同次数不可靠抽取）不强判；不引入 LLM、不伪造台账事实。
+- 不传 `body_text` 时类型层不构建，输出完全等同 v1.10（向后兼容）。
 
 **结论推导（fail-closed，与 `derive_verdict` 一致）**：
 - 存在 `block` → **退回补充**

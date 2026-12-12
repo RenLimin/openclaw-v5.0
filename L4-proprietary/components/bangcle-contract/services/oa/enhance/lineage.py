@@ -318,7 +318,8 @@ def _candidate_projects_by_name(end_user: str, customer: str,
 
 def _agent_resale_checks(result: LineageResult, *, end_user: str,
                          customer: str, contract_name: str,
-                         party_type: str = "") -> bool:
+                         party_type: str = "",
+                         contract_text_party_a: str = "") -> bool:
     """代理商转售两级核查（v1.8 起；v1.9 增结构化信号）。
 
     识别代理转售（合同以渠道商名义签订、最终用户为第三方）：
@@ -332,25 +333,48 @@ def _agent_resale_checks(result: LineageResult, *, end_user: str,
     eu = re.sub(r"[（(].*?[）)]", "", end_user or "").strip()
     core = re.sub(r"(股份有限|有限责任|有限)?公司$", "", eu).strip()
     name = contract_name or ""
-    party = customer or ""
+    party = (customer or "").strip()
+    # v1.14：表单甲方（contract_party_a）为空时，用合同原文甲方兜底（892442：
+    # 表单甲方空+原文甲方=内蒙古信雅达≠最终用户国能互通 → 仍应判渠道结构）。
+    if not party:
+        party = (contract_text_party_a or "").strip()
     if not eu:
         return False
 
     # v1.9：OA 结构化权威字段——甲方类型=代理商（selectvalue "2"）→ 直接判转售。
     structural_agent = (str(party_type or "").strip() == "2")
 
+    # v1.14：权威信号缺失且甲方结构化名为空时，按合同性质区分（892403 vs 890821）：
+    #   · 新签（nature=new）：甲方字段空更可能是直签表单未填（892403 甲方=蔚来=终端用户，
+    #     合同名只是交付物名「自评估报告」），信号不足 → 不判，禁止用合同名顶替造名义方；
+    #   · 续约/框架补充：存在历史合同关联，合同名启发是 v1.8 起的真实有效路径
+    #     （890821 续约「华讯app加固合同」→ 终端宁波通商银行，ONES 反查 1971 佐证），保留。
+    if not structural_agent and not party and result.nature == NATURE_NEW:
+        return False
+
+    # v1.14：关联方（集团内部授权）识别——甲方与我司签约主体同字号（如「梆梆」），
+    #   属集团内对最终用户交付，不按外部代理商「授权断裂」定性（891787 实证）。
+    if not structural_agent and _same_group_as_ours(party):
+        if not any(f.kind == "intragroup_authorization" for f in result.findings):
+            result.findings.append(LineageFinding(
+                "关注", "intragroup_authorization",
+                "甲方 %s 与我司为关联主体（同字号「%s」），系集团内部授权对最终用户交付，"
+                "请确认对最终用户（%s）的交付与验收口径（交付确认/验收单/服务证明的回收）"
+                % (party[:30], _group_token(party), eu)))
+        return True
+
     if not structural_agent:
-        # 回退启发（仅旧单无 party_type 时）：
-        if not core or len(core) < 2 or not name:
+        # 回退启发（仅旧单无 party_type、且有真实甲方名时）：
+        if not core or len(core) < 2:
             return False
-        # 最终用户品牌已在合同名/甲方中 → 直签（如「东莞证券鸿蒙…续约」含「东莞证券」）。
-        if core in name or core in party or eu in name:
+        # 最终用户品牌已在真实甲方名中 → 直签（甲方即最终用户，无转售）。
+        if core in party or eu in party:
             return False
-        # 续约/续保但合同名完全不含最终用户品牌（买方名≠最终用户，如「华讯app加固合同」
-        # 的最终用户是宁波通商银行）→ 代理/渠道转售，提示两级合同与两级验收（非阻断）。
-        # 去公司后缀后的最短可读品牌（如「宁波通商银行」→「宁波通商」）也未命中才判间接。
+        # 合同名含最终用户品牌（按最终用户命名的直签合同）→ 直签。
+        if name and (core in name or eu in name):
+            return False
         short_core = core[:4] if len(core) >= 4 else core
-        if short_core and short_core in name:
+        if short_core and name and short_core in name:
             return False
 
     # 幂等：同一 result 不重复产出（防御多处调用）。
@@ -360,12 +384,31 @@ def _agent_resale_checks(result: LineageResult, *, end_user: str,
         "关注", "agent_two_level_contract",
         "代理商转售结构（最终用户：%s；合同名义方非最终用户：%s）。"
         "请明确最终用户与代理商之间已签署相关合同（授权链路完整），避免授权断裂"
-        % (eu, (party or name)[:30])))
+        % (eu, party[:30])))
     result.findings.append(LineageFinding(
         "关注", "agent_two_level_acceptance",
         "请明确验收方式，包括但不限于我司与代理商、以及代理商与最终用户的两级验收方式"
         "（交付确认/验收单/原厂服务证明的出具与回收口径）"))
     return True
+
+
+# v1.14：我方集团字号（签约主体「北京梆梆安全科技有限公司」等共享的特征字）。
+_OUR_GROUP_TOKENS = ("梆梆",)
+# 去地名/组织前后缀时保留的最小特征长度，避免把「北京」「合肥」等地名当字号。
+_GROUP_TOKEN_MIN_LEN = 2
+
+
+def _group_token(name: str) -> str:
+    """提取机构名中命中的我方集团字号；未命中返回空串。"""
+    for tok in _OUR_GROUP_TOKENS:
+        if tok in (name or ""):
+            return tok
+    return ""
+
+
+def _same_group_as_ours(name: str) -> bool:
+    """甲方是否与我司同属一个集团（共享核心字号）。"""
+    return len(_group_token(name)) >= _GROUP_TOKEN_MIN_LEN
 
 
 def _advance_retro_finding(result: LineageResult, advances: List[Dict[str, Any]]) -> bool:
@@ -480,6 +523,21 @@ def _fallback_renewal_by_name(result: LineageResult, *, end_user: str,
     return hit
 
 
+def _party_a_from_body(body_text: str) -> str:
+    """v1.14：从 OA 表单渲染正文取「合同甲方（浏览框）」值（body 有值而 maindata 为空时兜底）。
+
+    892442 实证：maindata.field10430 空，body 第 170 行「合同甲方（浏览框）=国能互通…」。
+    仅提取该字段行的值；无则返回空。
+    """
+    lines = (body_text or "").splitlines()
+    for i, line in enumerate(lines):
+        if "合同甲方" in line and i + 1 < len(lines):
+            v = lines[i + 1].strip()
+            if v:
+                return v
+    return ""
+
+
 # ---------- 主入口 ----------
 
 def check_lineage(*, body_text: str, form: Optional[OrderForm] = None,
@@ -505,7 +563,8 @@ def check_lineage(*, body_text: str, form: Optional[OrderForm] = None,
                 end_user=getattr(form, "end_user", "") or "",
                 customer=getattr(form, "contract_party_a", "") or "",
                 contract_name=getattr(form, "contract_name", "") or "",
-                party_type=getattr(form, "party_type", "") or "")
+                party_type=getattr(form, "party_type", "") or "",
+                contract_text_party_a=_party_a_from_body(body_text))
         except Exception:  # noqa: BLE001 - 结构核查失败不阻断原项目追溯
             pass
 
