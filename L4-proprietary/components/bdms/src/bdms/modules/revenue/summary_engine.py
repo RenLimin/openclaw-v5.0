@@ -24,6 +24,18 @@ from bdms.core.header_mapper import detect_header_row, read_header, HeaderMapper
 MONTHS_2026 = [f"2026{m:02d}" for m in range(1, 13)]
 
 
+def _year_of(month: str) -> int:
+    """由 period（YYYYMM）推导年度：202601..202612 → 2026。"""
+    try:
+        return int(str(month)[:4])
+    except (TypeError, ValueError):
+        return 2026
+
+
+def _months_of(year: int) -> list[str]:
+    return [f"{year}{m:02d}" for m in range(1, 13)]
+
+
 class SummaryEngine:
     """汇总报表计算（对齐手工「汇总」sheet）。"""
 
@@ -50,29 +62,53 @@ class SummaryEngine:
         """
         conn = _db.get_connection(self.db_path)
         try:
-            has_table = _db.table_exists(conn, "budget_exec")
+            year = _year_of(month)
+            months = _months_of(year)
+            table = "budget_exec" if year == 2026 else f"budget_exec_{year}"
+
+            has_table = _db.table_exists(conn, table)
             if not has_table:
-                return {"error": "budget_exec 表不存在，请先导入数据"}
+                return {"error": f"{table} 表不存在，请先导入数据"}
+
+            # 年度表含多个财报快照（comparison_source），每期为全量合同行。
+            # 选「截至 month 的最新一期快照」；无则取全局最新（兼容 2026 单快照）。
+            snap = conn.execute(
+                f"SELECT comparison_source FROM {table} "
+                "WHERE comparison_source <= ? ORDER BY comparison_source DESC LIMIT 1",
+                (month,)).fetchone()
+            if snap is None:
+                snap = conn.execute(
+                    f"SELECT comparison_source FROM {table} "
+                    "ORDER BY comparison_source DESC LIMIT 1").fetchone()
+            snapshot = snap[0] if snap else None
+            snap_filter = "AND comparison_source = ?" if snapshot else ""
 
             # 检查月份列是否存在
-            cols = {r["name"] for r in conn.execute("PRAGMA table_info(budget_exec)")}
-            plan_cols = [f"m{m}" for m in MONTHS_2026 if f"m{m}" in cols]
-            actual_cols = [f"a{m}" for m in MONTHS_2026 if f"a{m}" in cols]
+            cols = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
+            plan_cols = [f"m{m}" for m in months if f"m{m}" in cols]
+            actual_cols = [f"a{m}" for m in months if f"a{m}" in cols]
 
             rows = []
-            for m in MONTHS_2026:
+            for m in months:
                 pcol, acol = f"m{m}", f"a{m}"
                 rec = {"period": m, "categories": {}}
 
                 for cat_label, cat_filter in [("递延", "递延"), ("新签", "新签"),
                                               ("合计", None)]:
-                    where = "WHERE category = ?" if cat_filter else ""
-                    params = [cat_filter] if cat_filter else []
+                    conds = []
+                    params = []
+                    if cat_filter:
+                        conds.append("category = ?")
+                        params.append(cat_filter)
+                    if snapshot:
+                        conds.append("comparison_source = ?")
+                        params.append(snapshot)
+                    where = ("WHERE " + " AND ".join(conds)) if conds else ""
                     sql = f"""SELECT
                         COALESCE(SUM(CAST(perf_amount AS REAL)), 0) AS amt,
                         COALESCE(SUM(CAST({pcol} AS REAL)), 0) AS plan,
                         COALESCE(SUM(CAST({acol} AS REAL)), 0) AS actual
-                      FROM budget_exec {where}"""
+                      FROM {table} {where}"""
                     r = conn.execute(sql, params).fetchone()
                     plan, actual = (r["plan"] or 0), (r["actual"] or 0)
                     rec["categories"][cat_label] = {
@@ -90,8 +126,9 @@ class SummaryEngine:
                 "h1": self._subtotal(rows, 1, 6),
                 "full": self._subtotal(rows, 1, 12),
             }
-            return {"months": MONTHS_2026, "rows": rows, "subtotals": subtotals,
-                    "available_plan_cols": plan_cols, "available_actual_cols": actual_cols}
+            return {"months": months, "rows": rows, "subtotals": subtotals,
+                    "available_plan_cols": plan_cols, "available_actual_cols": actual_cols,
+                    "table": table, "snapshot": snapshot}
         finally:
             conn.close()
 

@@ -1,0 +1,298 @@
+{% extends "base.html" %}
+{% set page_title = '经营驾驶舱' %}
+
+{# ============ 驾驶舱样式：消费系统设计 token（梆梆蓝浅色体系，暗色自动跟随） ============ #}
+{% block content %}
+<style>
+  /* ---- 固定视口单页布局：内容区占满顶栏以下高度，内部面板独立滚动 ---- */
+  main.main[data-cockpit]{
+    padding: 12px 16px;
+    height: calc(100vh - 56px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    font-family: inherit;
+  }
+  main.main[data-cockpit] #layout{ flex: 1; display: flex; min-height: 0; }
+  main.main[data-cockpit] #panels{
+    flex: 1; display: flex; flex-direction: column; gap: 8px;
+    padding: 2px 2px 10px; overflow-y: auto; min-width: 0;
+  }
+  main.main[data-cockpit] #panels.no-scroll{ overflow: hidden; }
+
+  /* ---- 驾驶舱语义变量：直接桥接系统 token，浅/深主题自动跟随 ---- */
+  main.main[data-cockpit]{
+    --ck-card: var(--c-surface);
+    --ck-card-2: var(--c-surface-secondary);
+    --ck-line: var(--c-border);
+    --ck-txt: var(--c-text);
+    --ck-mut: var(--c-text-muted);
+    --ck-accent: var(--c-primary);
+    --ck-ok: var(--c-success);
+    --ck-warn: var(--c-warning);
+    --ck-bad: var(--c-danger);
+    --ck-na: var(--c-text-muted);
+    --ck-soft: var(--c-primary-soft);
+    --ck-ok-soft: var(--c-success-soft);
+    --ck-warn-soft: var(--c-warning-soft);
+    --ck-bad-soft: var(--c-danger-soft);
+  }
+
+  /* ---- 抽屉（行穿透查看） ---- */
+  main.main[data-cockpit] #drawer{
+    width: 0; flex: none; background: var(--ck-card);
+    border-left: 1px solid var(--ck-line); box-shadow: var(--sh-md);
+    transition: width .18s ease; overflow: hidden;
+    display: flex; flex-direction: column; min-height: 0;
+  }
+  main.main[data-cockpit] #drawer.open{ width: 420px; }
+  main.main[data-cockpit] #drawer-head{
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 14px; border-bottom: 1px solid var(--ck-line); flex: none;
+  }
+  main.main[data-cockpit] #drawer-head h3{
+    margin: 0; font-size: 14px; font-weight: 600; flex: 1; color: var(--ck-txt);
+  }
+  main.main[data-cockpit] #drawer-head button{
+    background: transparent; border: 0; color: var(--ck-mut);
+    cursor: pointer; font-size: 16px; line-height: 1;
+  }
+  main.main[data-cockpit] #drawer-head button:hover{ color: var(--ck-bad); }
+  main.main[data-cockpit] #drawer-body{ flex: 1; overflow-y: auto; padding: 12px 14px; }
+
+  /* ---- 折叠面板：系统卡片风格 ---- */
+  main.main[data-cockpit] .panel{
+    background: var(--ck-card); border: 1px solid var(--ck-line);
+    border-radius: var(--r-md); flex: none; box-shadow: var(--sh-sm);
+  }
+  main.main[data-cockpit] .panel+.panel{ margin-top: 0; }
+  main.main[data-cockpit] .panel-head{
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 14px; cursor: pointer; user-select: none;
+  }
+  main.main[data-cockpit] .panel-head h2{
+    position: relative; font-size: 14px; font-weight: 600; margin: 0;
+    color: var(--ck-txt); flex: 1; padding-left: 10px;
+  }
+  main.main[data-cockpit] .panel-head h2::before{
+    content: ''; position: absolute; left: 0; top: 50%;
+    transform: translateY(-50%); width: 3px; height: 14px;
+    background: var(--ck-accent); border-radius: 2px;
+  }
+  main.main[data-cockpit] .panel-head .arrow{
+    color: var(--ck-mut); font-size: 10px; transition: transform .15s;
+  }
+  main.main[data-cockpit] .panel.collapsed .arrow{ transform: rotate(-90deg); }
+  main.main[data-cockpit] .panel.collapsed .panel-head:hover{
+    background: var(--ck-soft); border-radius: var(--r-md);
+  }
+  main.main[data-cockpit] .panel-body{ overflow: auto; padding: 2px 14px 12px; }
+  main.main[data-cockpit] .panel.collapsed .panel-body{ display: none; }
+  main.main[data-cockpit] .panel-body.maxh{ max-height: 28vh; }
+
+  /* ---- 总览指标卡：对齐 .stat-card ---- */
+  main.main[data-cockpit] .cards{
+    display: grid; grid-template-columns: repeat(auto-fit,minmax(130px,1fr)); gap: 10px;
+  }
+  main.main[data-cockpit] .card{
+    background: var(--ck-card); border: 1px solid var(--ck-line);
+    border-radius: var(--r-md); padding: 12px 14px; cursor: pointer;
+    box-shadow: var(--sh-sm); position: relative; overflow: hidden;
+    transition: box-shadow var(--t-base), transform var(--t-fast), border-color var(--t-fast);
+  }
+  main.main[data-cockpit] .card::before{
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--ck-accent) 0%, var(--c-primary-light, var(--ck-accent)) 100%);
+    opacity: 0; transition: opacity var(--t-base);
+  }
+  main.main[data-cockpit] .card:hover{
+    transform: translateY(-2px); box-shadow: var(--sh-md); border-color: var(--ck-soft);
+  }
+  main.main[data-cockpit] .card:hover::before{ opacity: 1; }
+  main.main[data-cockpit] .card .n{
+    font-size: 24px; font-weight: 700; margin-top: 2px;
+    color: var(--c-primary-dark, var(--ck-accent)); font-variant-numeric: tabular-nums;
+  }
+  main.main[data-cockpit] .card .l{ color: var(--ck-mut); font-size: 12px; }
+  main.main[data-cockpit] .card[data-card="高风险"] .n{ color: var(--ck-bad); }
+  main.main[data-cockpit] .card[data-card="中风险"] .n{ color: var(--c-warning-text, var(--ck-warn)); }
+
+  /* ---- 表格：对齐系统 .table 品牌表头/斑马纹/悬停 ---- */
+  main.main[data-cockpit] table{
+    width: 100%; border-collapse: collapse; background: var(--ck-card);
+    border-radius: var(--r-sm); overflow: hidden;
+  }
+  main.main[data-cockpit] th, main.main[data-cockpit] td{
+    padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--ck-line);
+    font-size: 12.5px; vertical-align: top; word-break: break-word; color: var(--ck-txt);
+  }
+  main.main[data-cockpit] thead th{
+    color: var(--c-primary-dark, var(--ck-accent)); font-weight: 600;
+    background: linear-gradient(180deg, #f0f7fd 0%, var(--ck-soft) 100%);
+    border-bottom: 2px solid var(--ck-soft);
+    position: sticky; top: 0; z-index: 1;
+  }
+  main.main[data-cockpit] tr:last-child td{ border-bottom: none; }
+  main.main[data-cockpit] tbody tr{ cursor: pointer; }
+  main.main[data-cockpit] tbody tr:nth-child(even){ background: #fafcfe; }
+  main.main[data-cockpit] tbody tr:hover{ background: var(--ck-soft); }
+
+  /* ---- 判定 pill：系统 badge 软底色体系 ---- */
+  main.main[data-cockpit] .pill{
+    display: inline-block; padding: 2px 9px; border-radius: 999px;
+    font-size: 11px; font-weight: 500; line-height: 1.5; white-space: nowrap;
+  }
+  main.main[data-cockpit] .met{ background: var(--ck-ok-soft); color: var(--ck-ok); }
+  main.main[data-cockpit] .partial{ background: var(--ck-warn-soft); color: var(--c-warning-text, var(--ck-warn)); }
+  main.main[data-cockpit] .miss{ background: var(--ck-bad-soft); color: var(--ck-bad); }
+  main.main[data-cockpit] .na{ background: var(--ck-card-2); color: var(--ck-mut); }
+
+  main.main[data-cockpit] .lvl-高{ color: var(--ck-bad); font-weight: 700; }
+  main.main[data-cockpit] .lvl-中{ color: var(--c-warning-text, var(--ck-warn)); font-weight: 700; }
+
+  main.main[data-cockpit] .barwrap{ display: flex; align-items: center; gap: 8px; }
+  main.main[data-cockpit] .bar{
+    height: 7px; border-radius: 4px; background: var(--ck-card-2);
+    overflow: hidden; flex: 1; min-width: 50px;
+  }
+  main.main[data-cockpit] .bar>i{ display: block; height: 100%; background: var(--ck-accent); }
+  main.main[data-cockpit] .barwrap small{ width: 44px; text-align: right; flex: none; }
+  main.main[data-cockpit] .risk-row{ background: var(--ck-bad-soft) !important; }
+  main.main[data-cockpit] .risk-row:hover{ background: var(--ck-bad-soft); }
+  main.main[data-cockpit] .muted{ color: var(--ck-mut); }
+  main.main[data-cockpit] code{
+    color: var(--c-primary-dark, var(--ck-accent));
+    font-family: var(--font-mono); font-size: 11.5px;
+  }
+  main.main[data-cockpit] .esc{ color: var(--ck-bad); font-weight: 700; }
+  main.main[data-cockpit] .st-active{ color: var(--ck-ok); font-weight: 600; }
+  main.main[data-cockpit] .st-candidate{ color: var(--c-warning-text, var(--ck-warn)); font-weight: 600; }
+  main.main[data-cockpit] .st-revoked{ color: var(--ck-mut); }
+
+  /* ---- 行内操作控件 ---- */
+  main.main[data-cockpit] .opbox{ font-size: 11px; color: var(--ck-mut); font-weight: 400; margin-left: 8px; }
+  main.main[data-cockpit] .opbox input{
+    background: var(--ck-card); color: var(--ck-txt);
+    border: 1px solid var(--c-border-secondary, var(--ck-line));
+    border-radius: var(--r-sm); padding: 2px 6px; width: 70px; font-size: 11px;
+  }
+  main.main[data-cockpit] .rabtn{
+    background: var(--ck-card); color: var(--ck-txt);
+    border: 1px solid var(--c-border-secondary, var(--ck-line));
+    border-radius: var(--r-sm); padding: 2px 8px; font-size: 11px;
+    margin: 0 2px 2px 0; cursor: pointer; transition: all var(--t-fast);
+  }
+  main.main[data-cockpit] .rabtn:hover{ border-color: var(--ck-accent); color: var(--ck-accent); background: var(--ck-soft); }
+  main.main[data-cockpit] .rabtn.sup{ color: var(--c-warning-text, var(--ck-warn)); }
+  main.main[data-cockpit] .rabtn.esc{ color: var(--ck-bad); }
+  main.main[data-cockpit] .rabtn.ack{ color: var(--ck-ok); }
+  main.main[data-cockpit] .inlineform{ margin-top: 4px; }
+  main.main[data-cockpit] .inlineform input, main.main[data-cockpit] .inlineform button{
+    font-size: 11px; margin-right: 3px; font-family: inherit;
+  }
+  main.main[data-cockpit] .inlineform input[type=text],
+  main.main[data-cockpit] .inlineform input[type=date]{
+    background: var(--ck-card); color: var(--ck-txt);
+    border: 1px solid var(--c-border-secondary, var(--ck-line));
+    border-radius: var(--r-sm); padding: 3px 6px;
+  }
+  main.main[data-cockpit] .inlineform input[type=text]{ width: 130px; }
+  main.main[data-cockpit] .inlineform button{
+    background: var(--ck-accent); color: #fff; border: 1px solid var(--ck-accent);
+    border-radius: var(--r-sm); padding: 3px 10px; cursor: pointer;
+  }
+  main.main[data-cockpit] .inlineform button:hover{ background: var(--c-primary-dark, var(--ck-accent)); }
+
+  /* ---- K15 维护表单 ---- */
+  main.main[data-cockpit] .ck-input, main.main[data-cockpit] .ck-select{
+    background: var(--ck-card); color: var(--ck-txt);
+    border: 1px solid var(--c-border-secondary, var(--ck-line));
+    border-radius: var(--r-sm); padding: 4px 8px; font-size: 12px; font-family: inherit;
+  }
+  main.main[data-cockpit] .ck-input:focus, main.main[data-cockpit] .ck-select:focus{
+    outline: none; border-color: var(--ck-accent);
+    box-shadow: 0 0 0 3px rgba(45,116,187,.15);
+  }
+  main.main[data-cockpit] .ck-btn{
+    border-radius: var(--r-sm); padding: 4px 12px; font-size: 12px;
+    cursor: pointer; font-family: inherit; transition: all var(--t-fast);
+  }
+  main.main[data-cockpit] .ck-btn-primary{
+    background: linear-gradient(180deg, var(--c-primary-light, var(--ck-accent)) 0%, var(--ck-accent) 100%);
+    color: #fff; border: 1px solid var(--ck-accent);
+    box-shadow: 0 1px 2px rgba(45,116,187,.3);
+  }
+  main.main[data-cockpit] .ck-btn-primary:hover{
+    background: var(--c-primary-dark, var(--ck-accent));
+    border-color: var(--c-primary-dark, var(--ck-accent));
+  }
+  main.main[data-cockpit] .ck-btn-subtle{
+    background: var(--ck-card); color: var(--ck-txt);
+    border: 1px solid var(--c-border-secondary, var(--ck-line));
+  }
+  main.main[data-cockpit] .ck-btn-subtle:hover{ border-color: var(--ck-accent); color: var(--ck-accent); background: var(--ck-soft); }
+
+  /* ---- 分段切换 ---- */
+  main.main[data-cockpit] .seg{
+    display: inline-flex; gap: 0; border: 1px solid var(--c-border-secondary, var(--ck-line));
+    border-radius: var(--r-sm); overflow: hidden; margin-left: 8px; vertical-align: middle;
+  }
+  main.main[data-cockpit] .seg button{
+    background: var(--ck-card); color: var(--ck-mut); border: 0;
+    padding: 3px 10px; cursor: pointer; font-size: 11px; font-family: inherit;
+  }
+  main.main[data-cockpit] .seg button:hover{ color: var(--ck-accent); }
+  main.main[data-cockpit] .seg button.on{ background: var(--ck-accent); color: #fff; font-weight: 500; }
+
+  main.main[data-cockpit] .kv{ display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; font-size: 12.5px; }
+  main.main[data-cockpit] .kv dt{ color: var(--ck-mut); white-space: nowrap; }
+  main.main[data-cockpit] .kv dd{ margin: 0; word-break: break-word; color: var(--ck-txt); }
+  main.main[data-cockpit] #drawer-body h4{ font-size: 13px; margin: 12px 0 6px; color: var(--ck-txt); }
+
+  /* ---- 工具条 ---- */
+  main.main[data-cockpit] .cockpit-toolbar{
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 0 2px 8px; flex: none;
+  }
+  main.main[data-cockpit] .cockpit-toolbar .cut{ color: var(--ck-mut); font-size: 12px; }
+  main.main[data-cockpit] .cockpit-toolbar .tag{
+    font-size: 11px; color: var(--c-primary-dark, var(--ck-accent));
+    background: var(--ck-soft); border: 1px solid var(--ck-soft);
+    border-radius: var(--r-sm); padding: 1px 8px;
+  }
+
+  /* ---- toast ---- */
+  main.main[data-cockpit] ~ .toast, .toast{
+    position: fixed; right: 20px; bottom: 20px; background: var(--ck-card);
+    border: 1px solid var(--ck-ok); color: var(--ck-ok);
+    padding: 9px 14px; border-radius: var(--r-md); display: none;
+    font-size: 12px; z-index: 50; box-shadow: var(--sh-lg);
+  }
+  .toast.err{ border-color: var(--ck-bad); color: var(--ck-bad); }
+
+  /* ---- 暗色主题：仅覆盖浅色系硬编码值，语义 token 自动切换 ---- */
+  [data-theme="dark"] main.main[data-cockpit] thead th{
+    background: var(--ck-card-2); border-bottom-color: var(--ck-line);
+    color: var(--ck-accent);
+  }
+  [data-theme="dark"] main.main[data-cockpit] tbody tr:nth-child(even){ background: transparent; }
+  [data-theme="dark"] main.main[data-cockpit] .cockpit-toolbar .tag{
+    background: var(--ck-soft); border-color: var(--ck-soft); color: var(--ck-accent);
+  }
+</style>
+
+{# data-cockpit 钩子保留（测试/JS 约定），不再强制深色 #}
+<script>
+  (function(){
+    var m = document.querySelector('main.main');
+    if (m) m.setAttribute('data-cockpit', '');
+  })();
+</script>
+
+<div class="cockpit-toolbar">
+  <span class="cut" id="cutoff">加载中…</span>
+  <span class="tag">单页总览 · 点击行穿透查看</span>
+</div>
+
+{% include "_cockpit_body.html" %}
+{% endblock %}

@@ -19,6 +19,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any, Optional
 
+from openpyxl.utils import get_column_letter, column_index_from_string
 from bdms.core import db as _db
 from bdms.core.paths import DATA_DIR
 from bdms.modules.revenue_analysis.config import (
@@ -250,9 +251,34 @@ class RevenueSemanticProjector:
                 if fld in ("unrev_prior",):
                     # unrev_prior ← 源 P 列（202606「截止未确收金额」）
                     letter = "P"
-                elif fld in ("a202610", "a202611", "a202612"):
-                    # schema 兼容列：源无此列 → 置 NULL（与旧表一致）
-                    target[fld] = None
+                elif fld.startswith("a2026") and len(fld) == 7:
+                    # 动态实际月列：源表头 AG 起实际月列随版本演进（202610 版到 AP）。
+                    # 只投影到快照截止月（period 的 MM）；截止月之后的实际列该版
+                    # 无源数据（是未来预测月），宽表对应字母位可能是消失金额等列，
+                    # 必须置 None 而非误取。
+                    mo = int(fld[5:7])
+                    cutoff_mo = int(period[4:6]) if len(period) >= 6 else 12
+                    if mo > cutoff_mo:
+                        target[fld] = None
+                        continue
+                    letter = get_column_letter(33 + (mo - 1))  # AG = 33rd col
+                    if letter not in rec:
+                        target[fld] = None
+                        continue
+                elif fld in ("disappear_2026", "disappear_future", "disappear_note",
+                             "rebuild_perf") and layout == "202609":
+                    # 动态实际月列（AG 起，数量随版本）右移后，消失/重拆列在其后。
+                    # 由 raw 键推断实际月列数：字母 AG.. 连续列数（AG=A+32 起）。
+                    # 实际月列数 = 快照截止月（period MM；202605→5、202610→10）
+                    n = int(period[4:6]) if len(period) >= 6 else 9
+                    base = {"disappear_2026": 0, "disappear_future": 1,
+                            "disappear_note": 2, "rebuild_perf": 3}[fld]
+                    letter = get_column_letter(33 + n + base)
+                    val = rec.get(letter)
+                    if val is None:
+                        target[fld] = None
+                        continue
+                    target[fld] = _to_float(val) if fld not in ("disappear_note", "rebuild_perf") else _to_str(val)
                     continue
                 else:
                     raise KeyError(f"budget_exec 字段 {fld} 无字母映射，禁止静默投影")

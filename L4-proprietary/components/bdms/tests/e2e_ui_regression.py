@@ -15,7 +15,8 @@ from playwright.sync_api import sync_playwright
 BASE = "http://127.0.0.1:8000"
 
 PAGES = [
-    ("/", "首页概览"),
+    ("/", "经营驾驶舱"),
+    ("/overview", "首页概览"),
     ("/report", "交付月报"),
     ("/revenue", "确收汇总"),
     ("/revenue/compare", "对比分析"),
@@ -54,14 +55,19 @@ def page(browser):
 
 
 def goto(page, path, retries=2):
-    """导航：domcontentloaded + 显式等 h1；对偶发超时重试，避免误报。"""
+    """导航：domcontentloaded + 显式等标题节点；对偶发超时重试，避免误报。
+
+    首页（/）为经营驾驶舱，无 .page-header，等 topbar 标题 + 总览卡渲染。
+    """
+    is_cockpit_home = (path == "/")
+    ready_sel = "#cards .card" if is_cockpit_home else ".page-header h1"
     for attempt in range(retries + 1):
         try:
             page.goto(BASE + path, wait_until="domcontentloaded", timeout=15000)
-            page.wait_for_selector(".page-header h1", timeout=10000)
+            page.wait_for_selector(ready_sel, timeout=10000)
             page.wait_for_timeout(600)
             return
-        except Exception as e:
+        except Exception:
             if attempt == retries:
                 raise
             page.wait_for_timeout(800)
@@ -73,9 +79,13 @@ class TestPages:
     @pytest.mark.parametrize("path,title", PAGES)
     def test_page_title(self, page, path, title):
         goto(page, path)
-        h1 = page.query_selector(".page-header h1")
-        assert h1 is not None, f"{path} 缺少 .page-header h1"
-        assert title in h1.inner_text(), f"{path} 标题不符: {h1.inner_text()}"
+        if path == "/":
+            node = page.query_selector(".topbar-title")
+            assert node is not None, "/ 缺少 .topbar-title"
+        else:
+            node = page.query_selector(".page-header h1")
+            assert node is not None, f"{path} 缺少 .page-header h1"
+        assert title in node.inner_text(), f"{path} 标题不符: {node.inner_text()}"
 
     @pytest.mark.parametrize("path,_", PAGES)
     def test_no_english_ui_text(self, page, path, _):
@@ -90,21 +100,44 @@ class TestPages:
         assert not _errors, f"{path} 页面 console/pageerror: {_errors}"
 
 
-class TestHome:
-    """首页动态账期 + 服务状态中文化 + logo 无白描边。"""
+class TestCockpitHome:
+    """系统首页 = 经营驾驶舱：嵌入标准布局、真实数据渲染、无水平溢出。"""
+
+    def test_sidebar_active(self, page):
+        goto(page, "/")
+        a = page.query_selector(".sidebar-links a.active")
+        assert a is not None and "经营驾驶舱" in a.inner_text(),             f"侧栏未高亮经营驾驶舱: {a.inner_text() if a else '无 active'}"
+
+    def test_cards_and_tables(self, page):
+        goto(page, "/")
+        assert page.locator("#cards .card").count() == 5, "总览卡应为 5 张"
+        assert page.locator("#dist tbody tr").count() == 9, "九级分布应为 9 行"
+        assert page.locator("#kpis tbody tr").count() == 15, "KPI 应为 15 行"
+        assert page.locator("#risks tbody tr").count() >= 2, "风险行应 ≥2"
+
+    def test_no_horizontal_overflow(self, page):
+        goto(page, "/")
+        main = page.query_selector("main.main")
+        assert main is not None
+        sw, cw = main.evaluate("el=>[el.scrollWidth,el.clientWidth]")
+        assert sw <= cw + 2, f"水平溢出 scrollWidth={sw} clientWidth={cw}"
+
+
+class TestOverview:
+    """/overview（旧首页）动态账期 + 服务状态中文化。"""
 
     def test_dynamic_period(self, page):
-        goto(page, "/")
+        goto(page, "/overview")
         sub = page.query_selector(".page-header p")
-        assert sub is not None, "首页缺少 .page-header p"
+        assert sub is not None, "/overview 缺少 .page-header p"
         m = re.search(r"当前账期 (\d{4})年(\d{2})月", sub.inner_text())
         assert m, f"动态账期文案缺失: {sub.inner_text()}"
         assert m.group(1) == "2026" and m.group(2) == "06", f"账期非 202606: {sub.inner_text()}"
 
     def test_service_status_chinese(self, page):
-        goto(page, "/")
+        goto(page, "/overview")
         st = page.query_selector("#sys-status")
-        assert st is not None, "首页缺少 #sys-status"
+        assert st is not None, "/overview 缺少 #sys-status"
         text = st.inner_text()
         assert "正常" in text, f"服务状态未中文化: {text}"
         assert "ok" not in text.lower(), f"服务状态仍有英文 ok: {text}"

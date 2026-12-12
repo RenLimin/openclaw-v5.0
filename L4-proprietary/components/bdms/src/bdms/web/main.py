@@ -66,8 +66,11 @@ if _WEB_COMMON_STATIC and _WEB_COMMON_STATIC.exists():
     app.mount("/static/web-common", StaticFiles(directory=str(_WEB_COMMON_STATIC)),
               name="web-common-static")
 
-# 模板搜索路径：本地 templates 优先，其次 web-common macros
+# 模板搜索路径：本地 templates 优先，其次 cockpit 模块片段，再次 web-common macros
 template_dirs = [str(TEMPLATES_DIR)]
+_COCKPIT_TPL = BASE_DIR.parent / "modules" / "cockpit" / "web"
+if _COCKPIT_TPL.is_dir():
+    template_dirs.append(str(_COCKPIT_TPL))
 if _WEB_COMMON_MACROS and _WEB_COMMON_MACROS.is_dir():
     template_dirs.append(str(_WEB_COMMON_MACROS))
 
@@ -83,7 +86,8 @@ templates.env.globals.update({
         {
             "title": "概览",
             "items": [
-                {"id": "home", "label": "首页概览", "url": "/", "icon": "🏠"},
+                {"id": "home", "label": "经营驾驶舱", "url": "/", "icon": "🛰️"},
+                {"id": "overview", "label": "系统概览", "url": "/overview", "icon": "🏠"},
             ],
         },
         {
@@ -111,7 +115,6 @@ templates.env.globals.update({
             "title": "统计看板",
             "items": [
                 {"id": "dashboard", "label": "统计看板", "url": "/dashboard", "icon": "📊"},
-                {"id": "cockpit", "label": "经营驾驶舱", "url": "/cockpit/", "icon": "🛰️"},
             ],
         },
         {
@@ -134,7 +137,14 @@ def _render(request: Request, name: str, ctx: dict | None = None) -> HTMLRespons
 
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request):
-    return _render(request, "index.html", {"active_page": "home"})
+    """系统首页 = 经营驾驶舱（嵌入 web-common 标准布局）。"""
+    return _render(request, "cockpit.html", {"active_page": "home"})
+
+
+@app.get("/overview", response_class=HTMLResponse)
+async def page_overview(request: Request):
+    """旧首页概览（功能导航 + 系统状态 + 动态账期），平移到 /overview。"""
+    return _render(request, "index.html", {"active_page": "overview"})
 
 
 @app.get("/report", response_class=HTMLResponse)

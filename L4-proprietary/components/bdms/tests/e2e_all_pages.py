@@ -65,13 +65,23 @@ def main():
                 pg.goto(base+path,wait_until="networkidle",timeout=20000)
                 pg.wait_for_timeout(700)
 
-            # 1 首页
+            # 1 系统首页（经营驾驶舱）
             open("/")
+            tb=pg.locator(".topbar-title").first
+            ck("首页 标题=经营驾驶舱", tb.count()>0 and "经营驾驶舱" in tb.inner_text(), tb.inner_text()[:20] if tb.count() else "无")
+            ck("首页 总览卡5张", pg.locator("#cards .card").count()==5, str(pg.locator("#cards .card").count()))
+            ck("首页 KPI15行", pg.locator("#kpis tbody tr").count()==15, str(pg.locator("#kpis tbody tr").count()))
+            pg.screenshot(path=str(SHOT/"01_home_cockpit.png"))
+
+            # 1b 系统概览（旧首页）
+            open("/overview")
             h=pg.locator(".page-header h1").first
-            ck("首页 标题", h.count()>0 and "首页" in h.inner_text(), h.inner_text()[:20] if h.count() else "无h1")
+            ck("概览 标题", h.count()>0 and "首页概览" in h.inner_text(), h.inner_text()[:20] if h.count() else "无h1")
             sub=pg.locator(".page-header p").first
-            ck("首页 当前账期文案", sub.count()>0 and "账期" in sub.inner_text(), sub.inner_text()[:30] if sub.count() else "")
-            pg.screenshot(path=str(SHOT/"01_home.png"))
+            ck("概览 当前账期文案", sub.count()>0 and "账期" in sub.inner_text(), sub.inner_text()[:30] if sub.count() else "")
+            st=pg.locator("#sys-status").first
+            ck("概览 服务状态", st.count()>0 and "正常" in st.inner_text(), st.inner_text()[:30] if st.count() else "")
+            pg.screenshot(path=str(SHOT/"01b_overview.png"))
 
             # 2 交付月报
             open("/report")
@@ -181,8 +191,8 @@ def main():
             perr=[]; pbad=[]
             pg.on("pageerror",lambda e: perr.append(str(e)))
             pg.on("response",lambda r: pbad.append(f"{r.status} {r.url.replace(base,'')}") if ("/api/" in r.url and r.status>=400) else None)
-            for path in ["/","/report","/revenue","/revenue/compare","/forecast",
-                         "/revenue-analysis","/master-data","/dashboard","/settings"]:
+            for path in ["/","/overview","/report","/revenue","/revenue/compare","/forecast",
+                         "/revenue-analysis","/master-data","/dashboard","/settings","/cockpit/"]:
                 try:
                     pg.goto(base+path,wait_until="networkidle",timeout=20000); pg.wait_for_timeout(600)
                 except Exception as e:

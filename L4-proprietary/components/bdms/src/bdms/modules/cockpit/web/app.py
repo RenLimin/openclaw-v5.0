@@ -16,6 +16,8 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.templating import Jinja2Templates
+from starlette.requests import Request as _Request
 
 from bdms.core import db as _db
 from . import queries as Q
@@ -39,7 +41,8 @@ class MatureProductIn(BaseModel):
 class MatureRevokeIn(BaseModel):
     operator: str = "Rex"
 
-_PAGE = (Path(__file__).resolve().parent / "page.html").read_text(encoding="utf-8")
+_TEMPLATES_DIR = Path(__file__).resolve().parent
+_templates = Jinja2Templates(directory=str(_TEMPLATES_DIR))
 
 
 def init_cockpit_schema(conn) -> None:
@@ -199,12 +202,12 @@ def create_app() -> FastAPI:
             conn.close()
 
     @app.get("/cockpit/", response_class=HTMLResponse)
-    def page():
-        return HTMLResponse(_PAGE)
+    def page(request: _Request):
+        return _templates.TemplateResponse(request, "page.html")
 
     @app.get("/cockpit", response_class=HTMLResponse)
-    def page_slash():
-        return HTMLResponse(_PAGE)
+    def page_slash(request: _Request):
+        return _templates.TemplateResponse(request, "page.html")
 
     return app
 

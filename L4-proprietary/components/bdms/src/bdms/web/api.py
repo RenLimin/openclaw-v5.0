@@ -486,6 +486,29 @@ async def report_data(month: str, sheet: str, page: int = 1, page_size: int = 50
 
 # ========== 2. 确认收入 ==========
 
+@router.get("/revenue/months")
+async def revenue_months():
+    """确收报表可用期间：扫描 revenue.db 的 budget_exec + 年度快照表（budget_exec_2024/2025）。"""
+    import sqlite3
+    from bdms.core.paths import DATA_DIR
+    out = []
+    conn = sqlite3.connect(DATA_DIR / "revenue.db")
+    try:
+        names = {r[0] for r in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'")}
+        for table in ("budget_exec", "budget_exec_2024", "budget_exec_2025"):
+            if table not in names:
+                continue
+            for (m,) in conn.execute(
+                f"SELECT DISTINCT comparison_source FROM {table} "
+                "WHERE comparison_source IS NOT NULL AND comparison_source != ''"):
+                if m and str(m).isdigit() and len(str(m)) == 6:
+                    out.append(str(m))
+    finally:
+        conn.close()
+    return {"months": sorted(set(out), reverse=True)}
+
+
 @router.get("/revenue/summary/{month}")
 async def revenue_summary(month: str):
     month = normalize_month(month)

@@ -34,18 +34,26 @@ class RevenueReportExporter:
 
         rows_data = r.get("rows", [])
         if rows_data:
-            # 表头
-            headers = list(rows_data[0].keys())
+            # 扁平表头：期间 / 新签合同额 / 三组指标（计划·实际·完成率）
+            cats = ["递延", "新签", "合计"]
+            headers = ["期间", "新签合同额"]
+            for c in cats:
+                headers += [f"{c}-计划确收", f"{c}-实际确收", f"{c}-完成率"]
             for col, h in enumerate(headers, 1):
                 cell = ws.cell(row=1, column=col, value=h)
                 cell.font = Font(bold=True)
                 cell.fill = PatternFill("solid", fgColor="E8EDF5")
                 cell.alignment = Alignment(horizontal="center", vertical="center")
 
-            # 数据
+            # 数据（展平嵌套 categories，禁止把 dict 写入单元格）
             for row_idx, row in enumerate(rows_data, 2):
-                for col_idx, key in enumerate(headers, 1):
-                    ws.cell(row=row_idx, column=col_idx, value=row.get(key, ""))
+                cv = row.get("categories", {}) or {}
+                flat = [row.get("period", ""), row.get("new_sign_amount", "")]
+                for c in cats:
+                    m = cv.get(c, {}) or {}
+                    flat += [m.get("plan", ""), m.get("actual", ""), m.get("rate", "")]
+                for col_idx, val in enumerate(flat, 1):
+                    ws.cell(row=row_idx, column=col_idx, value=val)
 
             # 列宽自适应
             for col in ws.columns:
@@ -70,12 +78,14 @@ class RevenueReportExporter:
                     ws2.cell(row=row_idx, column=i*2-1, value=plan_val)
                     ws2.cell(row=row_idx, column=i*2, value=actual_val)
 
-        # 确定输出路径
+        # 输出路径：调用方指定优先；否则放系统临时目录（下载即弃，
+        # 不写入真实「2026团队报告」归档——历史年度无对应管理目录）。
         if out_path is None:
-            from bdms.core import paths
-            mdir = paths.month_dir(month)
-            out_path = mdir / f"确收汇总_{month}.xlsx"
+            import tempfile
+            out_dir = Path(tempfile.gettempdir()) / "bdms_export"
+            out_path = out_dir / f"确收汇总_{month}.xlsx"
 
+        out_path.parent.mkdir(parents=True, exist_ok=True)
         wb.save(out_path)
         return out_path
 
