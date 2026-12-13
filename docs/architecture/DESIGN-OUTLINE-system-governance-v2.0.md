@@ -1,6 +1,6 @@
 # 系统治理机制 v2.0 设计概要
 
-> 版本: v2.0 · 日期: 2026-12-12 · 状态: **已实施（M0-M4 全部完成，2026-12-13）**
+> 版本: v2.0 · 日期: 2026-12-12 · 状态: **已实施（M0-M5 全部完成，2026-12-13）**
 >
 > 前序版本: system-governor v1.0/v1.1（资产审计六探针 + 治理 lane）
 > 演进目标: 从「单一平铺 12 节检测」升级为「两大块 + 七大治理维度」，覆盖**系统健康**与**资产治理**两条主线。
@@ -186,7 +186,7 @@ system_full_audit.py（统一入口，向后兼容）
 - [x] `--mode all` 行为与原脚本一致（向后兼容）
 - [x] `/tmp` 临时文件检测能正确列出 bdms_* / rule-self-test-* 等业务残留
 - [x] 文档版本号规范有自动校验（P8 探针，入口文档缺版本号 → ⚠️ 告警）
-- [x] `backups/docs-archive/` 归档机制可用（M0 已建，主版本升级时可一键归档旧版）
+- [x] `backups/docs-archive/` 归档机制可用（M5 `archive_doc.py`，主版本升级时可一键归档旧版）
 - [x] 统一治理报告生成到 memory/governance-reports/
 - [x] launchd 调度调整：每日 health（09:00）+ 每周 asset（周日 03:00）
 
@@ -198,4 +198,4 @@ system_full_audit.py（统一入口，向后兼容）
 | M1 | `d8adab8` | 两大块重构：--mode health/asset/all + 文本按块输出 + JSON 兼容 |
 | M2 | `f556dda` | 运维大扫除补齐：/tmp 业务残留检测 + tempcleanctl 接入 |
 | M3 | `c42feb6` | P8 版本治理探针 + 10 个入口文档回填 |
-| M4 | `4977e78` | 统一治理报告 + 双调度落地（health 每日 / asset 每周日） |
+| M5 | `025123c` | 文档版本归档机制补齐（archive_doc.py + docs-archive/README） |
