@@ -1423,7 +1423,11 @@ def get_cleanup_list() -> list[dict]:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="BDMS 系统全量健康检查")
+    parser = argparse.ArgumentParser(
+        description="系统全量健康检查（v2.0：系统健康检测 / 系统资产治理两大块）")
+    parser.add_argument("--mode", choices=["health", "asset", "all"], default="all",
+                        help="检测块：health=系统健康检测（运行环境/服务/大扫除）；"
+                             "asset=系统资产治理（发现/注册/版本/归档）；all=全部（默认，保持 v1 行为）")
     parser.add_argument("--json", action="store_true", help="JSON 输出")
     parser.add_argument("--quick", action="store_true", help="快速检查（仅关键项）")
     parser.add_argument("--cleanup", action="store_true", help="输出待清理子会话 JSON（供 agent 执行删除）")
@@ -1459,36 +1463,57 @@ def main():
 
     all_results = {
         "timestamp": now,
+        "mode": args.mode,
+        "blocks": {},
         "sections": {},
     }
 
-    sections = [
-        ("1. 系统状态检测", audit_system_status),
-        ("2. 系统各服务状态检测", audit_services),
-        ("3. 自研资产状态检测", audit_assets),
-        ("4. 模型与 Provider 健康检测", audit_model_provider_health),
-        ("5. 官方文档适配性检测", audit_official_compliance),
-        ("6. 系统架构文档符合性检测", audit_architecture_compliance),
-        ("7. 垃圾清理检测", audit_garbage),
-        ("8. 备份状态检查", audit_backups),
-        ("9. 子会话状态检测", audit_subagent_sessions),
-        ("10. 已归档会话检测", audit_archived_sessions),
-        ("11. 已建资产登记检测", lambda: audit_asset_registration(auto_register=not args.no_auto_register)),
-        ("12. 资产一致性检测", audit_asset_consistency),
+    # v2.0 两大块结构（文本输出按块分组；JSON sections 的 key 保持 v1 不变，下游 lane 零破坏）
+    # 块 1：系统健康检测（运行环境 / 服务健康 / 运维大扫除）
+    # 块 2：系统资产治理（资产发现 / 注册登记 / 版本变更 / 归档治理）
+    blocks = [
+        ("系统健康检测", [
+            ("1. 系统状态检测", audit_system_status),
+            ("2. 系统各服务状态检测", audit_services),
+            ("4. 模型与 Provider 健康检测", audit_model_provider_health),
+            ("5. 官方文档适配性检测", audit_official_compliance),
+            ("6. 系统架构文档符合性检测", audit_architecture_compliance),
+            ("7. 垃圾清理检测", audit_garbage),
+            ("8. 备份状态检查", audit_backups),
+            ("9. 子会话状态检测", audit_subagent_sessions),
+            ("10. 已归档会话检测", audit_archived_sessions),
+        ]),
+        ("系统资产治理", [
+            ("3. 自研资产状态检测", audit_assets),
+            ("11. 已建资产登记检测", lambda: audit_asset_registration(auto_register=not args.no_auto_register)),
+            ("12. 资产一致性检测", audit_asset_consistency),
+        ]),
     ]
 
+    # --mode 过滤：health 只跑块 1；asset 只跑块 2；all 全跑（v1 行为）
+    if args.mode == "health":
+        blocks = blocks[:1]
+    elif args.mode == "asset":
+        blocks = blocks[1:]
+
     if args.quick:
-        sections = sections[:3]  # 只检查前 3 项
+        # 快速检查：块 1 前 3 节（等价 v1 sections[:3]，v1 语义不变）
+        blocks = [("系统健康检测", blocks[0][1][:3])]
 
-    for title, func in sections:
+    for block_title, section_list in blocks:
         if not args.json:
-            section(title)
-        results = func()
-        all_results["sections"][title] = results
+            print(f"\n{'=' * 60}")
+            print(f" ▸ {block_title}")
+            print(f"{'=' * 60}")
+        for title, func in section_list:
+            if not args.json:
+                section(title)
+            results = func()
+            all_results["sections"][title] = results
 
-        if not args.json:
-            for r in results:
-                print(f"  {r['status']} {r['name']}: {r['detail']}")
+            if not args.json:
+                for r in results:
+                    print(f"  {r['status']} {r['name']}: {r['detail']}")
 
     if args.json:
         print(json.dumps(all_results, ensure_ascii=False, indent=2))
