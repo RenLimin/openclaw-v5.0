@@ -768,3 +768,13 @@ tracked-but-ignored / 伪 UTC。safe_commit 预检已从「手抄 secret+validat
   新增/修改该引擎必须保持此守卫通过；例外须 owner 书面授权，且不得放宽默认。
 - 适用范围：企业微信、微信，以及任何用 owner 真实身份登录的 IM/社交客户端。
 <!-- observed: 2026-11-24 | status: active -->
+
+### 隔离 index 临时文件路径红线（事故 2026-12-12，空树 dangling commit 幸未落地）
+- 现象：隔离 index 提交时用 `TMPIDX=$(mktemp -t oa-v115-idx.XXXXXX)`，随后 `export GIT_INDEX_FILE="$(ls -t /tmp/oa-v115-idx.* | head -1)"`——**macOS `mktemp -t` 把文件落在 `$TMPDIR`（/var/folders/…），不在 /tmp**；glob `/tmp/*` 取空 → GIT_INDEX_FILE 为空串 → `git write-tree` 对**空 index** 产出**空树**，`commit-tree` 生成一个 parent=HEAD 但**不含任何文件**的空提交（426245a）。幸在 `update-ref` 前拦截，HEAD/main 未动，对象无引用待 GC。
+- 根因：① 用 glob `/tmp/*` 去猜 mktemp 的落盘路径（跨平台失效）；② `export GIT_INDEX_FILE=空串` 时没有先断言非空就继续；③ 空树提交与「无改动提交」的差别没在 write-tree 后立即校验。
+- Always 隔离 index 的临时路径**必须用 `$PWD/.git/<固定名>$$.index`**（同仓库内，绝对可控），禁止 mktemp+glob 猜路径。
+- Always `export GIT_INDEX_FILE` 后**必须先断言非空**（`: "${GIT_INDEX_FILE:?}"`）再 read-tree/add。
+- Always `write-tree` 后**立即校验**：`TREE != $(git rev-parse HEAD^{tree})` 且 `git ls-tree -r $TREE` 含本次新增文件，缺一即停；`commit-tree` 前再验一次 `git ls-tree` 非空。
+- Always `update-ref` 必须带 old-value 守卫（`git update-ref refs/heads/main $NEW $OLD`），main 被并行会话移动即失败停手。
+- 验证口径：提交落地后必跑 `git show --stat HEAD` 核对文件清单 + `git status --short` 确认其他在途原样。
+<!-- observed: 2026-12-13 | status: active -->
