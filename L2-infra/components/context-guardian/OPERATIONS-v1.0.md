@@ -1,5 +1,9 @@
 # context-guardian 修复版 — 操作手册 (OPERATIONS)
 
+> **版本**: 1.0 · **变更历史**:
+> - 2026-12-13 · 1.0 · P8 版本治理回填（内容不变）
+
+
 ## 1. 安装
 
 本插件随 workspace 托管，无需额外安装；仅需让 host 通过 `plugins.load.paths` 选中本目录。

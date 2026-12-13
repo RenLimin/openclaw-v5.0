@@ -5,6 +5,10 @@
 > 验收人：Jerry（主会话，Lane D 立项执行）
 > 前置：`PRD-capability-routing-orchestration-layer-v1.0.md` / `DESIGN-OUTLINE-...v1.0.md` / `DESIGN-v1.0.md` / `ADR-202611-037`（accepted）/ Q-2 基准集冻结（Rex 2026-11-30 定标）
 
+> **版本**: 1.0 · **变更历史**:
+> - 2026-12-13 · 1.0 · P8 版本治理回填（内容不变）
+
+
 ## 结论
 
 **✅ v1.0 建设闭环完成**（P0→P4 全部出口达成；M-1~M-8 验收指标实测达标）。默认 `mode: inject-only` 灰度，零副作用可逆（`enabled=false` 即回退现状行为）。

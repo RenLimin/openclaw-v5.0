@@ -4,6 +4,10 @@
 > 设计依据：`DESIGN-v1.1-schedule-intent.md`（业界 drift reconciliation 范式）
 > 前置：v1.0 孤儿检测（commit 016cea7）堵「有 plist 但没登记」；本版堵另一半盲区
 
+> **版本**: 1.1 · **变更历史**:
+> - 2026-12-13 · 1.1 · P8 版本治理回填（内容不变）
+
+
 ## 验收结论：✅ 通过
 
 「完全没 plist 且没登记」的组件不再隐身——registry 新增调度意图声明维度，

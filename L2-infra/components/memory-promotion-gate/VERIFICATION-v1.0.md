@@ -1,5 +1,9 @@
 # VERIFICATION v1.0 — memory-promotion-gate
 
+> **版本**: 1.0 · **变更历史**:
+> - 2026-12-13 · 1.0 · P8 版本治理回填（内容不变）
+
+
 日期：2026-11-27 · Lane C（重跑）
 验收口径（PRD §4）：`promoted > 0` 且 `candidates_with_recalls > 0`；幂等 diff 为空；测试全绿。
 

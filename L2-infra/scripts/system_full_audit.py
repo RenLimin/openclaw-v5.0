@@ -1398,8 +1398,9 @@ def _p7_domain_overlap() -> dict:
 def audit_asset_consistency() -> list[dict]:
     """12. 资产一致性检测（纯只读）。
 
-    七探针：P1 计数漂移 / P2 路径断链 / P3 空壳组件 /
-    P4 未跟踪未提交 / P5 硬编码根路径 / P6 重复资产 / P7 能力域重叠。
+    八探针：P1 计数漂移 / P2 路径断链 / P3 空壳组件 /
+    P4 未跟踪未提交 / P5 硬编码根路径 / P6 重复资产 / P7 能力域重叠 /
+    P8 版本治理（v2.0 M3 新增：文档版本号规范 + 变更历史强制）。
     返回 check() 格式列表，与 §1-§11 同构，供 Lane B 聚合。
     """
     return [
@@ -1410,7 +1411,56 @@ def audit_asset_consistency() -> list[dict]:
         _p5_hardcoded_root(),
         _p6_duplicate_assets(),
         _p7_domain_overlap(),
+        _p8_version_governance(),
     ]
+
+
+def _p8_version_governance() -> dict:
+    """P8 版本治理：组件入口文档是否带版本号命名 + 变更历史区块。
+
+    v2.0 M3 新增。检查每个真实资产组件根级（maxdepth 1）的
+    DESIGN/PRD/OPERATIONS/VERIFICATION 文档：
+      - 文件名必须带版本号（DESIGN-v1.0.md，禁裸 DESIGN.md）
+      - 入口文档（根级 DESIGN/PRD/OPERATIONS/VERIFICATION）必须含变更历史区块
+      - 深层文档（DESIGN-DETAIL/OUTLINE/HOTFIX 等）缺变更历史 = 软提示（存量逐步回填）
+    """
+    if _capreg is None:
+        return check("P8 版本治理", "⚠️", "registry 不可导入，跳过")
+    import re as _re
+    violations = []   # 入口文档违规（硬性）
+    soft_hints = []   # 深层文档缺变更历史（软提示）
+    for layer, kind, d in _capreg.enumerate_assets("components", root=WORKSPACE):
+        for p in sorted(d.glob("*.md")):
+            n = p.name
+            if not _re.match(r"^(DESIGN|PRD|OPERATIONS|VERIFICATION)", n.upper()):
+                continue
+            # 1) 版本号命名：允许 版本号 + 功能变体后缀（DESIGN-v1.1-recall-gate.md）
+            #    DESIGN-TOKENS 是设计令牌参考（非生命周期文档），豁免
+            #    日期型命名（VERIFICATION-IMPORTER-MERGE-20261201）为专项报告，豁免
+            if n.startswith("DESIGN-TOKENS"):
+                continue
+            if _re.search(r"-\d{8}\.md$", n):
+                continue
+            if not _re.search(r"-v\d+\.\d+(-[a-z0-9-]+)?\.md$", n):
+                violations.append(f"{p.relative_to(WORKSPACE)} 缺版本号命名")
+                continue
+            # 2) 版本/变更历史：入口硬性，深层软提示。
+            #    历史文档有「版本」字段即视为已治理（初始版本记录）；
+            #    既无版本也无变更历史才违规。
+            text = p.read_text(encoding="utf-8", errors="ignore")
+            has_history = ("变更历史" in text) or ("版本" in text)
+            if has_history:
+                continue
+            is_entry = _re.match(r"^(DESIGN|PRD|OPERATIONS|VERIFICATION)-v\d+\.\d+\.md$", n)
+            if is_entry:
+                violations.append(f"{p.relative_to(WORKSPACE)} 入口文档缺变更历史")
+            else:
+                soft_hints.append(f"{p.relative_to(WORKSPACE)}")
+    if violations:
+        return check("P8 版本治理", "⚠️", f"{len(violations)} 处入口文档违规: " + "; ".join(violations[:5]))
+    if soft_hints:
+        return check("P8 版本治理", "✅", f"入口文档齐备；{len(soft_hints)} 个深层文档缺变更历史（存量回填中）")
+    return check("P8 版本治理", "✅", "组件入口文档版本命名 + 变更历史齐备")
 
 
 def register_assets() -> int:
