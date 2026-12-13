@@ -395,7 +395,7 @@ def audit_architecture_compliance() -> list[dict]:
 
 
 def audit_garbage() -> list[dict]:
-    """6. 垃圾清理检测"""
+    """6. 垃圾清理检测（v2.0 M2：新增 /tmp 业务残留 + workspace 临时区接入）"""
     results = []
 
     # 僵尸进程
@@ -424,6 +424,46 @@ def audit_garbage() -> list[dict]:
             results.append(check("temp files", "✅", "无临时文件"))
         else:
             results.append(check("temp files", "⚠️", f"{count} 个临时文件"))
+
+    # ── v2.0 M2 新增：系统 /tmp 业务残留扫描（Owner 2026-12-12 拍板）──
+    # 只读检测；清理走废纸篓由 tempcleanctl/人工执行，检测不删任何东西。
+    tmp_patterns = ["bdms*", "rule-self-test-*", "oa-*", "audit*",
+                    "kt*", "caict-*", "smb_scan*", "jira*", "docx_x*"]
+    tmp_dirs = []
+    for pat in tmp_patterns:
+        rc, out, _ = run(f"ls -d /tmp/{pat} 2>/dev/null | head -20")
+        if rc == 0 and out:
+            for d in out.splitlines():
+                tmp_dirs.append(d)
+    if tmp_dirs:
+        # 统计体积（du -shc 汇总，total 行在末尾）
+        rc, out, _ = run("du -shc " + " ".join(tmp_dirs) + " 2>/dev/null | tail -1")
+        size = out.split()[0] if out else "?"
+        # 统计超 30 天（Owner 决策：>30 天自动清理候选）
+        rc2, out2, _ = run(
+            "find /tmp -maxdepth 1 -type d "
+            + " ".join(f"-name '{p}'" for p in tmp_patterns)
+            + " -mtime +30 2>/dev/null | wc -l"
+        )
+        old_count = int(out2) if rc2 == 0 and out2 else 0
+        detail = f"{len(tmp_dirs)} 个目录共 {size}；超 30 天 {old_count} 个"
+        results.append(check("/tmp 业务残留", "⚠️" if old_count else "✅", detail))
+    else:
+        results.append(check("/tmp 业务残留", "✅", "无业务残留"))
+
+    # ── v2.0 M2 新增：workspace 临时区接入（tempcleanctl 只读 dry-run）──
+    rc, out, _ = run(
+        "python3 L2-infra/components/workspace-temp-cleanup/scripts/tempcleanctl.py dry-run "
+        "2>&1 | tail -5",
+        timeout=30,
+        cwd=WORKSPACE,
+    )
+    if rc == 0 and "过期" in out:
+        results.append(check("workspace 临时区", "⚠️", f"有过期项（tempcleanctl）: {out[:100]}"))
+    elif rc == 0:
+        results.append(check("workspace 临时区", "✅", "无过期项"))
+    else:
+        results.append(check("workspace 临时区", "⚠️", f"tempcleanctl 不可用: {out[:100]}"))
 
     return results
 
