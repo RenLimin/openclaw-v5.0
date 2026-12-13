@@ -59,6 +59,10 @@ ASSET_GENERATOR = WORKSPACE / "L2-infra" / "components" / "config" / "gen_asset_
 # P7 输入：能力注册表（只读 yaml，不 import capability_registry 包以免耦合）。
 CAPABILITY_REGISTRY_YAML = WORKSPACE / "L2-infra" / "components" / "config" / "capability-registry" / "registry.yaml"
 
+# /tmp 业务残留自动清理候选阈值（天）。
+# Owner 决策：2026-12-12 初定 30 天；2026-12-13 调整为 10 天。
+TMP_RESIDUE_MAX_AGE_DAYS = 10
+
 # 资产枚举单一事实源：capability_registry（见 AGENTS.md §检测器口径单一事实源红线）。
 # 背景（事故 2026-11-25/26）：本文件 §3 原先用裸 iterdir() 数 L4 组件，把 .deprecated
 # 隐藏目录算进「组件清单」；与 registry 的排除规则（隐藏/缓存/废弃）不一致，监控长期说谎。
@@ -439,14 +443,14 @@ def audit_garbage() -> list[dict]:
         # 统计体积（du -shc 汇总，total 行在末尾）
         rc, out, _ = run("du -shc " + " ".join(tmp_dirs) + " 2>/dev/null | tail -1")
         size = out.split()[0] if out else "?"
-        # 统计超 30 天（Owner 决策：>30 天自动清理候选）
+        # 统计超阈值天数（Owner 决策：超过 TMP_RESIDUE_MAX_AGE_DAYS 天为自动清理候选）
         rc2, out2, _ = run(
             "find /tmp -maxdepth 1 -type d "
             + " ".join(f"-name '{p}'" for p in tmp_patterns)
-            + " -mtime +30 2>/dev/null | wc -l"
+            + f" -mtime +{TMP_RESIDUE_MAX_AGE_DAYS} 2>/dev/null | wc -l"
         )
         old_count = int(out2) if rc2 == 0 and out2 else 0
-        detail = f"{len(tmp_dirs)} 个目录共 {size}；超 30 天 {old_count} 个"
+        detail = f"{len(tmp_dirs)} 个目录共 {size}；超 {TMP_RESIDUE_MAX_AGE_DAYS} 天 {old_count} 个"
         results.append(check("/tmp 业务残留", "⚠️" if old_count else "✅", detail))
     else:
         results.append(check("/tmp 业务残留", "✅", "无业务残留"))
@@ -1351,8 +1355,13 @@ def _p7_domain_overlap() -> dict:
         for idx, orig, cid, cap in items:
             slot = canon.setdefault(cid, {
                 "orig": orig, "idx": idx, "entries": [], "paths": set(), "layer": str(cap.get("layer", "")),
+                "authority": str(cap.get("authority", "") or ""),
             })
             slot["idx"] = min(slot["idx"], idx)
+            # authority 取最强声明（authoritative > deprecated > overlap > 空）
+            _auth_rank = {"authoritative": 3, "deprecated": 2, "overlap": 1}
+            if _auth_rank.get(cap.get("authority", ""), 0) > _auth_rank.get(slot["authority"], 0):
+                slot["authority"] = str(cap.get("authority", ""))
             for e in cap.get("entry") or []:
                 if not isinstance(e, str):
                     continue
@@ -1374,16 +1383,32 @@ def _p7_domain_overlap() -> dict:
                     _P7_LAYER_RANK.get(s["layer"], 9), s["idx"])
 
         ordered = sorted(canon.items(), key=_rank)
+
+        # ── 关系感知分类（v2.1：读 registry authority，不再把分层/镜像/退役误报为重叠）──
+        authorities = [s["authority"] for s in canon.values()]
+        n_authoritative = authorities.count("authoritative")
+        n_deprecated = authorities.count("deprecated")
+
+        # ① 全部 deprecated = 已退役能力，不算重叠
+        if n_deprecated == len(ordered):
+            continue
+        # ② 唯一 authoritative + 其余 overlap/deprecated/空 = 健康分层（L3引擎/L4封装/skill镜像），不算重叠
+        if n_authoritative == 1:
+            continue
+        # ③ 其余情形才是真冲突：≥2 个抢权威，或 0 权威却多入口（未拍板归属）
+
         auth_cid, auth = ordered[0]
         auth_entry = (auth["entries"] or ["(无 entry)"])[0]
+        kind = "权威冲突" if n_authoritative >= 2 else "未定权威"
         bits = []
         for _cid, s in ordered[:th["domain_overlap_candidates_max"]]:
-            bits.append(f"{s['orig']} 首 entry: {(s['entries'] or ['(无 entry)'])[0]}")
+            tag = f"[{s['authority']}]" if s["authority"] else "[未标]"
+            bits.append(f"{s['orig']}{tag} 首 entry: {(s['entries'] or ['(无 entry)'])[0]}")
         if len(ordered) > th["domain_overlap_candidates_max"]:
             bits.append(f"…另 {len(ordered) - th['domain_overlap_candidates_max']} 个候选")
         overlaps.append(
-            f"域「{dom}」{len(canon)} 个候选: " + "; ".join(bits)
-            + f" | 建议权威入口: {auth_entry}"
+            f"域「{dom}」{kind}（{len(canon)} 候选）: " + "; ".join(bits)
+            + f" | 待拍板权威入口参考: {auth_entry}"
         )
 
     if not overlaps:

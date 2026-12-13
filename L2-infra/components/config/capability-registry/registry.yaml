@@ -85,7 +85,7 @@ capabilities:
     name: AI 知识库（多 agent 实例 + 导入）
     layer: L2
     domain: knowledge
-    authority: overlap
+    authority: authoritative
     scheduling: scheduled
     schedule_label: ai.openclaw.personal-kb
     interfaces: [ai, knowledge, kb, import, instance]
@@ -684,7 +684,7 @@ capabilities:
     name: OA 会话建立与复用
     layer: L4
     domain: oa
-    authority: overlap
+    authority: authoritative
     interfaces: [oa, session, login, iam, cookie]
     entry:
       - "python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py oa-login"
