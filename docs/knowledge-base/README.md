@@ -34,34 +34,26 @@
 ```
 knowledge-base/
 ├── README.md                    (本文件)
-├── INDEX.md                     (按主题/标签的快速索引)
+├── INDEX.md                     (按主题/标签的快速索引，§5 自动生成)
 │
-├── by-layer/                    (按层级 — 纵深视角)
-│   ├── L1-system/
-│   ├── L2-infra/
-│   ├── L3-generic-business/
-│   └── L4-proprietary-business/
-│
-├── by-stage/                    (按阶段 — 流程视角)
-│   ├── design/
-│   ├── develop/
-│   └── manage/
+├── by-layer/                    (按层级 — 唯一物理纵深视角)
+│   ├── L2-infrastructure/{knowledge,roles}
+│   ├── L3-generic-business/knowledge/
+│   └── L4-proprietary-business/knowledge/
 │
 ├── by-category/                 (按类别 — 知识类型视角)
-│   ├── industry-practices/      (业界最佳实践)
-│   ├── theoretical-knowledge/   (理论知识)
+│   ├── industry/                (业界实践；现含 personal-finance/)
+│   ├── business/                (业务知识库：finance/project-management/
+│   │                             methodology/saas-development/contract-management/
+│   │                             software-development/cross-border-ecommerce/
+│   │                             after-sales/implementation)
 │   └── project-experience/      (项目经验)
-│       ├── correct/             (正确的经验 — 验证可行的方案)
-│       ├── incorrect/           (错误的经验 — 踩过的坑)
+│       ├── adr/                 (架构决策记录)
+│       ├── correct/             (经验卡片 — 含踩坑复盘，kind 字段区分正/反)
 │       └── README.md            (经验沉淀模型说明)
 │
-├── cross-cutting/               (横切关注点)
-│   ├── security/
-│   ├── observability/
-│   ├── compliance/
-│   ├── cost/
-│   ├── collaboration/
-│   └── knowledge-management/
+├── oa-contract-review-workflow.md
+├── oa-project-implementation-workflows.md
 │
 └── templates/                   (模板)
     ├── KB-ARTICLE.md
@@ -69,6 +61,13 @@ knowledge-base/
     ├── ADR.md
     └── LIBRARY-ITEM.md
 ```
+
+> **物理落地说明（2026-12-13 校对）**：ADR-202608-002 三维矩阵中的
+> **阶段维（design/develop/manage）与横切维不设物理目录**——由 frontmatter
+> `stage` / `tags` 字段承载，经 `kb_index.py` 查询；横切主题以 tag
+> （security/observability/compliance 等）检索。错误经验不单独建 `incorrect/`
+> 目录，统一放 `correct/` 并以 frontmatter `kind: correct|incorrect` 区分。
+> ADR 历史正文保留原始设计描述不改写，以此处实现现状为准。
 
 ## 3. 使用规范
 
@@ -110,10 +109,10 @@ sources:                       # 来源（业界实践/理论必须有，经验�
 
 ### 3.4 检索策略
 
-- **已知层级** → `by-layer/<L>/<stage>/`
-- **已知阶段** → `by-stage/<stage>/<category>/`
-- **已知类别** → `by-category/<category>/<layer>/`
-- **主题/标签检索** → `INDEX.md`（按需生成）
+- **已知层级** → `by-layer/<L>/knowledge|roles/`
+- **已知阶段** → 不设物理目录：`kb_index.py --query layer=L2 stage=manage`
+- **已知类别** → `by-category/<industry|business|project-experience>/`
+- **主题/标签检索** → `INDEX.md` §5 自动区，或 `kb_index.py --query tag=<tag>`
 
 ## 4. 经验沉淀模型
 

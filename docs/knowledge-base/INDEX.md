@@ -9,7 +9,7 @@
 | 系统架构 | `../architecture/00-system-architecture.md` | 分层架构、契约、演进路线 |
 | 经验模型 | `./by-category/project-experience/README.md` | 经验沉淀规则 |
 | 模板 | `./templates/` | 知识文章/卡片/ADR 模板 |
-| 横切关注点 | `./cross-cutting/` | 安全/可观测/合规/成本/协作/知识管理 |
+| 横切关注点 | tag 检索（无物理目录）：`kb_index.py --query tag=security` | 安全/可观测/合规/成本/协作/知识管理，见 §2.3 |
 
 ## 2. 按主题分类
 
@@ -19,26 +19,29 @@
 
 ### 2.2 按三维检索（推荐）
 
-手维分类已被工具取代。用 `scripts/kb_index.py`：
+手维分类已被工具取代。用 `L2-infra/components/knowledge-base/kb_index.py`：
 
 ```bash
-python3 scripts/kb_index.py --query layer=L2 stage=manage
-python3 scripts/kb_index.py --query tag=cron
-python3 scripts/kb_index.py --tags      # tag 聚合
-python3 scripts/kb_index.py --xref      # 交叉引用 + 孤岛/断链
-python3 scripts/kb_index.py --stats     # 三维分布
-python3 scripts/kb_index.py --validate  # schema 校验（pre-commit 已集成）
+python3 L2-infra/components/knowledge-base/kb_index.py --query layer=L2 stage=manage
+python3 L2-infra/components/knowledge-base/kb_index.py --query tag=cron
+python3 L2-infra/components/knowledge-base/kb_index.py --tags      # tag 聚合
+python3 L2-infra/components/knowledge-base/kb_index.py --xref      # 交叉引用 + 孤岛/断链
+python3 L2-infra/components/knowledge-base/kb_index.py --stats     # 三维分布
+python3 L2-infra/components/knowledge-base/kb_index.py --validate  # schema 校验（pre-commit 已集成）
 ```
 
 全量条目、标签云、三维分布见下方 **§5 自动生成区**。
 
-### 2.3 横切关注点
-- 安全：`./cross-cutting/security/`
-- 可观测：`./cross-cutting/observability/`
-- 合规：`./cross-cutting/compliance/`
-- 成本：`./cross-cutting/cost/`
-- 协作：`./cross-cutting/collaboration/`
-- 知识管理：`./cross-cutting/knowledge-management/`
+### 2.3 横切关注点（tag 维，不设物理目录）
+
+横切主题由 frontmatter `tags` 承载，用索引器查询（2026-12-13 校对）：
+
+- 安全：`python3 L2-infra/components/knowledge-base/kb_index.py --query tag=security`
+- 可观测：`--query tag=observability`（logging/tracing/monitoring 同义 tag 可并用）
+- 合规：`--query tag=compliance`（gdpr/soc2/dengbao 等细分 tag）
+- 成本：`--query tag=cost`
+- 协作：`--query tag=collaboration`
+- 知识管理：`--query tag=knowledge-base`（knowledge-management 体系文档）
 
 ## 3. 标签云
 
@@ -75,7 +78,7 @@ python3 scripts/kb_index.py --validate  # schema 校验（pre-commit 已集成�
 
 ## 5. 自动生成区
 
-> 标记之间的内容由 `scripts/kb_index.py --emit-index` 维护，标记之外手写保留。
+> 标记之间的内容由 `L2-infra/components/knowledge-base/kb_index.py --emit-index` 维护，标记之外手写保留。
 
 <!-- kb_index:auto:start -->
 

@@ -94,13 +94,20 @@ superseded_by: ADR-YYYYMM-xxx  # 可选
 
 ```
 knowledge-base/by-category/
-├── industry-practices/        ← 业界实践
-├── theoretical-knowledge/     ← 理论知识
+├── industry/                  ← 业界实践（现含 personal-finance/）
+├── business/                  ← 业务知识库（finance / project-management /
+│                                methodology / saas-development / contract-management /
+│                                software-development / cross-border-ecommerce /
+│                                after-sales / implementation）
 └── project-experience/        ← 项目经验
-    ├── correct/               ← 经验卡片(正)
-    ├── incorrect/             ← 经验卡片(反)
+    ├── correct/               ← 经验卡片（含踩坑复盘；frontmatter kind: correct|incorrect 区分）
     └── adr/                   ← 架构决策记录
 ```
+
+> 实现现状（2026-12-13 校对）：类别维物理目录为 industry / business / project-experience；
+> `industry-practices`、`theoretical-knowledge` 为 ADR-202608-002 设计名，未物理落地——
+> 理论/业界知识按业务领域归入 `by-category/`，阶段维与横切维由 frontmatter 承载检索。
+> `incorrect/` 不单独建目录，错误经验入 `correct/` 以 `kind: incorrect` 标记。
 
 每张经验卡片和每个 ADR 都是知识库的一个**条目**，需要：
 - frontmatter 完整
