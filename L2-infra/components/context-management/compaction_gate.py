@@ -24,7 +24,7 @@
 - 状态落盘 `logs/compaction-gate-state.json`：记住各会话最后一次成功时间，
   供跨运行判定「失败后是否已恢复」。
 
-设计依据：L2-infra/components/context-management/DESIGN.md §压缩健康门禁（2026-11-26 增补）。
+设计依据：L2-infra/components/context-management/DESIGN-v1.0.md §压缩健康门禁（2026-11-26 增补）。
 """
 
 import argparse

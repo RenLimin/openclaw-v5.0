@@ -588,7 +588,7 @@ L1 层除适配层外，还包含以下自建组件。这些组件**仅依赖 L1
       - sample_ppt.pptx (42KB) — 3页/表格/柱状图/备注
     - 已知限制: docxtpl表格循环bug / xlsxwriter只写不改 / openpyxl number_format需单独赋值
     - ADR: ADR-016
-    - 设计: `L2-infra/components/office-generation/DESIGN.md`
+    - 设计: `L2-infra/components/office-generation/DESIGN-v1.0.md`
 
 
 13. **会话隔离与共享** (2026-09-02)
@@ -609,7 +609,7 @@ L1 层除适配层外，还包含以下自建组件。这些组件**仅依赖 L1
       - 实现: P1 阶段扩展(scripts/ + 适配层),见 DESIGN.md §6
     - 当前状态: ✅ 已落地(CLI 可用: task-init/state-write/event-log; 协议层 + 任务卡模板已验证)
     - ADR: ADR-202609-024
-    - 设计: `L2-infra/components/session-isolation/DESIGN.md`
+    - 设计: `L2-infra/components/session-isolation/DESIGN-v1.0.md`
 
 
 ### 新增 L2 基础设施组件（2026-09-07 补全）

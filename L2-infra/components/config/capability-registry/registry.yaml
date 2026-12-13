@@ -435,7 +435,7 @@ capabilities:
       - "python3 L2-infra/components/memory-promotion-gate/scripts/promote.py --stats"
       - "bash L2-infra/components/memory-promotion-gate/scripts/scheduled_promote.sh"
     docs:
-      - "L2-infra/components/memory-promotion-gate/DESIGN.md"
+      - "L2-infra/components/memory-promotion-gate/DESIGN-v1.1.md"
       - "L2-infra/components/memory-promotion-gate/VERIFICATION-v1.0.md"
     notes: "L1 禁改(ADR-202608-001)下的补充晋升通道；fail-closed 需 promoted>0 且 recalls 非零；state/scores.json 已 gitignore。2026-12-01 调度闭环：scheduled_promote.sh 已入 launchd（每天 03:30）+ scheduler-guard manifest 登记 + 孤儿检测门禁防复发"
     supersedes: []

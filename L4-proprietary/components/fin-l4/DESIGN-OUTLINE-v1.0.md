@@ -3,7 +3,7 @@
 > 组件 ID：FIN-L4
 > 版本：v1.0（2026-09-28 补录）
 > 依据：PRD-v1.0 + ADR-202609-026/027
-> 详细设计：`L4-proprietary/components/fin-l4/DESIGN.md`（模块划分 + 接口）+ README.md（架构图）
+> 详细设计：`L4-proprietary/components/fin-l4/DESIGN-v1.0.md`（模块划分 + 接口）+ README.md（架构图）
 
 ---
 

@@ -12,7 +12,7 @@
 
 退出码：0=全部正常；1=检出异常（已落盘 incident）；2=脚本自身错误
 
-设计依据：L2-infra/components/observability/DESIGN.md §10（2026-11-26 增补）。
+设计依据：L2-infra/components/observability/DESIGN-v1.0.md §10（2026-11-26 增补）。
 非目标：不改源码、不做恢复（归 channel_recovery.py）、不常驻高频探测。
 """
 

@@ -134,7 +134,7 @@ Rex 要求建设"交付管理系统"，经过三轮对齐，确认：
   - ADR-018: L4 销售合同审批模块（作为子模块集成的参考范例）
 
 ## 9. 引用
-- 框架设计文档：`L3-business/components/delivery-management-framework/DESIGN.md`
+- 框架设计文档：`L3-business/components/delivery-management-framework/DESIGN-v1.0.md`
 - 框架 README：`L3-business/components/delivery-management-framework/README.md`
 - 核心代码：`L3-business/components/delivery-management-framework/`
 - 方法论参考：PMBOK 8th / RACI / ITIL 4

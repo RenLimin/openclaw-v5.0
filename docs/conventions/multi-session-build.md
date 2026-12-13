@@ -138,6 +138,6 @@ cp tasks/_templates/TASK.yml tasks/in-progress/task-YYYYMMDD-NNN/TASK.yml
 
 - 系统架构：`docs/architecture/00-system-architecture.md`
 - 全局开发规范：`docs/conventions/dev-standards.md`（三查 + 六问，所有开发强制）
-- 会话隔离组件：`L2-infra/components/session-isolation/DESIGN.md`（含 ADR-202609-024）
+- 会话隔离组件：`L2-infra/components/session-isolation/DESIGN-v1.0.md`（含 ADR-202609-024）
 - 任务模板：`tasks/_templates/TASK.yml`
 - 提交流程：`docs/conventions/commit-and-config.md`
