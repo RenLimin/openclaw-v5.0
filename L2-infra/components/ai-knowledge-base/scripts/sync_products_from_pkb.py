@@ -16,6 +16,7 @@
   python3 sync_products_from_pkb.py --stats          # 只统计对比
 """
 import argparse
+import hashlib
 import json
 import os
 import sqlite3
@@ -138,11 +139,11 @@ def plan(products, existing):
     return to_insert, to_update
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--stats", action="store_true")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
 
     if not os.path.exists(PK_DB):
         print(f"❌ PKB_DB 不存在: {PK_DB}", file=sys.stderr)
@@ -194,7 +195,7 @@ def main():
 
     inserted = 0
     for p in to_insert:
-        code = p["code"] or f"pkb_{abs(hash(p['name'])) % 10**8}"
+        code = p["code"] or "pkb_" + hashlib.md5(p["name"].encode("utf-8")).hexdigest()[:8]
         # 若 code 冲突则追加后缀
         while aikb.execute("SELECT 1 FROM entity WHERE code=?", (code,)).fetchone():
             code = f"{code}_x"

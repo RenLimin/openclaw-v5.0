@@ -123,3 +123,8 @@ entries:
   schedule: 每天 06:30
   status: scheduled
   note: 2026-12-08 补齐调度落地——B类SLA(K6/K7/K15)每日采集+重算（ONES GraphQL 直连，禁用环境代理；cutoff=今天，幂等复用同日批次；cookie 失效显式 exit 2 交 error-scan）
+- script: /Users/bangcle/.openclaw/workspace/L4-proprietary/components/product-kb/scripts/oa_sync_pipeline.sh
+  plist: /Users/bangcle/Library/LaunchAgents/ai.openclaw.oa-sync.plist
+  schedule: 每天 08:30
+  status: scheduled
+  note: 2026-12-13 补齐调度落地——OA 产品中心文档增量同步（product-kb 登记册 + ai-kb 共享源目录）；launchd kickstart 实测通过（exit 0，水位 2026-10-08 保持）；源目录空=磁盘清理后遗症，36 篇 PDF 待全量重拉后自动补齐文本；杜绝「写好了没接线」哑资产

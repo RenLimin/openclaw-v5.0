@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <dict>
+    <key>Label</key>
+    <string>ai.openclaw.oa-sync</string>
+    <key>Comment</key>
+    <string>OA 产品中心文档增量同步 — 每日 08:30（2026-12-13 接线）。从 OA 服务器增量拉取新/改文档落盘到 ~/Bangcle Workspace/07. Bangcle Prod（源目录当前为空=磁盘清理，不影响服务器侧比对与水位推进）；扫描入库 + 重建索引。不 source zshrc，绝对路径系统 python3。失败语义：管线内 exit 1 即停；OA 会话失效由 oa_incremental_sync 内 IAM 重登处理。</string>
+    <key>ProgramArguments</key>
+    <array>
+      <string>/bin/bash</string>
+      <string>-c</string>
+      <string>exec /bin/bash /Users/bangcle/.openclaw/workspace/L4-proprietary/components/product-kb/scripts/oa_sync_pipeline.sh</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string>/Users/bangcle/.openclaw/workspace/L4-proprietary/components/product-kb</string>
+    <key>StartCalendarInterval</key>
+    <dict>
+      <key>Hour</key>
+      <integer>8</integer>
+      <key>Minute</key>
+      <integer>30</integer>
+    </dict>
+    <key>StandardOutPath</key>
+    <string>/Users/bangcle/.openclaw/workspace/L4-proprietary/components/product-kb/logs/oa-sync.stdout.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/bangcle/.openclaw/workspace/L4-proprietary/components/product-kb/logs/oa-sync.stderr.log</string>
+    <key>EnvironmentVariables</key>
+    <dict>
+      <key>HOME</key>
+      <string>/Users/bangcle</string>
+      <key>PATH</key>
+      <string>/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    </dict>
+  </dict>
+</plist>

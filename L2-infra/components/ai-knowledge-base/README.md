@@ -136,9 +136,6 @@ python3 -m pytest tests/ -v
 | `SYSTEM_PROMPT.md` | Agent 系统提示词（强制来源引用/禁止编造/上下文管理） |
 | `TOOLS.md` | MCP 工具对接说明 |
 | `config.json` | Agent 运行配置（实例/MCP端点/检索参数） |
-| `SYSTEM_PROMPT.md` | Agent 系统提示词（强制来源引用/禁止编造/反馈闭环） |
-| `TOOLS.md` | MCP 工具对接说明 |
-| `config.json` | Agent 运行配置（实例/MCP端点/检索参数） |
 | `scripts/init_instance.sh` | 创建 bangcle-products 实例（product-kb 模板） |
 | `scripts/import_knowledge.sh` | 从源目录批量导入产品知识（md/txt/doc/docx/pdf） |
 | `data/product_catalog.json` | 标准产品目录分层（由 `梆梆_产品价格查询-2026-09-08.xlsx` 生成，产品名唯一事实源） |
@@ -146,7 +143,9 @@ python3 -m pytest tests/ -v
 
 ### 产品知识导入
 
-知识源目录：`/Users/bangcle/Bangcle Workspace/07. Bangcle Prod/`（872 篇产品文档，6 大产品线）
+知识源目录：`/Users/bangcle/Bangcle Workspace/07. Bangcle Prod/`（注：2026-12-13 起源目录因磁盘空间已清空，
+内容已全部 ingest 沉淀进 `bangcle-products.db`（870 篇文档 / 9937 chunk / FTS+向量，以库实测为准）；
+恢复路径：重新执行 `product-kb` 的 `fetch_oa_kb.py` 全量拉取后重跑导入）
 
 ```bash
 # 1. 创建实例（product-kb 模板）
@@ -169,6 +168,7 @@ python3 agents/bangcle-product-expert/tests/e2e_verify.py
 产品线 (collection) → 产品/服务类别 (collection) → 产品/服务名称 (entity) → 关联文档 (kb_relation)
 ```
 
-- 7 产品线 / 60 类别 / 189 标准产品实体 / 2778 条实体-文档关联
+- 以库实测（2026-12-13 同步后）：202 产品/服务实体（与 product-kb 登记册 202/202 对齐）、870 文档、
+  9937 chunk；产品线/类别见 collection 表（68 产品集合）；标准产品名以 product-kb 为 SSOT（`sync_products_from_pkb.py` 同步）
 - 查询归一化：非标准叫法自动映射标准名（如"应用安全检测平台"→"应用安全测评软件V5.0"）
 - 详情见 `docs/DESIGN-DETAIL-检索层-v1.0.md` 第 11 章

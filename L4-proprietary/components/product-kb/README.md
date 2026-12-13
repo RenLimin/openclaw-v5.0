@@ -2,6 +2,19 @@
 
 L4 专有业务模块，提供 Bangcle 产品知识库，支持合同标的比对、产品知识问答、产品对比等功能。
 
+## 角色定位（与 ai-kb bangcle-products 实例分工，2026-12-13 定）
+
+**本库 = 产品/服务/SKU/定价的权威登记册（SSOT）**：
+
+- 产品名/别名/销售状态/SKU/定价的唯一事实源（价格表 `梆梆_产品价格查询-2026-09-08.xlsx` 导入）
+- 服务合同标的比对、销售询价、定价结论（锚点产品如实返回「无 SKU 信息」，不产生定价结论）
+- OA 产品中心增量同步（`oa_sync_pipeline.sh`，每日 08:30 launchd 调度）写入共享源目录
+  `~/Bangcle Workspace/07. Bangcle Prod/`（当前为空=磁盘清理后遗症，不影响服务器侧水位推进）
+
+**检索问答层由 ai-kb `bangcle-products` 实例承担**（文档语义检索、来源引用、产品专家 Agent）。
+两库共享同一文档源目录；ai-kb 侧产品标准名通过
+`L2-infra/components/ai-knowledge-base/scripts/sync_products_from_pkb.py` 从本库同步。
+
 ## 目录结构
 
 ```

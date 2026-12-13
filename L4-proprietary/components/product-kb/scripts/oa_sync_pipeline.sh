@@ -38,5 +38,9 @@ echo "===== [3/3] 重建索引（增量） ====="
 python3 -m product_kb.cli --db "$DB_PATH" build-index || exit 1
 
 echo
+echo "===== [4/4] 备份轮转 ====="
+"$SCRIPT_DIR/rotate_backups.sh" || echo "（轮转失败不阻断，下次同步重试）"
+
+echo
 echo "===== 完成 ====="
 echo "水位: $(python3 -c "import json;print(json.load(open('$HOME/.openclaw/data/product-kb-oa-sync/state.json'))['watermark'])")"
