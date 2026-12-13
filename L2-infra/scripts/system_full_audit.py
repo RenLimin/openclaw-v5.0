@@ -1485,6 +1485,42 @@ def register_assets() -> int:
     return 2
 
 
+def _write_governance_report(all_results: dict, errors: int, warnings: int, now: str) -> None:
+    """v2.0 M4：统一治理报告写入 memory/governance-reports/。
+
+    按 mode 区分：health → 每日健康报告；asset → 每周资产治理报告。
+    报告含总览（错误/警告计数）+ 分项明细（每节 pass/warn/critical 清单）。
+    """
+    report_dir = WORKSPACE / "memory" / "governance-reports"
+    report_dir.mkdir(parents=True, exist_ok=True)
+    mode = all_results.get("mode", "all")
+    date = now.split()[0].replace("-", "")
+    path = report_dir / f"{date}-{mode}.md"
+
+    lines = [
+        f"# 系统治理报告（{mode}）",
+        f"",
+        f"> 生成时间：{now} · 模式：{mode} · ❌ {errors} · ⚠️ {warnings}",
+        f"",
+        f"## 总览",
+        f"",
+        f"| 指标 | 值 |",
+        f"| --- | --- |",
+        f"| 检查节数 | {len(all_results.get('sections', {}))} |",
+        f"| 错误 | {errors} |",
+        f"| 警告 | {warnings} |",
+        f"",
+    ]
+    for title, results in all_results.get("sections", {}).items():
+        lines.append(f"## {title}")
+        lines.append("")
+        for r in results:
+            lines.append(f"- {r['status']} **{r['name']}**: {r['detail']}")
+        lines.append("")
+    path.write_text("\n".join(lines), encoding="utf-8")
+    print(f"📄 治理报告已写入: {path.relative_to(WORKSPACE)}")
+
+
 def get_cleanup_list() -> list[dict]:
     """返回需要清理的子会话列表（done + timeout + failed + killed，不含 cron 和 main）"""
     rc, out, _ = run("openclaw sessions list --agent main --json --limit all 2>/dev/null")
@@ -1529,6 +1565,8 @@ def main():
                         help="(独立入口) 全盘扫描已建成资产并重新登记至资产清单文档")
     parser.add_argument("--no-auto-register", action="store_true",
                         help="第11节只报告资产漂移，不自动重新登记")
+    parser.add_argument("--report", action="store_true",
+                        help="检测完成后写统一治理报告到 memory/governance-reports/（v2.0 M4）")
     args = parser.parse_args()
 
     # --restore-help 模式：解压归档
@@ -1617,6 +1655,10 @@ def main():
         print(f"\n{'=' * 60}")
         print(f" 检查完成: {total} 项, ❌ {errors} 个错误, ⚠️ {warnings} 个警告")
         print(f"{'=' * 60}")
+
+    # v2.0 M4：统一治理报告（--report 时写入 memory/governance-reports/）
+    if args.report:
+        _write_governance_report(all_results, errors, warnings, now)
 
 
 if __name__ == "__main__":

@@ -5,12 +5,12 @@
     <key>Label</key>
     <string>ai.openclaw.system-audit</string>
     <key>Comment</key>
-    <string>系统全量健康检查 — 每天 09:00 执行（运行时/服务/资产/架构符合性/垃圾清理/备份状态，2026-11-08 补齐调度落地）</string>
+    <string>系统健康检测 — 每天 09:00 执行（运行环境/服务/运维大扫除，v2.0 M4 改为 health 模式+治理报告）</string>
     <key>ProgramArguments</key>
     <array>
       <string>/bin/bash</string>
       <string>-c</string>
-      <string>source ~/.zshenv 2>/dev/null; exec /opt/homebrew/bin/python3 /Users/bangcle/.openclaw/workspace/L2-infra/scripts/system_full_audit.py</string>
+      <string>source ~/.zshenv 2>/dev/null; exec /opt/homebrew/bin/python3 /Users/bangcle/.openclaw/workspace/L2-infra/scripts/system_full_audit.py --mode health --report</string>
     </array>
     <key>WorkingDirectory</key>
     <string>/Users/bangcle/.openclaw/workspace/L2-infra/scripts</string>

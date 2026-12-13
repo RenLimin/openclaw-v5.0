@@ -73,8 +73,14 @@ entries:
   note: 2026-11-08 补齐调度落地
 - script: /Users/bangcle/.openclaw/workspace/L2-infra/scripts/system_full_audit.py
   plist: /Users/bangcle/Library/LaunchAgents/ai.openclaw.system-audit.plist
-  schedule: 每天 09:00
+  schedule: 每天 09:00 --mode health --report（v2.0 M4 改为健康检测+治理报告）
   status: scheduled
+  note: 2026-12-13 v2.0 M4 改为 health 模式 + 统一治理报告
+- script: /Users/bangcle/.openclaw/workspace/L2-infra/scripts/system_full_audit.py
+  plist: /Users/bangcle/Library/LaunchAgents/ai.openclaw.asset-audit.plist
+  schedule: 每周日 03:00 --mode asset --report（v2.0 M4 新增）
+  status: scheduled
+  note: 2026-12-13 v2.0 M4 新增资产治理审计（资产发现/注册/版本/归档）
   note: 2026-11-08 补齐调度落地
 - script: /Users/bangcle/.openclaw/workspace/L2-infra/components/observability/scripts/agent_observer.py
   plist: /Users/bangcle/Library/LaunchAgents/ai.openclaw.agent-observer.plist
