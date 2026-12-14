@@ -209,7 +209,7 @@ class AIKB:
         CREATE VIRTUAL TABLE IF NOT EXISTS entity_fts USING fts5(name, aliases);
         """)
         cursor.execute("""
-        CREATE VIRTUAL TABLE IF NOT EXISTS chunk_fts USING fts5(text);
+        CREATE VIRTUAL TABLE IF NOT EXISTS chunk_fts USING fts5(text, tokenize='trigram');
         """)
 
         self.conn.commit()

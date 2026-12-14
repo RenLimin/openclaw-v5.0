@@ -6,6 +6,9 @@ import re
 import json
 import fnmatch
 import hashlib
+import shutil
+import subprocess
+import tempfile
 from pathlib import Path
 import openpyxl
 from docx import Document as DocxDocument
@@ -497,22 +500,75 @@ class TextExtractor:
             return None
 
     @staticmethod
+    def _docx_raw_text(path: str) -> str:
+        """容错兜底：坏内嵌图导致 python-docx 崩溃时，直接读 word/document.xml 取正文。"""
+        import zipfile
+        import html as _html
+        try:
+            with zipfile.ZipFile(path) as z:
+                xml = z.read("word/document.xml").decode("utf-8", "ignore")
+        except Exception:
+            return ""
+        # 段落边界转换行，再抽 <w:t>
+        xml = xml.replace("</w:p>", "\n")
+        # w:t 后必须紧跟 > 或空白属性，避免误匹配 <w:tblPr>/<w:tblGrid> 等表格标签
+        parts = re.findall(r"<w:t(?:\s[^>]*)?>(.*?)</w:t>", xml, re.S)
+        return "\n".join(_html.unescape(t) for t in parts if t.strip())
+
+    @staticmethod
     def extract_docx(path: str) -> str:
-        doc = DocxDocument(path)
-        paragraphs = [p.text for p in doc.paragraphs if p.text.strip()]
-        return "\n\n".join(paragraphs)
+        try:
+            doc = DocxDocument(path)
+            paragraphs = [p.text for p in doc.paragraphs if p.text.strip()]
+            text = "\n\n".join(paragraphs)
+            if text.strip():
+                return text
+        except Exception as e:
+            print(f"  docx 主提取失败，转 raw XML 兜底: {e}")
+        return TextExtractor._docx_raw_text(path)
+
+    @staticmethod
+    def _xlsx_raw_text(path: str) -> str:
+        """容错兜底：openpyxl 因非法 XML 失败时，直接正则抽 sharedStrings + 各 sheet 文本。"""
+        import zipfile
+        import html as _html
+        out = []
+        try:
+            with zipfile.ZipFile(path) as z:
+                names = z.namelist()
+                srcs = []
+                if "xl/sharedStrings.xml" in names:
+                    srcs.append(z.read("xl/sharedStrings.xml").decode("utf-8", "ignore"))
+                for n in names:
+                    if n.startswith("xl/worksheets/") and n.endswith(".xml"):
+                        srcs.append(z.read(n).decode("utf-8", "ignore"))
+        except Exception:
+            return ""
+        for xml in srcs:
+            xml = xml.replace("</row>", "\n")
+            for t in re.findall(r"<t[^>]*>(.*?)</t>|<v[^>]*>(.*?)</v>", xml, re.S):
+                val = t[0] or t[1]
+                if val and val.strip():
+                    out.append(_html.unescape(val).strip())
+        return "\n".join(out)
 
     @staticmethod
     def extract_xlsx(path: str) -> str:
-        wb = openpyxl.load_workbook(path, data_only=True)
-        text_blocks = []
-        for ws in wb.worksheets:
-            for row in ws.iter_rows(values_only=True):
-                row_text = " | ".join([str(cell) for cell in row if cell is not None])
-                if row_text.strip():
-                    text_blocks.append(row_text)
-        wb.close()
-        return "\n".join(text_blocks)
+        try:
+            wb = openpyxl.load_workbook(path, data_only=True)
+            text_blocks = []
+            for ws in wb.worksheets:
+                for row in ws.iter_rows(values_only=True):
+                    row_text = " | ".join([str(cell) for cell in row if cell is not None])
+                    if row_text.strip():
+                        text_blocks.append(row_text)
+            wb.close()
+            text = "\n".join(text_blocks)
+            if text.strip():
+                return text
+        except Exception as e:
+            print(f"  xlsx 主提取失败，转 raw XML 兜底: {e}")
+        return TextExtractor._xlsx_raw_text(path)
 
     @staticmethod
     def extract_pptx(path: str) -> str:
@@ -526,6 +582,66 @@ class TextExtractor:
         return "\n\n".join(text_blocks)
 
     @staticmethod
+    def _tesseract_bin() -> Optional[str]:
+        """tesseract 绝对路径兜底（AGENTS 外部 CLI 红线：不靠裸 PATH）。"""
+        found = shutil.which("tesseract")
+        for cand in (found, "/opt/homebrew/bin/tesseract",
+                     "/usr/local/bin/tesseract", "/usr/bin/tesseract"):
+            if cand and os.path.exists(cand) and os.access(cand, os.X_OK):
+                return cand
+        return None
+
+    @staticmethod
+    def _ocr_pdf(path: str, lang: str = "chi_sim+eng", dpi: int = 200) -> Optional[str]:
+        """扫描图片型 PDF 的 OCR 兜底：PyMuPDF 逐页渲染 → tesseract 识别。
+
+        临时 PNG 放 PDF 同目录（容器 python 的 /tmp 与宿主 tesseract 不互通，实测
+        2026-12-14）；处理完即删。tesseract/pymupdf 缺失时安静返回 None，不拖垮主流程。
+        """
+        tess = TextExtractor._tesseract_bin()
+        if not tess:
+            return None
+        try:
+            import pymupdf
+        except Exception:
+            try:
+                import fitz as pymupdf
+            except Exception:
+                return None
+        texts = []
+        pdf_dir = os.path.dirname(os.path.abspath(path))
+        try:
+            doc = pymupdf.open(path)
+        except Exception:
+            return None
+        try:
+            for page in doc:
+                try:
+                    pix = page.get_pixmap(dpi=dpi)
+                except Exception:
+                    continue
+                fd, img_path = tempfile.mkstemp(suffix=".png", prefix=".ocr_", dir=pdf_dir)
+                os.close(fd)
+                try:
+                    pix.save(img_path)
+                    r = subprocess.run(
+                        [tess, img_path, "stdout", "-l", lang],
+                        capture_output=True, timeout=120)
+                    txt = r.stdout.decode("utf-8", errors="ignore").strip()
+                    if txt:
+                        texts.append(txt)
+                except Exception:
+                    continue
+                finally:
+                    try:
+                        os.unlink(img_path)
+                    except OSError:
+                        pass
+        finally:
+            doc.close()
+        return "\n\n".join(texts) if texts else None
+
+    @staticmethod
     def extract_pdf(path: str) -> str:
         reader = PdfReader(path)
         text_blocks = []
@@ -533,4 +649,10 @@ class TextExtractor:
             text = page.extract_text()
             if text and text.strip():
                 text_blocks.append(text)
-        return "\n\n".join(text_blocks)
+        direct = "\n\n".join(text_blocks).strip()
+        # 文本层过薄（扫描件）→ OCR 兜底（2026-12-14：32 篇证书/专利/检测报告全图片型）
+        if len(direct) < 20:
+            ocr = TextExtractor._ocr_pdf(path)
+            if ocr and len(ocr.strip()) >= 20:
+                return ocr
+        return direct

@@ -3,6 +3,9 @@ Office document parsers: Word, Excel, PowerPoint, PDF
 """
 import os
 import re
+import shutil
+import subprocess
+import tempfile
 from typing import List, Optional
 from dataclasses import dataclass
 from .base import BaseParser, ParsedDocument
@@ -248,6 +251,13 @@ class PdfParser(BaseParser):
                 page_count = len(reader.pages)
 
         content = '\n\n'.join(pages)
+        # 扫描图片型 PDF：文本层为空 → 渲染逐页 OCR（中文证书/专利/检测报告，2026-12-14）
+        if len(content.strip()) < 20:
+            ocr_text = self._ocr_scanned_pdf(file_path)
+            if ocr_text:
+                pages = [ocr_text]
+                content = ocr_text
+                total_words = len(ocr_text.split())
         quality = self.check_quality(content)
 
         # Try to get title from first page
@@ -264,6 +274,59 @@ class PdfParser(BaseParser):
             metadata={'format': 'pdf', 'pages': page_count, 'words': total_words},
             quality_score=quality
         )
+
+
+    @staticmethod
+    def _tesseract_bin() -> Optional[str]:
+        found = shutil.which("tesseract")
+        for cand in (found, "/opt/homebrew/bin/tesseract",
+                     "/usr/local/bin/tesseract", "/usr/bin/tesseract"):
+            if cand and os.path.exists(cand) and os.access(cand, os.X_OK):
+                return cand
+        return None
+
+    @staticmethod
+    def _ocr_scanned_pdf(file_path: str, lang: str = "chi_sim+eng", dpi: int = 200) -> str:
+        """逐页渲染 PNG → tesseract OCR。临时图放 PDF 同目录（python /tmp 与宿主
+        tesseract 不互通，2026-12-14 实测）；缺依赖时安静返回空串。"""
+        tess = PdfParser._tesseract_bin()
+        if not tess:
+            return ""
+        try:
+            import pymupdf
+        except Exception:
+            return ""
+        out = []
+        pdf_dir = os.path.dirname(os.path.abspath(file_path))
+        try:
+            doc = pymupdf.open(file_path)
+        except Exception:
+            return ""
+        try:
+            for page in doc:
+                try:
+                    pix = page.get_pixmap(dpi=dpi)
+                except Exception:
+                    continue
+                fd, img_path = tempfile.mkstemp(suffix=".png", prefix=".ocr_", dir=pdf_dir)
+                os.close(fd)
+                try:
+                    pix.save(img_path)
+                    r = subprocess.run([tess, img_path, "stdout", "-l", lang],
+                                       capture_output=True, timeout=120)
+                    txt = r.stdout.decode("utf-8", errors="ignore").strip()
+                    if txt:
+                        out.append(txt)
+                except Exception:
+                    continue
+                finally:
+                    try:
+                        os.unlink(img_path)
+                    except OSError:
+                        pass
+        finally:
+            doc.close()
+        return "\n\n".join(out)
 
 
 def get_available_office_parsers():
