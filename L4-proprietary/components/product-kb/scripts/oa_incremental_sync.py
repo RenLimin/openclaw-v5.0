@@ -155,8 +155,29 @@ class OaIncrSync:
                          "watermark_after": watermark, "dry_run": dry_run,
                          "added": [], "updated": [], "unchanged": [],
                          "no_attachment": [], "errors": []}
+        if not self._ensure_session():
+            raise IncrSyncError("OA 会话建立/刷新失败（含自动重登），终止本轮")
         self.ses = self._build_session()
         self.trash_dir = SYNC_DIR / "trash" / self.run_ts
+
+    def _ensure_session(self) -> bool:
+        """探测 OA 会话；失效则自动 IAM 重登（复用 bangcle-contract refresh_oa_session）。
+
+        无人值守自愈（2026-12-14 补）：定时管线曾因会话过期在 [1/3] 直接失败
+        （ensure_session 只在 fetch_oa_kb 全量里被调用，增量同步只读 cookie 不重登）。
+        """
+        from fetch_oa_kb import ensure_session
+        if ensure_session():
+            return True
+        # 会话失效 -> IAM 重登（headless 自动，凭据在 secrets）
+        try:
+            from services.oa.browser_fallback import refresh_oa_session
+            if refresh_oa_session():
+                return True
+        except Exception as e:
+            print(f"⚠️ 会话重登失败: {e}", file=sys.stderr)
+            return False
+        return False
 
     def _build_session(self) -> requests.Session:
         if not OA_STATE_PATH.exists():
