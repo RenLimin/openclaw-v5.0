@@ -486,6 +486,14 @@ python3 L2-infra/components/session-recovery/scripts/task_tracker.py start \
 **红线：** 禁止把建设后的能力回改进历史版本正文冒充当初设计；用新版本/变更指针并存，保审计链。
 
 
+## Agent 反馈规范（集中单一权威源）★★★（2026-12-14，Rex 拍板）
+
+Agent 所有对外反馈行为（回复内容铁律、格式、进度、阻塞失败、交付汇报、Rex 反馈接收、子 Agent 回执）集中在：
+
+**`docs/conventions/agent-feedback.md`**
+
+该文件与下列散落条款冲突时以它为准；本节下方 delivery-quality 是其中 §6 的完整操作规范。
+
 ## 交付质量反馈闭环 ★★★（2026-10-30，ADR-035 §4）
 
 **Rex 对交付结果提出问题/纠正/质疑时，默认（无需提醒）把每条反馈记入错误库：**

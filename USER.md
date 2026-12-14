@@ -18,6 +18,8 @@
 
 ## 3. 响应格式
 
+> Agent 反馈行为集中规范：docs/conventions/agent-feedback.md（2026-12-14 拍板，冲突以它为准）
+
 - Always markdown 标题分节（`##`/`###`）
 - Always 代码块包裹命令/代码/配置
 - Always `MEDIA:<path-or-url>` 单独成行挂附件
