@@ -490,9 +490,9 @@ python3 L2-infra/components/session-recovery/scripts/task_tracker.py start \
 
 Agent 所有对外反馈行为（回复内容铁律、格式、进度、阻塞失败、交付汇报、Rex 反馈接收、子 Agent 回执）集中在：
 
-**`docs/conventions/agent-feedback.md`**
+**`docs/architecture/RUN-RULES-agent-operation-v1.0.md` §一·b（P0 反馈行为规范）**
 
-该文件与下列散落条款冲突时以它为准；本节下方 delivery-quality 是其中 §6 的完整操作规范。
+该文件与下列散落条款冲突时以它为准；本节下方 delivery-quality 是其中 §四的完整操作规范。
 
 ## 交付质量反馈闭环 ★★★（2026-10-30，ADR-035 §4）
 

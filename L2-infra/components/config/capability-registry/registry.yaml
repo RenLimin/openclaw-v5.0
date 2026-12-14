@@ -1158,14 +1158,14 @@ capabilities:
       - "docs/architecture/BUILD-RULES-AI-capability-engineering-v1.0.md"
 
   - id: run-rules-agent-operation
-    name: 运行与应答统一规则（P0-P3 体系 + 交付质量闭环）
+    name: 运行与应答统一规则 v2.0（P0-P3 体系 + 反馈行为规范 + 交付质量闭环）
     layer: L2
     domain: run-governance
     authority: authoritative
-    interfaces: [run, rules, answer, spec, prompt, contract, delivery, quality, P0, P1, P2, P3]
+    interfaces: [run, rules, answer, spec, prompt, contract, delivery, quality, feedback, P0, P1, P2, P3]
     entry:
       - "docs/architecture/RUN-RULES-agent-operation-v1.0.md"
-    notes: "Agent 运行时的统一应答规则：P0 身份宪法 → P1 通用应答契约（answer-spec + format-spec）→ P2 域应答契约 → P3 技能层 + 交付质量反馈闭环。"
+    notes: "Agent 运行时的统一应答与反馈规则：P0 身份宪法 → §一·b P0 反馈行为规范（Agent→Rex 反馈统一口径，2026-12-14 并入原 agent-feedback）→ P1 通用应答契约（answer-spec + format-spec）→ P2 域应答契约 → P3 技能层 + 交付质量反馈闭环。"
     supersedes: []
 
   - id: incident-redlines-index

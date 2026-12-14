@@ -71,7 +71,8 @@
 | **B4 交付质量闭环** | L2-infra/components/delivery-quality/ · AGENTS.md §交付质量反馈闭环 | 反馈→record→review→反哺 P2/黄金 fixture；复发高危反哺 |
 | **B5 应答契约校验** | L2-infra/prompts/tools/check_answer_contract.py · pre-commit step 4 | 黄金基准比对；无信封/无时间戳/静默降级即拦截 |
 | **B6 运行时编排卫生** | RUN-RULES §六 · AGENTS.md §子 Agent 生命周期收尾 | spawn 后核实真启动；widget/进度卡反向清理；残骸三件套（会话壳/UI 卡/进程）；中断限流重启后先盘点再重派 |
-| **B7 Git 协作隔离纪律** | RUN-RULES §七 · AGENTS.md §会话间 Git 隔离与推送协作 | 推前必 fetch + fast-forward 检查；冲突即暂停业务；禁强推；备份再 rebase；生成物冲突重生成
+| **B7 Git 协作隔离纪律** | RUN-RULES §七 · AGENTS.md §会话间 Git 隔离与推送协作 | 推前必 fetch + fast-forward 检查；冲突即暂停业务；禁强推；备份再 rebase；生成物冲突重生成 |
+| **B8 反馈行为规范** | RUN-RULES §一·b（原 docs/conventions/agent-feedback.md，2026-12-14 并入）· SOUL.md 模型信息透明 · USER.md §3 · AGENTS.md 反馈规范 | Agent → Rex 反馈统一口径：内容铁律（诚实/立场/复述）、格式、进度、阻塞失败 5 要素、交付汇报；Rex 反馈记账（delivery-quality）；子 Agent 回执规范；红线速查 11 条 |
 
 ## 3. 族 C：工程纪律（防事故红线——保持独立，不并入 A/B）
 
@@ -119,6 +120,6 @@
 ## 5. 结论与下一步
 
 - **当前规则分散在 5+ 处**：AGENTS.md（40+ 标题）· docs/conventions（4 件）· ADR 目录（37 个）· prompts 契约层（P1×2 + P2×3）· pre-commit asset_gate（11 步）· 各治理组件 README。
-- **两大族归属清晰**：族 A（资产建设）→ 统一为 BUILD-RULES v2.0；族 B（运行应答）→ 统一为 RUN-RULES v1.0（或并入 ADR-035 体系扩展）；族 C（工程纪律）→ 保持独立但建立索引。
+- **两大族归属清晰**：族 A（资产建设）→ 统一为 BUILD-RULES v2.0；族 B（运行应答）→ 统一为 RUN-RULES v2.0（含反馈行为规范 B8，2026-12-14 并入原 agent-feedback）；族 C（工程纪律）→ 保持独立但建立索引。
 - **优先级体系**：P0 > 安全红线 > 族 C > 族 A > 族 B > P3，冲突仲裁规则 6 条。
-- **下一步建设**：① 族 A 统一为 BUILD-RULES v2.0（在 v1.0 基础上挂接全部 22 条现有门禁）② 族 B 统一为 RUN-RULES v1.0 ③ 族 C 建立事故红线索引表 ④ 全规则挂优先级。
+- **下一步建设**：① 族 A 统一为 BUILD-RULES v2.0（在 v1.0 基础上挂接全部 22 条现有门禁）② 族 B 统一为 RUN-RULES v2.0 ✅（2026-12-14 已含反馈行为） ③ 族 C 建立事故红线索引表 ④ 全规则挂优先级。

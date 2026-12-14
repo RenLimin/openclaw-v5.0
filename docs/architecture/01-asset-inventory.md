@@ -586,7 +586,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 | `skill-product-kb` | 产品知识库（skill） | — | L4 | `L4-proprietary/skills/product-kb/SKILL.md` |
 | `skill-product-manager-expert` | 产品管理专家（skill，统一入口） | — | L4 | `L4-proprietary/skills/product-manager-expert/SKILL.md` |
 | `build-rules-ai-capability` | 资产建设统一规则（Ontology×Harness×FDE 三支柱） | — | L2 | `docs/architecture/BUILD-RULES-asset-construction-v2.0.md` |
-| `run-rules-agent-operation` | 运行与应答统一规则（P0-P3 体系 + 交付质量闭环） | — | L2 | `docs/architecture/RUN-RULES-agent-operation-v1.0.md` |
+| `run-rules-agent-operation` | 运行与应答统一规则 v2.0（P0-P3 体系 + 反馈行为规范 §一·b + 交付质量闭环；2026-12-14 并入原 agent-feedback） | — | L2 | `docs/architecture/RUN-RULES-agent-operation-v1.0.md` |
 | `incident-redlines-index` | 事故红线索引（族 C 工程纪律，16 条） | — | L2 | `docs/architecture/INCIDENT-REDLINES-index-v1.0.md` |
 | `isolation-test-safety` | 隔离测试防误触门禁（set -euo pipefail + cd 保护） | — | L2 | `L2-infra/components/config/isolation_test_safety_check.py` |
 | `rules-map-system-norms` | 系统规范全景图（规则地图 + 优先级关系） | — | L2 | `docs/architecture/RULES-MAP-system-norms-v1.0.md` |
