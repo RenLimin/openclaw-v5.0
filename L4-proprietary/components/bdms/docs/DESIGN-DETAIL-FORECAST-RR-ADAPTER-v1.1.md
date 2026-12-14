@@ -6,7 +6,7 @@
 > 作者：Jerry | 状态：**Rex 已审 v1.0；v1.1 为据库内实证的施工定稿**
 > 性质：**增量设计，不改 v1.0 已有行为**；与 v1.0 冲突处以本文为准。
 > 前序：`DESIGN-DETAIL-FORECAST-RR-ADAPTER-v1.0.md`（初稿+r2，保留审计链，不回改）。
-> 大纲一致性：与 `DESIGN-OUTLINE-v2.2.md`（r4，收入管理模块）主链路 / 数据源 / 手动触发哲学一致。
+> 大纲一致性：与 `DESIGN-OUTLINE-v2.2.md`（r5，收入管理模块）主链路 / 数据源 / 手动触发哲学一致。
 > 模块归属（r4 对齐）：本功能隶属统一的**「收入管理」模块（Revenue Management）·功能③「收入预测」**（核心＝月度确认收入，扩展＝收入分析/收入预测）。模块/功能为 r4 中文产品称谓，代码标识符不变：物理目录 `modules/revenue_forecast`、前缀 `forecast_` 暂保留。
 
 ---
@@ -18,7 +18,8 @@
 - 26 期财报已全部摄入 `rr_sheet_row` / `rr_sheet_meta` 宽表（revenue_analysis 摄取层）。
 - **目标**：提供第二个并列入口——不重新上传 Excel，直接从已入库的 `rr_sheet_row` 重建当季 forecast，
   在 BDMS 页面**手动按钮触发**（无定时任务）。
-- **非目标**：不接 ONES（Part B 已确认 ONES 不提供确收金额/确收日期，原生链关闭）；不做批量历史回填（forecast 定位"最新为准 + 上版快照"）。
+- **非目标**：本详设只覆盖 Part A（财报内履约义务），**不含 Part B 新立项增量**；不做批量历史回填（forecast 定位"最新为准 + 上版快照"）。
+  > r5 注记：Part B **不再是"关闭"**——按大纲 r5 重定义为 **OA×ONES 组合源**（金额取 OA 合同报价明细「分项签约总金额」、日期取 ONES 预估交付完成日期），另立详设，依赖 GAP-2/3/4。早期"Part B 关闭"结论仅指"ONES 不直接提供确收金额"。
 
 ## 1. 架构定位：内部整表重建源，不是 Provider
 
@@ -132,7 +133,7 @@ POST /api/forecast/refresh
 
 ## 9. 明确不做
 
-- 不实现 provider/fetch、不接 ONES（Part B 关闭）；
+- 不实现 provider/fetch；Part A 不依赖 ONES/OA（Part B 组合源另立详设，见大纲 r5）；
 - 不做 26 期批量历史回填（仅按选定账期单期刷新；如未来需要另立项）；
 - 不改 v1.0 上传/导出/查询既有契约；不引入定时任务/调度。
 
@@ -145,3 +146,4 @@ POST /api/forecast/refresh
 | 2026-12-14 | **v1.1** | 据库内实证定稿：parser 吃内存 Workbook；列位写死+实际列按连续月份表头；宽表存字母列不存表头；row_index 偏 3；新建独立 `rr_rebuild.py`（不复用 exporter）；抽 `_compute_and_save` 共用后段；补同输入等价性验收 |
 | 2026-12-14 | v1.1-r3note | 模块归属措辞对齐大纲 r3（确认收入模块·功能③）；技术设计不变 |
 | 2026-12-14 | v1.1-r4note | 模块/功能更名对齐大纲 r4：「收入管理」·功能③「收入预测」；代码标识符与技术设计不变 |
+| 2026-12-14 | v1.1-r5note | Part B 表述对齐大纲 r5：由"关闭"改为 OA×ONES 组合源（金额=OA分项报价、日期=ONES plan_end），另立详设、依赖 GAP-2/3/4；本详设范围仍仅 Part A |
