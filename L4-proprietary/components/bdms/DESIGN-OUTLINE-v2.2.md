@@ -50,12 +50,13 @@ Rex（2026-12-14）核对实际业务链路后指出 v2.1 大纲两处落后于�
 交付口径确收分析(revenue_analysis)
       │
       ▼
-交付口径确收预测(revenue_forecast)   ← 待建 / 待完善
+交付口径确收预测(revenue_forecast)   ← v1.0 已建成（Part A）；rr 刷新入口建设中
 ```
 
 - **交付口径交付月报 → 财务口径确认收入 → 交付口径确收分析 → 交付口径确收预测**
 - 代码实证：`revenue_analysis/exporter.py`「数据全部来自 rr_sheet_row / ra_trend_*，不重算、不读财报之外」；
   `revenue_analysis/service.py::_require_delivery_report` 强制当月交付月报前置。
+- **forecast 数据源双入口**（2026-12-14 勘误）：Part A 财报输入支持①页面上传 Excel（既有）；②从已入库 `rr_sheet_row` 宽表一键「刷新」（RR-Adapter，手动触发、无定时任务）。两者均走同一 `parse_report→engine→落库` 主链，`source` 取 `report|rr`。
 
 ### 2.2 与 v2.1 的差异
 
@@ -72,7 +73,7 @@ Rex（2026-12-14）核对实际业务链路后指出 v2.1 大纲两处落后于�
 | 3 | delivery_report 交付月报 | `dr_` | 逻辑建成；**测试数据已清空（0 行）** |
 | 4a | **revenue 财务确认收入** | `rr_` | ✅ 26 账期真实财报 762,842 行 |
 | 4b | **revenue_analysis 交付确收分析** | `ra_` | 逻辑建成；结果表空，待真实月报驱动重算 |
-| 4c | **revenue_forecast 确收预测** | `forecast_` | ⬜ **待建/待完善**（4 表全空） |
+| 4c | **revenue_forecast 确收预测** | `forecast_` | ✅ **v1.0 已建成**（Part A：上传解析+双口径+快照；202609/202611 两期已落库，202611 current）；rr 刷新入口建设中 |
 | 5 | profit_management 项目利润（财务支线） | `pf_`/`ct_` | 已建，表空（成本数据待导入） |
 | 6 | dashboard / cockpit 驾驶舱 | `db_`/`cockpit_` | ✅ 已上线（cockpit 即首页，见 DESIGN-COCKPIT-AS-HOME-v1.0） |
 | 7 | integration 数据集成 | `int_`/`ones_` | ONES 快照已落地（impl 185,693 / ticket 94,016）；调度暂存表空（人工触发模式） |
@@ -121,7 +122,7 @@ Rex（2026-12-14）核对实际业务链路后指出 v2.1 大纲两处落后于�
 
 ## 4. 待办（下一阶段）
 
-1. **确收预测 `revenue_forecast`**：主链路终点，当前仅模块骨架 + 空表，需出设计（预测口径/算法/快照表）后建设。
+1. **确收预测 `revenue_forecast`**：Part A（财报双口径预测）v1.0 **已建成并落库 202609/202611**；当前在建 = RR-Adapter（从 `rr_sheet_row` 宽表手动刷新，免重复上传，见 `docs/DESIGN-DETAIL-FORECAST-RR-ADAPTER-v1.1.md`）。Part B（ONES 原生动态链）已确认 ONES 不提供确收金额/日期，关闭。
 2. **真实交付月报重灌**：用正式 ONES 数据生成某月交付月报 → 解锁确收分析按真实数据重算（替代被清的 202606 测试件）。
 3. **合同审核 / 项目利润**：表结构就绪，待 OA 合同、工时/差旅成本数据导入。
 4. 本文件经 Rex 审核后，如需合并，可在下一次大纲整版（v2.3）时并入正文；v2.1 维持历史原貌不改写。
@@ -133,3 +134,4 @@ Rex（2026-12-14）核对实际业务链路后指出 v2.1 大纲两处落后于�
 | 日期 | 版本 | 内容 | 依据 |
 |---|---|---|---|
 | 2026-12-14 | v2.2 | 确收口径分两层（revenue / revenue_analysis）；主链路终点改 forecast；profit 降为财务支线；对齐清理后真实数据 | Rex 2026-12-14 核对 + 库内实证 |
+| 2026-12-14 | v2.2-r2 | 勘误 forecast 状态：Part A v1.0 已建成（非"待建/4表全空"），202609/202611 已落库；补数据源双入口（上传 + rr 刷新）；Part B ONES 链关闭 | 库内实证 + Rex 决策 |
