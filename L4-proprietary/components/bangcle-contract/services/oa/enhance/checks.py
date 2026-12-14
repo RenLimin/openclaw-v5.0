@@ -544,4 +544,148 @@ def run_fixed_checks(
             evidence="body/合同含公有云交付信号（%s），未含私有化/驻场信号"
                      % "、".join(h for h in _PUBLIC_CLOUD_HINTS if h in text_all),
             source="body/contract_text"))
+
+    # ---- v1.18 G5：空白占位符 / 附件援引链 / 验收签字人身份（892522 人工退回 3 点）----
+    # 全部基于 contract_text 正文，warn 级，不阻断；附件可得的单据由编排层在
+    # fetch_contract_text 时并入附件文本后重查，此处不伪造「附件已随附」。
+    if text:
+        for _check in (_check_placeholder_blanks, _check_attachment_reference_gap,
+                       _check_acceptance_signer_identity):
+            r = _check(text)
+            if r:
+                results.append(r)
     return results
+
+
+# ======================================================================
+# v1.18 G5：空白占位符 / 附件援引链 / 验收签字人身份（892522 京东人工退回 3 点）
+# ======================================================================
+# 被正文援引为权利义务依据的关键字段（采购单/报价单/验收单常见空白项）
+_KEY_FIELD_HINTS = (
+    "产品使用期限", "产品免费质保期", "免费质保期", "质保期", "使用期限",
+    "验收标准", "验收方式", "产品数量", "数量", "含税总价", "总价", "金额",
+    "交付时间", "服务期限", "有效期", "技术规格", "单价",
+)
+# 空白占位形态（全角/半角）
+_PLACEHOLDER_RE = re.compile(
+    r"【\s*】|【[＿_]{1,6}】|（\s*）|(\s*)\[\]|＿{3,}|_{3,}|××{2,}|XXX+")
+# 「字段名：」后同行无内容（空值单元格）
+_FIELD_EMPTY_VALUE_RE = re.compile(
+    r"(产品使用期限|免费质保期|质保期|使用期限|验收标准|验收方式|产品数量|含税总价|"
+    r"总价|单价|技术规格)\s*[：:]\s*[\r\n]")
+# 验收条款：验收单/确认单/签收 + 签字/盖章
+_ACCEPT_SIGN_RE = re.compile(
+    r"(验收确认单|验收单|验收报告|验收文件|签收[单据]?|确认单)[^。；\n]{0,40}"
+    r"(签字|签章|盖章)")
+# 签字人身份识别信息（职务/授权）
+_SIGNER_IDENTITY_RE = re.compile(
+    r"(项目负责人|项目经理|经办人|授权代表|法定代表人|部门负责人|技术负责人|"
+    r"负责人|签字人[职务为是：:]|经甲方[^。；\n]{0,20}(授权|委派))")
+# 附件援引（以附件为准 / 详见附件 / 见附件）
+_ATTACH_REF_RE = re.compile(
+    r"(以附件|详见附件|见附件|以附件为准|见《?附件)[《《]?([^》】\s，。；、]{2,20})[》》]?")
+_ATTACH_KEY_KIND = ("采购单", "验收单", "清单", "报价单", "技术规格", "订单", "明细")
+
+
+def _check_placeholder_blanks(text: str) -> Optional[CheckResult]:
+    """G5-a：正文空白占位符扫描（892522 采购单模板形态）。"""
+    if not text:
+        return None
+    hits = []
+    for m in _PLACEHOLDER_RE.finditer(text):
+        frag = text[max(0, m.start() - 18): m.end() + 6].replace("\n", " ")
+        hits.append(frag.strip())
+    # 空值单元格（「字段：」后同行无内容）
+    for m in _FIELD_EMPTY_VALUE_RE.finditer(text):
+        frag = m.group(0).replace("\n", " ").strip()
+        hits.append(frag)
+    if not hits:
+        return None
+    # 分档：命中的字段名是否属于「权利义务依据关键字段」
+    key_hits = [h for h in hits if any(k in h for k in _KEY_FIELD_HINTS)]
+    if key_hits:
+        return CheckResult(
+            "placeholder_blanks", "warn",
+            "合同/附件正文存在空白占位符，且涉及权利义务关键字段：%s；"
+            "请逐项填实（此类字段常被正文援引为确定依据，空白将导致条款不可执行）"
+            % "；".join(key_hits[:5]),
+            evidence="占位上下文：%s" % " | ".join(key_hits[:5]),
+            source="contract_text")
+    # 纯格式性占位：仅提示（不阻断）
+    return CheckResult(
+        "placeholder_blanks", "warn",
+        "合同正文存在空白占位符（%d 处）：%s；请确认是否遗漏待填项"
+        % (len(hits), "；".join(hits[:4])),
+        evidence="占位上下文：%s" % " | ".join(hits[:4]),
+        source="contract_text")
+
+
+def _check_attachment_reference_gap(text: str) -> Optional[CheckResult]:
+    """G5-b：正文援引附件（以附件为准）→ 关键字段是否落值校验。
+
+    892522 形态：正文 5.6「质保期的具体时间以附件《采购单》为准」+ 采购单模板
+    `【】` 空白 → 援引链断裂。附件未下载时如实提示，不伪造「已随附」。
+    """
+    if not text:
+        return None
+    refs = []
+    for m in _ATTACH_REF_RE.finditer(text):
+        name = m.group(2).strip("《》 ")
+        if any(k in name for k in _ATTACH_KEY_KIND):
+            # 取该附件名后 200 字窗口，检查是否内嵌关键字段值
+            win = text[m.end(): m.end() + 200]
+            has_field = any(k in win for k in _KEY_FIELD_HINTS)
+            has_blank = bool(_PLACEHOLDER_RE.search(win)) or \
+                bool(_FIELD_EMPTY_VALUE_RE.search(win))
+            refs.append({"name": name, "has_field": has_field,
+                         "has_blank": has_blank,
+                         "ctx": text[max(0, m.start() - 20): m.end() + 10]
+                         .replace("\n", " ").strip()})
+    if not refs:
+        return None
+    key_refs = [r for r in refs if r["has_field"]]
+    if key_refs and all(r["has_blank"] for r in key_refs):
+        return CheckResult(
+            "attachment_reference_gap", "warn",
+            "正文援引附件《%s》作为权利义务依据，但该附件对应关键字段（质保期/使用期限/"
+            "验收标准/数量/总价等）为空白占位，条款不可执行；请填实后再提交"
+            % "、".join(r["name"] for r in key_refs),
+            evidence="援引上下文：%s；空白字段见占位扫描" % key_refs[0]["ctx"],
+            source="contract_text")
+    if key_refs:
+        # 附件关键字段已在正文窗口内落值且无空白 → 援引链完整，pass
+        return CheckResult(
+            "attachment_reference_gap", "pass",
+            "正文援引附件《%s》，关键字段已落值无空白，援引链完整"
+            % "、".join(r["name"] for r in key_refs),
+            evidence="援引上下文：%s" % key_refs[0]["ctx"], source="contract_text")
+    # 附件被援引但正文未内嵌关键字段 → 提示（附件可能单独随附）
+    return CheckResult(
+        "attachment_reference_gap", "warn",
+        "正文援引附件《%s》为准，但正文未见其关键字段落值（数量/总价/质保期/验收标准/"
+        "验收方式）；若附件未随附或仍为模板空白，请补充完整后提交"
+        % "、".join(r["name"] for r in refs),
+        evidence="援引上下文：%s" % " | ".join(r["ctx"] for r in refs[:3]),
+        source="contract_text")
+
+
+def _check_acceptance_signer_identity(text: str) -> Optional[CheckResult]:
+    """G5-c：验收签字人身份识别信息（892522 4.4「甲方签收验收确认单，经甲方签字后生效」）。"""
+    if not text:
+        return None
+    m = _ACCEPT_SIGN_RE.search(text)
+    if not m:
+        return None
+    # 该验收条款窗口内是否已明确签字人职务/授权
+    win = text[m.start(): m.end() + 80]
+    if _SIGNER_IDENTITY_RE.search(win):
+        return CheckResult(
+            "acceptance_signer_identity", "pass",
+            "验收签字人身份识别信息已明确（职务/授权）",
+            evidence=win[:120].replace("\n", " ").strip(), source="contract_text")
+    return CheckResult(
+        "acceptance_signer_identity", "warn",
+        "验收签字人身份识别信息缺失：验收条款仅写「甲方签字/盖章」，未明确签字人职务/"
+        "授权（如项目负责人/经办人/授权代表）；请明确由谁签收验收确认单，避免验收环节"
+        "权责不清（892522 人工退回点 1）",
+        evidence=m.group(0)[:120].replace("\n", " ").strip(), source="contract_text")
