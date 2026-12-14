@@ -477,3 +477,76 @@ def test_real_parse_and_forecast_idempotent_x3():
     results = [forecast(reps[0].rows) for _ in range(3)]
     dicts = [dataclasses.asdict(x) for x in results]
     assert dicts[0] == dicts[1] == dicts[2]
+
+
+# ─────────── 实际列动态识别（202611 列漂移回归，2026-12-14）───────────
+
+def _month_header_202609():
+    """复刻 202609 版式表头：锁定 col15..26，实际 col32..40（1-9 月）。"""
+    h = [f"h{i}" for i in range(45)]
+    for m in range(1, 13):
+        h[14 + m] = f"2026{m:02d}"
+    for m in range(1, 10):
+        h[31 + m] = f"2026{m:02d}"
+    return h
+
+
+def _month_header_202611():
+    """复刻 202611 版式表头：锁定 col15..26；中间插 4 个分析列后实际 col32..42（1-11 月）。"""
+    h = [f"h{i}" for i in range(47)]
+    for m in range(1, 13):
+        h[14 + m] = f"2026{m:02d}"
+    h[28] = "202601-11预计"
+    h[29] = "202601-11确收"
+    h[30] = "202601-11提前完成"
+    h[31] = "202601-11滞后未完成"
+    for m in range(1, 12):
+        h[31 + m] = f"2026{m:02d}"   # idx32..42
+    return h
+
+
+def test_detect_actual_columns_drift():
+    from bdms.modules.revenue_forecast.report_parser import detect_actual_columns
+    assert detect_actual_columns(_month_header_202609()) == (32, 40)
+    assert detect_actual_columns(_month_header_202611()) == (32, 42)
+    # 合成 fixture（无月份名）→ 安全回退写死区间
+    assert detect_actual_columns([f"h{i}" for i in range(45)]) == (32, 40)
+
+
+def test_parser_counts_oct_nov_actual_after_drift():
+    """202611 版式下，实际 10/11 月（col41/42）必须计入 actual_ytd，不漏算。"""
+    from openpyxl import Workbook
+    from bdms.modules.revenue_forecast.report_parser import parse_report
+
+    wb = Workbook()
+    wb.remove(wb.active)
+    bs = wb.create_sheet("预算执行表")
+    bs.append([None] * 47)
+    bs.append([None] * 47)
+    bs.append(_month_header_202611())
+    brow = _blank_row(47)
+    for _i, _v in {0: "新签", 1: "C1", 4: "OB1YS", 6: "OB1", 7: "时点法",
+                   8: 10000.0, 27: 10000.0}.items():
+        brow[_i] = _v
+    brow[15] = 10000.0          # 锁定 1 月
+    brow[32] = 1000.0           # 实际 1 月
+    brow[40] = 2000.0           # 实际 9 月
+    brow[41] = 3000.0           # 实际 10 月（漂移新增）
+    brow[42] = 4000.0           # 实际 11 月（漂移新增）
+    bs.append(brow)
+
+    ds = wb.create_sheet("计划确收底稿")
+    ds.append([None] * 53)
+    ds.append([None] * 53)
+    ds.append([f"h{i}" for i in range(53)])
+    drow = _blank_row(53)
+    for _i, _v in {3: "C1", 7: "OB1", 8: "OB1YS", 10: "N", 11: "CU",
+                   12: "EU", 33: "时点法", 40: 10000.0, 41: 0.0,
+                   42: 10000.0}.items():
+        drow[_i] = _v
+    ds.append(drow)
+
+    rep = parse_report(wb, forecast_year=2026)
+    assert len(rep.rows) == 1
+    # 1+9+10+11 月 = 1000+2000+3000+4000 = 10000（不漏 10/11 月）
+    assert rep.rows[0].actual_ytd == pytest.approx(10000.0)

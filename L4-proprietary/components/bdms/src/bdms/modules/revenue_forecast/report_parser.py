@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import datetime
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional, Union
@@ -60,6 +61,33 @@ NO_BUDGET_TOKEN = "2026年无预算ID"
 
 # 恒等式容差（元）——财报为人民币分级精度
 IDENTITY_TOL = 0.01
+
+_MONTH_COL_RE = re.compile(r"^(20\d{2})(0[1-9]|1[0-2])$")
+
+
+def detect_actual_columns(header) -> tuple[int, int]:
+    """按表头动态识别「实际确收逐月列」区间（0-based，闭区间）。
+
+    锁定逐月列恒为 col15..26；实际列是其后最后一段连续的 YYYYMM 月份列。
+      - 202609 版式：实际 col32..40（1-9 月，9 列）
+      - 202611 版式：中间插入 4 个分析列后，实际变为 col32..42（1-11 月，11 列）
+    若表头无可识别月份列（合成 fixture / 异常版式），回退写死的
+    B_ACTUAL_START..B_ACTUAL_END，保持向后兼容。
+    """
+    idxs = [
+        i for i, v in enumerate(header)
+        if v is not None and _MONTH_COL_RE.match(str(v).strip())
+    ]
+    after = [i for i in idxs if i > B_LOCKED_END]
+    if not after:
+        return B_ACTUAL_START, B_ACTUAL_END
+    run_start = run_end = after[-1]
+    for i in reversed(after[:-1]):
+        if i == run_start - 1:
+            run_start = i
+        else:
+            break
+    return run_start, run_end
 
 
 # ─── 数据结构（DESIGN-DETAIL §3 内核部分）───
@@ -203,6 +231,11 @@ def parse_report(
 
         # 1) 预算执行表 → 索引 + E1 校验
         budget_ws = wb[SHEET_BUDGET]
+        _budget_header = next(
+            budget_ws.iter_rows(min_row=HEADER_ROW, max_row=HEADER_ROW,
+                                values_only=True)
+        )
+        actual_start, actual_end = detect_actual_columns(_budget_header)
         budget_by_current: dict[str, tuple] = {}
         budget_by_budget_id: dict[str, tuple] = {}
         budget_rows = 0
@@ -285,7 +318,7 @@ def parse_report(
                 )
                 actual_ytd = sum(
                     to_float(braw[i])
-                    for i in range(B_ACTUAL_START, B_ACTUAL_END + 1)
+                    for i in range(actual_start, actual_end + 1)
                 )
                 category_group = to_text(braw[B_GROUP])
                 locked_year = to_float(braw[B_LOCKED_YEAR])
