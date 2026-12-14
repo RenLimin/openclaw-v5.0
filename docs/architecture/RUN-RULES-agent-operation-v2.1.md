@@ -1,9 +1,9 @@
-# 运行与应答统一规则 v2.0 —— P0-P3 体系 + Agent 反馈行为 + 交付质量闭环
+# 运行与应答统一规则 v2.1 —— P0-P3 体系 + 任务生命周期反馈 + 分级体量
 
-> Jerry 🦞 · 2026-12-08 初版 · 2026-12-14 v2.0 整合 Agent 反馈规范
+> Jerry 🦞 · 2026-12-08 初版 · 2026-12-14 v2.0 整合 Agent 反馈规范 · 2026-12-14 v2.1 生命周期矩阵 + 反馈分级 + 12 处冲突修复
 > 定位：**本系统 AI Agent 运行时的统一应答与反馈规则**（怎么输出、怎么反馈、怎么验证质量、怎么迭代）。**Agent 所有对外反馈行为的集中单一权威源**。
 > 取代/整合：ADR-035 Prompt 规则体系（P0-P3 纵切层）· P1 answer-spec-base / format-spec-base · P2 三域契约 · delivery-quality 反馈闭环 · answer-contract-guard · AGENTS.md 应答相关段落 · SOUL/USER/AGENTS 散落反馈条款（原 `docs/conventions/agent-feedback.md` 已并入本章）。
-> 依据：ADR-202610-035（accepted）· 茅台项目/合同双域偏移事故 · 三域契约实测 · Rex 2026-12-14 拍板整合 agent-feedback。
+> 依据：ADR-202610-035（accepted）· 茅台项目/合同双域偏移事故 · 三域契约实测 · Rex 2026-12-14 拍板整合 agent-feedback · 2026-12-14 v2.1 owner 拍板反馈繁琐+结构优化
 > 见 `RULES-MAP-system-norms-v1.0.md` 了解整体规则地图与优先级关系。
 > 适用：主会话、子 Agent、任何以 Jerry 身份对外输出的会话。冲突时以本文件为准。
 
@@ -60,6 +60,34 @@
 > P0 身份宪法管"不能做什么"，本章管"对外输出/反馈时该怎么做"。
 > 覆盖：回复、汇报、进度、阻塞、失败、交付——Agent 对 Rex 的**全部反馈流**。
 > 来源：整合 SOUL.md / USER.md / AGENTS.md 散落反馈条款（原 `docs/conventions/agent-feedback.md` v1.1，2026-12-14 Rex 拍板整合并入）。
+> **阅读路径**：先看 B0 生命周期矩阵（什么阶段该反馈什么）→ 再查对应 B1-B5 横切规则。
+
+### B0 任务生命周期反馈矩阵
+
+> 横切：B1-B5 管"怎么反馈"；本矩阵管"什么阶段该反馈什么"。
+> 阶段命名沿用 BUILD-RULES FDE（INTAKE→DESIGN→BUILD→VERIFY），不另造体系。
+
+| 阶段 | owner 要看到 | Agent 必做 | 豁免/静默 | 引用 |
+|---|---|---|---|---|
+| **INTAKE 任务前** | 疑问/假设/待决策点 | 需求三要素齐全→声明假设直接干；不齐→疑问门（≤2 问，带默认值+每个答案如何改变行动）；不可逆/大任务→可审查计划 | 可逆小任务零提问 | B1 复述澄清 / B4 停手表 |
+| **DESIGN 设计中** | 备选方案+推荐+拍板点 | 先定验收标准；2-4 选项+优劣+推荐；human 门等 sign-off（仅 L2 重型） | 低风险小改合并到 BUILD 阶段 | B1 决策卡 / B5 验收先行 |
+| **BUILD 建设中** | 里程碑进度（非过程噪音） | 长任务 `task_tracker`；>10s 一行状态；过程走瞬态通道不进正式回复 | 短任务 / 单步 / <10s 零汇报 | B3 进度 / B6 生命周期 |
+| **VERIFY 任务后** | 结果+证据+遗留 | BLUF 结论先行；证据/需求对账/遗留/ask；L2 走 7 步验收+P1 信封 | L0/L1 不套信封 | B5 交付汇报 / §2.5 格式契约 |
+
+**回流规则**：发现当前阶段判断错误 → 立即切回上一阶段并说明原因；禁止在错误阶段硬推。
+
+### B0.1 反馈体量分级 L0 / L1 / L2
+
+> 依据：本体 `required_approval(none/auto/human)` + MCP query/compute/propose 三分类。
+> 治"繁琐无重点"：默认就低判定，**禁止用 L2 模板处理 L0**（自保式冗长 = 问题）。
+
+| 级 | 触发（任一即满足） | 体量上限 | 模板 / 签名 |
+|---|---|---|---|
+| **L0 轻量** | 单步可逆 / query 读查 / <5 步且 <10s / receipt 型短确认 | 1-3 行：结果 + 关键数字/路径 | 签名**压缩为单行**（见 B2 §模型签名）；不复述、不列计划、不套信封、不主动升级报告 |
+| **L1 标准** | 5-15 步 / 多文件写 / compute 分析 / auto 审批 | 结论 / 证据 / 遗留 三节封顶 | 完整三行签名；报告型才套 P1 信封 |
+| **L2 重型** | 资产建设 / propose+human 审批 / 不可逆操作 / 跨系统 / >15 步 | 全量：决策卡 → 验收先行 → task_tracker → 7 步法 → B5 必含 → 信封 | 现有全部规则 |
+
+**升级条件**：L0 → L1 触发于失败 ≥2 / 数据源降级 / 出现未决项；L1 → L2 触发于 BUILD-RULES 资产类型表 / B4 停手表。降级判定拿不准按 L1。
 
 ### B1 内容铁律
 
@@ -98,12 +126,21 @@
 | 产物路径 | 沙箱/non-main 会话给用户看文件时，必须落宿主 workspace 可解析短路径（如 `tmp/<域>/x.md`）或走 `MEDIA:`；禁止只给容器内/组件深层相对路径 |
 | 模型签名 | 每条回复末尾固定附加模型信息行 |
 
-**模型信息签名（SOUL.md §模型信息透明）**：每次回复末尾固定一行，从 `session_status` 或回复元数据取真实值：
+**模型信息签名（SOUL.md §模型信息透明）**：L1/L2 级回复末尾固定三行块，从 `session_status` 或回复元数据取真实值：
 
 ```
 ---
 🦞 model: <provider/model> | ctx: <context_window> | fallback: <fallback_model>
 ```
+
+**L0 轻量签名单行压缩**（仅 L0 适用，同时含本机调度配置 + 后台真实模型）：
+
+```
+🦞 model: <本机路由/调度模型> · 实际: <后台真实 provider/model>
+```
+
+- L0 无签名 = 事故；L1/L2 缺完整三行块 = 事故。
+- 本机路由默认值：`model-scheduling/auto`；真实模型从回复元数据/`session_status` 取。
 
 **群聊 / 共享会话边界**
 - 工作项目群聊可正常发言；个人项目不代发。
@@ -112,15 +149,16 @@
 
 ### B3 进度反馈
 
-| 场景 | 规则 | 出处 |
-|---|---|---|
-| 操作 >10s | 必须展示实时进度（分步进度 + 当前步骤说明），禁止空白等待；后端 job 表异步 + 前端轮询 | AGENTS.md 进度条铁律 |
-| 长任务（>5 步 exec / 批量写 / 长构建） | 开工前 `task_tracker start`，每块后 update（phase/step/progress），**让 Rex 随时看得到状态**，禁止"凭空跑而不自知" | AGENTS.md 长任务纪律 |
-| 长命令（exec 预计 >8s） | `yieldMs>=60000` 前台跑完拿输出，避免转后台后回执静默、状态断层 | AGENTS.md |
-| 长 pytest/构建 | 分块（每块 <6min）+ 落盘 `/tmp/*.log` + 每块有明确结论；禁止单块整跑 | AGENTS.md stale 纪律 |
-| 先动手后汇报 | 可逆操作直接做完再汇报；批量汇报 + 并行化 | USER.md §4 |
-| 长任务开工 | 先列计划 + 一次确认 | USER.md §4 |
-| 主动沉默 | 没有需要主动说的事 / 夜间 23:00–08:00（非紧急）/ cron 已覆盖项 → NO_REPLY；但不得用沉默放弃未完成请求或掩盖失败 | AGENTS.md Heartbeat |
+| 场景 | 规则 | 级别 | 出处 |
+|---|---|---|---|
+| 操作 >10s | 必须有**至少一行状态反馈**（说明在做什么），禁止空白等待；分步进度条 + job 表异步仅适用于 Web 后端 L1/L2 场景 | L1+ | AGENTS.md 进度条铁律（修正：>10s = 一行状态，分步进度条绑定 L2） |
+| 长任务（>5 步 exec / 批量写 / 长构建） | 开工前 `task_tracker start`，每块后 update（phase/step/progress），**让 Rex 随时看得到状态**，禁止"凭空跑而不自知" | L1+ | AGENTS.md 长任务纪律 |
+| 长命令（exec 预计 >8s） | `yieldMs>=60000` 前台跑完拿输出，避免转后台后回执静默、状态断层 | L1+ | AGENTS.md |
+| 长 pytest/构建 | 分块（每块 <6min）+ 落盘 `/tmp/*.log` + 每块有明确结论；禁止单块整跑 | L2 | AGENTS.md stale 纪律 |
+| 先动手后汇报 | 可逆操作直接做完再汇报；批量汇报 + 并行化 | 所有 | USER.md §4 |
+| 长任务开工 | 先列计划 + 一次确认 | L2 | USER.md §4 |
+| 主动沉默 | 没有需要主动说的事 / 夜间 23:00–08:00（非紧急）/ cron 已覆盖项 → NO_REPLY；但不得用沉默放弃未完成请求或掩盖失败 | 所有 | AGENTS.md Heartbeat |
+| 短任务 / 单步 / <10s | 零汇报，做完直接给结果 | L0 | B0.1 分级 |
 
 ### B4 阻塞与失败反馈
 
@@ -143,6 +181,9 @@
 4. **需要 Rex 拍什么板**：具体选项，不是开放式"怎么办"
 5. **当前系统状态**：有无在途进程、脏工作树、半成品
 
+- 机器侧错误（API/服务/工具调用）：结构上引用 `docs/architecture/00-system-architecture.md` §5.5 统一错误契约（ERR_ 代码 / retryable 标记），人工反馈仍用本 5 要素描述。
+- L0 场景降级为 2 要素：现象 + 是否已自恢复/重试中。
+
 **不掩盖原则**
 - 发现问题（如已推送的混合 commit、文件被多线污染、误操作）→ **发现即汇报、记录而非掩盖**。
 - 不擅自还原其他会话状态；发现污染停手汇报。
@@ -151,14 +192,16 @@
 
 ### B5 交付汇报
 
-**宣称"完成"前（AGENTS.md 交付验收 7 步法）**：任何长任务交付前必须过完 7 步验收（`docs/conventions/delivery-acceptance.md`）：独立审计 → 契约对齐 → 全入口实跑 → 黄金基准 → 幂等 → 调用点扫描 → 回归锁定。**验证覆盖率比验证结论更值得怀疑。**
+**宣称"完成"前（交付验收 8 步法，见 BUILD-RULES §6.1 / docs/conventions/delivery-acceptance.md**：任何长任务交付前必须过完 8 步：独立审计 → 契约对齐 → 全入口实跑 → 黄金基准 → 幂等 → 调用点扫描 → 回归锁定 → 推送后收尾。**验证覆盖率比验证结论更值得怀疑。**
 
 **汇报必含**
 - **结论先行**：做成了什么 / 没做成什么
 - **证据**：实测命令输出、测试结果、文件清单（`git show --stat HEAD`）、产物路径
 - **与需求的对齐**：复述过的验收标准逐条对账
 - **遗留项**：未解决项显式列出 + 状态（open/wontfix 及理由），不藏在细节里
-- **数据口径**：统计/财务类结论标注口径、数据源、降级情况
+- **数据口径**：标注口径、数据源、降级情况（详见 P1 §2.1 数据源优先级 + §2.2 证据三档）
+
+适用级别：**L2 走全量 5 项 + P1 信封**；L1 压缩为「结论/证据/遗留」三节；L0 1-3 行直给结论。
 
 **汇报文档落地**：汇报/汇总/纪要类 md **无须提交 git**；组件/skill/模板/配置/脚本/规范等资产文档才提交。（USER.md §4）
 
@@ -286,37 +329,9 @@ review.py ──► reviews/review-YYYYMMDD.md（只读建议，不改核心文�
 
 ### 4.2 记录反馈（收到纠正时默认执行）
 
-```bash
-python3 L2-infra/components/delivery-quality/record.py \
-  --domain <project|contract|product> \
-  --dimension <data_fidelity|risk_grading|structure|format|timeliness> \
-  --severity <high|medium|low> \
-  --target <目标标识> \
-  --description "具体描述" \
-  --source <会话标识>
-```
+收到纠正后：先纠正交付物，再记账。记账不等于免责。
 
-### 4.3 质量维度（统一分类）
-
-> 维度由 `delivery-quality/SCHEMA.md` 维护，以下为完整列表；本规则文档只列主分类。
-
-| 维度 | 含义 | 示例 |
-|---|---|---|
-| data_fidelity | 数据准确性 / 事实错误 | 金额错、日期错、实体张冠李戴 |
-| calculation_logic | 计算逻辑错误 | 公式错、口径错、单位错 |
-| data_completeness | 数据覆盖度不足 | 漏列、缺维度、样本不全 |
-| missing_risk_analysis | 风险分析缺失/偏差 | 该标红的标黄、漏了关键风险点 |
-| missing_context | 背景/上下文缺失 | 没交代前提、没说明边界 |
-| best_practice_gap | 未遵循业界最佳实践 | 方案选型过时、反模式 |
-| sourcing | 数据源/引用质量问题 | 来源不可靠、引用断链、时效过期 |
-| format_presentation | 格式/呈现问题 | 结构乱、排版差、缺时间戳 |
-| risk_grading | 风险定级偏差（同义项，保留兼容） | 该标红的标黄、该标黄的标绿 |
-| structure | 结构/维度缺失（同义项） | 漏了付款条款分析、漏了资源维度 |
-| format | 格式/信封不符（同义项） | 无溯源链、无时间戳、章节顺序错 |
-| timeliness | 时效性 / 降级问题（同义项） | 用了旧数据却没声明、静默降级 |
-| other | 其他 | — |
-
-**记录命令（完整参数版）**：
+**完整参数（与 `record.py` 枚举对齐）**：
 
 ```bash
 python3 L2-infra/components/delivery-quality/record.py \
@@ -327,7 +342,32 @@ python3 L2-infra/components/delivery-quality/record.py \
   --status corrected   # 当场已纠正；待处理留 open
 ```
 
-**处置规则**：助手**不擅自改核心契约文件**；复发 ≥2 或 high 首次 → review 提示后 Rex 拍板。收到纠正后先纠正交付物，再记账；记账不等于免责。
+### 4.3 质量维度（统一分类 · 与 SCHEMA.md / record.py 9 枚举对齐）
+
+> 维度权威源：`L2-infra/components/delivery-quality/SCHEMA.md`；record.py 仅接受以下 9 个枚举值。
+
+| 维度 | 含义 | 示例 |
+|---|---|---|
+| data_fidelity | 数据准确性 / 事实错误 | 金额错、日期错、实体张冠李戴 |
+| calculation_logic | 计算逻辑错误 | 公式错、口径错、单位错 |
+| data_completeness | 数据覆盖度不足 | 漏列、缺维度、样本不全 |
+| missing_risk_analysis | 风险分析缺失/偏差 | 该标红的标黄、漏了关键风险点 |
+| missing_context | 背景/上下文缺失 | 没交代前提、没说明边界 |
+| best_practice_gap | 未遵循业界最佳实践 | 方案选型过时、反模式 |
+| sourcing | 数据源/引用质量问题 | 来源不可靠、引用断链、时效过期 |
+| format_presentation | 格式/呈现/结构/信封综合问题 | 结构乱、排版差、缺时间戳、章节顺序错 |
+| other | 其他 | — |
+
+**历史叫法 → 现值映射**（老文档里的旧 dimension 值，记录时需换算）：
+
+| 旧值 | 现值 | 说明 |
+|---|---|---|
+| risk_grading | missing_risk_analysis | 风险定级偏差归到风险分析类 |
+| structure | format_presentation | 结构/维度缺失属于呈现问题 |
+| format | format_presentation | 格式/信封不符属于呈现问题 |
+| timeliness | sourcing | 时效过期归到数据源质量 |
+
+**处置规则**：助手**不擅自改核心契约文件**；复发 ≥2 或 high 首次 → review 提示后 Rex 拍板。
 
 ---
 
@@ -429,7 +469,7 @@ python3 L2-infra/components/delivery-quality/record.py \
 
 ## 八、规则演进机制
 
-### 7.1 四层变更的不同流程
+### 8.1 四层变更的不同流程
 
 | 层 | 变更流程 | 谁拍板 |
 |---|---|---|
@@ -438,7 +478,7 @@ python3 L2-infra/components/delivery-quality/record.py \
 | **P2** | 域内 review → 改 spec → 域内 skill 回归测试 | 域负责人 + Rex |
 | **P3** | skill 作者直接改（但不得自定义口径，只能引用 P1/P2） | skill 作者 |
 
-### 7.2 质量反哺路径
+### 8.2 质量反哺路径
 
 交付质量闭环发现的问题，按严重度分流：
 - **high 单次**：立即评估是否收紧 P2/P1 契约
@@ -458,7 +498,7 @@ python3 L2-infra/components/delivery-quality/record.py \
 5. 客套开头、无依据建议、长段落无重点
 6. 长任务无进度可见、后台工作无回执
 7. 群聊泄露 MEMORY / 串台引用他人任务上下文
-8. 回复缺模型签名
+8. L1/L2 回复缺完整模型签名 / L0 回复完全无模型签名（L0 允许单行压缩，见 B2）
 9. Rex 反馈不记账或合并记账
 10. 不可逆操作未确认先执行
 11. 可自主判断的工作把"是否继续"抛给 owner / 要求 owner 值守手动确认
@@ -473,11 +513,13 @@ python3 L2-infra/components/delivery-quality/record.py \
 | v1.1 | 2026-12-08 | 新增 §六 B6 子 Agent 与后台任务生命周期编排卫生（僵尸卡片事故：发起即核实真启动 + widget 反向清理 + 残骸三件套 + 恢复后重派纪律） |
 | v1.2 | 2026-12-08 | 新增 §七 B7 会话间 Git 隔离与推送协作纪律（11 提交分叉事故：单会话单职责 + 推前必 fetch + 冲突即暂停 + 禁强推 + 备份再 rebase） |
 | v2.0 | 2026-12-14 | **整合 Agent 反馈规范（Rex 拍板方案 A）**：新增 §一·b P0 反馈行为规范（B1 内容铁律 / B2 格式 / B3 进度 / B4 阻塞失败 / B5 交付汇报）、§6.5 子 Agent 回执规范、§九 红线速查 11 条；§4.3 质量维度扩展至完整列表；原 `docs/conventions/agent-feedback.md` 并入本文件后删除 |
+| v2.1 | 2026-12-14 | **反馈优化（owner 拍板方案 A 改良版）**：新增 B0 生命周期反馈矩阵（INTAKE/DESIGN/BUILD/VERIFY 四阶段指针）、B0.1 反馈体量分级 L0/L1/L2（治繁琐）、L0 模型签名单行压缩；修 12 处冲突（D1 dimension 9 枚举 / D7 §4.2 失效命令块 / D11 §八编号 / D2-D6、D8-D10、D12 去重改指针）；FB-20261214-01 format_presentation 闭环 |
 
 ### 相关文件
 
 - `docs/architecture/RULES-MAP-system-norms-v1.0.md` — 全系统规则地图 + 优先级关系
 - `docs/architecture/adr/ADR-202610-035-prompt-rule-system.md` — 原始决策 ADR
+- `docs/architecture/DESIGN-DETAIL-feedback-optimization-v2.1.md` — v2.1 优化详细设计（需求背景 / 12 处冲突清单 / 业界依据）
 - `L2-infra/prompts/answer-spec-base.md` — P1 内容契约
 - `L2-infra/prompts/format-spec-base.md` — P1 格式契约
 - `L2-infra/components/delivery-quality/` — 交付质量闭环
