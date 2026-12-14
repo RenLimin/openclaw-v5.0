@@ -64,6 +64,8 @@ class ApprovalEntry:
     time: str          # log_operatetime
     receivers: str     # receiveUser
     log_id: str        # logid
+    opinion_images: List[str] = field(default_factory=list)  # v1.20 G6：备注内嵌图片引用
+    opinion_ocr: str = ""  # v1.20 G6：备注图片 OCR 文本并入（本地 tesseract，不外发）
 
 
 @dataclass
@@ -106,6 +108,31 @@ def normalize_opinion(html: Any) -> str:
     text = re.sub(r"<[^>]+>", "", text)
     text = re.sub(r"\s+", " ", text)
     return text.strip()
+
+
+_IMG_SRC_RE = re.compile('<img[^>]+src="?([^" >]+)"?[^>]*>', re.I)
+_IMG_ALT_RE = re.compile('<img[^>]+alt="?([^" >]+)"?', re.I)
+
+
+def extract_opinion_images(html: Any) -> List[str]:
+    """OA log_remarkHtml 内嵌图片引用提取（v1.20 G6）。
+
+    OA 审批意见图片（892523/892522 人工证据截图）以 FileDownload src 形式内嵌
+    在 remark HTML 中；原 normalize_opinion 去标签时被静默丢弃，人工退回的
+    **核心证据**丢失。这里仅提取引用（纯函数，不下载、不 OCR）。
+    """
+    if html is None:
+        return []
+    text = str(html)
+    out: List[str] = []
+    seen: set = set()
+    for m in _IMG_SRC_RE.finditer(text):
+        src = m.group(1).strip().strip("\"'")
+        if not src or src in seen:
+            continue
+        seen.add(src)
+        out.append(src)
+    return out
 
 
 def _s(value: Any) -> str:
@@ -152,6 +179,7 @@ def build_approval_chain(
             time=_s(raw.get("log_operatetime")),
             receivers=_s(raw.get("receiveUser")),
             log_id=_s(raw.get("logid")),
+            opinion_images=extract_opinion_images(raw.get("log_remarkHtml")),
         )
         for raw in loglist
     ]

@@ -328,10 +328,15 @@ def verdict_hits(*, has_block: bool, has_adv: bool = False,
             seen_depts.append(node)
     for node in seen_depts:
         dept = node.replace("节点", "")
+        # v1.20 G6：该节点意见若含图片证据 → 标注（人工截图常承载退回核心依据，
+        # 892522/892523 实证；OCR 文本由编排层并入 remark 附件目录）
+        _img = [e for e in chain_entries or []
+                if str(e.get("node") or "") == node and e.get("opinion_images")]
+        _img_note = "；该意见含 %d 张图片证据，请查看附件截图" % len(_img[0]["opinion_images"]) if _img else ""
         hits.append(NoteTypeHit(
             note_type="verdict_defer_other_dept", domain="A", level=LEVEL_ADV,
-            content_points=["请参考%s审批建议修改" % dept],
-            evidence="审批链节点「%s」存在非空意见" % node,
+            content_points=["请参考%s审批建议修改%s" % (dept, _img_note)],
+            evidence="审批链节点「%s」存在非空意见%s" % (node, _img_note),
             source="chain"))
 
     # A1 无异议：无 block、无实质待人工项、无抬升 verdict 的 finding
@@ -391,12 +396,14 @@ def read_chain_entries_from_raw(raw_dir: Any, request_id: str) -> List[Dict[str,
     返回 [{node, operator, action, opinion, date, time}]，opinion 已去标签。
     """
     try:
-        from ..approval_log import normalize_opinion
+        from ..approval_log import normalize_opinion, extract_opinion_images
     except Exception:  # noqa: BLE001
         def normalize_opinion(x: Any) -> str:  # type: ignore
             import re as _re
             t = _re.sub(r"<[^>]+>", "", str(x or ""))
             return _re.sub(r"\s+", " ", t).strip()
+        def extract_opinion_images(x: Any) -> list:  # type: ignore
+            return []
 
     path = Path(raw_dir) / str(request_id) / "xhrs.json"
     if not path.exists():
@@ -416,6 +423,7 @@ def read_chain_entries_from_raw(raw_dir: Any, request_id: str) -> List[Dict[str,
         except Exception:  # noqa: BLE001
             continue
         for row in (payload or {}).get("loglist") or []:
+            imgs = extract_opinion_images(row.get("log_remarkHtml"))
             entries.append({
                 "node": str(row.get("log_nodename") or ""),
                 "operator": str(row.get("displayname") or ""),
@@ -423,5 +431,6 @@ def read_chain_entries_from_raw(raw_dir: Any, request_id: str) -> List[Dict[str,
                 "opinion": normalize_opinion(row.get("log_remarkHtml")),
                 "date": str(row.get("log_operatedate") or ""),
                 "time": str(row.get("log_operatetime") or ""),
+                "opinion_images": imgs,
             })
     return entries
