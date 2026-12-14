@@ -263,3 +263,137 @@ def fetch_contract_text(raw_dir: Path, request_id: str, out_dir: Path, *,
                 "error": "TEXT_EXTRACT_FAILED: %s" % ref.get("name")}
     return {"found": False, "path": None, "name": None, "text": None,
             "refs": len(refs), "error": None}
+
+
+# ======================================================================
+# v1.20 G6 端到端：审批意见截图下载 + 本地 OCR（892522/892523 人工证据）
+# ======================================================================
+# 审批意见 log_remarkHtml 内嵌 FileDownload 截图（采购单金额/验收条款等退回
+# 核心依据），纯文本 remark 不含。会话有效时用 CubeClient 带 cookie 下载，
+# magic 校验为图片后本地 tesseract OCR（不外发）。fail-closed：会话失效/
+# 非图片 → 跳过并降级标注，绝不伪造。
+def _is_image_magic(body: bytes) -> bool:
+    return (body[:8] == b"\x89PNG\r\n\x1a\n"
+            or body[:3] == b"\xff\xd8\xff"          # jpeg
+            or body[:6] in (b"GIF87a", b"GIF89a")
+            or body[:2] == b"BM"                         # bmp
+            or body[:4] == b"RIFF" and body[8:12] == b"WEBP")
+
+
+def fetch_opinion_images_with_ocr(
+    image_refs: List[Dict[str, str]],
+    out_dir: Path,
+    *,
+    storage_state: Optional[Path] = None,
+    base: str = "https://oa.bangcle.com",
+    do_ocr: bool = True,
+) -> List[Dict[str, Any]]:
+    """下载审批意见截图并本地 OCR。
+
+    image_refs: [{"node","operator","url"}]（url 为 FileDownload 相对/绝对路径）。
+    返回每项 {"node","operator","url","path","ocr","error"}；单项失败不影响其他。
+    无会话/非图片 → error 字段，path/ocr 为空，绝不伪造内容。
+    """
+    out: List[Dict[str, Any]] = []
+    if not image_refs:
+        return out
+    try:
+        sys_path = str(Path(__file__).resolve().parents[2])
+        import sys as _sys
+        if sys_path not in _sys.path:
+            _sys.path.insert(0, sys_path)
+        from services.oa.cube import CubeClient
+        client = CubeClient(storage_state=storage_state)
+        session = client._ensure_http()  # noqa: SLF001
+    except Exception as exc:  # noqa: BLE001 — 会话不可用整体降级
+        return [{"node": r.get("node", ""), "operator": r.get("operator", ""),
+                 "url": r.get("url", ""), "path": None, "ocr": "",
+                 "error": "会话不可用: %s" % type(exc).__name__}
+                for r in image_refs]
+
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for i, ref in enumerate(image_refs):
+        url = ref.get("url") or ""
+        item: Dict[str, Any] = {"node": ref.get("node", ""),
+                                "operator": ref.get("operator", ""),
+                                "url": url, "path": None, "ocr": "", "error": None}
+        if not url:
+            item["error"] = "无 url"; out.append(item); continue
+        full = url if url.startswith("http") else base + url
+        try:
+            resp = session.get(full, timeout=60, allow_redirects=True)
+            body = resp.content
+            if resp.status_code >= 400 or not body:
+                item["error"] = "HTTP %s/空" % resp.status_code
+            elif not _is_image_magic(body):
+                item["error"] = "非图片（疑似登录跳转）ct=%s head=%r" % (
+                    resp.headers.get("Content-Type", ""), body[:20])
+            else:
+                ext = ".png" if body[:8] == b"\x89PNG\r\n\x1a\n" else ".jpg"
+                target = out_dir / ("opinion_img%d_%s%s" % (i, item["operator"], ext))
+                target.write_bytes(body)
+                item["path"] = str(target)
+                if do_ocr:
+                    try:
+                        item["ocr"] = _ocr_image_file(target).get("text", "") or ""
+                    except Exception as exc:  # noqa: BLE001
+                        item["error"] = "OCR 失败: %s" % type(exc).__name__
+        except Exception as exc:  # noqa: BLE001
+            item["error"] = "下载异常: %s" % type(exc).__name__
+        out.append(item)
+    return out
+
+
+def collect_live_opinion_evidence(
+    request_id: str,
+    out_dir: Path,
+    *,
+    storage_state: Optional[Path] = None,
+    headless: bool = True,
+    timeout_ms: int = 60000,
+    do_ocr: bool = True,
+    reader: Any = None,
+) -> Dict[str, Any]:
+    """G6 按需入口：实时读审批链 → 下载意见截图 → 本地 OCR → 落 sidecar JSON。
+
+    与离线批处理解耦：raw 的 xhrs 通常只缓存提交节点，完整审批链（含图片
+    fileid）需实时浏览器读取。本函数会话有效时跑通端到端，会话失效则 reader
+    抛 ApprovalLogUnavailable，由调用方降级（不伪造）。
+
+    产物：<out_dir>/opinion-images-<rid>.json
+    返回 {"request_id","count","images":[...],"error": Optional[str]}。
+    reader 可注入（单测 monkeypatch，绝不触网）。
+    """
+    result: Dict[str, Any] = {"request_id": str(request_id), "count": 0,
+                              "images": [], "error": None}
+    try:
+        if reader is None:
+            sys_path = str(Path(__file__).resolve().parents[2])
+            import sys as _sys
+            if sys_path not in _sys.path:
+                _sys.path.insert(0, sys_path)
+            from services.oa.approval_log import ApprovalLogReader
+            reader = ApprovalLogReader(headless=headless, timeout_ms=timeout_ms)
+        chain = reader.read_approval_chain(request_id)
+    except Exception as exc:  # noqa: BLE001 — 会话/权限失败 → 降级标注
+        result["error"] = "%s: %s" % (type(exc).__name__, exc)
+        out_dir = Path(out_dir); out_dir.mkdir(parents=True, exist_ok=True)
+        (out_dir / ("opinion-images-%s.json" % request_id)).write_text(
+            json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+        return result
+
+    refs: List[Dict[str, str]] = []
+    for e in chain.entries:
+        for u in (getattr(e, "opinion_images", None) or []):
+            refs.append({"node": getattr(e, "node", ""),
+                         "operator": getattr(e, "operator", ""), "url": u})
+    img_dir = Path(out_dir) / ("opinion-images-%s" % request_id)
+    images = fetch_opinion_images_with_ocr(
+        refs, img_dir, storage_state=storage_state, do_ocr=do_ocr)
+    result["images"] = images
+    result["count"] = sum(1 for i in images if i.get("path"))
+    Path(out_dir).mkdir(parents=True, exist_ok=True)
+    (Path(out_dir) / ("opinion-images-%s.json" % request_id)).write_text(
+        json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    return result

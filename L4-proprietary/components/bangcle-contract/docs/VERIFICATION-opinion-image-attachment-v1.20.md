@@ -30,3 +30,28 @@
   图片自动落盘→OCR→并入 remark 的端到端链路在会话恢复后验证；本次已保证
   「HTML 图片引用提取」在捕获侧完成，OCR 机会型就绪（tesseract 实测可用）。
 - 纯函数不触网；normalize_opinion 兼容性保持。
+
+## 4. 端到端补验（2026-12-14 17:35，OA 会话有效窗口实测）
+
+会话实测存活（storage_state 2.6h 前刷新），用现成资产跑通完整闭环：
+
+| 环节 | 结果 | 证据 |
+|---|---|---|
+| 实时读审批链 | ✅ | ApprovalLogReader 读 892522 → 4 节点，苑小旭 1 图 + 任立民 2 图 fileid |
+| FileDownload 下载 | ✅ | CubeClient 带 cookie 下载 3 张，HTTP200 `image/png`，PNG magic 校验通过（35840/99161/77019 B），非登录页 |
+| 本地 OCR | ✅ | tesseract：任立民 img2 识别采购单单价 **19,000.00**（人工退回金额依据）；img1 验收条款（验收地点多个/采购数量交付时间可调整） |
+| 编排入口 | ✅ | `collect_live_opinion_evidence` 落 sidecar `opinion-images-892522.json`（count=3） |
+| 降级 | ✅ | reader 抛错（会话失效）/CubeClient 不可用 → error 标注不伪造（单测覆盖） |
+
+### 新增生产代码
+- `attachment.fetch_opinion_images_with_ocr`：带会话下载意见截图 + magic 校验 + 本地 OCR，单项失败隔离。
+- `attachment.collect_live_opinion_evidence`：按需入口（实时读链→下载→OCR→sidecar JSON），
+  与离线批处理解耦（raw xhrs 通常只缓存提交节点，完整链含图需实时浏览器）。
+- `_is_image_magic`：PNG/JPEG/GIF/BMP/WEBP 判定，登录跳转 HTML/OLE2 文档拒收。
+- 单测 `test_opinion_image_fetch_g6_v120.py`：5 用例（注入假 reader/打桩下载，绝不触网）。
+
+### G5 附件层同步补验（892522）
+真实采购单 docx 经 `fetch_contract_text` 下载（20649 字）→ `_check_attachment_reference_gap`
+= **pass**（正文援引《采购单、交货地址清单》关键字段已落值、援引链完整）。
+人工退回点更深一层是「采购单 19,000 vs 合同/概算金额一致性」（跨文档金额比对），
+超出 G5「援引链/字段落值」既定范围，记为后续增量建议（不擅自扩张）。
