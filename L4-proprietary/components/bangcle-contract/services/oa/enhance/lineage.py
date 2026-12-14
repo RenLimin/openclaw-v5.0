@@ -18,6 +18,7 @@ from datetime import date, datetime
 from typing import Any, Dict, List, Optional
 
 from . import ones_client
+from . import product_family
 from .checks import parse_body_fields
 from .oa_form import OrderForm
 
@@ -632,6 +633,11 @@ def check_lineage(*, body_text: str, form: Optional[OrderForm] = None,
     # 分性质判定
     if result.nature == NATURE_RENEWAL:
         _judge_renewal(result, projects, new_start_raw)
+        # v1.16 G2：本单产品行 × 原合同已交付义务 → 续约/增购行级 diff
+        try:
+            _renewal_row_diff(result, projects, form)
+        except Exception:  # noqa: BLE001 - 行级 diff 失败不阻断空档判定
+            pass
         # v1.9：代理商转售两级核查已上移主入口统一执行（覆盖新签/原项目查无各路径）。
         # v1.7 G2：续约场景客户有进行中提前实施项目 → 追认提示
         try:
@@ -665,6 +671,11 @@ def check_lineage(*, body_text: str, form: Optional[OrderForm] = None,
             pass
         # 原合同反查项目仍按续约口径给空档参照
         _judge_renewal(result, projects, new_start_raw)
+        # v1.16 G2：补充协议同样做产品行级续约/增购 diff
+        try:
+            _renewal_row_diff(result, projects, form)
+        except Exception:  # noqa: BLE001
+            pass
     else:  # 带 XSZS 的新签（罕见）：仅列关联，不阻断
         result.findings.append(LineageFinding(
             "提示", "related_contract",
@@ -673,6 +684,73 @@ def check_lineage(*, body_text: str, form: Optional[OrderForm] = None,
 
     result.verdict = _aggregate(result)
     return result
+
+
+# ---------- v1.16 G2：产品行级 续约/增购 diff ----------
+
+def _renewal_row_diff(result: "LineageResult",
+                      projects: List[Dict[str, Any]],
+                      form: "Optional[OrderForm]") -> None:
+    """逐行比对本单产品族与原合同 ONES 已交付义务族。
+
+    renewal=同族原项目已有义务；new_addon=原项目无同族；unknown=原义务族集合
+    整体为空（ONES 无产品族信息，无法判定，fail-closed 转人工）。
+    有增购 → 关注级 renewal_row_diff；仅 unknown → 人工级；纯续约 → 不出 finding。
+    零新增 ONES 请求（复用 projects 已加载 tasks）。
+    """
+    if not product_family.row_diff_enabled() or form is None:
+        return
+    items = getattr(form, "items", None) or []
+    if not items:
+        return
+
+    # 原合同全部项目履约义务族 → 证据任务号
+    orig_families: Dict[str, List[str]] = {}
+    for proj in projects:
+        for fam, nums in product_family.families_of_obligation_tasks(
+                proj.get("tasks") or []).items():
+            orig_families.setdefault(fam, [])
+            for n in nums:
+                if n not in orig_families[fam]:
+                    orig_families[fam].append(n)
+
+    rows: List[str] = []
+    addon_rows: List[str] = []
+    unknown_rows: List[str] = []
+    for it in items:
+        code = getattr(it, "product_code", "") or ""
+        name = getattr(it, "product_name", "") or ""
+        label = name or code
+        fam = product_family.family_of_item(code, name)
+        if not fam:
+            unknown_rows.append("%s（产品族无法识别）" % label)
+            continue
+        if not orig_families:
+            unknown_rows.append(label)
+            continue
+        if fam in orig_families:
+            rows.append("「%s」原项目已有同族%s义务 → 续约（证据任务 %s）"
+                        % (label, fam, "、".join(orig_families[fam][:3])))
+        else:
+            addon_rows.append("「%s」（%s）原项目无同族义务 → 增购" % (label, fam))
+
+    if addon_rows:
+        lines = addon_rows + rows
+        suffix = ("；另有 %s 无法自动判定，请人工确认" % "、".join(unknown_rows)
+                  if unknown_rows else "")
+        result.findings.append(LineageFinding(
+            "关注", "renewal_row_diff",
+            "本单产品与原合同 %s（%s）行级比对：%s。"
+            "请确认增购产品行的定价依据、授权起算日与原服务的关系%s。"
+            % (result.original_contract_no,
+               "、".join(p.get("code", "") for p in projects[:3]),
+               "；".join(lines), suffix)))
+    elif unknown_rows:
+        result.findings.append(LineageFinding(
+            "人工", "renewal_row_diff_unknown",
+            "本单含产品行 %s，但原合同 %s 在 ONES 的履约义务未能识别出产品族，"
+            "无法自动判定续约/增购，请人工核对"
+            % ("、".join(unknown_rows), result.original_contract_no)))
 
 
 def _judge_renewal(result: LineageResult, projects: List[Dict[str, Any]],
@@ -695,9 +773,12 @@ def _judge_renewal(result: LineageResult, projects: List[Dict[str, Any]],
     new_start = _iso_date(new_start_raw)
 
     if old_end is None:
+        # v1.16 G4：license_period 已穷举「授权类任务描述文本 + 计划日期(跨度≥30天)」，
+        # 仍无区间＝ONES 真未录（如 4140/3490），非解析漏抽；如实标注，不凭线下经验编造。
         result.findings.append(LineageFinding(
             "人工", "original_license_date_missing",
-            "原合同 %s 的 ONES 授权/维保任务未取到结束日，无法自动计算新旧期间断档，"
+            "原合同 %s 的 ONES 授权/维保任务未取到结束日（已尝试任务描述文本与任务计划日期，"
+            "均无授权区间，疑为 ONES 未登记或仅存于授权文件附件），无法自动计算新旧期间断档，"
             "请人工核对原授权截止日与新合同起算日是否空档" % result.original_contract_no,
             evidence="；".join(p["code"] for p in projects)))
         return

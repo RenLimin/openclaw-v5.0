@@ -170,3 +170,91 @@ def test_prefix_priority_license_over_service():
     desc = "授权时间：2026年1月1日 至 2026年12月31日\n服务期：2026年2月1日-2026年11月1日"
     period, _ = m.license_period([_task("云端-license", desc, 1)])
     assert period == "2026-01-01 ~ 2026-12-31"
+
+
+# ======================================================================
+# v1.16 G4：授权区间解析加固（2026-12-14 人工金标准批次实证）
+# ======================================================================
+import datetime as _dt
+
+
+# --- 4014 真实语料（SSXM-2025-1224-4014，892523 picopico 续约，任务 #344070）---
+# 旧实现漏抽：前缀只认授权/维保/服务期，不认「时间：」。
+REAL_4014_344070 = (
+    "客户名称：北京青牛出关科技有限公司\n客户标识：5bd59d67-a4da-4b64-8efc-833793e8db05\n"
+    "账号：bjqncg 密码：bjqncg\n项目编号：SSXM-2025-1224-4014\n功能：安卓加固\n数量：1个APP\n"
+    "签约版本类型：公有云增强版\n部署类别：云端\n时间：2026年1月1日-2026年12月31日"
+)
+
+
+def test_v116_real_4014_generic_prefix_shijian():
+    """G4a：license 授权延期任务「时间：YYYY年M月D日-…」必须命中（旧实现返回空）。"""
+    period, evid = m.license_period(
+        [_task("【云端】北京青牛出关科技有限公司-应用加固-license授权延期",
+               REAL_4014_344070, 344070)]
+    )
+    assert period == "2026-01-01 ~ 2026-12-31"
+    assert evid == "344070"
+
+
+@pytest.mark.parametrize("desc,expect", [
+    # 泛前缀：时间/期限/有效期（归一后裸连字符，定长日期组无歧义）
+    ("时间：2026年3月1日-2027年2月28日", "2026-03-01 ~ 2027-02-28"),
+    ("期限:2026年3月1日至2027年2月28日", "2026-03-01 ~ 2027-02-28"),
+    ("有效期：2026年3月1日~2027年2月28日", "2026-03-01 ~ 2027-02-28"),
+    # 授权书前缀
+    ("授权书：2026年1月1日 至 2026年12月31日", "2026-01-01 ~ 2026-12-31"),
+    # 无前缀但授权类任务全文恰好 1 个区间 → 兜底采纳
+    ("部署类别：云端\n2026-01-01 ~ 2026-12-31\n数量：1个APP", "2026-01-01 ~ 2026-12-31"),
+    # ISO 裸连字符（归一文本）应正确切分，不拆错
+    ("授权期限：2026-03-01-2027-02-28", "2026-03-01 ~ 2027-02-28"),
+])
+def test_v116_generic_and_fallback_prefixes(desc, expect):
+    assert m.license_period([_task("license", desc, 9)] )[0] == expect
+
+
+def test_v116_fallback_two_spans_ambiguous_rejected():
+    """授权类任务全文有 2 个区间且无前缀 → 歧义 fail-closed，不采纳。"""
+    desc = "2026-01-01 至 2026-06-30 另有 2026-07-01 至 2026-12-31"
+    assert m.license_period([_task("license授权", desc, 9)]) == ("", "")
+
+
+def test_v116_plan_span_min_30_days():
+    """G4b：计划日期跨度 <30 天（单日现场部署/里程碑）不采纳。"""
+    day = int(_dt.datetime(2026, 4, 13).timestamp())
+    t = {"number": 360473, "name": "【部署】现场部署", "descriptionText": "",
+         "planStartDate": day, "planEndDate": day}
+    assert m.license_period([t]) == ("", "")
+
+
+def test_v116_plan_span_year_adopted():
+    """G4b：计划日期跨度≥30 天且描述为空 → 采纳为授权区间。"""
+    s = int(_dt.datetime(2026, 1, 1).timestamp())
+    e = int(_dt.datetime(2026, 12, 31).timestamp())
+    t = {"number": 346789,
+         "name": "【维保】Android应用加固软件V7.0-软件年付费许可增强版-1APP-1年",
+         "descriptionText": "", "planStartDate": s, "planEndDate": e}
+    period, evid = m.license_period([t])
+    assert period == "2026-01-01 ~ 2026-12-31"
+    assert evid == "346789"
+
+
+def test_v116_text_priority_over_plan():
+    """同任务描述有区间时，文本优先于计划日期。"""
+    s = int(_dt.datetime(2020, 1, 1).timestamp())
+    e = int(_dt.datetime(2020, 12, 31).timestamp())
+    t = {"number": 5, "name": "license授权",
+         "descriptionText": "授权时间：2026年1月1日 至 2026年12月31日",
+         "planStartDate": s, "planEndDate": e}
+    assert m.license_period([t])[0] == "2026-01-01 ~ 2026-12-31"
+
+
+def test_v116_plan_missing_fields_no_crash():
+    """计划字段缺失/非法 → 跳过，不抛异常、不伪造。"""
+    assert m.license_period([
+        {"number": 1, "name": "【维保】维保", "descriptionText": ""},
+        {"number": 2, "name": "【维保】维保", "descriptionText": "",
+         "planStartDate": None, "planEndDate": None},
+        {"number": 3, "name": "【维保】维保", "descriptionText": "",
+         "planStartDate": "abc", "planEndDate": "def"},
+    ]) == ("", "")

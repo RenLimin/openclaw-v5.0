@@ -176,30 +176,75 @@ def project_by_code(code: str) -> dict | None:
     return None
 
 def project_tasks(uuid: str) -> list[dict]:
+    # planStartDate/planEndDate：ONES epoch 秒（v1.16 G4b 第三来源，描述无授权区间时兜底）
     q = ('query { tasks(filter:{project_in:["%s"]}) { number name status{name} owner{name} '
-         'issueType{name} descriptionText _RnWqUALs _CuG2EPnC _2jEz2XG9 _Gvi8gt9w{value} } }' % uuid)
+         'issueType{name} descriptionText planStartDate planEndDate '
+         '_RnWqUALs _CuG2EPnC _2jEz2XG9 _Gvi8gt9w{value} } }' % uuid)
     r = gql(q)
     return (r.get("data") or {}).get("tasks") or []
 
 # 区间：起 ~ 止（ISO；中文日期经 _to_iso 预归一）。分隔符 至/到/~/-/—/–
-# 前缀优先级：授权 > 维保 > 服务期（POC/云端项目常只写「服务期」）
+# v1.16 G4a：日期组为定长锚定（YYYY?M?D），归一后裸连字符 2026-01-01-2026-12-31
+# 也能正确切分，实测无歧义；无需为单连字符额外收窄。
 _DATE_SPAN = r"(\d{4}[.\-/]\d{1,2}[.\-/]\d{1,2})\s*(?:至|到|~|—|–|-)\s*(\d{4}[.\-/]\d{1,2}[.\-/]\d{1,2})"
+# 前缀优先级（v1.16 新增最低档「泛前缀」）：授权 > 维保 > 服务期 > 时间/期限/有效期
 _RANGE_BY_PREFIX = {
-    "授权": re.compile(r"授权(?:时间|期限|周期|区间)?\s*[:：]?\s*" + _DATE_SPAN),
+    "授权": re.compile(r"授权(?:时间|期限|周期|区间|书)?\s*[:：]?\s*" + _DATE_SPAN),
     "维保": re.compile(r"维保(?:时间|期限|周期|区间)?\s*[:：]?\s*" + _DATE_SPAN),
     "服务期": re.compile(r"服务期\s*[:：]?\s*" + _DATE_SPAN),
+    "泛前缀": re.compile(r"(?:授权有效|有效期限?|时间|期限)\s*[:：]\s*" + _DATE_SPAN),
 }
+_PREFIX_ORDER = ("授权", "维保", "服务期", "泛前缀")
 # 授权类任务名判定（含维保/云端；批注口径「授权/维保至」）
 _LICENSE_NAME = ("license", "授权", "续期", "维保", "云端")
+# v1.16 G4b：计划日期授权区间最小跨度（天），单日里程碑/现场部署不计入
+_PLAN_MIN_DAYS = 30
+
 
 def _spans(text: str) -> list[tuple[str, str, str]]:
-    """按前缀优先级取区间：授权 > 维保 > 服务期，只取最高优先级命中。"""
-    for kind in ("授权", "维保", "服务期"):
+    """按前缀优先级取区间：授权 > 维保 > 服务期 > 泛前缀，只取最高优先级命中。
+
+    v1.16 G4a：全部前缀均未命中时，对授权类任务做**唯一区间兜底**——
+    全文恰好 1 个日期区间才采纳（kind="兜底"）；多于 1 个则有歧义，fail-closed 不采纳。
+    4014 实证：license 授权延期任务描述写「时间：2026年1月1日-2026年12月31日」，
+    旧前缀表无「时间」，区间被漏；唯一天然区间即授权区间。
+    """
+    for kind in _PREFIX_ORDER:
         hits = [(norm_date(m.group(1)), norm_date(m.group(2)), kind)
                 for m in _RANGE_BY_PREFIX[kind].finditer(text)]
         if hits:
             return hits
+    fallback = list(re.finditer(_DATE_SPAN, text))
+    if len(fallback) == 1:
+        mm = fallback[0]
+        return [(norm_date(mm.group(1)), norm_date(mm.group(2)), "兜底")]
     return []
+
+
+def _is_license_task(name: str) -> bool:
+    """授权类任务名门控（license/授权/续期/维保/云端）。"""
+    return any(k in name.lower() if k == "license" else k in name
+               for k in _LICENSE_NAME)
+
+
+def _plan_span(task: dict) -> "Optional[tuple[str, str]]":
+    """任务计划日期（ONES epoch 秒）→ 授权区间候选（G4b 第三来源）。
+
+    仅当 end-start >= 30 天才采纳，滤掉单日现场部署/里程碑（如 4140 的 2026-04-13）。
+    """
+    from datetime import date as _date
+    s = task.get("planStartDate")
+    e = task.get("planEndDate")
+    if not s or not e:
+        return None
+    try:
+        ds = _date.fromtimestamp(int(s))
+        de = _date.fromtimestamp(int(e))
+    except (TypeError, ValueError, OSError):
+        return None
+    if (de - ds).days < _PLAN_MIN_DAYS:
+        return None
+    return (ds.isoformat(), de.isoformat())
 
 # ---------- 组织架构 / 全量义务检索（v1.3，只读）----------
 def user_departments(name: str) -> list[str]:
@@ -232,32 +277,42 @@ def search_obligations(keyword: str) -> list[dict]:
 
 
 def license_period(tasks: list[dict]) -> tuple[str, str]:
-    """从【云端】license/授权/维保任务描述取授权区间；返回(规范化区间, 证据号)。
+    """从【云端】license/授权/维保任务取授权区间；返回(规范化区间, 证据号)。
+
+    v1.16 三来源（优先级 描述文本 > 任务计划日期）：
+      ① text：descriptionText，先中文归一，前缀匹配（授权>维保>服务期>泛前缀），
+              全部未命中则「唯一区间兜底」（G4a，修 4014「时间：」漏抽）；
+      ② plan：planStartDate/planEndDate（epoch 秒），跨度≥30 天才采纳（G4b）。
 
     跨任务聚合（口径=全局最早起始 ~ 全局最晚结束）：
     同一项目存在多个授权任务（续期/验收调整/多产品）时，覆盖区间取并集，
     证据号取贡献最晚结束日的任务。批注用途「授权/维保至」只依赖结束日。
     中文日期（2026年8月11日 / 2026年11月18号）与 ISO 均支持。
-    无授权/维保记录时（安全服务、结算类项目）返回 ("", "")，**不伪造**。
+    无授权/维保记录（描述与计划日期皆空，安全服务/结算类项目）返回 ("", "")，**不伪造**。
     """
-    starts: list[str] = []
-    ends: list[str] = []
-    evid = ""
-    best_end = ""
+    # 每条 = (start, end, number, source)；source 用于排序权重与证据标注
+    hits: list[tuple[str, str, str, str]] = []
     for t in tasks:
         nm = t.get("name") or ""
-        if not any(k in nm.lower() if k == "license" else k in nm for k in _LICENSE_NAME):
+        if not _is_license_task(nm):
             continue
-        for start_d, end_d, _kind in _spans(_to_iso(t.get("descriptionText") or "")):
-            starts.append(start_d)
-            ends.append(end_d)
-            # 证据号 = 贡献「最晚结束日」的任务（授权调整/续期场景以此为准）
-            if end_d > best_end:
-                best_end = end_d
-                evid = str(t.get("number"))
-    if not starts:
+        num = str(t.get("number"))
+        text_hits = _spans(_to_iso(t.get("descriptionText") or ""))
+        if text_hits:
+            # 同任务文本可能多条区间（续期调整），全部纳入并集
+            for start_d, end_d, kind in text_hits:
+                hits.append((start_d, end_d, num, "text:" + kind))
+        else:
+            plan = _plan_span(t)
+            if plan:
+                hits.append((plan[0], plan[1], num, "plan"))
+    if not hits:
         return "", ""
-    return f"{min(starts)} ~ {max(ends)}", evid
+    starts = [h[0] for h in hits]
+    # 证据号 = 贡献「最晚结束日」的任务；同日时文本来源优先于 plan
+    best = max(hits, key=lambda h: (h[1], 0 if h[3].startswith("text") else 1))
+    evid = best[2]
+    return f"{min(starts)} ~ {best[1]}", evid
 
 def role_of(name: str) -> str:
     if "续期" in name: return "授权续期"

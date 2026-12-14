@@ -343,3 +343,136 @@ def test_renewal_fallback_no_hit_manual(monkeypatch):
     r = check_lineage(body_text="老客户续约\n服务开始日期\n2026-12-02", form=form)
     assert any(f.kind == "original_contract_missing" for f in r.findings)
     assert r.verdict == "未知"
+
+
+# ======================================================================
+# v1.16 G2：产品行级续约/增购 diff（2026-12-14 人工金标准 892521）
+# ======================================================================
+from services.oa.enhance.oa_form import OrderForm, OrderItem  # noqa: E402
+from services.oa.enhance import product_family  # noqa: E402
+
+
+def _ob(num, name, desc=""):
+    return {"number": num, "name": name, "descriptionText": desc,
+            "issueType": {"name": "项目履约义务"},
+            "status": {"name": "已完成"}, "owner": {"name": "管理员"}}
+
+
+def _rowdiff_form():
+    f = OrderForm()
+    f.end_user = "北京市地铁运营有限公司技术创新研究院分公司"
+    f.contract_party_a = "北京鑫睿泰格科技有限公司"
+    f.contract_name = "北京地铁创新研究院APP项目2027公有云软件授权许可使用合同"
+    f.items = [
+        OrderItem(product_code="SP-AAP-7.0-SAPLV-PLUS",
+                  product_name="Android应用加固软件V7.0"),
+        OrderItem(product_code="SP-H5AP-3.3-SAPLV",
+                  product_name="H5应用加固软件V3.3"),
+    ]
+    return f
+
+
+def test_v116_rowdiff_892521_android_renew_h5_addon(fake_ones):
+    """金标准：原 4140 仅 Android 义务 → Android 续约、H5 增购，关注级 finding。"""
+    orig = {
+        "code": "SSXM-2025-1231-4140",
+        "name": "【SSXM-2025-1231-4140】北京地铁创新研究院APP项目公有云软件授权许可使用合同",
+        "uuid": "u4140", "license_period": "", "license_evidence": "",
+        "tasks": [
+            _ob(346789, "【维保】Android应用加固软件V7.0-软件年付费许可增强版-1APP-1年"),
+            _ob(346181, "【部署】Android应用加固软件V7.0-软件年付费许可增强版-1APP-1年"),
+            _ob(368866, "【子验收】软件授权许可使用合同（合同编号：XSZS2512301169）"),
+        ],
+    }
+    fake_ones([orig])
+    body = "老客户续约，原合同 XSZS2512301169\n服务开始日期\n2027-05-01\n服务结束日期\n2028-04-30"
+    r = check_lineage(body_text=body, form=_rowdiff_form())
+    diffs = [f for f in r.findings if f.kind == "renewal_row_diff"]
+    assert len(diffs) == 1
+    msg = diffs[0].message
+    assert diffs[0].level == "关注"
+    assert "H5应用加固软件V3.3" in msg and "增购" in msg
+    assert "Android应用加固软件V7.0" in msg and "续约" in msg
+
+
+def test_v116_rowdiff_pure_android_renew_no_finding(fake_ones):
+    """892523 型：本单仅 Android，原项目有 Android → 不出 renewal_row_diff。"""
+    orig = {
+        "code": "SSXM-2025-1224-4014",
+        "name": "【SSXM-2025-1224-4014】2026年picopicoAPP安全加固项目公有云软件授权许可使用合同",
+        "uuid": "u4014",
+        "license_period": "2026-01-01 ~ 2026-12-31", "license_evidence": "344070",
+        "tasks": [
+            _ob(344070, "【云端】北京青牛出关科技有限公司-应用加固-license授权延期",
+                "时间：2026年1月1日-2026年12月31日"),
+            _ob(344062, "【部署】Android应用加固软件V7.0-公有云增强版-1APP-1年"),
+        ],
+    }
+    fake_ones([orig])
+    f = OrderForm()
+    f.items = [OrderItem(product_code="SP-AAP-7.0-PC-PLUS",
+                         product_name="Android应用加固软件V7.0")]
+    body = "老客户续约，原合同 XSZS2512221095\n服务开始日期\n2027-01-01\n服务结束日期\n2027-12-31"
+    r = check_lineage(body_text=body, form=f)
+    assert not [x for x in r.findings if x.kind == "renewal_row_diff"]
+    assert not [x for x in r.findings if x.kind == "renewal_row_diff_unknown"]
+
+
+def test_v116_rowdiff_harmony_renew(fake_ones):
+    """892526 型：鸿蒙NEXT，原 3490 有同族部署义务 → 续约，不出增购 finding。"""
+    orig = {
+        "code": "SSXM-2025-1117-3490",
+        "name": "【SSXM-2025-1117-3490】国海证券-鸿蒙加固项目-2025",
+        "uuid": "u3490", "license_period": "", "license_evidence": "",
+        "tasks": [
+            _ob(335517, "【部署】公有云软件-鸿蒙NEXT应用加固软件V2.0"),
+        ],
+    }
+    fake_ones([orig])
+    f = OrderForm()
+    f.items = [OrderItem(product_code="SP-NEXTAP-2.0-PC",
+                         product_name="鸿蒙NEXT应用加固软件V2.0")]
+    body = "老客户续约，原合同 XSZS2511100884\n服务开始日期\n2027-03-01\n服务结束日期\n2028-02-28"
+    r = check_lineage(body_text=body, form=f)
+    assert not [x for x in r.findings if x.kind.startswith("renewal_row_diff")]
+
+
+def test_v116_rowdiff_orig_tasks_empty_unknown(fake_ones):
+    """原项目无任何可识别产品族义务 → unknown 人工 finding，不硬判增购、不抛异常。"""
+    orig = {
+        "code": "SSXM-2025-0000-0001",
+        "name": "【SSXM-2025-0000-0001】某客户合同",
+        "uuid": "uX", "license_period": "", "license_evidence": "",
+        "tasks": [
+            {"number": 1, "name": "客户信息任务",
+             "issueType": {"name": "客户信息"}, "status": {"name": "未开始"}},
+        ],
+    }
+    fake_ones([orig])
+    f = OrderForm()
+    f.items = [OrderItem(product_code="SP-H5AP-3.3-SAPLV",
+                         product_name="H5应用加固软件V3.3")]
+    body = "老客户续约，原合同 XSZS2500000001\n服务开始日期\n2027-01-01\n服务结束日期\n2027-12-31"
+    r = check_lineage(body_text=body, form=f)
+    unk = [x for x in r.findings if x.kind == "renewal_row_diff_unknown"]
+    assert len(unk) == 1 and unk[0].level == "人工"
+
+
+def test_v116_rowdiff_disabled(monkeypatch, fake_ones):
+    """配置开关 enabled=false → 行级 diff 关闭，行为回退。"""
+    product_family.reset_cache()
+    cfg = product_family.load_config()
+    monkeypatch.setitem(cfg, "enabled", False)
+    orig = {
+        "code": "SSXM-X", "name": "【SSXM-X】x", "uuid": "uX",
+        "license_period": "2026-01-01 ~ 2026-12-31", "license_evidence": "1",
+        "tasks": [_ob(1, "【维保】Android应用加固软件V7.0")],
+    }
+    fake_ones([orig])
+    f = OrderForm()
+    f.items = [OrderItem(product_code="SP-H5AP-3.3-SAPLV",
+                         product_name="H5应用加固软件V3.3")]
+    body = "老客户续约，原合同 XSZS2510000001\n服务开始日期\n2027-01-01\n服务结束日期\n2027-12-31"
+    r = check_lineage(body_text=body, form=f)
+    assert not [x for x in r.findings if x.kind.startswith("renewal_row_diff")]
+    product_family.reset_cache()
