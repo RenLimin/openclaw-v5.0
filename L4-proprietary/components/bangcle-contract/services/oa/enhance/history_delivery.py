@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence
 
 from . import ones_client
 from .ones_obigation import (OBLIGATION_ISSUE_TYPE, ObligationError,
@@ -88,6 +88,8 @@ def check_history_delivery(
     contract_no: str = "",
     end_user: str = "",
     customer: str = "",
+    product_codes: Sequence[str] = (),
+    product_names: Sequence[str] = (),
 ) -> DeliveryResult:
     """盘点历史交付问题（只读，ONES 实时）。
 
@@ -95,6 +97,8 @@ def check_history_delivery(
         contract_no: 合同编号（保留签名兼容；ONES 侧无合同编号键，归档后才有）。
         end_user: 最终用户名称（主检索键）。
         customer: 客户名称（辅检索键）。
+        product_codes: 本单产品编码（v1.19 G7：产品族关联度分级用）。
+        product_names: 本单产品名（v1.19 G7：编码缺失时退回产品名归族）。
     """
     result = DeliveryResult(
         queried_at=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -129,6 +133,31 @@ def check_history_delivery(
     result.matched_rows = sum(len(pr.records) for pr in projects)
 
     seen_keys: set = set()
+    # v1.19 G7：本单产品族集合（复用 v1.16 product_family 归一；归不到族的产品行跳过）
+    fam_of_item = None
+    try:
+        from . import product_family
+        fam_of_item = product_family.family_of_item
+    except Exception:  # noqa: BLE001 - 产品族模块异常时退回无分级（保底不掩盖）
+        fam_of_item = None
+    my_families: set = set()
+    if fam_of_item is not None:
+        codes = [str(c) for c in (product_codes or ()) if str(c).strip()]
+        names = [str(n) for n in (product_names or ()) if str(n).strip()]
+        for c, n in zip(codes, names):
+            f = fam_of_item(c, n)
+            if f:
+                my_families.add(f)
+        # 编码/产品名可能不等长，各自独立归族
+        for c in codes[len(names):]:
+            f = fam_of_item(c, "")
+            if f:
+                my_families.add(f)
+        for n in names[len(codes):]:
+            f = fam_of_item("", n)
+            if f:
+                my_families.add(f)
+
     for pr in projects:
         code = pr.project_code
         for rec in pr.records:
@@ -141,6 +170,17 @@ def check_history_delivery(
                 level, issue_type = "关注", st
             else:
                 continue
+            detail = rec.task_name[:120]
+            # v1.19 G7：产品族关联度分级——异族明确降级为提示（不删除，可审计）
+            if fam_of_item is not None and my_families:
+                hist_fam = product_family.family_of_text(detail)
+                if hist_fam and hist_fam not in my_families:
+                    level = "提示"
+                    issue_type = issue_type + "（异产品族）"
+                    detail = "%s（与本单产品族<%s>不同，属其它项目交付，非本单阻断依据）" % (
+                        detail, "、".join(sorted(my_families)))
+                elif not hist_fam:
+                    detail = "%s（无法归族，请人工确认与本单相关性）" % detail
             issue = DeliveryIssue(
                 sheet="ones",
                 contract_no="",
@@ -149,7 +189,7 @@ def check_history_delivery(
                 issue_type=issue_type,
                 level=level,
                 status=st,
-                detail=rec.task_name[:120],
+                detail=detail,
                 source_field="履约义务任务状态（ONES 实时）",
             )
             key = (issue.level, issue.issue_type, issue.project_code, issue.status)
@@ -158,10 +198,13 @@ def check_history_delivery(
                 result.issues.append(issue)
 
     levels = {i.level for i in result.issues}
+    # v1.19 G7：优先级 异常 > 关注 > 提示 > 正常（异族降级后仍保留提示级可审计）
     if "异常" in levels:
         result.verdict = "异常"
     elif "关注" in levels:
         result.verdict = "关注"
+    elif "提示" in levels:
+        result.verdict = "提示"
     else:
         result.verdict = VERDICT_NORMAL
     return result

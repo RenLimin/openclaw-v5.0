@@ -403,6 +403,17 @@ def render_remark(
     elif hdv == "正常":
         lines.append("R1b 历史交付盘点：正常（命中 %s 条履约义务，未见交付/验收异常）"
                      % hd.get("matched_rows", "?"))
+    elif hdv == "提示":
+        lines.append("R1b 历史交付盘点：提示（命中 %s 行 / 风险点 %d 条，均为异产品族或"
+                     "待确认项目，非本单阻断依据）"
+                     % (hd.get("matched_rows", "?"), len(hd.get("issues") or [])))
+        for i, it in enumerate((hd.get("issues") or [])[:3], 1):
+            lines.append("%d. [%s] %s — %s" % (
+                i, it.get("level", ""), it.get("issue_type", ""),
+                (it.get("detail") or it.get("status") or "-").replace("\n", " ")[:80]))
+        if len(hd.get("issues") or []) > 3:
+            lines.append("…另有 %d 条（见 approval-summary.json）"
+                         % (len(hd.get("issues") or []) - 3))
     else:
         issues = hd.get("issues") or []
         lines.append("R1b 历史交付盘点：%s（命中 %s 行 / 风险点 %d 条）"

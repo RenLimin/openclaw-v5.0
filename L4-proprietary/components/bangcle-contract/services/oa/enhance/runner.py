@@ -80,8 +80,12 @@ def run_enhance(
     hd: Dict[str, Any] = {}
     try:
         cno, _src = extract_contract_no(body_text, form.contract_name or "")
+        # v1.19 G7：传入本单产品编码/名称做产品族关联度分级（异族历史风险降级提示）
+        _pnames = [getattr(i, "product_name", "") or "" for i in (form.items or [])]
         dres = check_history_delivery(contract_no=cno, end_user=form.end_user or "",
-                                      customer=form.contract_party_a or "")
+                                      customer=form.contract_party_a or "",
+                                      product_codes=form.product_codes,
+                                      product_names=_pnames)
         hd = dres.to_dict()
         if dres.verdict in ("未收录", "未知"):
             degraded.append("R1b")
