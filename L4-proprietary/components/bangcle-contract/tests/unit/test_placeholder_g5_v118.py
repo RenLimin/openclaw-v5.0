@@ -106,3 +106,44 @@ def test_run_fixed_checks_892522_shape():
     # 既有 L2 三项仍存在（未破坏）
     for cid in ("party_a_email", "end_user_table", "version_desc"):
         assert cid in cids
+
+
+# ======================================================================
+# v1.21 G1：验收邮箱核查（892523 人工退回点）
+# ======================================================================
+from services.oa.enhance.checks import _check_acceptance_email_reachability  # noqa: E402
+
+
+def test_acceptance_email_enterprise_domain_business_confirm():
+    """892523 形态：企业域验收邮箱（op@picopi.cn）→ 业务确认提示。"""
+    text = ("乙方通过 mingxin.zhang@bangcle.com 邮箱（官方邮箱）向甲方 "
+            "op@picopi.cn 邮箱（官方邮箱）发送公有云软件账号，同时抄送至乙方"
+            "delivery@bangcle.com备份邮箱，甲方邮件反馈确认收到即为验收。")
+    r = _check_acceptance_email_reachability(text)
+    assert r is not None
+    assert r.check_id == "acceptance_email_reachability"
+    assert r.level == "warn"
+    assert "业务确认" in r.message
+    assert "op@picopi.cn" in r.message
+
+
+def test_acceptance_email_public_mail_domain_warn():
+    """验收回执为公共免费邮箱（gmail）→ warn。"""
+    text = ("乙方通过 x@bangcle.com 向甲方 client@gmail.com 发送账号，"
+            "甲方邮件反馈确认收到即为验收。")
+    r = _check_acceptance_email_reachability(text)
+    assert r is not None
+    assert "公共免费邮箱" in r.message
+
+
+def test_acceptance_email_no_accept_clause_none():
+    """无验收条款（仅付款条款含邮箱）→ 不报。"""
+    text = ("甲方开票信息：\n名称：XX公司\n税号：91110105MA01Q0X26L\n"
+            "开户行：招商银行\n账号：110941223510001")
+    assert _check_acceptance_email_reachability(text) is None
+
+
+def test_acceptance_email_no_external_email_none():
+    """验收条款但无外部邮箱 → 不报。"""
+    text = "乙方通过 a@bangcle.com 发送账号，甲方邮件反馈确认收到即为验收。"
+    assert _check_acceptance_email_reachability(text) is None

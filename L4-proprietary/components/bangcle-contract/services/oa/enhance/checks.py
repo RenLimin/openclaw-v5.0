@@ -550,7 +550,8 @@ def run_fixed_checks(
     # fetch_contract_text 时并入附件文本后重查，此处不伪造「附件已随附」。
     if text:
         for _check in (_check_placeholder_blanks, _check_attachment_reference_gap,
-                       _check_acceptance_signer_identity):
+                       _check_acceptance_signer_identity,
+                       _check_acceptance_email_reachability):
             r = _check(text)
             if r:
                 results.append(r)
@@ -689,3 +690,55 @@ def _check_acceptance_signer_identity(text: str) -> Optional[CheckResult]:
         "授权（如项目负责人/经办人/授权代表）；请明确由谁签收验收确认单，避免验收环节"
         "权责不清（892522 人工退回点 1）",
         evidence=m.group(0)[:120].replace("\n", " ").strip(), source="contract_text")
+
+
+# ======================================================================
+# v1.21 G1：验收邮箱核查（域结构校验 + 业务确认提示位，零对外网络）
+# ======================================================================
+# 892523 实证（任立民 14:07「请确认甲方官方邮箱是否可回复验收邮件？」）：
+# L2-a 只校验「存在甲方外部邮箱」（pass），不核查该邮箱能否作为验收回执
+# 通道。本检查只做本地域结构校验 + 业务确认提示位，**不做 MX/DNS/邮件探测**
+# （可达性本质是业务确认事项，程序探测引入误判与隐私外泄风险）。
+_PUBLIC_MAIL_DOMAINS = (
+    "gmail.com", "qq.com", "163.com", "126.com", "outlook.com", "hotmail.com",
+    "foxmail.com", "sina.com", "sohu.com", "139.com", "189.cn", "yahoo.com",
+    "icloud.com", "live.com", "msn.com",
+)
+# 验收条款形态：「邮件反馈确认收到即为验收」/「发送验收确认信息」
+_ACCEPT_BY_EMAIL_RE = re.compile(
+    r"(邮件反馈确认收到即为验收|发送验收确认信息|邮件[^。\n]{0,20}验收|验收[^。\n]{0,20}邮件)")
+
+
+def _check_acceptance_email_reachability(text: str) -> Optional[CheckResult]:
+    """验收邮箱核查：域结构校验 + 业务确认提示位（v1.21 G1，892523）。"""
+    if not text:
+        return None
+    wins = _party_a_email_windows(text)
+    if not wins:
+        return None
+    ext = sorted({e for w in wins for e in _external_emails(w)})
+    if not ext:
+        return None
+    # 是否验收条款（邮件反馈确认收到即为验收）
+    is_accept = bool(_ACCEPT_BY_EMAIL_RE.search(text))
+    if not is_accept:
+        return None
+    pub = [e for e in ext if e.lower().split("@")[-1] in _PUBLIC_MAIL_DOMAINS]
+    msgs = []
+    if pub:
+        msgs.append("验收回执邮箱 %s 为公共免费邮箱域，无法确认其可作验收通道"
+                    % "、".join(pub[:3]))
+    # 企业域：提示业务确认（可达性需业务侧确认，不自动下结论）
+    ent = [e for e in ext if e not in pub]
+    if ent:
+        msgs.append("验收回执邮箱 %s 域归属与可达性请业务确认"
+                    "（合同仅以邮件反馈作为验收依据，域失效/拒收将导致验收无法闭环）"
+                    % "、".join(ent[:3]))
+    if not msgs:
+        return None
+    return CheckResult(
+        "acceptance_email_reachability", "warn",
+        "；".join(msgs),
+        evidence="验收条款邮箱：%s（上下文：%s）"
+                 % ("、".join(ext[:4]), wins[0].replace("\n", " ")[:80]),
+        source="contract_text")
