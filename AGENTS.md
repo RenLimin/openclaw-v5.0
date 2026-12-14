@@ -305,7 +305,7 @@ Write It Down: "remember this" → update daily file; lesson learned → update 
 **AI 能力建设规则体系 ★★★（2026-12-08，三族 + 优先级）**
 - **规则地图**：`docs/architecture/RULES-MAP-system-norms-v1.0.md`（全系统规则全景盘点 + 优先级关系 + 冲突仲裁）
 - **族 A — 资产建设规则**：`docs/architecture/BUILD-RULES-asset-construction-v2.0.md`（三支柱 + 11 步门禁全表 + 7 步验收 + 提交入库规范）
-- **族 B — 运行与应答规则**：`docs/architecture/RUN-RULES-agent-operation-v1.0.md`（ADR-035 P0-P3 体系 + 交付质量闭环）
+- **族 B — 运行与应答规则**：`docs/architecture/RUN-RULES-agent-operation-v2.0.md`（ADR-035 P0-P3 体系 + 交付质量闭环）
 - **族 C — 事故红线**：`docs/architecture/INCIDENT-REDLINES-index-v1.0.md`（15 条，S/A/B 三级，血泪教训）
 - **优先级**：P0 身份宪法 + 安全红线 > 族 C 事故红线 > 族 A 资产建设 > 族 B 运行应答 > P3 技能层；冲突仲裁 6 条见规则地图。 <!-- observed: 2026-12-08 | status: active -->
 
@@ -490,7 +490,7 @@ python3 L2-infra/components/session-recovery/scripts/task_tracker.py start \
 
 Agent 所有对外反馈行为（回复内容铁律、格式、进度、阻塞失败、交付汇报、Rex 反馈接收、子 Agent 回执）集中在：
 
-**`docs/architecture/RUN-RULES-agent-operation-v1.0.md` §一·b（P0 反馈行为规范）**
+**`docs/architecture/RUN-RULES-agent-operation-v2.0.md` §一·b（P0 反馈行为规范）**
 
 该文件与下列散落条款冲突时以它为准；本节下方 delivery-quality 是其中 §四的完整操作规范。
 

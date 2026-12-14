@@ -1164,7 +1164,7 @@ capabilities:
     authority: authoritative
     interfaces: [run, rules, answer, spec, prompt, contract, delivery, quality, feedback, P0, P1, P2, P3]
     entry:
-      - "docs/architecture/RUN-RULES-agent-operation-v1.0.md"
+      - "docs/architecture/RUN-RULES-agent-operation-v2.0.md"
     notes: "Agent 运行时的统一应答与反馈规则：P0 身份宪法 → §一·b P0 反馈行为规范（Agent→Rex 反馈统一口径，2026-12-14 并入原 agent-feedback）→ P1 通用应答契约（answer-spec + format-spec）→ P2 域应答契约 → P3 技能层 + 交付质量反馈闭环。"
     supersedes: []
 

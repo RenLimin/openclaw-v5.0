@@ -18,7 +18,7 @@
 
 ## 3. 响应格式
 
-> Agent 反馈行为集中规范：`docs/architecture/RUN-RULES-agent-operation-v1.0.md` §一·b（2026-12-14 拍板，冲突以它为准）
+> Agent 反馈行为集中规范：`docs/architecture/RUN-RULES-agent-operation-v2.0.md` §一·b（2026-12-14 拍板，冲突以它为准）
 
 - Always markdown 标题分节（`##`/`###`）
 - Always 代码块包裹命令/代码/配置
