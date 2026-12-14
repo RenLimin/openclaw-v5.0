@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-13 20:40 UTC+08:00
+最后生成：2026-12-14 14:30 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -325,8 +325,8 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `bfdbaac` |
-| Commit 数 | 1001 |
+| HEAD | `a7ba1dd` |
+| Commit 数 | 1024 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -586,7 +586,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 | `skill-product-kb` | 产品知识库（skill） | — | L4 | `L4-proprietary/skills/product-kb/SKILL.md` |
 | `skill-product-manager-expert` | 产品管理专家（skill，统一入口） | — | L4 | `L4-proprietary/skills/product-manager-expert/SKILL.md` |
 | `build-rules-ai-capability` | 资产建设统一规则（Ontology×Harness×FDE 三支柱） | — | L2 | `docs/architecture/BUILD-RULES-asset-construction-v2.0.md` |
-| `run-rules-agent-operation` | 运行与应答统一规则 v2.0（P0-P3 体系 + 反馈行为规范 §一·b + 交付质量闭环；2026-12-14 并入原 agent-feedback） | — | L2 | `docs/architecture/RUN-RULES-agent-operation-v1.0.md` |
+| `run-rules-agent-operation` | 运行与应答统一规则 v2.0（P0-P3 体系 + 反馈行为规范 + 交付质量闭环） | — | L2 | `docs/architecture/RUN-RULES-agent-operation-v1.0.md` |
 | `incident-redlines-index` | 事故红线索引（族 C 工程纪律，16 条） | — | L2 | `docs/architecture/INCIDENT-REDLINES-index-v1.0.md` |
 | `isolation-test-safety` | 隔离测试防误触门禁（set -euo pipefail + cd 保护） | — | L2 | `L2-infra/components/config/isolation_test_safety_check.py` |
 | `rules-map-system-norms` | 系统规范全景图（规则地图 + 优先级关系） | — | L2 | `docs/architecture/RULES-MAP-system-norms-v1.0.md` |
