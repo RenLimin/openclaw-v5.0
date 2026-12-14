@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-14 14:30 UTC+08:00
+最后生成：2026-12-14 15:57 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -325,8 +325,8 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `a7ba1dd` |
-| Commit 数 | 1024 |
+| HEAD | `a8c3a7a` |
+| Commit 数 | 1029 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -339,7 +339,7 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | 组件 | Python 模块 | 文档 | 测试 | 路径 |
 |---|---|---|---|---|
 | `.deprecated` | 0 | 0 | 0 | `L2-infra/components/.deprecated` |
-| `ai-knowledge-base` | 103 | 37 | 21 | `L2-infra/components/ai-knowledge-base` |
+| `ai-knowledge-base` | 105 | 37 | 22 | `L2-infra/components/ai-knowledge-base` |
 | `backup` | 0 | 0 | 0 | `L2-infra/components/backup` |
 | `browser-automation` | 2 | 0 | 1 | `L2-infra/components/browser-automation` |
 | `capability-router` | 15 | 0 | 7 | `L2-infra/components/capability-router` |
@@ -388,15 +388,15 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | 组件 | Python 模块 | 文档 | 测试 | 路径 |
 |---|---|---|---|---|
 | `.deprecated` | 24 | 0 | 0 | `L4-proprietary/components/.deprecated` |
-| `bangcle-contract` | 143 | 56 | 3 | `L4-proprietary/components/bangcle-contract` |
+| `bangcle-contract` | 144 | 58 | 3 | `L4-proprietary/components/bangcle-contract` |
 | `bangcle-ppt` | 32 | 0 | 6 | `L4-proprietary/components/bangcle-ppt` |
-| `bdms` | 235 | 18 | 44 | `L4-proprietary/components/bdms` |
+| `bdms` | 235 | 21 | 44 | `L4-proprietary/components/bdms` |
 | `cissp-trainer` | 24 | 0 | 9 | `L4-proprietary/components/cissp-trainer` |
 | `customer-delivery-intelligence` | 21 | 7 | 1 | `L4-proprietary/components/customer-delivery-intelligence` |
 | `delivery-center` | 81 | 0 | 16 | `L4-proprietary/components/delivery-center` |
 | `fin-l4` | 56 | 0 | 14 | `L4-proprietary/components/fin-l4` |
 | `office-contract` | 14 | 0 | 3 | `L4-proprietary/components/office-contract` |
-| `product-kb` | 17 | 15 | 4 | `L4-proprietary/components/product-kb` |
+| `product-kb` | 18 | 15 | 5 | `L4-proprietary/components/product-kb` |
 | `revenue-recognition` | 21 | 0 | 0 | `L4-proprietary/components/revenue-recognition` |
 
 ---

@@ -1,0 +1,52 @@
+# v1.16 G2：产品族归一映射（续约/增购行级 diff 用）
+#
+# 单一事实源：L4-proprietary/components/product-kb/data/product_kb.db 的 product.family
+# （2026-12-14 由产品库 54 条 SP-* 产品导出，人工复核）。
+# 归一只为「同族续约 vs 异行增购」判定，忽略版本号（V7.0/V4.0…）。
+#
+# 本单侧：OrderItem.product_code 前两段（SP-XX）→ family；
+# 注意 HM / MW 系列第三段才区分品类，故用更长前缀。
+# ONES 侧：履约义务任务名/描述正则 → 同 family 集合（见 family_keywords）。
+
+enabled: true
+
+# SP 编码前缀 → 产品库 family（长前缀优先，自上而下首条命中）
+code_prefix:
+  - { prefix: "SP-NEXTAP",   family: "鸿蒙NEXT应用加固" }
+  - { prefix: "SP-NEXTMPP",  family: "鸿蒙NEXT元服务加固" }
+  - { prefix: "SP-NEXTSDKP", family: "鸿蒙NEXT SDK加固" }
+  - { prefix: "SP-HM-CPP",   family: "鸿蒙NEXT通信协议保护" }
+  - { prefix: "SP-HM-SSK",   family: "鸿蒙NEXT安全键盘" }
+  - { prefix: "SP-HM-WBC",   family: "鸿蒙NEXT密盾" }
+  - { prefix: "SP-MW-CPP",   family: "智能手表通信协议保护" }
+  - { prefix: "SP-MW-WBC",   family: "智能手表密盾" }
+  - { prefix: "SP-MW-APP",   family: "智能手表应用加固" }
+  - { prefix: "SP-H5AP",     family: "H5应用加固" }
+  - { prefix: "SP-IAP",      family: "iOS应用加固" }
+  - { prefix: "SP-AAP",      family: "Android应用加固" }
+  - { prefix: "SP-SDKP",     family: "AndroidSDK加固" }
+  - { prefix: "SP-IOTAP",    family: "物联网应用加固" }
+  - { prefix: "SP-MPP",      family: "小程序加固" }
+  - { prefix: "SP-APPS",     family: "应用安全加固" }
+  - { prefix: "SP-ASIL",     family: "防界面劫持" }
+  - { prefix: "SP-CPP",      family: "通信协议保护" }
+  - { prefix: "SP-SSK",      family: "可信安全键盘" }
+  - { prefix: "SP-WBC",      family: "梆梆密盾" }
+
+# ONES 履约义务任务名/描述 → family（自上而下，命中即止；先特殊后通用，避免鸿蒙误吃）。
+# 正则；均忽略大小写与空白。归不到任何族 → unknown（fail-closed 转人工，不硬判）。
+family_keywords:
+  - { family: "鸿蒙NEXT元服务加固",     pattern: "鸿蒙\\s*NEXT.*元服务" }
+  - { family: "鸿蒙NEXT SDK加固",      pattern: "鸿蒙\\s*NEXT.*SDK" }
+  - { family: "鸿蒙NEXT通信协议保护",   pattern: "鸿蒙\\s*NEXT.*通信协议" }
+  - { family: "鸿蒙NEXT安全键盘",       pattern: "鸿蒙\\s*NEXT.*安全键盘" }
+  - { family: "鸿蒙NEXT密盾",          pattern: "鸿蒙\\s*NEXT.*(?:密盾|密钥安全)" }
+  - { family: "鸿蒙NEXT应用加固",       pattern: "鸿蒙\\s*NEXT.*(?:应用加固|加固软件|应用加固软件)" }
+  - { family: "H5应用加固",            pattern: "H5\\s*应用加固|HTML5\\s*加固|H5\\s*加固" }
+  - { family: "iOS应用加固",           pattern: "iOS\\s*应用加固|IOS\\s*应用加固|IPA\\s*应用加固|iOS\\s*加固|IOS\\s*加固" }
+  - { family: "AndroidSDK加固",        pattern: "Android\\s*SDK\\s*加固|安卓\\s*SDK\\s*加固" }
+  - { family: "Android应用加固",        pattern: "Android\\s*应用加固|安卓\\s*加固|Android\\s*加固" }
+  - { family: "小程序加固",            pattern: "(?:微信|支付宝)?小程序.*加固|小程序应用加固" }
+  - { family: "物联网应用加固",         pattern: "物联网.*(?:应用)?加固|IOT\\s*应用加固" }
+  - { family: "智能手表应用加固",       pattern: "(?:智能手表|手表).*应用加固" }
+  - { family: "应用安全加固",           pattern: "应用安全加固" }
