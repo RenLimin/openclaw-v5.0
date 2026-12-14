@@ -15,21 +15,23 @@
 - 但 BDMS 已把 26 期财报**导入 `rr_sheet_row` 宽表**（9 列：period/sheet/row_index/contract_no/category/archive_month/perf_id/data）。
 - 痛点：每期 forecast 都要手动上传一次 Excel，重复且易漏；且 202611 源 Excel 未留存，手动上传不可行。
 
-## 1. 方案：rr_ 数据源适配器（RRProvider）
+## 1. 方案：rr_ 整表重建源（复用 exporter，不新增 provider）
 
-在 forecast 的 provider 抽象（`providers/base.py` 的 `ForecastProvider`）下新增一个**内置 provider**：
+**架构修正（2026-12-14 冲突核查后）**：RR 不是外部动态 provider，而是「内部整表重建源」。
+`ForecastProvider.fetch(obligation_ids, year)` 契约是给 ONES 按履约 ID 增量拉取设计的；
+RR 的语义是「从 rr_sheet_row 宽表整表重建两 Sheet」，二者不同，**不实现 fetch、不动 provider 插槽**（留给 ONES）。
 
+实现路径：
 ```
-providers/
-  base.py         ForecastProvider ABC（既有，不动）
-  null_provider.py（既有，不动）
-  rr_provider.py  ← 新增：从 rr_sheet_row 读两 sheet，重构 parser 所需行
+rr_sheet_row 宽表（period=202611）
+   → 复用 revenue_analysis/exporter.py::_write_sheet_rows（把宽表写为 Sheet，数据全部来自宽表、不重算）
+   → 重建 workbook（含「预算执行表」「计划确收底稿」两 Sheet）
+   → 既有 parse_report(workbook) → engine → 落 forecast 4 表（source='rr'）
 ```
 
-- `name = "rr"`，`get_status()` 返回 ready（rr_sheet_row 有数据）/ error（无）。
-- `fetch(obligation_ids, year)` 按 period 从 `rr_sheet_row` 读「预算执行表」「计划确收底稿」，
-  逐行把 9 列宽表 + data JSON **重构为 report_parser 的输入行**，走既有 engine 双口径计算。
-- **不改 report_parser/engine/service 的既有上传路径**；新增路径仅当 `source=rr` 时启用。
+- **不改 report_parser/engine/service 的既有上传路径**；仅新增 `refresh` 入口（见 §3）。
+- `source` 数据位：repository `DEFAULT_SOURCE='report'` 预留 `report|ones`，本方案加入第三取值 `rr`，
+  与 PRD Part B `source` 数据位设计一致，不冲突。
 
 ## 2. 数据映射（rr_sheet_row.data JSON 字母列 ↔ parser 期望列）
 
@@ -55,7 +57,8 @@ providers/
 
 ## 4. 落库与展示
 
-- 复用 v1.0 四表（forecast_period/line/monthly/totals），`source_file` 记为 `rr://{period}`。
+- 复用 v1.0 四表（forecast_period/line/monthly/totals），`source_file` 记为 `rr://{period}`，
+  `forecast_line.source='rr'`（第三取值，与预留 `report|ones` 并列）。
 - 前端「确收预测」页新增「刷新（从已入库财报）」按钮；`/forecast/overview` 展示不变。
 
 ## 5. 边界
@@ -87,3 +90,4 @@ providers/
 | 日期 | 版本 | 内容 |
 |---|---|---|
 | 2026-12-14 | v1.0 | 初稿，待审核 |
+| 2026-12-14 | v1.0-r2 | 冲突核查修正：RR 改为整表重建源（复用 exporter._write_sheet_rows），不新增 provider、不实现 fetch；source 加第三取值 `rr` |
