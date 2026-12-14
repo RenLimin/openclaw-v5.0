@@ -269,10 +269,17 @@ def _candidate_projects_by_name(end_user: str, customer: str,
     """
     from .ones_obigation import locate_projects_by_name
     anchors = _end_user_anchors(end_user, customer)
+    # v1.17 G3：任务级强锚点——代理商提前实施项目（如 3238「广西塔易-提前实施」）
+    # 项目名挂代理商、最终用户全称只出现在任务名/客户字段。仅通道 A 可用此放宽：
+    # 全称（任意长度，精确）或去括号前 4 字；不接受 2/3 字短锚点，防跨客户误召回。
+    bare_eu = re.sub(r"[（(].*?[）)]", "", end_user or "").strip()
+    strong_anchors = [a for a in (bare_eu, bare_eu[:4]) if a and len(a) >= 4]
+    if bare_eu and bare_eu not in strong_anchors:
+        strong_anchors.insert(0, bare_eu)  # 全称即使 <4 字也保留（精确匹配）
 
     raw_proj: Dict[str, Dict[str, Any]] = {}
 
-    def _consider(pname: str, uuid: str) -> None:
+    def _consider(pname: str, uuid: str, task_anchor_text: str = "") -> None:
         uuid = str(uuid or "")
         pname = str(pname or "")
         if not uuid:
@@ -280,8 +287,11 @@ def _candidate_projects_by_name(end_user: str, customer: str,
         code = ones_client.code_of(pname) or pname
         if not code:
             return
-        # 最终用户硬锚点：项目名必须含最终用户锚点（防代理商名误召回）
-        if anchors and not any(a in pname for a in anchors):
+        # 最终用户硬锚点：项目名命中锚点；或任务级强证据（命中任务名/客户字段含全称）
+        proj_ok = (not anchors) or any(a in pname for a in anchors)
+        task_ok = bool(task_anchor_text) and bool(strong_anchors) and any(
+            a in task_anchor_text for a in strong_anchors)
+        if not (proj_ok or task_ok):
             return
         if any(x in pname.upper() for x in _NAME_FALLBACK_EXCLUDE):
             return
@@ -292,10 +302,16 @@ def _candidate_projects_by_name(end_user: str, customer: str,
     try:
         for t in locate_projects_by_name(end_user, customer) or []:
             proj = t.get("project") or {}
-            _consider(proj.get("name"), proj.get("uuid"))
+            # v1.17：任务名 + 任务客户字段作为最终用户归属的任务级强锚点证据
+            gv = t.get("_Gvi8gt9w")
+            gv_val = gv.get("value", "") if isinstance(gv, dict) else ""
+            task_text = " ".join(str(x or "") for x in
+                                 (t.get("name"), t.get("_RnWqUALs"), gv_val))
+            _consider(proj.get("name"), proj.get("uuid"), task_text)
     except Exception:  # noqa: BLE001
         pass
     # 通道 B：项目级检索（最终用户短词，890821 命中 1971 的关键通道）
+    # v1.17：通道 B 无任务证据，仍只认项目名锚点，零放宽。
     for p in _project_level_by_end_user(end_user):
         _consider(p["name"], p["uuid"])
 
@@ -1021,44 +1037,67 @@ def _adv_retroactive_check(result: LineageResult, *, end_user: str,
         seg = seg.strip()
         if 2 <= len(seg) <= 12 and seg not in probes:
             probes.append(seg)
+    active_status = ("进行中", "部分交付", "交付中")
+    # code → (name, period, evid, evidence_basis)
+    found: Dict[str, tuple] = {}
+
+    def _collect(name: str, uuid: str, basis: str) -> None:
+        name = str(name or "")
+        uuid = str(uuid or "")
+        if "提前实施" not in name or not uuid:
+            return
+        try:
+            st = ones_client.project_status(uuid)
+        except Exception:  # noqa: BLE001
+            return
+        if st not in active_status:
+            return
+        try:
+            ptasks = ones_client.project_tasks(uuid)
+            period, evid = ones_client.license_period(ptasks)
+        except Exception:  # noqa: BLE001
+            period, evid = "", ""
+        code = ones_client.code_of(name) or name
+        if code not in found:
+            found[code] = (name, period, evid, basis)
+
+    # 通道 1：项目级 probes（保留 v1.7 合同名实体词召回，890717 安徽深呈实证）
     for kw in probes:
         try:
             hits = ones_client.search_projects(kw or "")
         except Exception:  # noqa: BLE001
             continue
-        adv_active = []
         for x in hits or []:
-            name = str(x.get("name") or "")
-            if "提前实施" not in name:
-                continue
-            uuid = str(x.get("uuid") or "")
-            if not uuid:
-                continue
-            try:
-                st = ones_client.project_status(uuid)
-            except Exception:  # noqa: BLE001
-                continue
-            if st not in ("进行中", "部分交付", "交付中"):
-                continue
-            try:
-                ptasks = ones_client.project_tasks(uuid)
-                period, evid = ones_client.license_period(ptasks)
-            except Exception:  # noqa: BLE001
-                period, evid = "", ""
-            code = ones_client.code_of(name) or name
-            adv_active.append((code, name, period, evid))
-        if adv_active:
-            for code, name, period, evid in adv_active[:3]:
-                period_txt = ("（授权自%s）" % period) if period else ""
-                result.findings.append(LineageFinding(
-                    "关注", "adv_retroactive",
-                    "是否追认提前实施%s交付内容%s？——该客户存在进行中提前实施项目，"
-                    "立项交付前请确认追认口径（提前实施期间交付是否计入本单）"
-                    % (code, period_txt),
-                    evidence="ONES 项目检索命中「提前实施」且状态=进行中；授权区间=%s"
-                             % (period or "ONES 未录")))
-            return True
-    return False
+            _collect(x.get("name"), x.get("uuid"), "ONES 项目检索命中「提前实施」且状态进行中")
+
+    # 通道 2（v1.17 G3）：任务级最终用户强锚点。代理商提前实施项目名挂代理商
+    #   （如 3238「广西塔易-提前实施」），最终用户全称只出现在任务名/客户字段；
+    #   locate_projects_by_name 长词轮（≥6字精确）已用最终用户全称召回这些任务，
+    #   归属权威，据此补回项目级 probes 漏召的提前实施项目。
+    try:
+        from .ones_obigation import locate_projects_by_name as _lpn
+        for t in _lpn(end_user, customer) or []:
+            proj = t.get("project") or {}
+            _collect(proj.get("name"), proj.get("uuid"),
+                     "ONES 任务级检索：命中任务名/客户字段含最终用户全称，其所属提前实施项目")
+    except Exception:  # noqa: BLE001
+        pass
+
+    if not found:
+        return False
+    # 按编号新近度排序（同一客户多个提前实施时，最近立项者最相关），最多 3 个
+    ordered = sorted(found.items(), key=lambda kv: -_code_epoch(kv[0]))
+    for code, (name, period, evid, basis) in ordered[:3]:
+        period_txt = ("（授权自%s）" % period) if period else ""
+        result.findings.append(LineageFinding(
+            "关注", "adv_retroactive",
+            "是否追认提前实施%s交付内容%s？——该客户存在进行中提前实施项目，"
+            "立项交付前请确认追认口径（提前实施期间交付是否计入本单）"
+            % (code, period_txt),
+            evidence="%s；授权区间=%s%s"
+                     % (basis, period or "ONES 未录",
+                        ("，证据任务 %s" % evid) if evid else "")))
+    return True
 
 
 def _code_epoch(code: str) -> int:

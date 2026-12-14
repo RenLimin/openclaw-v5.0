@@ -476,3 +476,113 @@ def test_v116_rowdiff_disabled(monkeypatch, fake_ones):
     r = check_lineage(body_text=body, form=f)
     assert not [x for x in r.findings if x.kind.startswith("renewal_row_diff")]
     product_family.reset_cache()
+
+
+# ======================================================================
+# v1.17 G3：代理商提前实施项目的任务级最终用户强锚点补召回（892526→3238）
+# ======================================================================
+def _adv_proj_task(num, name, pname, puuid):
+    return {"number": num, "name": name, "project": {"name": pname, "uuid": puuid}}
+
+
+def test_v117_task_anchor_recalls_agent_advance_project(monkeypatch):
+    """项目名挂代理商（无最终用户锚点），但任务名含最终用户全称 → 任务级补召回。"""
+    pname = "【SSXM-2026-1130-3238】广西塔易信息技术有限公司-鸿蒙next-提前实施2026-11-24"
+    tasks = [_adv_proj_task(
+        "401544", "【云端】国海证券股份有限公司-鸿蒙next应用加固-license授权", pname, "u3238")]
+    monkeypatch.setattr(ones_obigation, "locate_projects_by_name",
+                        lambda eu, c="": tasks)
+    monkeypatch.setattr(lineage.ones_client, "project_tasks", lambda u: tasks)
+    monkeypatch.setattr(lineage.ones_client, "license_period",
+                        lambda t: ("2026-11-30 ~ 2027-02-28", "401544"))
+    monkeypatch.setattr(lineage.ones_client, "project_status", lambda u: "进行中")
+    monkeypatch.setattr(lineage.ones_client, "search_projects", lambda kw: [])
+
+    cands = lineage._candidate_projects_by_name(
+        "国海证券股份有限公司", "广西塔易信息技术有限公司", "国海证券鸿蒙加固项目-2026")
+    codes = [c["code"] for c in cands]
+    assert "SSXM-2026-1130-3238" in codes
+    hit = [c for c in cands if c["code"] == "SSXM-2026-1130-3238"][0]
+    assert hit["is_advance"] is True
+    assert hit["license_period"] == "2026-11-30 ~ 2027-02-28"
+
+
+def test_v117_short_anchor_only_not_recalled(monkeypatch):
+    """项目名无锚点、任务名仅含 2 字短词（不含全称/前4字）→ 不放宽，排除（防跨客户）。"""
+    pname = "【SSXM-2026-1130-3238】广西塔易信息技术有限公司-提前实施"
+    tasks = [_adv_proj_task("1", "某仅有短词国海的任务", pname, "u3238")]
+    monkeypatch.setattr(ones_obigation, "locate_projects_by_name",
+                        lambda eu, c="": tasks)
+    monkeypatch.setattr(lineage.ones_client, "project_tasks", lambda u: tasks)
+    monkeypatch.setattr(lineage.ones_client, "license_period",
+                        lambda t: ("2026-11-30 ~ 2027-02-28", "1"))
+    monkeypatch.setattr(lineage.ones_client, "project_status", lambda u: "进行中")
+    monkeypatch.setattr(lineage.ones_client, "search_projects", lambda kw: [])
+
+    cands = lineage._candidate_projects_by_name(
+        "国海证券股份有限公司", "", "国海鸿蒙加固项目")
+    assert "SSXM-2026-1130-3238" not in [c["code"] for c in cands]
+
+
+def test_v117_project_level_channel_still_requires_proj_anchor(monkeypatch):
+    """通道 B（项目级，无任务证据）项目名无锚点 → 仍排除；只有任务级通道放宽。"""
+    pname = "【SSXM-2026-1130-3238】广西塔易信息技术有限公司-提前实施"
+    # 通道 A 零召回
+    monkeypatch.setattr(ones_obigation, "locate_projects_by_name",
+                        lambda eu, c="": [])
+    # 通道 B 却返回该代理商项目（短词 search_projects 的误召回）
+    monkeypatch.setattr(lineage.ones_client, "search_projects",
+                        lambda kw: [{"name": pname, "uuid": "u3238"}] if kw == "国海证券" else [])
+    monkeypatch.setattr(lineage.ones_client, "project_tasks", lambda u: [])
+    monkeypatch.setattr(lineage.ones_client, "license_period", lambda t: ("", ""))
+    monkeypatch.setattr(lineage.ones_client, "project_status", lambda u: "进行中")
+
+    cands = lineage._candidate_projects_by_name(
+        "国海证券股份有限公司", "", "国海鸿蒙加固项目")
+    assert "SSXM-2026-1130-3238" not in [c["code"] for c in cands]
+
+
+def test_v117_adv_retroactive_check_hits_task_anchor_3238(monkeypatch):
+    """无条件追认路径（合同号已填）经任务级强锚点补召回归属代理商的进行中提前实施项目。"""
+    pname = "【SSXM-2026-1130-3238】广西塔易信息技术有限公司-鸿蒙next-提前实施2026-11-24"
+    tasks = [_adv_proj_task(
+        "401544", "【云端】国海证券股份有限公司-鸿蒙next应用加固-license授权", pname, "u3238")]
+    # 通道 1（项目级 probes）搜不到 3238（项目名挂代理商）
+    monkeypatch.setattr(lineage.ones_client, "search_projects", lambda kw: [])
+    monkeypatch.setattr(ones_obigation, "locate_projects_by_name",
+                        lambda eu, c="": tasks)
+    monkeypatch.setattr(lineage.ones_client, "project_status", lambda u: "进行中")
+    monkeypatch.setattr(lineage.ones_client, "project_tasks", lambda u: tasks)
+    monkeypatch.setattr(lineage.ones_client, "license_period",
+                        lambda t: ("2026-11-30 ~ 2027-02-28", "401544"))
+
+    r = LineageResult(queried_at="")
+    hit = lineage._adv_retroactive_check(
+        r, end_user="国海证券股份有限公司",
+        customer="广西塔易信息技术有限公司",
+        contract_name="国海证券鸿蒙加固项目-2026")
+    assert hit is True
+    adv = [f for f in r.findings if f.kind == "adv_retroactive"]
+    assert adv and "SSXM-2026-1130-3238" in adv[0].message
+    assert "2026-11-30 ~ 2027-02-28" in adv[0].message
+
+
+def test_v117_adv_retroactive_probes_channel_preserved(monkeypatch):
+    """回归 890717：合同名实体词 probes 经项目级 search_projects 命中提前实施，通道1保留。"""
+    pname = "【SSXM-2026-0909-2397】安徽深呈移动应用加固项目-提前实施"
+    def fake_search(kw):
+        return [{"name": pname, "uuid": "u2397"}] if kw == "安徽深呈" else []
+    monkeypatch.setattr(lineage.ones_client, "search_projects", fake_search)
+    monkeypatch.setattr(ones_obigation, "locate_projects_by_name",
+                        lambda eu, c="": [])  # 任务级通道零召回
+    monkeypatch.setattr(lineage.ones_client, "project_status", lambda u: "进行中")
+    monkeypatch.setattr(lineage.ones_client, "project_tasks", lambda u: [])
+    monkeypatch.setattr(lineage.ones_client, "license_period", lambda t: ("", ""))
+
+    r = LineageResult(queried_at="")
+    hit = lineage._adv_retroactive_check(
+        r, end_user="大汉软件股份有限公司", customer="",
+        contract_name="【安徽深呈移动应用加固项目】技术服务合同")
+    assert hit is True
+    adv = [f for f in r.findings if f.kind == "adv_retroactive"]
+    assert adv and "SSXM-2026-0909-2397" in adv[0].message
