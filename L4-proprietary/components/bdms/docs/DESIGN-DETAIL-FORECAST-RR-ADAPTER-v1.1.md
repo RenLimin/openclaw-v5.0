@@ -1,13 +1,13 @@
 # DESIGN-DETAIL — forecast 从已入库财报刷新（RR 整表重建源）v1.1
 
 > Bangcle Delivery Management System — 设计文档（定稿）
-> 模块：revenue_forecast（增量，基于 DESIGN-DETAIL-REVENUE-FORECAST-v1.0）
+> 模块：收入管理 · 功能③ 收入预测（代码目录 revenue_forecast；增量，基于 DESIGN-DETAIL-REVENUE-FORECAST-v1.0）
 > 版本：**v1.1（2026-12-14，定稿待实现）**
 > 作者：Jerry | 状态：**Rex 已审 v1.0；v1.1 为据库内实证的施工定稿**
 > 性质：**增量设计，不改 v1.0 已有行为**；与 v1.0 冲突处以本文为准。
 > 前序：`DESIGN-DETAIL-FORECAST-RR-ADAPTER-v1.0.md`（初稿+r2，保留审计链，不回改）。
-> 大纲一致性：与 `DESIGN-OUTLINE-v2.2.md`（r2）主链路 / 数据源 / 手动触发哲学一致。
-> 模块归属（r3 对齐）：本功能隶属统一的**「确认收入」模块·功能③ 确收预测**（核心=月度确认收入，扩展=确收分析/确收预测）；物理目录 `modules/revenue_forecast` 与 `forecast_` 前缀暂保留。
+> 大纲一致性：与 `DESIGN-OUTLINE-v2.2.md`（r4，收入管理模块）主链路 / 数据源 / 手动触发哲学一致。
+> 模块归属（r4 对齐）：本功能隶属统一的**「收入管理」模块（Revenue Management）·功能③「收入预测」**（核心＝月度确认收入，扩展＝收入分析/收入预测）。模块/功能为 r4 中文产品称谓，代码标识符不变：物理目录 `modules/revenue_forecast`、前缀 `forecast_` 暂保留。
 
 ---
 
@@ -144,3 +144,4 @@ POST /api/forecast/refresh
 | 2026-12-14 | v1.0-r2 | 冲突核查：改整表重建源，不新增 provider/不实现 fetch，source 加 `rr` |
 | 2026-12-14 | **v1.1** | 据库内实证定稿：parser 吃内存 Workbook；列位写死+实际列按连续月份表头；宽表存字母列不存表头；row_index 偏 3；新建独立 `rr_rebuild.py`（不复用 exporter）；抽 `_compute_and_save` 共用后段；补同输入等价性验收 |
 | 2026-12-14 | v1.1-r3note | 模块归属措辞对齐大纲 r3（确认收入模块·功能③）；技术设计不变 |
+| 2026-12-14 | v1.1-r4note | 模块/功能更名对齐大纲 r4：「收入管理」·功能③「收入预测」；代码标识符与技术设计不变 |
