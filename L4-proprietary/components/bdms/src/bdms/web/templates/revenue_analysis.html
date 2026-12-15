@@ -29,6 +29,47 @@
   <div id="ra-src-flag" class="text-muted" style="font-size:.85rem;"></div>
 </div>
 
+<!-- 无交付月报时：系统提示 + 一键生成当月交付月报（确收分析引用交付月报，缺则可直接触发编制） -->
+<div id="ra-nodep" style="display:none;margin-top:14px;padding:12px 14px;border:1px solid var(--c-warning-text,#d97706);border-radius:8px;background:rgba(217,119,6,.08);">
+  <!-- 态A：完全无交付月报 -->
+  <div id="ra-nodep-warn-a" style="margin-bottom:10px;line-height:1.6;">
+    ⚠️ <strong>尚无已生成的交付月报账期。</strong><br/>
+    确收分析以财务确收报告为主、引用当月<strong>交付月报</strong>作为交付进度（按 BI 履约 ID 关联）。请先编制交付月报，完成后即可在下方生成确收分析。
+  </div>
+  <!-- 态B：有交付月报、但确收分析尚未生成 -->
+  <div id="ra-nodep-warn-b" style="display:none;margin-bottom:10px;line-height:1.6;">
+    ℹ️ <strong id="ra-nodep-warn-b-txt">交付月报已就绪，但确收分析尚未生成。</strong><br/>
+    确收分析以财务确收报告为主、引用该月交付月报作为交付进度。请在下方直接生成确收分析。
+  </div>
+  <div id="ra-nodep-stage1" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;">
+    <div>
+      <label class="field-label">账期（YYYYMM，默认当月）</label>
+      <input id="ra-nodep-month" class="input" maxlength="6" inputmode="numeric" style="width:150px;" placeholder="如 202612" />
+    </div>
+    <button class="btn btn-primary" id="ra-nodep-btn" onclick="genDeliveryReport()">📋 生成交付月报</button>
+    <a class="btn" href="/report" target="_blank">打开交付月报页</a>
+  </div>
+  <div id="ra-nodep-progress" style="display:none;margin-top:12px;">
+    <div style="display:flex;justify-content:space-between;font-size:.85rem;margin-bottom:4px;">
+      <span id="ra-nodep-step" class="text-muted">准备中</span>
+      <strong id="ra-nodep-pct">0%</strong>
+    </div>
+    <div class="progress-bar" style="height:10px;background:rgba(127,127,127,.15);border-radius:6px;overflow:hidden;">
+      <div id="ra-nodep-fill" style="height:100%;width:0%;background:var(--c-primary,#2d74bb);transition:width .3s;"></div>
+    </div>
+    <div id="ra-nodep-err" class="badge badge-danger" style="display:none;margin-top:8px;"></div>
+    <div id="ra-nodep-status" class="text-muted" style="margin-top:8px;font-size:.85rem;"></div>
+  </div>
+  <!-- 月报就绪后：第二阶段——生成该月确收分析（ra_period 在此时才登记，账期下拉随后出现） -->
+  <div id="ra-nodep-stage2" style="display:none;margin-top:12px;padding-top:12px;border-top:1px dashed var(--c-line,#ccc);">
+    <div class="text-muted" style="margin-bottom:8px;font-size:.88rem;">
+      交付月报已就绪。确收分析还需以当月<strong>财务确收报告</strong>为主生成，完成后该账期即出现在上方账期中。
+    </div>
+    <button class="btn btn-primary" id="ra-nodep-ra-btn" onclick="genRevenueAnalysisAfterReport()">📊 生成 <span id="ra-nodep-ra-month"></span> 确收分析</button>
+  </div>
+</div>
+
+
 <!-- 实时进度条（进度条铁律） -->
 <div id="ra-progress" style="display:none;margin-top:12px;">
   <div style="display:flex;justify-content:space-between;font-size:.85rem;margin-bottom:4px;">
@@ -131,14 +172,169 @@ function enableBtns() {
 }
 
 async function loadPeriods() {
-  const r = await fetch('/api/revenue-analysis/periods');
-  const d = await r.json();
+  const [rRa, rRep] = await Promise.all([
+    fetch('/api/revenue-analysis/periods'),
+    fetch('/api/report/months')
+  ]);
+  const dRa = await rRa.json();
+  let dRep = {months: []};
+  try { dRep = await rRep.json(); } catch (e) {}
   const sel = document.getElementById('ra-period');
-  const list = (d.periods || []).slice().sort().reverse();
+  const list = (dRa.periods || []).slice().sort().reverse();
   sel.innerHTML = list.length
     ? list.map(p => `<option value="${p}">${p.slice(0,4)}年${p.slice(4)}月</option>`).join('')
     : '<option value="">无已登记账期</option>';
-  if (list.length) { RA_PERIOD = list[0]; checkSources(); }
+
+  // 交付月报账期（report_month），用于区分"无月报"与"有月报但RA未生成"
+  const repMonths = (dRep.months || []).map(m => (typeof m === 'string' ? m : m.month)).filter(Boolean).sort().reverse();
+  const mm = raCurrentMonth();
+  const inp = document.getElementById('ra-nodep-month');
+  if (inp && !inp.value) inp.value = mm;
+  const nodep = document.getElementById('ra-nodep');
+  if (nodep) {
+    if (list.length) {
+      // 态C：确收分析已生成 → 整个引导区隐藏
+      nodep.style.display = 'none';
+    } else {
+      nodep.style.display = 'block';
+      const warnA = document.getElementById('ra-nodep-warn-a');
+      const warnB = document.getElementById('ra-nodep-warn-b');
+      const stage1 = document.getElementById('ra-nodep-stage1');
+      const stage2 = document.getElementById('ra-nodep-stage2');
+      if (repMonths.length) {
+        // 态B：有交付月报、无确收分析 → 隐藏阶段1，直接露阶段2（默认取最新月报月）
+        const latest = repMonths[0];
+        warnA.style.display = 'none';
+        warnB.style.display = 'block';
+        document.getElementById('ra-nodep-warn-b-txt').textContent =
+          latest + ' 交付月报已就绪，但确收分析尚未生成。';
+        stage1.style.display = 'none';
+        document.getElementById('ra-nodep-ra-month').textContent = latest;
+        if (inp) inp.value = latest;
+        stage2.style.display = 'block';
+      } else {
+        // 态A：完全无月报 → 露阶段1，藏阶段2
+        warnA.style.display = 'block';
+        warnB.style.display = 'none';
+        stage1.style.display = 'flex';
+        stage2.style.display = 'none';
+      }
+    }
+  }
+  if (list.length) { RA_PERIOD = list[0]; checkSources(); loadAll(); }
+}
+
+// 当前账期（YYYYMM）默认值
+function raCurrentMonth() {
+  const now = new Date();
+  return String(now.getFullYear()) + String(now.getMonth() + 1).padStart(2, '0');
+}
+
+// 一键生成当月（或指定月）交付月报；复用 /api/report/generate，成功后刷新账期列表
+async function genDeliveryReport() {
+  const inp = document.getElementById('ra-nodep-month');
+  let month = (inp.value || '').trim();
+  if (!/^\d{6}$/.test(month)) {
+    inp.value = raCurrentMonth();
+    month = inp.value;
+  }
+  const btn = document.getElementById('ra-nodep-btn');
+  const box = document.getElementById('ra-nodep-progress');
+  const fill = document.getElementById('ra-nodep-fill');
+  const stepEl = document.getElementById('ra-nodep-step');
+  const pctEl = document.getElementById('ra-nodep-pct');
+  const errEl = document.getElementById('ra-nodep-err');
+  const statusEl = document.getElementById('ra-nodep-status');
+  btn.disabled = true; errEl.style.display = 'none'; box.style.display = 'block';
+  fill.style.background = 'var(--c-primary,#2d74bb)';
+  stepEl.textContent = '提交交付月报生成任务...'; pctEl.textContent = '0%'; fill.style.width = '0%';
+  statusEl.textContent = '';
+  let r, d;
+  try {
+    r = await fetch('/api/report/generate', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({month, mode: 'auto', refetch_sources: true})
+    });
+    d = await r.json();
+  } catch (e) {
+    errEl.style.display = 'block'; errEl.textContent = '提交失败：' + e;
+    btn.disabled = false; return;
+  }
+  if (!r.ok) {
+    errEl.style.display = 'block'; errEl.textContent = d.detail || '提交失败';
+    btn.disabled = false; return;
+  }
+  // 轮询月报生成进度
+  const jobId = d.job_id;
+  const timer = setInterval(async () => {
+    try {
+      const pr = await fetch('/api/report/generate-progress/' + jobId);
+      const pd = await pr.json();
+      stepEl.textContent = pd.message || '生成中...';
+      const pct = pd.progress || 0;
+      pctEl.textContent = pct + '%'; fill.style.width = pct + '%';
+      if (pd.status === 'done') {
+        clearInterval(timer);
+        fill.style.background = 'var(--c-success,#16a34a)';
+        pctEl.textContent = '100%'; fill.style.width = '100%';
+        statusEl.innerHTML = '✅ 交付月报 ' + month + ' 已生成。';
+        btn.disabled = false;
+        // 重新对账三态：有月报→自动进入"态B"，露出第二阶段按钮（statusEl 引用不变，复用）
+        await loadPeriods();
+        statusEl.innerHTML = '✅ 交付月报 ' + month + ' 已生成。<strong>请点击下方按钮继续生成确收分析。</strong>';
+      } else if (pd.status === 'failed' || pd.status === 'not_found') {
+        clearInterval(timer);
+        fill.style.background = 'var(--c-danger,#dc2626)';
+        errEl.style.display = 'block';
+        errEl.textContent = pd.message || '生成失败';
+        btn.disabled = false;
+      }
+    } catch (e) { /* 轮询偶发失败不停表 */ }
+  }, 1000);
+}
+
+// 第二阶段：月报就绪后生成该月确收分析（复用 RA generate API，regenerate 强制重算）
+async function genRevenueAnalysisAfterReport() {
+  const month = document.getElementById('ra-nodep-ra-month').textContent.trim();
+  if (!month) return;
+  const raBtn = document.getElementById('ra-nodep-ra-btn');
+  const statusEl = document.getElementById('ra-nodep-status');
+  raBtn.disabled = true;
+  statusEl.innerHTML = '⏳ 正在以财务确收报告为主生成 ' + month + ' 确收分析…';
+  let r, d;
+  try {
+    r = await fetch('/api/revenue-analysis/generate', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({period: month, mode: 'regenerate'})
+    });
+    d = await r.json();
+  } catch (e) {
+    statusEl.innerHTML = '<span style="color:var(--c-danger,#dc2626)">提交失败：' + e + '</span>';
+    raBtn.disabled = false; return;
+  }
+  if (!r.ok) {
+    statusEl.innerHTML = '<span style="color:var(--c-danger,#dc2626)">' + (d.detail || '提交失败') + '</span>';
+    raBtn.disabled = false; return;
+  }
+  // 轮询 RA 任务
+  const jobId = d.job_id;
+  const timer = setInterval(async () => {
+    try {
+      const pr = await fetch('/api/revenue-analysis/progress/' + jobId);
+      const pd = await pr.json();
+      statusEl.innerHTML = '⏳ ' + (pd.message || '确收分析生成中…') + ' <strong>' + (pd.progress||0) + '%</strong>';
+      if (pd.status === 'done') {
+        clearInterval(timer);
+        statusEl.innerHTML = '✅ ' + month + ' 确收分析已生成，正在刷新页面…';
+        raBtn.disabled = false;
+        await loadPeriods();
+      } else if (pd.status === 'failed' || pd.status === 'not_found') {
+        clearInterval(timer);
+        statusEl.innerHTML = '<span style="color:var(--c-danger,#dc2626)">' + (pd.message || '生成失败') + '</span>';
+        raBtn.disabled = false;
+      }
+    } catch (e) {}
+  }, 1000);
 }
 
 async function checkSources() {
@@ -158,7 +354,7 @@ async function doGenerate() {
     const err = document.getElementById('ra-progress-err');
     if (err) {
       err.style.display = 'block';
-      err.textContent = '尚无已生成账期：确收分析依赖当月交付月报，请先在「交付月报」中生成。';
+      err.textContent = '尚无已生成账期：确收分析依赖当月交付月报，请使用下方「一键生成交付月报」编制。';
     }
     return;
   }
