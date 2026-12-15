@@ -63,6 +63,9 @@ class Capability:
     health: list[str] = field(default_factory=list)
     # 新增资产强制要求 health 探针；确无稳定入口时填豁免理由（可审计，不得留空绕过）。
     health_exempt: str = ""
+    # 版本号（2026-12-15 系统级版本与变更管理规范）：唯一权威源，SemVer 裁剪。
+    # 文档头 `> 版本：vX.Y.Z`、文件名 `-vX.Y` 必须与此对齐（三源一致，见 version_consistency_check.py）。
+    version: str = ""
     # 能力域（domain）：同域存在多个入口时用于**权威性仲裁**。
     # 空字符串 = 未声明域（不参与重叠判定；P7 只统计声明了域的条目）。
     domain: str = ""

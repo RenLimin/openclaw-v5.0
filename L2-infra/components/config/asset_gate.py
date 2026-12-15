@@ -42,6 +42,7 @@ REGISTRY = CONFIG_DIR / "capability-registry" / "capability_registry.py"
 FRONTMATTER = CONFIG_DIR / "skill_frontmatter_check.py"
 TRACKED = CONFIG_DIR / "tracked_artifact_check.py"
 UTC = CONFIG_DIR / "utc_timestamp_check.py"
+VERSION_CONSISTENCY = CONFIG_DIR / "version_consistency_check.py"
 
 
 def sh(args: list[str]) -> subprocess.CompletedProcess:
@@ -225,6 +226,20 @@ def main(argv: list[str] | None = None) -> int:
         g.add("伪 UTC 时间戳", ok, d)
     else:
         g.add("伪 UTC 时间戳", False, _missing_msg(UTC))
+
+    # 11. 版本三源一致（2026-12-15 系统级版本与变更管理规范；增量门禁，未改版本号不拦）
+    if VERSION_CONSISTENCY.exists():
+        vc = [sys.executable, str(VERSION_CONSISTENCY)]
+        if args.mode == "staged":
+            vc.append("--staged")
+        elif args.mode == "paths":
+            vc += ["--paths-file", args.paths_file]
+        elif args.mode == "range":
+            vc += ["--base", args.base, "--head", args.head]
+        ok, d = g.run("版本三源一致", vc)
+        g.add("版本三源一致", ok, d)
+    else:
+        g.add("版本三源一致", False, _missing_msg(VERSION_CONSISTENCY))
 
     return g.summary()
 
