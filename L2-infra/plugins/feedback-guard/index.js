@@ -36,34 +36,36 @@ export function classifyLevel(text = "") {
   return "L2";
 }
 
-/** 去掉签名块（三行块或单行尾注），返回正文 */
+// 完整 L1/L2 签名块：RUN-RULES v2.1 §B2 权威格式为开头单分隔线（无闭合 ---）；
+// SOUL.md 旧模板为首尾双分隔线。两种都接受。
+// model 行含 | 且带 ctx/fallback 字段。
+const FULL_SIG_RE = /(?:^|\n)---\s*\n🦞 model:[^\n]*\|[^\n]*(?:ctx|context|fallback)[^\n]*\n?(?:---\s*)?(?=\n|$)/gi;
+
+/** 去掉签名块（完整块或 L0 单行尾注），返回正文 */
 export function stripSignature(text = "") {
   let t = text;
-  // 三行块整块删除：---\n🦞 model: ...\n---
-  t = t.replace(/(?:^|\n)---\s*\n🦞 model:[^\n]*\n---/g, "");
-  // 残余单行签名（L0 压缩签名或未闭合块）
+  // 完整签名块（单/双分隔线两种形态）
+  t = t.replace(FULL_SIG_RE, "");
+  // 残余单行签名（L0 压缩签名）
   t = t.replace(/(?:^|\n)🦞 model:[^\n]*/g, "");
   return t.trim();
 }
 
-/** 是否含完整三行签名块（model 行含 | 且块内含 ctx/fallback） */
+/** 是否含完整 L1/L2 签名块（model 行含 | 且带 ctx/fallback；单/双分隔线均可） */
 export function hasFullSignature(text = "") {
-  // 三行块：--- 行 + 🦞 model 行 + --- 行（中间可含一行）
-  const m = text.match(/---\s*\n🦞 model:([^\n]*)\n(?:[^\n]*\n)?---/);
-  if (!m) return false;
-  const modelLine = m[1] || "";
-  const block = m[0] || "";
-  return modelLine.includes("|") && /(ctx|context|fallback)/i.test(block);
+  return new RegExp(FULL_SIG_RE.source, "i").test(text);
 }
 
-/** 是否含 L0 单行压缩签名（本机路由 + 后台实际双信息） */
+/** 是否含 L0 单行压缩签名（本机路由 + 后台实际双信息；须先排除完整块） */
 export function hasL0Signature(text = "") {
-  // 先剥掉完整三行块，避免把三行块内的 model 行误判为 L0 单行签名
-  const withoutBlock = text.replace(/---\s*\n🦞 model:[^\n]*\n(?:[^\n]*\n)?---/g, "");
+  // 先剥掉完整块，避免把块内 model 行误判为 L0 单行签名
+  const withoutBlock = text.replace(FULL_SIG_RE, "");
   const m = withoutBlock.match(/🦞 model:\s*([^\n]+)/);
   if (!m) return false;
   const line = m[1];
-  return /(本机|路由|实际|→|=>|·)/i.test(line) || line.split(/[·|]/).length >= 2;
+  // L0 压缩签名特征：明确的双信息标记（实际/→/=>），且不是含 ctx/fallback 的完整块行
+  if (/(ctx|context|fallback)/i.test(line)) return false;
+  return /(实际|→|=>)/.test(line);
 }
 
 /** 结论先行：正文首非空行须含结论信号词 */
