@@ -99,7 +99,7 @@
 ## 3.5 族 D：版本与变更管理（2026-12-15 新增）
 
 > 统一系统级版本与变更规范。唯一权威源：`docs/conventions/version-management.md`。
-> 设计依据：`docs/architecture/DESIGN-OUTLINE-system-version-change-management-v1.0.md`。
+> 设计依据：`docs/architecture/DESIGN-OUTLINE-system-version-change-management-v1.1.md`。
 
 | 规则 | 内容 | 门禁 |
 |---|---|---|
