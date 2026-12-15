@@ -273,11 +273,15 @@ Step/Tool 级:
 
 ### 5.4 资产变更四同步
 
+> 升级（2026-12-15）：四同步已成为**系统级强制门禁**，上位规范为 `docs/conventions/version-management.md`（版本/变更唯一权威源）。本节省略执行细节，只保留与建设上下文相关的说明。
+
 > 改 registry 必须同步四样，缺一即漂移：
 > 1. `registry.yaml` 本体
 > 2. `docs/architecture/01-asset-inventory.md` 资产清单
 > 3. `docs/knowledge-base/` 派生索引（如 capability_index 指纹）
 > 4. 测试（回归用例 + 新功能用例）
+>
+> 变更分级（L1/L2/L3）、版本三源一致、CHANGELOG 要求见 `version-management.md`。
 
 ---
 

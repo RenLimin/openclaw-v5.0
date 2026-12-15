@@ -123,6 +123,8 @@ cp tasks/_templates/TASK.yml tasks/in-progress/task-YYYYMMDD-NNN/TASK.yml
 | **命名空间隔离** | `state/` 按 scope 隔离：session/task/project/user/global |
 | **禁止嵌套子会话** | 所有开发任务基于一级子会话进行，不再从子会话发起二级/孙会话；主会话拆分所有一级子任务，一级子会话直接干活，不拆分二级任务（避免 provider tool schema 不兼容导致失败） |
 
+> **机器化升级（2026-12-15）**：「先读后写/冲突上报」已升级为系统级门禁——共享文件清单 + 编辑租约锁 + CAS 提交校验，见 `docs/conventions/version-management.md` §3 与 `L2-infra/components/config/shared-files.yaml`。S/A 层共享文件（USER.md、registry.yaml 等）提交时若无锁或基线漂移，safe_commit/pre-commit 直接阻断。本表保留为执行纪律，机器门禁兜底。
+
 ## 七、验收标准（子会话完成条件）
 
 子会话报告完成时，必须满足：

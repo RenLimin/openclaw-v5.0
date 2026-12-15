@@ -52,6 +52,8 @@ L2 组件名（`observability` / `credentials` / `persistence` / `context` / `co
 
 <!-- observed: 2026-08-22 | status: active -->
 
+> 版本语义与变更分级（L1/L2/L3、三源一致、BREAKING↔MAJOR）见 `docs/conventions/version-management.md`；本节只管提交格式、凭据与授权。
+
 **Rex 已授权**：每次**建设完成且验证通过**的内容，默认直接 `commit` + `push`，无需逐次询问。
 
 **前提条件（缺一不可）**：

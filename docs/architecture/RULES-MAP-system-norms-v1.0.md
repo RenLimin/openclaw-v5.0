@@ -96,6 +96,20 @@
 | 子 Agent 僵尸卡片 | 2026-12-08 | spawn 失败会话被清但 widget 残留→发起者负责收尾；见族 B6 |
 | 11 提交分叉需 rebase | 2026-12-08 | 并行会话未及时推送+远端 revert→历史分叉→rebase 解决；见族 B7 |
 
+## 3.5 族 D：版本与变更管理（2026-12-15 新增）
+
+> 统一系统级版本与变更规范。唯一权威源：`docs/conventions/version-management.md`。
+> 设计依据：`docs/architecture/DESIGN-OUTLINE-system-version-change-management-v1.0.md`。
+
+| 规则 | 内容 | 门禁 |
+|---|---|---|
+| 版本号唯一权威源 | registry `version` 字段；文件名/文档内/registry 三源一致 | asset_gate（增量阻断） |
+| 变更分级 | L1 局部预授权 / L2 跨资产四同步 / L3 系统级 owner 拍板 | 变更史 + 四同步 |
+| 共享文件防冲突 | S/A/B 三层清单 + 编辑租约锁 + CAS 提交校验 | safe_commit / pre-commit |
+| CHANGELOG | 根 CHANGELOG.md，Keep a Changelog 六分类 | 文档类 bump 时检查 |
+
+优先级：族 D 与族 A 同级（资产建设规则），版本/变更语义冲突时以族 D 为准。
+
 ## 4. 优先级关系（规则冲突时谁赢）
 
 ```

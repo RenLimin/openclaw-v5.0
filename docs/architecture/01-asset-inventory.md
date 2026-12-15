@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-15 13:13 UTC+08:00
+最后生成：2026-12-15 14:25 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -119,7 +119,7 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | ID | 身份 | 模型 | Workspace | 默认 |
 |---|---|---|---|---|
 | `main` | 🦞 main | `model-scheduling/auto` | `/Users/bangcle/.openclaw/workspace` | ✅ |
-| `wecom-default-dm-1313` | wecom-default-dm-1313 | `coding-plan/doubao-seed-2-1-turbo` | `/Users/bangcle/.openclaw/workspace/wecom-default-dm-1313` | — |
+| `wecom-default-dm-1313` | 🦞 wecom-default-dm-1313 | `coding-plan/doubao-seed-2-1-turbo` | `/Users/bangcle/.openclaw/workspace` | — |
 
 ## L2 — 工具策略资产
 
@@ -326,8 +326,8 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `a1befeb` |
-| Commit 数 | 1052 |
+| HEAD | `7eadaed` |
+| Commit 数 | 1053 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
