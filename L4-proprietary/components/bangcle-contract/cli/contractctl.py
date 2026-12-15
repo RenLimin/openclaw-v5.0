@@ -673,6 +673,30 @@ def cmd_oa_workflow_audit(args) -> int:
     print("附件判定:", result.note or f"{len(result.attachments)} 个表单附件 / {len(result.rel_resources)} 个相关资源")
     return 0
 
+
+
+def cmd_oa_gap(args) -> int:
+    """人工意见闭环比对（v1.22）：AI 建议 vs 人工裁决 gap 报告（只读，零写回）。"""
+    from services.oa.enhance.human_verdict import run_batch_compare
+    result = run_batch_compare(
+        args.raw_dir, args.ai_dir,
+        request_ids=args.request_ids,
+        batch=args.batch,
+        date=args.date,
+    )
+    report = result["report"]
+    counts = result["counts"]
+    if args.out:
+        out = Path(args.out)
+        out.write_text(report, encoding="utf-8")
+        print("✅ gap 报告已落盘: %s" % out)
+    else:
+        print(report)
+    print("汇总: 单数=%d 对齐=%d 漏报=%d 噪音=%d 无人工=%d" % (
+        counts["orders"], counts["matched"], counts["ai_missed"],
+        counts["ai_false"], counts["no_human"]))
+    return 0
+
 def cmd_ont_register(args) -> int:
     """登记合同为运营对象（幂等）。"""
     from contract_review.ontology_bridge import ContractRegistry
@@ -922,6 +946,19 @@ def main(argv=None) -> int:
     p_wf_audit.add_argument("--requestid", required=True, help="OA requestid（如 282101）")
     p_wf_audit.add_argument("--out", default=None, help="归档输出目录（默认 tmp/oa-workflow-audit）")
     p_wf_audit.set_defaults(func=cmd_oa_workflow_audit)
+
+    p_gap = sub.add_parser(
+        "oa-gap",
+        help="人工意见闭环比对（v1.22 只读）：AI 建议 vs 人工裁决 gap 报告",
+    )
+    p_gap.add_argument("--raw-dir", required=True, help="审批链 raw 目录（含 <rid>/xhrs.json 或 captured.json）")
+    p_gap.add_argument("--ai-dir", default=None, help="AI 产物目录（approval-summary.json，默认 data/reports）")
+    p_gap.add_argument("--request-ids", nargs="*", default=None, help="限定 OA 单号（默认扫描 raw-dir 全部）")
+    p_gap.add_argument("--batch", default="", help="批次名（报告标题）")
+    p_gap.add_argument("--date", default="", help="日期（报告标题）")
+    p_gap.add_argument("--out", default=None, help="markdown 报告输出路径（默认 stdout）")
+    p_gap.set_defaults(func=cmd_oa_gap)
+
 
 
     args = parser.parse_args(argv)
