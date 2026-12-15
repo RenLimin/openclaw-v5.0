@@ -271,7 +271,7 @@ def test_oa_connector_real_write_rejected():
     conn = OaWritebackConnector(dry_run=False)
     ctx = _ctx()
     ctx.payloads[conn.step_name] = {"requestid": "882663", "action": "submit"}
-    with pytest.raises(RuntimeError, match="P4.2 写端点契约未闭合"):
+    with pytest.raises(RuntimeError, match=r"真实写端点冻结.*P4.2 未闭合"):
         conn.apply(ctx)
 
 

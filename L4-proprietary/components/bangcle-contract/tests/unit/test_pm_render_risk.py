@@ -363,16 +363,20 @@ def test_c5_empty_assigner_falls_back_to_c1():
     assert txt.startswith("请冯刚安排项目经理")
 
 
-def test_c5_assigner_module_degrades():
-    """C5 降级：企微不可用时 assigner_for 返回 None（不伪造）。"""
-    from pm.assigner import assigner_for, AssignerUnavailable, departments_of
-    try:
-        departments_of("任立民")
-        raise AssertionError("预期企微不可用/无结果")
-    except AssignerUnavailable:
-        pass
-    assert assigner_for("任立民") in (None, "任立民", "冯刚")  # 可用与否都不应伪造未知值
-    assert assigner_for("") is None
+def test_c5_assigner_module_degrades(monkeypatch):
+    """C5 降级：企微不可用时 assigner_for 返回 None（不伪造）。
+
+    用 monkeypatch 注入通讯录不可用，避免依赖真实企微网络/权限（环境耦合）。
+    """
+    import pm.assigner as assigner_mod
+    from pm.assigner import assigner_for, AssignerUnavailable
+
+    def _boom(_name):
+        raise AssignerUnavailable("测试注入：850002 未授权")
+
+    monkeypatch.setattr(assigner_mod, "departments_of", _boom)
+    assert assigner_for("任立民") is None  # 不可用→降级 None，不伪造
+    assert assigner_for("") is None        # 空名短路 None
 
 
 def test_q2_ref_pm_in_remark():
