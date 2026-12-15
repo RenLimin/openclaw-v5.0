@@ -101,3 +101,6 @@ backups/audit-remediation-*/
 # test/coverage artifacts
 .coverage
 .pytest_cache/
+
+# 共享文件编辑租约锁（运行时产物，不入库；见 shared-files.yaml）
+state/locks/

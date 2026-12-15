@@ -44,6 +44,7 @@ TRACKED = CONFIG_DIR / "tracked_artifact_check.py"
 UTC = CONFIG_DIR / "utc_timestamp_check.py"
 VERSION_CONSISTENCY = CONFIG_DIR / "version_consistency_check.py"
 CHANGE_MANAGEMENT = CONFIG_DIR / "change_management_check.py"
+SHARED_LOCK = CONFIG_DIR / "shared_file_lock.py"
 
 
 def sh(args: list[str]) -> subprocess.CompletedProcess:
@@ -255,6 +256,13 @@ def main(argv: list[str] | None = None) -> int:
         g.add("变更管理", ok, d)
     else:
         g.add("变更管理", False, _missing_msg(CHANGE_MANAGEMENT))
+
+    # 13. 共享文件锁/CAS（2026-12-15，规范 §3；staged 模式校验暂存区共享文件）
+    if SHARED_LOCK.exists() and args.mode == "staged":
+        ok, d = g.run("共享文件锁", [sys.executable, str(SHARED_LOCK), "check-staged"])
+        g.add("共享文件锁", ok, d)
+    else:
+        g.add("共享文件锁", True, "（非 staged 模式或脚本缺失，跳过）")
 
     return g.summary()
 

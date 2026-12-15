@@ -64,7 +64,8 @@ def sh(args, cwd=REPO_ROOT, env=None, check=False) -> subprocess.CompletedProces
 
 
 def run_preflight(paths: list[str], env: dict | None = None) -> bool:
-    """门禁预检：统一只读门禁 asset_gate（secret + 资产登记 + 生命周期 + frontmatter + 生成物）。
+    """门禁预检：统一只读门禁 asset_gate（secret + 资产登记 + 生命周期 + frontmatter + 生成物）
+    + 共享文件锁/CAS 校验（2026-12-15，系统级版本与变更管理规范 §3）。
 
     历史（2026-12-02）：此处曾手抄 secret+validate 两条，漏掉强制登记/生命周期/
     frontmatter/生成物门禁——隔离通道提交的资产等于不登记也能入库。现改为调统一入口。
@@ -82,12 +83,54 @@ def run_preflight(paths: list[str], env: dict | None = None) -> bool:
         print(r.stdout)
         if r.stderr.strip():
             print(r.stderr[-1000:])
-        return r.returncode == 0
+        if r.returncode != 0:
+            return False
+        # 共享文件锁/CAS 校验（规范 §3）
+        lock_ok = _check_shared_locks(paths, env)
+        return lock_ok
     finally:
         try:
             os.unlink(paths_file)
         except OSError:
             pass
+
+
+def _check_shared_locks(paths: list[str], env: dict | None = None) -> bool:
+    """对变更集中命中 shared-files.yaml 的文件逐一做锁/CAS 校验。
+
+    与 asset_gate 的 read-only 门禁不同，这里是提交通道的强制前置：
+    无锁或 CAS 漂移即阻断，防止共享文件丢失更新（lost update）。
+    """
+    lock_script = CONFIG_DIR / "shared_file_lock.py"
+    if not lock_script.exists():
+        return True  # 脚本缺失不阻断（fail-open 仅限工具缺失；门禁主体仍在）
+    shared = _shared_paths(paths)
+    if not shared:
+        return True
+    ok = True
+    for rel in shared:
+        r = sh([sys.executable, str(lock_script), "check", rel], env=env)
+        print(r.stdout.strip())
+        if r.returncode != 0:
+            ok = False
+    if not ok:
+        print("❌ 共享文件锁/CAS 校验失败（见上），提交阻断")
+        print("  处置：python3 L2-infra/components/config/shared_file_lock.py acquire <path>")
+    return ok
+
+
+def _shared_paths(paths: list[str]) -> list[str]:
+    """过滤出命中 shared-files.yaml 的路径。"""
+    try:
+        import yaml as _yaml
+        sf = CONFIG_DIR / "shared-files.yaml"
+        if not sf.is_file():
+            return []
+        entries = _yaml.safe_load(sf.read_text(encoding="utf-8")) or []
+        shared = {e.get("path", "") for e in entries}
+        return [p for p in paths if p in shared]
+    except Exception:
+        return []
 
 
 def _is_breaking_change(msg: str) -> bool:

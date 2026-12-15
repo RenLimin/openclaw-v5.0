@@ -1,0 +1,94 @@
+# 共享文件清单（2026-12-15，系统级版本与变更管理规范 §3）
+#
+# 命中此清单的文件，编辑必须走「取锁 → 基于最新改 → 持锁提交 → 释放」。
+# 根因：所有会话共用同一物理工作树，同改一文件时后写者写盘即覆盖先写者，
+#       git 门禁无法事后合并（数据早没了）。锁 + CAS 把丢失更新挡在写盘前。
+#
+# 分层：
+#   S = 必然并发（根身份/记忆/全局规范）
+#   A = 高频并发（架构/资产/注册表）
+#   B = 中频（知识库索引等，后置迭代）
+#
+# mode：
+#   append-primary — 追加为主，安全追加器，锁竞争最小
+#   structured    — 结构化 YAML/JSON，按 key 合并
+#   generated     — 生成产物，整文件重写，必须由生成器持锁
+#   mixed         — 混合（部分章节追加、部分结构化）
+#
+# 不在清单内的文件默认组件私有，按任务卡 artifacts 声明。
+
+# ========== S 层：根级身份/记忆/规则 ==========
+- path: USER.md
+  layer: S
+  mode: append-primary
+- path: MEMORY.md
+  layer: S
+  mode: append-primary
+- path: AGENTS.md
+  layer: S
+  mode: append-primary
+- path: SOUL.md
+  layer: S
+  mode: mixed
+- path: IDENTITY.md
+  layer: S
+  mode: mixed
+- path: DREAMS.md
+  layer: S
+  mode: append-primary
+- path: CHANGELOG.md
+  layer: S
+  mode: append-primary
+
+# ========== S 层：全局规范（所有建设线引用/追加） ==========
+- path: docs/conventions/commit-and-config.md
+  layer: S
+  mode: append-primary
+- path: docs/conventions/multi-session-build.md
+  layer: S
+  mode: append-primary
+- path: docs/conventions/dev-standards.md
+  layer: S
+  mode: append-primary
+- path: docs/conventions/delivery-acceptance.md
+  layer: S
+  mode: append-primary
+- path: docs/conventions/version-management.md
+  layer: S
+  mode: append-primary
+
+# ========== A 层：架构/资产总览 ==========
+- path: L2-infra/components/config/capability-registry/registry.yaml
+  layer: A
+  mode: structured
+- path: docs/architecture/01-asset-inventory.md
+  layer: A
+  mode: generated
+- path: docs/architecture/00-system-architecture.md
+  layer: A
+  mode: mixed
+- path: docs/architecture/02-generic-business-layer.md
+  layer: A
+  mode: mixed
+- path: docs/architecture/03-knowledge-base-architecture.md
+  layer: A
+  mode: mixed
+
+# ========== A 层：架构规则/建设规范 ==========
+- path: docs/architecture/BUILD-RULES-asset-construction-v2.0.md
+  layer: A
+  mode: append-primary
+- path: docs/architecture/BUILD-RULES-AI-capability-engineering-v1.0.md
+  layer: A
+  mode: append-primary
+- path: docs/architecture/RUN-RULES-agent-operation-v2.1.md
+  layer: A
+  mode: append-primary
+
+# ========== B 层：知识库索引（后置迭代） ==========
+- path: docs/knowledge-base/INDEX.md
+  layer: B
+  mode: generated
+- path: docs/knowledge-base/README.md
+  layer: B
+  mode: append-primary
