@@ -192,6 +192,24 @@ def append_safe(rel_path: str, text: str) -> int:
     return 0
 
 
+def check_staged(env: dict | None = None) -> int:
+    """pre-commit/asset_gate 用：遍历暂存区中命中共享清单的文件逐一 check。"""
+    r = sh(["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR"], env=env)
+    if r.returncode != 0:
+        print("❌ 无法读取暂存区")
+        return 1
+    staged = [ln.strip() for ln in r.stdout.splitlines() if ln.strip()]
+    shared = [p for p in staged if is_shared(p)]
+    if not shared:
+        print("✅ 共享文件锁：暂存区无共享文件")
+        return 0
+    ok = True
+    for p in shared:
+        if check(p, env=env) != 0:
+            ok = False
+    return 0 if ok else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="共享文件编辑租约锁")
     sub = ap.add_subparsers(dest="cmd", required=True)

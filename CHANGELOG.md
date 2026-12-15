@@ -9,11 +9,13 @@
 
 ### Added
 
-- 系统级版本与变更管理规范 v1.0（`docs/conventions/version-management.md`），
-  统一散落于 BUILD-RULES §5.4/§8、commit-and-config、multi-session-build §六 的版本/变更口径；
-  版本号唯一权威源 = capability-registry `version` 字段，文件名/文档内/registry 三源一致强制；
-  变更分级 L1（局部预授权）/ L2（跨资产四同步）/ L3（系统级 owner 拍板）；
-  共享文件编辑租约锁 + CAS 提交门禁（S/A/B 三层清单）。
+- 系统级版本与变更管理规范 v1.0 落地完成：
+  - 版本三源一致门禁（`version_consistency_check.py`，asset_gate 步骤 11）
+  - 变更管理门禁（`change_management_check.py` 四同步+变更史，asset_gate 步骤 12；
+    safe_commit BREAKING↔MAJOR 匹配）
+  - 共享文件编辑租约锁 + CAS（`shared-files.yaml` S/A/B 三层清单 + `shared_file_lock.py`，
+    safe_commit preflight + asset_gate 步骤 13）
+  - `config` 资产入册 v1.1.0（新增 version/interfaces/entry）
 
 ## [v1.0.0] - 2026-12-15
 
