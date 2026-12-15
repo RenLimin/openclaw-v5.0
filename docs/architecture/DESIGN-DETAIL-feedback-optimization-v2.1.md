@@ -148,6 +148,54 @@
 
 ---
 
+## 6. 增补：输出机器门禁 feedback-guard 插件（2026-12-15）
+
+> 本节为 v2.1 文档规范经 owner 审核通过后的**机器化落地增补**，不回改上文历史设计。
+> 解决缺口 1：文档规则只靠 Agent 自觉，无运行时强制。本插件把 §一·b 可机检的子集做成输出门禁。
+
+### 6.1 定位与边界
+
+- 位置：`L2-infra/plugins/feedback-guard/`（OpenClaw 插件，非新架构层）。
+- 钩子：`reply_payload_sending`（payload normalize 后、渠道投递前），对**最终回复文本**做轻量结构校验。
+- 单一权威原则（方案 A）：规则库仍是 RUN-RULES v2.1 §一·b；插件**只读校验 + 尾部追加提醒，永不改写回复正文**。插件不持有第二份规则，仅实现可机检子集。
+
+### 6.2 可机检项（与条款映射）
+
+| 校验 | 规则 ID | 对应条款 | 判定 |
+|---|---|---|---|
+| L0 体量 | `l0Length` | B0.1 | 用 L0 压缩签名但正文 >3 行 = 误标 L0 |
+| 签名完整性 | `signature` | B2 | L0 需单行压缩签名（本机路由+后台实际）；L1/L2 需完整三行块（model/ctx/fallback） |
+| 结论先行 | `conclusionFirst` | B5 | >12 行长回复首非空行须含结论信号词（✅/完成/失败/阻塞…） |
+| 失败 5 要素 | `failureFive` | B4 | 失败语境须含 现象/根因/已尝试/拍板点/状态 |
+
+不可机检项（语气、BLUF 质量、进度条语义等）仍归 Agent 自觉 + 人工评审，插件不假装能判。
+
+### 6.3 行为模式
+
+- `mode=notify`（**默认**）：违规在回复尾部追加 ⚠️ 提示，并落 JSONL；不阻断、不改正文。
+- `mode=block`（显式开启，慎用）：违规 `cancel:true` 取消发送。
+- 规则可按 rule 独立开关（`config.rules.<id>:false`）。
+- 纯媒体/无声/`isReasoning`/`isCommentary` payload 跳过。
+- 违规记录：`<rootDir>/.feedback-guard/violations.jsonl`（gitignore 排除，不入库），含 ts/sessionKey/rule/level/mode/resolvedModel/requestedModel。后台真实 model 取自 `usageState.resolvedRef`，无需额外探测。
+
+### 6.4 验证与闭环
+
+| 项 | 结果 |
+|---|---|
+| 单元测试 | `node --test` 23/23 通过（校验逻辑为纯函数） |
+| 真实生效 | 日志实证拦截 dashboard 会话 + main 会话回复，JSONL 落盘含 resolvedRef |
+| 登记 | capability-registry 入册（id=feedback-guard，L2）；资产清单重生成（插件 88/启用 12） |
+| 门禁 | asset-gate range 全 PASS；pre-push PASS |
+| 运行时 | 热加载（generation 4，`Plugin replacement applied`） |
+
+### 6.5 已知限制（后续可选）
+
+- 结论信号词为中文正则词表，存在漏判/误判，保守只在长回复触发。
+- 体量按行数近似，未做字符宽度/折行机器校验（PPT 字体铁律那类精确字宽校验不适用文本回复）。
+- 暂无聚合看板：JSONL 可后续接 dashboard，但不属本次范围。
+
+---
+
 ## 附：审核要点（给 Rex）
 
 1. **方案 A 改良**：B0 矩阵指针式 + L0/L1/L2 分级，B1-B5 横切规则库不动——同意？
