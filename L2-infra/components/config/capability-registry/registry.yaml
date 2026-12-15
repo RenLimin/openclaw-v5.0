@@ -131,7 +131,7 @@ capabilities:
     name: 配置管理（快照/审计/hook 安装/版本变更门禁）
     layer: L2
     authority: authoritative
-    version: v1.1.0
+    version: v1.1.1
     interfaces: [config, snapshot, audit, hooks, install, version, changelog, shared-lock]
     entry:
       - "bash L2-infra/components/config/config.sh apply"
@@ -144,7 +144,7 @@ capabilities:
       - "python3 L2-infra/components/config/shared_file_lock.py acquire <path>"
     health:
       - "bash L2-infra/components/config/install-hooks.sh --check"
-    notes: "install-hooks.sh 安装 pre-commit/pre-push；--check 校验一致性；safe_commit.py = 统一安全提交器（隔离临时 index + plumbing + 门禁预检，见 docs/conventions/commit-and-config.md §7）；asset_gate.py = 资产统一只读门禁（pre-commit/safe_commit/CI 三处同判）；version_consistency_check.py = 版本三源一致门禁（registry/文档头/文件名，见 docs/conventions/version-management.md）；change_management_check.py = 变更管理门禁（四同步+变更史）；shared_file_lock.py = 共享文件编辑租约锁（S/A/B 清单+CAS，见 shared-files.yaml）；规范唯一权威源 docs/conventions/version-management.md"
+    notes: "install-hooks.sh 安装 pre-commit/pre-push；--check 校验一致性；safe_commit.py = 统一安全提交器（隔离临时 index + plumbing + 门禁预检，见 docs/conventions/commit-and-config.md §7）；asset_gate.py = 资产统一只读门禁（pre-commit/safe_commit/CI 三处同判）；version_consistency_check.py = 版本三源一致门禁（registry/文档头/文件名，见 docs/conventions/version-management.md）；change_management_check.py = 变更管理门禁（四同步+变更史）；shared_file_lock.py = 共享文件编辑租约锁（S/A/B 清单+CAS+token 凭证，v1.1 修正会话所有权模型）；规范唯一权威源 docs/conventions/version-management.md"
     supersedes: []
 
   - id: context-guardian

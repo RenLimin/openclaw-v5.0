@@ -1,7 +1,7 @@
 ---
 type: convention
 status: active
-version: v1.1.0
+version: v1.1.1
 date: 2026-12-15
 owner: Rex + Jerry
 supersedes: 散落的版本/变更口径（BUILD-RULES §5.4/§8、commit-and-config、multi-session-build §六）
@@ -108,6 +108,41 @@ L2/L3 追加：受影响资产清单 + 迁移指引 + ADR 回链。
 - **提交时 CAS**：`baseBlob` 必须 == 当前 `HEAD:<file>`，否则阻断（取锁后被他线推进）；
 - TTL 到期自动失效可接管（留痕）；成功提交自动释放。
 
+### 3.3 工具入口
+
+```bash
+python3 L2-infra/components/config/shared_file_lock.py acquire <path>   # 取锁，返回 lockToken
+python3 L2-infra/components/config/shared_file_lock.py release <path> --token <tok>  # 释放
+python3 L2-infra/components/config/shared_file_lock.py refresh <path> --token <tok>  # 续期
+python3 L2-infra/components/config/shared_file_lock.py status <path>    # 只读查看
+python3 L2-infra/components/config/shared_file_lock.py check <path>     # 门禁校验（有锁+TTL+CAS）
+python3 L2-infra/components/config/shared_file_lock.py check-staged     # 暂存区批量校验（pre-commit）
+python3 L2-infra/components/config/shared_file_lock.py append-safe <path> --text "..."  # S 层追加辅助
+```
+
+同一会话内 acquire 后，token 会自动写入 `state/locks/<safe>.token`，
+release/refresh 不传 `--token` 时自动从该文件读取。跨会话拿不到 token 就只能等 TTL 过期。
+
+### 3.4 机制边界（重要，不要假设更多）
+
+> 理解锁的承诺范围，避免假安全。
+
+**锁承诺的（真实生效）：**
+- TTL 时间窗内的**软互斥**：未过期时他人 acquire 被拒
+- 提交时的 **CAS 基线比对**：取锁后若 HEAD 已推进，直接提交会被拦——这是防丢失更新的真正底线
+
+**锁不承诺的（不要依赖）：**
+- **按会话的所有权鉴权**：OpenClaw exec 环境不注入会话标识变量，
+  无法可靠区分「哪个会话持锁」。锁使用一次性随机 `lockToken` 做凭证，
+  但 token 文件在同 OS 用户下可读，仅用于减少手敲，不等价于强身份。
+- **绝对防并发**：如果两个会话同时 acquire 且都读到「无锁」状态，
+  存在极小窗口同时写锁文件（非原子）。CAS 是最终防线，即使锁没拦住，
+  提交时基线漂移仍会被拦。
+- **跨机器 / 跨仓库**：仅对本地同一工作树有效。
+
+**安全底线 = CAS，不是锁。** 锁的价值是「更早提醒、减少合并成本」，
+不是「严格序列化所有写入」。严格序列化做不到，也没必要——CAS 兜底。
+
 ### 3.3 便利工具
 
 - `append-safe <path> --text "..."`：S 层追加为主文件，一键「取锁→读最新→追加→持锁提交→释放」；
@@ -147,5 +182,6 @@ L2/L3 追加：受影响资产清单 + 迁移指引 + ADR 回链。
 
 | 版本 | 日期 | 变更摘要 | 关联 |
 |---|---|---|---|
+| v1.1.1 | 2026-12-15 | 锁机制修正：token 凭证替代会话名所有权（exec 无会话 env 注入）；新增 status/机制边界说明；CAS 明确为安全底线 | shared_file_lock.py v1.1 |
 | v1.1.0 | 2026-12-15 | 落地完成：三源一致门禁（asset_gate 步骤11）、变更管理门禁（步骤12 + BREAKING↔MAJOR）、共享文件锁 CAS（步骤13 + shared-files.yaml）；config 资产入册 v1.1.0 | DESIGN-OUTLINE-system-version-change-management-v1.0 |
 | v1.0.0 | 2026-12-15 | 系统级版本与变更统一规范初版（SemVer 裁剪 + 三源一致 + L1/L2/L3 分级 + 共享文件锁 CAS） | DESIGN-OUTLINE-system-version-change-management-v1.0 |

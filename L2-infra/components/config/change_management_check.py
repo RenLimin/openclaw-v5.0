@@ -108,9 +108,22 @@ def check_asset_sync(changed: list[str]) -> list[str]:
         return problems  # 没改 registry，无需四同步
     inv_rel = INVENTORY.relative_to(REPO_ROOT).as_posix()
     if inv_rel not in changed:
-        problems.append(
-            f"改动 {reg_rel} 必须同步 {inv_rel}（资产变更四同步，见 version-management.md §2.2）"
-        )
+        # inventory 是自动生成的派生文件：内容最新即算同步，
+        # 不强制在变更集里（否则 notes 等不进 inventory 的字段变更也会空写）
+        gen = REPO_ROOT / "L2-infra/components/config/gen_asset_inventory.py"
+        if gen.is_file():
+            r = subprocess.run([sys.executable, str(gen), "--check"],
+                              capture_output=True, text=True, cwd=str(REPO_ROOT))
+            if r.returncode == 0:
+                pass  # 内容最新，算同步
+            else:
+                problems.append(
+                    f"改动 {reg_rel} 必须同步 {inv_rel}（资产清单已过期，运行 gen_asset_inventory.py 更新）"
+                )
+        else:
+            problems.append(
+                f"改动 {reg_rel} 必须同步 {inv_rel}（资产变更四同步，见 version-management.md §2.2）"
+            )
     # 知识库索引：生成型，若存在 INDEX 且不在变更集则提示（不强阻断，生成器会重算）
     return problems
 
