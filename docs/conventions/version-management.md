@@ -1,13 +1,13 @@
 ---
 type: convention
 status: active
-version: v1.0.0
+version: v1.1.0
 date: 2026-12-15
 owner: Rex + Jerry
 supersedes: 散落的版本/变更口径（BUILD-RULES §5.4/§8、commit-and-config、multi-session-build §六）
 ---
 
-# 系统级版本与变更管理规范 v1.0
+# 系统级版本与变更管理规范 v1.1.0
 
 > 唯一权威源：本文档（`docs/conventions/version-management.md`）。
 > 设计依据：`docs/architecture/DESIGN-OUTLINE-system-version-change-management-v1.0.md`。
@@ -147,4 +147,5 @@ L2/L3 追加：受影响资产清单 + 迁移指引 + ADR 回链。
 
 | 版本 | 日期 | 变更摘要 | 关联 |
 |---|---|---|---|
+| v1.1.0 | 2026-12-15 | 落地完成：三源一致门禁（asset_gate 步骤11）、变更管理门禁（步骤12 + BREAKING↔MAJOR）、共享文件锁 CAS（步骤13 + shared-files.yaml）；config 资产入册 v1.1.0 | DESIGN-OUTLINE-system-version-change-management-v1.0 |
 | v1.0.0 | 2026-12-15 | 系统级版本与变更统一规范初版（SemVer 裁剪 + 三源一致 + L1/L2/L3 分级 + 共享文件锁 CAS） | DESIGN-OUTLINE-system-version-change-management-v1.0 |
