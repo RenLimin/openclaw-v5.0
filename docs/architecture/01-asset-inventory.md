@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-15 11:07 UTC+08:00
+最后生成：2026-12-15 11:11 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -48,7 +48,7 @@
 
 ## L2 — 插件资产 (Plugins)
 
-**总计** 87 个（启用 11） · bundled 79 · config 2 · global 6
+**总计** 88 个（启用 12） · bundled 79 · config 3 · global 6
 
 > 内置（bundled）插件随 OpenClaw 版本提供，多为按需激活的模型 provider。下表只列**主动安装**或**实际提供工具**的插件。
 
@@ -57,6 +57,7 @@
 | `canvas` | bundled | `canvas` | — |
 | `context-guardian` | config | — | — |
 | `deepseek` | global | — | web-search: deepseek; model-provider: deepseek |
+| `feedback-guard` | config | — | — |
 | `llama-cpp` | global | `local_image` | model-provider: llama-cpp |
 | `longcat` | global | — | model-provider: longcat |
 | `memory-core` | bundled | `intent`, `memory_get`, `memory_search` | — |
@@ -325,8 +326,8 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `e4f06c9` |
-| Commit 数 | 1044 |
+| HEAD | `8d4274c` |
+| Commit 数 | 1045 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
