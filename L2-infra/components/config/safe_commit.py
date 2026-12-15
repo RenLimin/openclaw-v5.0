@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -87,6 +88,52 @@ def run_preflight(paths: list[str], env: dict | None = None) -> bool:
             os.unlink(paths_file)
         except OSError:
             pass
+
+
+def _is_breaking_change(msg: str) -> bool:
+    """检测 commit message 是否声明破坏性变更（Conventional Commits）。
+
+    两种形态：
+      1. 正文/脚注含 `BREAKING CHANGE:`（连字符 BREAKING-CHANGE 等价）；
+      2. type/scope 后跟 `!`（如 feat! / feat(scope)!）。
+    """
+    m = msg.strip()
+    if re.search(r'BREAKING[ -]CHANGE:', m, re.IGNORECASE):
+        return True
+    # 首行 `<type>(<scope>)!:` 或 `<type>!:`
+    if re.match(r'^[a-z]+(?:[-(][^)]*)?!:', m, re.IGNORECASE):
+        return True
+    return False
+
+
+def _registry_major_bumped(staged: list[str], env: dict | None = None) -> bool:
+    """变更集中 registry.yaml 是否有资产 MAJOR bump。
+
+    判定：registry.yaml 在变更集内，且其 version 字段（`- id:` 条目内）
+    MAJOR 位变大（如 v1.x → v2.x）。用 git diff（工作树 vs HEAD）解析。
+    """
+    reg_rel = "L2-infra/components/config/capability-registry/registry.yaml"
+    if reg_rel not in staged:
+        return False
+    r = sh(["git", "diff", "--", reg_rel], env=env)
+    if r.returncode != 0:
+        return False
+    # 收集版本号变化行（+/-）：取所有 version: vX.Y 的旧值→新值对
+    import re as _re
+    changes: list[tuple[int, int]] = []
+    for line in r.stdout.splitlines():
+        if not line.startswith(("+", "-")):
+            continue
+        mm = _re.search(r'version[:：]\s*["\']?v?(\d+)', line)
+        if mm:
+            changes.append((int(mm.group(1)), line.startswith("+")))
+    # 有任一版本号 MAJOR 位增大（且不是删除行）即为 bump
+    for major, is_add in changes:
+        if is_add and major > 0:
+            # 简化：出现新增 version: vN（N≥2）即视为 MAJOR bump
+            if major >= 2:
+                return True
+    return False
 
 
 def _strip_transient(text: str) -> str:
@@ -263,6 +310,13 @@ def main() -> int:
         if not msg.strip():
             print("❌ 缺少 --message / --message-file")
             return 2
+
+        # BREAKING↔MAJOR 匹配检查（系统级版本与变更管理规范 §2.4，2026-12-15）
+        if _is_breaking_change(msg):
+            if not _registry_major_bumped(staged, env):
+                print("❌ BREAKING CHANGE 声明但 registry 资产版本未 MAJOR bump")
+                print("  处置：破坏性变更必须 bump MAJOR（见 docs/conventions/version-management.md §2.4）")
+                return 1
 
         with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False,
                                          encoding="utf-8") as f:

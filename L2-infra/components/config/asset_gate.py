@@ -43,6 +43,7 @@ FRONTMATTER = CONFIG_DIR / "skill_frontmatter_check.py"
 TRACKED = CONFIG_DIR / "tracked_artifact_check.py"
 UTC = CONFIG_DIR / "utc_timestamp_check.py"
 VERSION_CONSISTENCY = CONFIG_DIR / "version_consistency_check.py"
+CHANGE_MANAGEMENT = CONFIG_DIR / "change_management_check.py"
 
 
 def sh(args: list[str]) -> subprocess.CompletedProcess:
@@ -240,6 +241,20 @@ def main(argv: list[str] | None = None) -> int:
         g.add("版本三源一致", ok, d)
     else:
         g.add("版本三源一致", False, _missing_msg(VERSION_CONSISTENCY))
+
+    # 12. 变更管理（2026-12-15：四同步 + 变更史表格，见 version-management.md §2）
+    if CHANGE_MANAGEMENT.exists():
+        cm = [sys.executable, str(CHANGE_MANAGEMENT)]
+        if args.mode == "staged":
+            cm.append("--staged")
+        elif args.mode == "paths":
+            cm += ["--paths-file", args.paths_file]
+        elif args.mode == "range":
+            cm += ["--base", args.base, "--head", args.head]
+        ok, d = g.run("变更管理", cm)
+        g.add("变更管理", ok, d)
+    else:
+        g.add("变更管理", False, _missing_msg(CHANGE_MANAGEMENT))
 
     return g.summary()
 
