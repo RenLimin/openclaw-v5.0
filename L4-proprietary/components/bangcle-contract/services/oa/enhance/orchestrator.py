@@ -27,7 +27,7 @@ from .oa_form import OrderForm, OrderFormError, parse_order_form
 from .remark import render_remark
 from .runner import run_enhance
 from .lineage import _agent_resale_checks, LineageResult, NATURE_NEW
-from .attachment import fetch_contract_text
+from .attachment import collect_live_opinion_evidence, fetch_contract_text
 from .todo import TodoItem, discover_todos
 
 def _ws_root() -> Path:
@@ -64,6 +64,7 @@ class ApprovalResult:
     error: Optional[str] = None
     attachment: Dict[str, Any] = field(default_factory=dict)
     attachment_kind: Dict[str, Any] = field(default_factory=dict)
+    opinion_evidence: Dict[str, Any] = field(default_factory=dict)  # v1.24：审批链意见图片 OCR 证据
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -81,6 +82,7 @@ class ApprovalResult:
             "error": self.error,
             "attachment": self.attachment,
             "attachment_kind": self.attachment_kind,
+            "opinion_evidence": self.opinion_evidence,
         }
 
 
@@ -411,6 +413,16 @@ def run_approval(
                                        chain_entries=_chain_entries,
                                        contract_text_content=ctext)
             (out_dir / ("remark-%s.md" % rid)).write_text(res.remark, encoding="utf-8")
+
+            # 5b) v1.24：审批链意见图片 OCR 证据（只读：FileDownload 下载 + 本地 tesseract，
+            #     不外发）。12-14 892522/892523 人工备注带采购单/验收截图，OCR 文本并入
+            #     approval-summary.json 供审计；采集失败不阻断主流程。
+            try:
+                res.opinion_evidence = collect_live_opinion_evidence(
+                    rid, out_dir, storage_state=storage_state, do_ocr=True)
+            except Exception as _ocr_exc:  # noqa: BLE001
+                res.opinion_evidence = {"request_id": rid,
+                                        "error": "%s: %s" % (type(_ocr_exc).__name__, _ocr_exc)}
         except OrderFormError as exc:
             res.error = "OrderFormError: %s" % exc
         except Exception as exc:  # noqa: BLE001 — 单张失败不中断整批
