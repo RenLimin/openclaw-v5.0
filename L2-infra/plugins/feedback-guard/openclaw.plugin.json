@@ -1,0 +1,30 @@
+{
+  "id": "feedback-guard",
+  "name": "Feedback Guard",
+  "description": "Agent 回复反馈规范守护（RUN-RULES v2.1 落地）",
+  "activation": { "onStartup": true },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "mode": {
+        "type": "string",
+        "enum": ["notify", "block"],
+        "description": "notify=仅追加提醒（默认）；block=违规取消发送（慎用）"
+      },
+      "rules": {
+        "type": "object",
+        "properties": {
+          "signature": { "type": "boolean", "description": "模型签名检查" },
+          "l0Length": { "type": "boolean", "description": "L0 体量检查" },
+          "conclusionFirst": { "type": "boolean", "description": "长回复结论先行检查" },
+          "failureFive": { "type": "boolean", "description": "失败反馈 5 要素检查" }
+        }
+      },
+      "logFile": {
+        "type": "string",
+        "description": "违规记录 JSONL 路径（绝对路径或 workspace 相对）"
+      }
+    }
+  }
+}

@@ -91,6 +91,10 @@ L4-proprietary/components/bdms/tmp/
 # 跨会话恢复临时产物（属于对应 dashboard 会话，不进主仓库）
 recovered/
 
+# 插件运行时产物（违规记录 JSONL，不入库）
+L2-infra/plugins/*/.feedback-guard/
+L2-infra/components/*/.feedback-guard/
+
 # 本次审计整改的本地回滚包（不入库）
 backups/audit-remediation-*/
 

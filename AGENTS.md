@@ -2,6 +2,12 @@
 
 This folder is home. Treat it that way.
 
+## 规范导航速查（截断前必读）
+
+> **Agent 反馈行为唯一权威源**：`docs/architecture/RUN-RULES-agent-operation-v2.1.md` §一·b
+> 含 B0 生命周期矩阵 / B0.1 L0-L1-L2 分级 / B1-B5 铁律 / 红线 11 条
+> 所有 Agent 回复必须遵循，**冲突以 RUN-RULES 为准**
+
 ## 重复规则自动记录
 
 用户强调过 **3 遍及以上** 的规则、机制，自动记录到本文件或 USER.md 对应章节，不再反复询问。

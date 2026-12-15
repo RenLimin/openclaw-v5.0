@@ -1,0 +1,9 @@
+{
+  "name": "feedback-guard",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Agent 回复反馈规范守护（RUN-RULES v2.1 落地）：签名校验 / L0 体量 / 结论先行 / 失败 5 要素",
+  "openclaw": {
+    "extensions": ["./index.js"]
+  }
+}

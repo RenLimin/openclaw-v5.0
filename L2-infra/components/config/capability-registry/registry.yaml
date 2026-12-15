@@ -153,6 +153,16 @@ capabilities:
     notes: "OpenClaw 插件形态；17 用例"
     supersedes: []
 
+  - id: feedback-guard
+    name: 反馈规范守护（插件，RUN-RULES v2.1 §一·b 落地）
+    layer: L2
+    authority: authoritative
+    interfaces: [feedback, guard, plugin, run-rules, signature, l0, reply]
+    entry:
+      - "node --test L2-infra/plugins/feedback-guard/tests/"
+    notes: "reply_payload_sending 钩子校验最终回复：L0 体量/签名完整性/结论先行/失败 5 要素；mode=notify 默认（追加提醒）可切 block（取消发送）；违规 JSONL 落盘；23 用例"
+    supersedes: []
+
   - id: context-management
     scheduling: scheduled
     schedule_label: ai.openclaw.auto-recovery
