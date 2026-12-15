@@ -306,9 +306,26 @@ def main() -> int:
     try:
         sh(["git", "read-tree", base], cwd=repo, env=env)
 
+        # 脱管型删除集合：共享 index 中已 git rm --cached（staged D）且磁盘保留的文件。
+        # 这些路径用 add 会重新加回内容（磁盘还在）或撞 ignore——必须用 git rm --cached
+        # 在临时 index 里同样记录删除，保持与共享 index 一致。
+        shared_d = set(sh(["git", "diff", "--cached", "--name-only", "--diff-filter=D"],
+                          cwd=repo).stdout.split())
         for p in paths:
+            if (repo / p).exists() and p in head_paths and p in shared_d:
+                r = sh(["git", "rm", "--cached", "--", p], cwd=repo, env=env)
+                if r.returncode != 0:
+                    print(f"❌ git rm --cached 失败：{p}\n{r.stderr}")
+                    return 1
+                continue
             r = sh(["git", "add", "--", p], cwd=repo, env=env)
             if r.returncode != 0:
+                # 已跟踪文件现被 .gitignore 覆盖（如脱管的历史备份）：
+                # 删除场景 git add 会被 ignore 拒，但删除本身合法——force 添加删除。
+                if p in head_paths:
+                    rf = sh(["git", "add", "-f", "--", p], cwd=repo, env=env)
+                    if rf.returncode == 0:
+                        continue
                 print(f"❌ git add 失败：{p}\n{r.stderr}")
                 return 1
 

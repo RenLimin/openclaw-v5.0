@@ -104,3 +104,29 @@ backups/audit-remediation-*/
 
 # 共享文件编辑租约锁（运行时产物，不入库；见 shared-files.yaml）
 state/locks/
+
+# 独立 wecom 会话工作目录（自带 .git，是独立仓库，不进主仓）
+wecom-default-dm-1313/
+
+# UI 设计稿产物（图片，不入库）
+tmp-ui/
+
+# BDMS 数据备份（运行时产物，不入库；精确匹配运行时目录，勿用 backups/ 全宽规则）
+L4-proprietary/components/bdms/backups/forecast_uploads_purge_20261214/
+L4-proprietary/components/bdms/backups/purged_exports_20261214/
+L4-proprietary/components/bdms/backups/launchd_consolidate_20261207_114329/
+L4-proprietary/components/bdms/backups/bdms_pre_purge_20261214_120238.db
+L4-proprietary/components/bdms/backups/bdms_pre_purge_20261214_120238.db.bak
+
+# pytest 临时文件
+.openclaw/tmp/
+
+# BDMS 历史备份目录（2026-12 脱管，磁盘保留，不入库）
+L4-proprietary/components/bdms/backups/20261012/
+L4-proprietary/components/bdms/backups/20261013/
+L4-proprietary/components/bdms/backups/launchd_20261015_134611/
+L4-proprietary/components/bdms/backups/pre-rebuild-20261101/
+L4-proprietary/components/bdms/backups/build_stat_sheets.py
+L4-proprietary/components/bdms/backups/delivery_report_connector_v3_pre_rewrite.py
+L4-proprietary/components/bdms/backups/delivery_report_generator.py
+L4-proprietary/components/bdms/backups/delivery_report_generator.py.20261012120950
