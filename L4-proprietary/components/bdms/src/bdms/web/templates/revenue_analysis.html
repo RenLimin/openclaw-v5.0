@@ -153,7 +153,15 @@ async function checkSources() {
 async function doGenerate() {
   const period = RA_PERIOD || document.getElementById('ra-period').value;
   const mode = document.getElementById('ra-mode').value;
-  if (!period) return alert('请先选择账期');
+  if (!period) {
+    // 无已登记账期 = 交付月报尚未生成：引导至交付管理（对齐设计大纲：确收分析依赖当月交付月报）
+    const err = document.getElementById('ra-progress-err');
+    if (err) {
+      err.style.display = 'block';
+      err.textContent = '尚无已生成账期：确收分析依赖当月交付月报，请先在「交付月报」中生成。';
+    }
+    return;
+  }
   document.getElementById('ra-gen-btn').disabled = true;
   document.getElementById('ra-exp-btn').disabled = true;
   document.getElementById('ra-progress-err').style.display = 'none';

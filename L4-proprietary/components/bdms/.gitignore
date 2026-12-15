@@ -27,3 +27,6 @@ raw_data_*/
 backup_*/
 archive/*
 !archive/README.md
+
+# 数据库备份兜底副本（2026-12-15 事故后新增；.bak 同源双保险，体积大不入库）
+backups/*.bak
