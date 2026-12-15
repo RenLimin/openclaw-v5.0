@@ -82,6 +82,7 @@ duplicate_family_patterns:
 capabilities:
   # ══════════ L2 基础设施组件 ══════════
   - id: ai-knowledge-base
+    version: v1.0.0
     name: AI 知识库（多 agent 实例 + 导入）
     layer: L2
     domain: knowledge
@@ -96,6 +97,7 @@ capabilities:
     supersedes: []
 
   - id: backup
+    version: v1.0.0
     scheduling: scheduled
     schedule_label: ai.openclaw.backup
     name: 备份（SQLite 加密 / 官方全量）
@@ -109,6 +111,7 @@ capabilities:
     supersedes: []
 
   - id: browser-automation
+    version: v1.0.0
     name: 浏览器自动化基础设施（隔离 Chrome 幂等管理）
     layer: L2
     domain: browser
@@ -148,6 +151,7 @@ capabilities:
     supersedes: []
 
   - id: context-guardian
+    version: v1.0.0
     name: 上下文守护（插件）
     layer: L2
     authority: authoritative
@@ -158,6 +162,7 @@ capabilities:
     supersedes: []
 
   - id: feedback-guard
+    version: v1.0.0
     name: 反馈规范守护（插件，RUN-RULES v2.1 §一·b 落地）
     layer: L2
     authority: authoritative
@@ -168,6 +173,7 @@ capabilities:
     supersedes: []
 
   - id: context-management
+    version: v1.0.0
     scheduling: scheduled
     schedule_label: ai.openclaw.auto-recovery
     name: 上下文管理（窗口探测 / 子代理守护 / 压缩健康门禁）
@@ -182,6 +188,7 @@ capabilities:
     supersedes: []
 
   - id: credentials
+    version: v1.0.0
     name: 凭据管理（扫描 / 审计 / GitHub 同步）
     layer: L2
     authority: authoritative
@@ -198,6 +205,7 @@ capabilities:
     supersedes: []
 
   - id: delivery-quality
+    version: v1.0.0
     name: 交付质量反馈（记录 / 评审）
     layer: L2
     authority: authoritative
@@ -209,6 +217,7 @@ capabilities:
     supersedes: []
 
   - id: gateway-safety
+    version: v1.0.0
     name: 网关安全（安全重启 / 预检守卫）
     layer: L2
     authority: authoritative
@@ -220,6 +229,7 @@ capabilities:
     supersedes: []
 
   - id: knowledge-base
+    version: v1.0.0
     name: 知识库（索引 / 检索 / 重建）
     layer: L2
     domain: knowledge
@@ -232,6 +242,7 @@ capabilities:
     supersedes: []
 
   - id: logs
+    version: v1.0.0
     name: 日志收集（骨架，由 observability 代理）
     layer: L2
     authority: authoritative
@@ -242,6 +253,7 @@ capabilities:
     supersedes: []
 
   - id: maintenance
+    version: v1.0.0
     scheduling: scheduled
     schedule_label: ai.openclaw.colima-check
     name: 维护（记忆维护 / 仓库健康）
@@ -255,6 +267,7 @@ capabilities:
     supersedes: []
 
   - id: memory-embedding
+    version: v1.0.0
     name: 记忆与嵌入（openclaw memory）
     layer: L2
     domain: knowledge
@@ -266,6 +279,7 @@ capabilities:
     supersedes: []
 
   - id: model-scheduling
+    version: v1.0.0
     scheduling: scheduled
     schedule_label: ai.openclaw.model-scheduling
     name: 模型调度（配额 / 恢复 / 路由 / 错峰限流）
@@ -282,6 +296,7 @@ capabilities:
     supersedes: []
 
   - id: observability
+    version: v1.0.0
     scheduling: scheduled
     name: 可观测性（网关看门狗 / channel 恢复 / 网络定责探针）
     layer: L2
@@ -294,6 +309,7 @@ capabilities:
     supersedes: []
 
   - id: ocr-digitalization
+    version: v1.0.0
     name: OCR 文档数字化（扫描件/图片 → 文本 + 签名印章检测）
     layer: L2
     authority: authoritative
@@ -304,6 +320,7 @@ capabilities:
     supersedes: []
 
   - id: office-generation
+    version: v1.0.0
     name: Office 文档生成（Excel / PPT / Word）
     layer: L2
     authority: authoritative
@@ -315,6 +332,7 @@ capabilities:
     supersedes: []
 
   - id: persistence
+    version: v1.0.0
     name: 持久化（SQLite 迁移 / schema）
     layer: L2
     authority: authoritative
@@ -326,6 +344,7 @@ capabilities:
     supersedes: []
 
   - id: sandbox
+    version: v1.0.0
     name: 沙箱（隔离执行 / 健康检查）
     layer: L2
     authority: authoritative
@@ -336,6 +355,7 @@ capabilities:
     supersedes: []
 
   - id: scheduler-guard
+    version: v1.0.0
     scheduling: scheduled
     schedule_label: ai.openclaw.scheduler-guard
     name: 调度守卫（LaunchAgent 审计）
@@ -348,6 +368,7 @@ capabilities:
     supersedes: []
 
   - id: session-boundary-guard
+    version: v1.0.0
     name: 会话边界守卫（插件）
     layer: L2
     authority: authoritative
@@ -358,6 +379,7 @@ capabilities:
     supersedes: []
 
   - id: session-isolation
+    version: v1.0.0
     name: 会话隔离（task/state/event-log）
     layer: L2
     authority: authoritative
@@ -369,6 +391,7 @@ capabilities:
     supersedes: []
 
   - id: session-recovery
+    version: v1.0.0
     scheduling: scheduled
     schedule_label: ai.openclaw.session-recovery
     name: 会话恢复（task_tracker / 断点重试）
@@ -382,6 +405,7 @@ capabilities:
     supersedes: []
 
   - id: system-governor
+    version: v1.0.0
     name: 系统治理（审计 P1~P6 / 归位）
     layer: L2
     authority: authoritative
@@ -393,6 +417,7 @@ capabilities:
     supersedes: []
 
   - id: tool-policy
+    version: v1.0.0
     name: 工具策略（审计 / 健康）
     layer: L2
     authority: authoritative
@@ -403,6 +428,7 @@ capabilities:
     supersedes: []
 
   - id: web-common
+    version: v1.0.0
     name: Web 通用（FastAPI 应用基座）
     layer: L2
     authority: authoritative
@@ -412,6 +438,7 @@ capabilities:
     supersedes: []
 
   - id: workspace-temp-cleanup
+    version: v1.0.0
     name: 工作区临时文件清理
     layer: L2
     authority: authoritative
@@ -423,6 +450,7 @@ capabilities:
     supersedes: []
 
   - id: wecom-ax-collector
+    version: v1.0.0
     name: 企业微信 macOS AX 采集（只读无障碍，零注入）
     layer: L2
     authority: authoritative
@@ -438,6 +466,7 @@ capabilities:
     supersedes: []
 
   - id: memory-promotion-gate
+    version: v1.0.0
     scheduling: scheduled
     schedule_label: ai.openclaw.memory-promotion
     name: 记忆晋升门禁（dreaming 死锁旁路 / 召回信号累积）
@@ -456,6 +485,7 @@ capabilities:
 
   # ══════════ L3 通用业务组件 ══════════
   - id: capability-router
+    version: v1.0.0
     name: 能力路由（意图检索/注入编排，P0→P4 全闭环）
     layer: L2
     authority: authoritative
@@ -471,6 +501,7 @@ capabilities:
     supersedes: []
 
   - id: contract-approval
+    version: v1.0.0
     name: 合同审批（L3 纯逻辑核心）
     layer: L3
     domain: contract
@@ -482,6 +513,7 @@ capabilities:
     supersedes: []
 
   - id: contract-management
+    version: v1.0.0
     name: 合同管理（解析 / 审查 / 风险扫描 / 本体适配）
     layer: L3
     domain: contract
@@ -494,6 +526,7 @@ capabilities:
     supersedes: []
 
   - id: delivery-management-framework
+    version: v1.0.0
     name: 交付管理框架（DMS CLI）
     layer: L3
     domain: project
@@ -504,6 +537,7 @@ capabilities:
     supersedes: []
 
   - id: dms-framework
+    version: v1.0.0
     name: DMS 框架（成员/项目/Web UI）
     layer: L3
     authority: authoritative
@@ -514,6 +548,7 @@ capabilities:
     supersedes: []
 
   - id: finance-engine
+    version: v1.0.0
     name: 财务引擎（记账/贷款/保险）
     layer: L3
     domain: finance
@@ -525,6 +560,7 @@ capabilities:
     supersedes: []
 
   - id: health-engine
+    version: v1.0.0
     name: 健康引擎（评分/生命体征）
     layer: L3
     domain: health
@@ -536,6 +572,7 @@ capabilities:
     supersedes: []
 
   - id: health-management
+    version: v1.0.0
     name: 健康管理（档案/体检/仓储）
     layer: L3
     domain: health
@@ -547,6 +584,7 @@ capabilities:
     supersedes: []
 
   - id: office-business
+    version: v1.0.0
     name: 办公业务（模板/角色/知识库）
     layer: L3
     authority: authoritative
@@ -558,6 +596,7 @@ capabilities:
 
   # ══════════ L4 专有业务组件 ══════════
   - id: bangcle-contract
+    version: v1.0.0
     name: 合同智能审查（contractctl）
     type: workflow   # oa-approval=固定步骤链（发现待办→捕获→R1/R2/R1b/R4→固定核查→条款→备注）；oa-project-mgmt 同；clauses/history-delivery 为 tool 型子能力
     layer: L4
@@ -578,6 +617,7 @@ capabilities:
     supersedes: []
 
   - id: bangcle-ppt
+    version: v1.0.0
     name: Bangcle PPT 模板系统
     layer: L4
     authority: authoritative
@@ -589,6 +629,7 @@ capabilities:
     supersedes: []
 
   - id: bdms
+    version: v1.0.0
     name: BDMS 交付管理系统（Web + 数据库）
     layer: L4
     domain: finance
@@ -601,6 +642,7 @@ capabilities:
     supersedes: []
 
   - id: bdms-cockpit
+    version: v1.0.0
     name: 交付经营驾驶舱（九级状态机/确收度/风险闭环/受控KPI/重点客户）
     layer: L4
     domain: finance
@@ -614,6 +656,7 @@ capabilities:
     supersedes: []
 
   - id: cissp-trainer
+    version: v1.0.0
     name: CISSP 训练器
     layer: L4
     authority: authoritative
@@ -624,6 +667,7 @@ capabilities:
     supersedes: []
 
   - id: customer-delivery-intelligence
+    version: v1.0.0
     name: 客户交付智能工作流（CDI）
     layer: L4
     domain: project
@@ -636,6 +680,7 @@ capabilities:
     supersedes: []
 
   - id: delivery-center
+    version: v1.0.0
     name: 交付中心（采集器/月报/导出）
     layer: L4
     domain: project
@@ -648,6 +693,7 @@ capabilities:
     supersedes: []
 
   - id: fin-l4
+    version: v1.0.0
     name: 家庭个人理财 FIN-L4
     layer: L4
     domain: finance
@@ -661,6 +707,7 @@ capabilities:
     supersedes: []
 
   - id: office-contract
+    version: v1.0.0
     name: 合同编制（contractctl，L4 持久化编排）
     layer: L4
     domain: contract
@@ -673,6 +720,7 @@ capabilities:
     supersedes: []
 
   - id: product-kb
+    version: v1.0.0
     name: 产品知识库（查询 / 标的匹配 / OA 同步）
     layer: L4
     domain: product
@@ -684,6 +732,7 @@ capabilities:
     supersedes: []
 
   - id: revenue-recognition
+    version: v1.0.0
     name: 收入确认（v1）
     layer: L4
     domain: finance
@@ -695,6 +744,7 @@ capabilities:
 
   # ══════════ OA 家族 ══════════
   - id: oa-session
+    version: v1.0.0
     name: OA 会话建立与复用
     layer: L4
     domain: oa
@@ -708,6 +758,7 @@ capabilities:
     supersedes: []
 
   - id: oa-contract-fetch
+    version: v1.0.0
     name: OA 合同原文/附件拉取
     layer: L4
     domain: oa
@@ -720,6 +771,7 @@ capabilities:
     supersedes: []
 
   - id: oa-attach-ui-download
+    version: v1.0.0
     name: OA 单据附件 UI 端到端直接下载
     layer: L4
     domain: oa
@@ -734,6 +786,7 @@ capabilities:
     supersedes: []
 
   - id: jira-rest-readonly
+    version: v1.0.0
     name: JIRA 内网 Server 版 REST 只读取数
     layer: L4
     domain: jira
@@ -751,6 +804,7 @@ capabilities:
     supersedes: []
 
   - id: oa-ledger-export
+    version: v1.0.0
     name: OA 合同台账导出
     layer: L4
     domain: oa
@@ -762,6 +816,7 @@ capabilities:
     supersedes: []
 
   - id: oa-workflow-ones
+    version: v1.0.0
     name: OA 工作流 → ONES 字段导出
     layer: L4
     domain: oa
@@ -775,6 +830,7 @@ capabilities:
     supersedes: []
 
   - id: oa-todo-dist
+    version: v1.0.0
     name: OA 待办分发
     layer: L4
     domain: oa
@@ -786,6 +842,7 @@ capabilities:
     supersedes: []
 
   - id: oa-project-mgmt
+    version: v1.0.0
     name: OA 项目实施管理批注（只读）
     layer: L4
     domain: oa
@@ -798,6 +855,7 @@ capabilities:
 
   # ══════════ ONES 家族 ══════════
   - id: ones-export
+    version: v1.0.0
     name: ONES 项目数据导出
     layer: L4
     domain: ones
@@ -819,6 +877,7 @@ capabilities:
       - "L4-proprietary/components/bdms/scripts/auto_refetch_ones_202606.py"
 
   - id: ones-auth
+    version: v1.0.0
     name: ONES 认证（cookie 复用 + IAM 取码）
     layer: L4
     domain: ones
@@ -838,6 +897,7 @@ capabilities:
 
   # ══════════ 浏览器自动化基础设施 ══════════
   - id: browser-isolated-chrome
+    version: v1.0.0
     name: 隔离 Chrome 实例（专用 profile + CDP 端口）
     layer: L2
     domain: browser
@@ -851,6 +911,7 @@ capabilities:
 
   # ══════════ GitHub 凭据 ══════════
   - id: github-credential
+    version: v1.0.0
     name: GitHub 凭据链路与自检
     layer: L2
     authority: authoritative
@@ -864,6 +925,7 @@ capabilities:
 
   # ══════════ Skills（L2） ══════════
   - id: skill-dag-orchestrator
+    version: v1.0.0
     name: DAG 工作流编排器（skill）
     layer: L2
     authority: authoritative
@@ -875,6 +937,7 @@ capabilities:
     supersedes: []
 
   - id: skill-git-index-misalignment-diagnosis
+    version: v1.0.0
     name: Git 跟踪状态三连证诊断（skill）
     layer: L2
     authority: authoritative
@@ -885,6 +948,7 @@ capabilities:
     supersedes: []
 
   - id: skill-meeting-minutes
+    version: v1.0.0
     name: 会议纪要（skill）
     layer: L2
     authority: authoritative
@@ -895,6 +959,7 @@ capabilities:
     supersedes: []
 
   - id: skill-model-scheduling
+    version: v1.0.0
     name: 模型调度（skill）
     layer: L2
     authority: authoritative
@@ -904,6 +969,7 @@ capabilities:
     supersedes: []
 
   - id: skill-ocr-digitalization
+    version: v1.0.0
     name: OCR 数字化（skill）
     layer: L2
     authority: authoritative
@@ -913,6 +979,7 @@ capabilities:
     supersedes: []
 
   - id: skill-ontology-identity-gate
+    version: v1.0.0
     name: 本体身份门禁（skill）
     layer: L2
     authority: authoritative
@@ -922,6 +989,7 @@ capabilities:
     supersedes: []
 
   - id: skill-pdf-toolkit
+    version: v1.0.0
     name: PDF 工具箱（skill）
     layer: L2
     authority: authoritative
@@ -932,6 +1000,7 @@ capabilities:
     supersedes: []
 
   - id: skill-role-library
+    version: v1.0.0
     name: 角色库（skill）
     layer: L2
     authority: authoritative
@@ -941,6 +1010,7 @@ capabilities:
     supersedes: []
 
   - id: skill-system-governor
+    version: v1.0.0
     name: 系统治理（skill）
     layer: L2
     authority: authoritative
@@ -950,6 +1020,7 @@ capabilities:
     supersedes: []
 
   - id: skill-system-health-check
+    version: v1.0.0
     name: 系统健康检查（skill）
     layer: L2
     authority: authoritative
@@ -962,6 +1033,7 @@ capabilities:
     supersedes: []
 
   - id: skill-web-ui-design
+    version: v1.0.0
     name: Web UI 设计（skill）
     layer: L2
     authority: authoritative
@@ -972,6 +1044,7 @@ capabilities:
 
   # ══════════ Skills（L3） ══════════
   - id: skill-bangcle-customer-profile
+    version: v1.0.0
     name: 客户画像（skill）
     layer: L3
     domain: project
@@ -982,6 +1055,7 @@ capabilities:
     supersedes: []
 
   - id: skill-bangcle-obligation-summary
+    version: v1.0.0
     name: 履约义务汇总（skill）
     layer: L3
     domain: project
@@ -992,6 +1066,7 @@ capabilities:
     supersedes: []
 
   - id: skill-bangcle-project-report
+    version: v1.0.0
     name: 项目汇报材料（skill）
     layer: L3
     domain: project
@@ -1003,6 +1078,7 @@ capabilities:
     supersedes: []
 
   - id: skill-bangcle-project-retrospective
+    version: v1.0.0
     name: 项目复盘（skill）
     layer: L3
     domain: project
@@ -1013,6 +1089,7 @@ capabilities:
     supersedes: []
 
   - id: skill-customer-rectification-report
+    version: v1.0.0
     name: 客户整改报告（项目复盘与整改报告 Word 正式件，skill）
     layer: L3
     authority: authoritative
@@ -1025,6 +1102,7 @@ capabilities:
     supersedes: []
 
   - id: skill-bangcle-project-summary
+    version: v1.0.0
     name: 项目信息汇总（skill）
     layer: L3
     domain: project
@@ -1035,6 +1113,7 @@ capabilities:
     supersedes: []
 
   - id: skill-contract-approval
+    version: v1.0.0
     name: 合同审批（skill）
     layer: L3
     domain: contract
@@ -1047,6 +1126,7 @@ capabilities:
 
   # ══════════ Skills（L4） ══════════
   - id: skill-bangcle-ppt
+    version: v1.0.0
     name: Bangcle PPT 模板（skill）
     layer: L4
     authority: authoritative
@@ -1056,6 +1136,7 @@ capabilities:
     supersedes: []
 
   - id: skill-bangcle-project-manager-expert
+    version: v1.0.0
     name: 项目管理专家（skill，统一入口）
     layer: L4
     domain: project
@@ -1067,6 +1148,7 @@ capabilities:
     supersedes: []
 
   - id: skill-bdms-revenue-forecast
+    version: v1.0.0
     name: BDMS 确收预算预测（skill）
     layer: L4
     domain: finance
@@ -1077,6 +1159,7 @@ capabilities:
     supersedes: []
 
   - id: skill-bdms-web-ui-design
+    version: v1.0.0
     name: BDMS Web UI 设计（skill）
     layer: L4
     domain: finance
@@ -1087,6 +1170,7 @@ capabilities:
     supersedes: []
 
   - id: skill-contract-manager-expert
+    version: v1.0.0
     name: 合同管理专家（skill，统一入口）
     layer: L4
     domain: contract
@@ -1098,6 +1182,7 @@ capabilities:
     supersedes: []
 
   - id: skill-customer-delivery-intelligence
+    version: v1.0.0
     name: 客户交付智能（skill，统一入口）
     layer: L4
     domain: project
@@ -1108,6 +1193,7 @@ capabilities:
     supersedes: []
 
   - id: skill-fin-l4
+    version: v1.0.0
     name: 家庭理财 FIN-L4（skill）
     layer: L4
     domain: finance
@@ -1118,6 +1204,7 @@ capabilities:
     supersedes: []
 
   - id: skill-ones-browser-export
+    version: v1.0.0
     name: ONES 浏览器导出（skill）
     layer: L4
     authority: authoritative
@@ -1128,6 +1215,7 @@ capabilities:
     supersedes: []
 
   - id: skill-wecomcli-contact
+    version: v1.0.0
     name: 企业微信通讯录查询（skill）
     layer: L4
     authority: authoritative
@@ -1139,6 +1227,7 @@ capabilities:
     supersedes: []
 
   - id: skill-product-kb
+    version: v1.0.0
     name: 产品知识库（skill）
     layer: L4
     domain: product
@@ -1149,6 +1238,7 @@ capabilities:
     supersedes: []
 
   - id: skill-product-manager-expert
+    version: v1.0.0
     name: 产品管理专家（skill，统一入口）
     layer: L4
     domain: product
@@ -1160,6 +1250,7 @@ capabilities:
     supersedes: []
 
   - id: build-rules-ai-capability
+    version: v1.0.0
     name: 资产建设统一规则（Ontology×Harness×FDE 三支柱）
     layer: L2
     domain: build-governance
@@ -1172,6 +1263,7 @@ capabilities:
       - "docs/architecture/BUILD-RULES-AI-capability-engineering-v1.0.md"
 
   - id: run-rules-agent-operation
+    version: v1.0.0
     name: 运行与应答统一规则 v2.1（P0-P3 体系 + 生命周期反馈 + 分级体量 + 交付质量闭环）
     layer: L2
     domain: run-governance
@@ -1183,6 +1275,7 @@ capabilities:
     supersedes: []
 
   - id: incident-redlines-index
+    version: v1.0.0
     name: 事故红线索引（族 C 工程纪律，16 条）
     layer: L2
     domain: safety
@@ -1194,6 +1287,7 @@ capabilities:
     supersedes: []
 
   - id: isolation-test-safety
+    version: v1.0.0
     name: 隔离测试防误触门禁（set -euo pipefail + cd 保护）
     layer: L2
     domain: safety
@@ -1205,6 +1299,7 @@ capabilities:
     supersedes: []
 
   - id: rules-map-system-norms
+    version: v1.0.0
     name: 系统规范全景图（规则地图 + 优先级关系）
     layer: L2
     domain: build-governance
@@ -1216,6 +1311,7 @@ capabilities:
     supersedes: []
 
   - id: research-ontology-enterprise-semantics
+    version: v1.0.0
     name: 调研：Ontology 企业级业务语义（五要素）
     layer: L2
     domain: research
@@ -1227,6 +1323,7 @@ capabilities:
     supersedes: []
 
   - id: research-fde-spec-driven
+    version: v1.0.0
     name: 调研：FDE 专家式建设方法论（Spec-Driven Development）
     layer: L2
     domain: research
@@ -1238,6 +1335,7 @@ capabilities:
     supersedes: []
 
   - id: research-harness-reliable-execution
+    version: v1.0.0
     name: 调研：AI Agent Harness 可靠流程执行
     layer: L2
     domain: research
