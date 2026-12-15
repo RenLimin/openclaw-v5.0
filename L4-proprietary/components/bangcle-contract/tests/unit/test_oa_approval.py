@@ -110,12 +110,17 @@ def test_l2_with_contract_text(form, body):
 
 
 def test_verdict_derivation(form, body):
-    """结论推导：block→退回补充；仅 manual→待原文/待人工复核；全 pass→同意。"""
+    """v1.23 三态判级：block→退回补充；无原文 manual→待原文；有原文 manual/全 pass→同意。
+
+    理由（2026-12-15 v1.23）：有原文时的 manual 是机器抽取召回缺口（甲方邮箱/
+    最终用户信息表未检索到），申请人无法关闭重提补该数据，不得顶成退回——
+    12-14 六单重放 892521/892526/892554 均因此误退。Rex 实批 5/6 批准。
+    """
     checks = run_fixed_checks(form, body, None)
-    # 编号缺失降为 warn 后：仅剩 L2 manual → 待原文（非「退回补充」）
+    # 无原文：仅 L2 manual → 待原文（请申请人补附件，保持原契约）
     assert derive_verdict(checks) == "退回补充（待原文）"
-    # 已有原文但条款未检索到 → 「待人工复核」（不得误导为「待原文」）
-    assert derive_verdict(checks, contract_text=True) == "退回补充（待人工复核）"
+    # 有原文但条款未检索到（机器缺口）→ 同意（新契约，非退回）
+    assert derive_verdict(checks, contract_text=True) == "同意"
     assert derive_verdict([c for c in checks if c.level not in ("manual",)]) == "同意"
     assert derive_verdict(
         [type(checks[0])(check_id="x", level="block", message="bad")]  # noqa: SLF001

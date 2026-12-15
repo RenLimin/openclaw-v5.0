@@ -115,5 +115,6 @@ def test_v111_kind_does_not_change_verdict():
     from services.oa.enhance.checks import CheckResult
 
     checks = [CheckResult("party_a_email", "manual", "甲方官方邮箱——原文未提供，转人工")]
+    # v1.23 三态判级：无原文 → 待原文（请补附件）；有原文 → 同意（机器缺口，非退回）
     assert derive_verdict(checks, contract_text=False) == "退回补充（待原文）"
-    assert derive_verdict(checks, contract_text=True) == "退回补充（待人工复核）"
+    assert derive_verdict(checks, contract_text=True) == "同意"

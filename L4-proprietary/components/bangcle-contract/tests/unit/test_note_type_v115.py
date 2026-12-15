@@ -68,12 +68,22 @@ def test_c_service_item_not_copyright():
     assert tax_checks(form, bf, "") == []
 
 
-# ---- A1 干净单 → 无异议；纯展示型 manual（合同原文未提供）不否决 ----
+# ---- A1 干净单 → 无异议；无原文 manual 抑制无异议（v1.23 与 derive_verdict 待原文态对齐）；
+#      有原文的抽取漏检 manual（机器缺口）不抑制无异议 ----
 def test_a1_no_objection_with_display_only_manual():
     form = _form()
-    checks = [CheckResult("x", "manual", "验收条款——合同原文未提供，转人工")]
+    # 有原文的抽取漏检 manual（机器核实缺口）→ 不否决无异议（新契约）
+    checks = [CheckResult("x", "manual", "未检索到甲方授权邮箱条款，转人工")]
     hits = build_note_types(form, {}, checks, lineage={"nature": "new"})
     assert "verdict_no_objection" in _types(hits)
+
+
+def test_a1_no_objection_suppressed_without_contract_text_manual():
+    form = _form()
+    # 无原文 manual（合同原文未提供）→ 抑制无异议（结论应为待原文，与 derive_verdict 对齐）
+    checks = [CheckResult("x", "manual", "验收条款——合同原文未提供，转人工")]
+    hits = build_note_types(form, {}, checks, lineage={"nature": "new"})
+    assert "verdict_no_objection" not in _types(hits)
 
 
 # ---- A1 反例：存在 block → 不给无异议 ----

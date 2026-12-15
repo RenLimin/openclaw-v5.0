@@ -50,10 +50,13 @@ def derive_verdict(checks: List[CheckResult], *, contract_text: bool = False) ->
             「有原文但条款未检索到」——后者缺的是自动检索口径，非原文本身，
             写「待原文」会误导（Rex 2026-11-27 实测发现）。
     """
+    # v1.23 三态判级：只有「合同实质缺陷(block)」才退回。
+    # manual 仅在「无合同原文」时退回（请申请人补附件）；有原文时的 manual 是
+    # 机器抽取召回失败（系统核实缺口），不得转嫁给申请人，给「同意」+正文提示。
     if any(c.level == "block" for c in checks):
         return "退回补充"
-    if any(c.level == "manual" for c in checks):
-        return "退回补充（待人工复核）" if contract_text else "退回补充（待原文）"
+    if not contract_text and any(c.level == "manual" for c in checks):
+        return "退回补充（待原文）"
     return "同意"
 
 
@@ -151,17 +154,16 @@ def _human_opinion_legacy(form, checks, r1=None, r2=None, *, history_delivery=No
     adv = _find("adv_retroactive") + _find("adv_retroactive_candidate")
     # 最终 verdict（含 R4/lineage 抬升逻辑，与 render_remark 一致）
     verdict = derive_verdict(checks, contract_text=bool(contract_text))
-    # lineage 抬升判定（对齐 render_remark v1.7 G5：硬异常/需人工 kind 抬升 verdict）
+    # v1.23：lineage 抬升与 render_remark 同源收窄——仅 level=异常 才抬升。
     _ln_findings = ln_findings
+    # v1.23：仅 level=异常 抬升，但保留既定豁免（renewal_gap 空档等不抬升，
+    # 对齐 v1.7 G5：Rex 对 55 天空档直接「无异议」）
     _LN_NON_BLOCKING_KINDS = {"renewal_gap", "amend_signed_chain", "adv_retroactive",
                               "renewal_continuous"}
     _ln_hard = [f for f in _ln_findings
-                if f.get("level") in ("异常", "人工")
+                if f.get("level") == "异常"
                 and f.get("kind") not in _LN_NON_BLOCKING_KINDS]
-    _ln_review_kinds = {"renewal_origin_name_fallback"}
-    _ln_need_review = bool(ln) and ln.get("nature") not in ("new", "", None) and (
-        bool(_ln_hard)
-        or any(f.get("kind") in _ln_review_kinds for f in _ln_findings))
+    _ln_need_review = bool(ln) and ln.get("nature") not in ("new", "", None) and bool(_ln_hard)
     if _ln_need_review and verdict == "同意":
         verdict = "退回补充（待人工复核）"
 
@@ -216,6 +218,27 @@ def _human_opinion_legacy(form, checks, r1=None, r2=None, *, history_delivery=No
                 opinions.append("注：原销售合同%s对应签约项目%s（%s）" % (ln.get("original_contract_no") or "XSZS?", codes[0], dlabel))
             else:
                 opinions.append("注：原销售合同%s对应签约项目待确认（请人工核对原交付/授权）" % (ln.get("original_contract_no") or "XSZS?"))
+            return opinions
+        # 3.5) v1.23：无 block 但存在业务核实类 warn（验收邮箱/占位符/援引附件）
+        #      ——这些是 12-14 人工实际关注点（892523 邮箱、892522 占位），
+        #      不得被公有云句/裸「无异议」挤掉；先列核实句再补公有云句。
+        _verify_warns = [c for c in warns
+                         if c.check_id in (
+                             "acceptance_email_reachability",
+                             "placeholder_blanks",
+                             "attachment_reference_gap",
+                             "signer_identity",
+                             "item_contract_coverage") or "占位" in c.message]
+        if _verify_warns:
+            opinions.append("无异议。请业务确认以下核实项：")
+            seen = set()
+            for c in _verify_warns:
+                m = (c.message or "").strip()
+                if m and m not in seen:
+                    seen.add(m)
+                    opinions.append("· %s" % m[:110])
+            if _pub:
+                opinions.append("公有云软件交付，不涉及安装部署，请按照我司标准合同模版条款编写。")
             return opinions
         # 3) 公有云（890790）
         if _pub:
@@ -299,17 +322,17 @@ def render_remark(
     # v1.7 G5（Rex 2026-12-04 890747 实批）：空档异常（renewal_gap）不再抬升 verdict——
     # Rex 对 55 天空档直接「无异议」，空档仅提示、不阻断。
     # 仍抬升的硬异常：异常报备/终止未闭环/框架一致性等（level=异常 且 kind≠renewal_gap）。
+    # v1.23：仅 level=异常（如终止场景的 abnormal_report 真实异常任务）才抬升 verdict。
+    # level=人工 全部是「ONES 取不到/识别不了/需业务线下核对」的系统或数据核实缺口，
+    # 申请人无法通过关闭重提补该数据，不得顶成退回（12-14 六单 4 单误退的直接推手）。
+    # v1.23：仅 level=异常 抬升，但保留既定豁免（renewal_gap 空档等不抬升，
+    # 对齐 v1.7 G5：Rex 对 55 天空档直接「无异议」）
     _LN_NON_BLOCKING_KINDS = {"renewal_gap", "amend_signed_chain", "adv_retroactive",
                               "renewal_continuous"}
     _ln_hard = [f for f in _ln_findings
-                if f.get("level") in ("异常", "人工")
+                if f.get("level") == "异常"
                 and f.get("kind") not in _LN_NON_BLOCKING_KINDS]
-    # renewal_origin_name_fallback：原合同由客户名反查匹配、归属本身待人工确认，
-    # 即使空档仅 1 天（level=关注）也不得给干净「同意」。
-    _ln_review_kinds = {"renewal_origin_name_fallback"}
-    _ln_need_review = bool(ln) and ln.get("nature") not in ("new", "", None) and (
-        bool(_ln_hard)
-        or any(f.get("kind") in _ln_review_kinds for f in _ln_findings))
+    _ln_need_review = bool(ln) and ln.get("nature") not in ("new", "", None) and bool(_ln_hard)
     if _ln_need_review and verdict == "同意":
         verdict = "退回补充（待人工复核）"
 
@@ -368,7 +391,8 @@ def render_remark(
             lines.append("%d. %s" % (i, c.message))
     if manuals:
         if contract_text:
-            lines.append("待人工复核（已有合同原文，以下条款未自动检索到）：")
+            # v1.23：有原文 manual=机器抽取召回缺口，非合同缺陷，不构成退回理由
+            lines.append("待系统核实项（已有原文但机器未检索到，非合同缺陷，不阻断）：")
         else:
             lines.append("待人工（合同原文未提供，无法自动判定）：")
         for i, c in enumerate(manuals, 1):
@@ -440,6 +464,10 @@ def render_remark(
                 str(f.get("message", "")).replace("\n", " ")[:110]))
         if len(_fs) > 3:
             lines.append("…另有 %d 条（见 approval-summary.json）" % (len(_fs) - 3))
+        if any(f.get("level") == "人工" for f in (ln.get("findings") or [])):
+            # v1.23：level=人工 是系统/ONES 核实缺口，非合同退回理由
+            lines.append("> 注：以上「人工」项为系统未能从 ONES 自动核实或需业务线下确认项，"
+                         "非合同缺陷，不构成退回理由。")
     elif ln and any(str(f.get("kind", "")).startswith("agent_two_level")
                     for f in (ln.get("findings") or [])):
         # v1.9：新签无原合同追溯，但若 OA 甲方类型=代理商，仍渲染两级结构核查提示。

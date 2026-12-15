@@ -340,10 +340,12 @@ def verdict_hits(*, has_block: bool, has_adv: bool = False,
             source="chain"))
 
     # A1 无异议：无 block、无实质待人工项、无抬升 verdict 的 finding
+    # v1.23：仅 level=异常 抑制无异议（如终止 abnormal_report）；level=人工 全为
+    # ONES 数据/识别缺口（original_license_date_missing 等），不抑制无异议。
     _NON_BLOCKING = {"renewal_gap", "amend_signed_chain", "adv_retroactive",
                      "renewal_continuous"}
     hard = [f for f in findings
-            if f.get("level") in ("异常", "人工") and f.get("kind") not in _NON_BLOCKING]
+            if f.get("level") == "异常" and f.get("kind") not in _NON_BLOCKING]
     has_defer = any(h.note_type == "verdict_defer_other_dept" for h in hits)
     if not has_block and not has_adv and not has_defer and not substantive_manual and not hard \
             and not any(h.note_type == "verdict_reject" for h in hits):
@@ -371,9 +373,11 @@ def build_note_types(form: Any, body_fields: Dict[str, str], checks: List[Any],
     hits += consistency_checks(form, body_fields)
     hits += acceptance_checks(clauses or {}, risk_points or {}, contract_text)
 
-    # 实质待人工项：排除「合同原文未提供」这类纯展示型 manual（不否决无异议）
+    # v1.23：仅「合同原文未提供」manual 抑制无异议（与 derive_verdict 待原文态对齐）；
+    # 有原文的抽取漏检 manual（甲方邮箱/最终用户信息表未检索到）是系统核实缺口，
+    # 不否决无异议（12-14 892521/892526/892554 误退推手）。
     substantive_manual = any(
-        c.level == "manual" and "合同原文未提供" not in c.message
+        c.level == "manual" and "合同原文未提供" in c.message
         for c in checks)
     has_block = any(c.level == "block" for c in checks) or \
         any(h.level == LEVEL_BLOCK for h in hits)
