@@ -93,6 +93,7 @@ capabilities:
     lifecycle: stable
     version: v1.0.0
     name: AI 知识库（多 agent 实例 + 导入）
+    type: service  # 通用 RAG 引擎，不拥有专有语料（ADR-039 D1/D5）
     layer: L2
     domain: knowledge
     authority: authoritative
@@ -250,6 +251,7 @@ capabilities:
     lifecycle: stable
     version: v1.0.0
     name: 知识库（索引 / 检索 / 重建）
+    type: tool  # Markdown 索引/检索 CLI（ADR-039 D5）
     layer: L2
     domain: knowledge
     authority: overlap
@@ -291,6 +293,7 @@ capabilities:
     lifecycle: stable
     version: v1.0.0
     name: 记忆与嵌入（openclaw memory）
+    type: service
     layer: L2
     domain: knowledge
     authority: overlap
@@ -779,6 +782,7 @@ capabilities:
     lifecycle: stable
     version: v1.0.0
     name: 产品知识库（查询 / 标的匹配 / OA 同步）
+    type: service  # 产品知识唯一权威（ADR-039 D1）
     layer: L4
     domain: product
     authority: authoritative

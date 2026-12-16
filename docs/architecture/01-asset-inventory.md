@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-16 18:15 UTC+08:00
+最后生成：2026-12-16 18:19 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -328,8 +328,8 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `929e8fb` |
-| Commit 数 | 1079 |
+| HEAD | `9fff12b` |
+| Commit 数 | 1080 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -498,7 +498,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 
 | 能力 ID | 名称 | 类型 | 层 | 权威入口 |
 |---|---|---|---|---|
-| `ai-knowledge-base` | AI 知识库（多 agent 实例 + 导入） | — | L2 | `python3 L2-infra/components/ai-knowledge-base/cli/main.py` |
+| `ai-knowledge-base` | AI 知识库（多 agent 实例 + 导入） | service | L2 | `python3 L2-infra/components/ai-knowledge-base/cli/main.py` |
 | `backup` | 备份（SQLite 加密 / 官方全量） | — | L2 | `bash L2-infra/components/backup/backup.sh --daily` |
 | `browser-automation` | 浏览器自动化基础设施（隔离 Chrome 幂等管理） | — | L2 | `python3 L2-infra/components/browser-automation/scripts/ensure_chrome.py ensure` |
 | `config` | 配置管理（快照/审计/hook 安装/版本变更门禁） | — | L2 | `bash L2-infra/components/config/config.sh apply` |
@@ -508,10 +508,10 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 | `credentials` | 凭据管理（扫描 / 审计 / GitHub 同步） | — | L2 | `bash L2-infra/components/credentials/credentials.sh audit` |
 | `delivery-quality` | 交付质量反馈（记录 / 评审） | — | L2 | `python3 L2-infra/components/delivery-quality/record.py --domain <d> --dimension <d> --severit...` |
 | `gateway-safety` | 网关安全（安全重启 / 预检守卫） | — | L2 | `bash L2-infra/components/gateway-safety/scripts/safe_restart.sh` |
-| `knowledge-base` | 知识库（索引 / 检索 / 重建） | — | L2 | `python3 L2-infra/components/knowledge-base/kb_index.py --query <关键词>` |
+| `knowledge-base` | 知识库（索引 / 检索 / 重建） | tool | L2 | `python3 L2-infra/components/knowledge-base/kb_index.py --query <关键词>` |
 | `logs` | 日志收集（骨架，由 observability 代理） | — | L2 | `L2-infra/components/logs/ (骨架；日志收集走 observability)` |
 | `maintenance` | 维护（记忆维护 / 仓库健康） | — | L2 | `bash L2-infra/scripts/maintenance/memory_maintenance.sh` |
-| `memory-embedding` | 记忆与嵌入（openclaw memory） | — | L2 | `openclaw memory search <关键词>` |
+| `memory-embedding` | 记忆与嵌入（openclaw memory） | service | L2 | `openclaw memory search <关键词>` |
 | `model-scheduling` | 模型调度（配额 / 恢复 / 路由 / 错峰限流） | — | L2 | `python3 L2-infra/components/model-scheduling/scripts/check_quota_and_restore.py --detail` |
 | `observability` | 可观测性（网关看门狗 / channel 恢复 / 网络定责探针） | — | L2 | `bash L2-infra/components/observability/gateway_watchdog.sh` |
 | `ocr-digitalization` | OCR 文档数字化（扫描件/图片 → 文本 + 签名印章检测） | — | L2 | `python3 L2-infra/components/ocr-digitalization/scripts/ocr_main.py --help` |
@@ -546,7 +546,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 | `delivery-center` | 交付中心（采集器/月报/导出） | — | L4 | `python3 -c "from delivery_center.v1.collectors import oa_collector, ones_collector"` |
 | `fin-l4` | 家庭个人理财 FIN-L4 | — | L4 | `python3 -m fin_l4.cli --help` |
 | `office-contract` | 合同编制（contractctl，L4 持久化编排） | — | L4 | `python3 -m cli.contractctl init` |
-| `product-kb` | 产品知识库（查询 / 标的匹配 / OA 同步） | — | L4 | `python3 -m product_kb.cli query <关键词>` |
+| `product-kb` | 产品知识库（查询 / 标的匹配 / OA 同步） | service | L4 | `python3 -m product_kb.cli query <关键词>` |
 | `revenue-recognition` | 收入确认（v1） | — | L4 | `python3 -m revenue_recognition.v1.main` |
 | `oa-session` | OA 会话建立与复用 | — | L4 | `python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py oa-login` |
 | `oa-contract-fetch` | OA 合同原文/附件拉取 | — | L4 | `python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py oa-fetch --oa-billid <id>` |
