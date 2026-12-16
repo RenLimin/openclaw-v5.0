@@ -60,9 +60,13 @@ v1.0 误以为「202612 缺财报源 → 点生成交付月报会 fail-closed、
 - [ ] 5.2 直达 URL 新开标签可用、不 404。
 - [ ] 5.3 既有 KPI/面板/导出回归正常，明细见 `OPERATIONS-REVENUE-ANALYSIS-WEB-v1.1.md` 第 3–9 节（端口口径同样以 8000 为准）。
 
-## 6. 写库回滚备查
+## 6. 写库与验收后重置
 - 第 3/4 节会写 `report_month`（两场景）与 `ra_period`（仅场景 OK）。
-- 验收后如需回态A，按既有清空口径处理（见提交 `3a75f35`「e2e 验收口径对齐清空后状态」），勿手工删带外键的数据。
+- **覆盖能力（已具备）**：同账期重复点「生成」走 regenerate，RA 侧先源校验后按 period 先删后写、月报侧按 month+sheet 先删后写，均幂等，源缺失 fail-closed 不会先删旧数据。
+- **整账期清空回态A（运维脚本）**：系统无删除账期的 API/UI，验收后用
+  `python3 scripts/reset_period.py 202612 202606`（默认 dry-run 只报行数），
+  确认后加 `--apply`（单事务、删前自动备份 `data/backups/`、按 month/period 精确清 15 张表，保留年度目标）。
+  > 说明：提交 `3a75f35` 当年只是手工清测试库，并非产品清空功能；重置能力以该脚本为准。
 - 生产库：`L4-proprietary/components/bdms/data/bdms.db`。**机器自测全部在 /tmp 副本库完成，生产库零污染。**
 
 ## 验收结论
