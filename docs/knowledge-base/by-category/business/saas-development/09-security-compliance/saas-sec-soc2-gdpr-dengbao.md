@@ -1,7 +1,7 @@
 ---
 id: saas-sec-soc2-gdpr-dengbao
 title: 安全合规框架总览（SOC 2 / GDPR / 等保）
-category: business/saas-development/09-security-compliance
+category: saas-development
 dimension: saas-development
 sub_area: security-compliance
 type: knowledge

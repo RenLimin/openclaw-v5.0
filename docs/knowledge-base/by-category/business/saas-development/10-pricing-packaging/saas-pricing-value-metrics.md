@@ -1,7 +1,7 @@
 ---
 id: saas-pricing-value-metrics
 title: 价值度量与 PLG 转化 SOP
-category: business/saas-development/10-pricing-packaging
+category: saas-development
 dimension: saas-development
 sub_area: pricing-packaging
 type: knowledge

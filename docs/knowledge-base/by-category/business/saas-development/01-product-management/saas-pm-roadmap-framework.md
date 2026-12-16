@@ -1,7 +1,7 @@
 ---
 id: saas-pm-roadmap-framework
 title: SaaS 产品路线图制定框架
-category: business/saas-development/01-product-management
+category: saas-development
 dimension: saas-development
 sub_area: product-management
 type: knowledge

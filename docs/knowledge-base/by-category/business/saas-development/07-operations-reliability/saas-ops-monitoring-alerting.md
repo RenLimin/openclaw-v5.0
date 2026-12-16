@@ -1,7 +1,7 @@
 ---
 id: saas-ops-monitoring-alerting
 title: 监控告警体系建设 SOP
-category: business/saas-development/07-operations-reliability
+category: saas-development
 dimension: saas-development
 sub_area: operations-reliability
 type: knowledge

@@ -1,7 +1,7 @@
 ---
 id: saas-pm-release-management
 title: SaaS 版本发布管理 SOP
-category: business/saas-development/01-product-management
+category: saas-development
 dimension: saas-development
 sub_area: product-management
 type: knowledge

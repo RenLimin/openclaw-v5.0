@@ -1,7 +1,7 @@
 ---
 id: saas-sec-sdlc
 title: 安全开发生命周期（SDL）SOP
-category: business/saas-development/09-security-compliance
+category: saas-development
 dimension: saas-development
 sub_area: security-compliance
 type: knowledge

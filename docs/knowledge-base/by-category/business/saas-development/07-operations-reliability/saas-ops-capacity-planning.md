@@ -1,7 +1,7 @@
 ---
 id: saas-ops-capacity-planning
 title: 容量规划与弹性伸缩 SOP
-category: business/saas-development/07-operations-reliability
+category: saas-development
 dimension: saas-development
 sub_area: operations-reliability
 type: knowledge

@@ -1,7 +1,7 @@
 ---
 id: saas-pricing-enterprise-negotiation
 title: 企业客户定价与谈判 SOP
-category: business/saas-development/10-pricing-packaging
+category: saas-development
 dimension: saas-development
 sub_area: pricing-packaging
 type: knowledge

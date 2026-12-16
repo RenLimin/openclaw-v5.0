@@ -1,7 +1,7 @@
 ---
 id: saas-iam-mfa-passwordless
 title: 多因素认证与无密码登录 SOP
-category: business/saas-development/05-identity-access
+category: saas-development
 dimension: saas-development
 sub_area: identity-access
 type: knowledge

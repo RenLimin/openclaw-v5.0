@@ -1,7 +1,7 @@
 ---
 id: saas-data-sharding-strategy
 title: 多租户数据分片策略 SOP
-category: business/saas-development/04-multi-tenant-data
+category: saas-development
 dimension: saas-development
 sub_area: multi-tenant-data
 type: knowledge

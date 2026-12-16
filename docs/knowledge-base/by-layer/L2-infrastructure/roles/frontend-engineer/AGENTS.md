@@ -12,6 +12,7 @@ tags: [frontend-engineer, capabilities, workflow, component-development]
 related: [l2-role-frontend-engineer-IDENTITY, l2-role-frontend-engineer-SOUL]
 xref: [software-development/knowledge/frontend-dev/react-ecosystem.md]
 last_reviewed: 2026-08-27
+kb_model: business
 ---
 
 # 前端工程师 AGENTS.md

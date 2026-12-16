@@ -1,7 +1,7 @@
 ---
 id: saas-sec-data-privacy
 title: 数据安全与隐私保护 SOP
-category: business/saas-development/09-security-compliance
+category: saas-development
 dimension: saas-development
 sub_area: security-compliance
 type: knowledge

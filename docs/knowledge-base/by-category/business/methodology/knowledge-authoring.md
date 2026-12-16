@@ -4,6 +4,7 @@ title: "知识文档编写指南"
 description: "L3 业务知识文档的标准化编写规范：frontmatter 模板、内容结构、写作原则、质量标准"
 source: "L3 知识库体系架构 v1.0 / L3 架构设计 v1.5"
 version: "1.1"
+category: methodology
 dimension: "methodology"
 sub_area: "knowledge-authoring"
 stage: "manage"

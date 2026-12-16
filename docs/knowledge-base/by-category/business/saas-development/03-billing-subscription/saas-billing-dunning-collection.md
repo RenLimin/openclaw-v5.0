@@ -1,7 +1,7 @@
 ---
 id: saas-billing-dunning-collection
 title: 催收与逾期账款管理 SOP
-category: business/saas-development/03-billing-subscription
+category: saas-development
 dimension: saas-development
 sub_area: billing-subscription
 type: knowledge

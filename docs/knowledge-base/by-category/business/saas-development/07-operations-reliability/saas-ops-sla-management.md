@@ -1,7 +1,7 @@
 ---
 id: saas-ops-sla-management
 title: SLA 管理与可用性保障 SOP
-category: business/saas-development/07-operations-reliability
+category: saas-development
 dimension: saas-development
 sub_area: operations-reliability
 type: knowledge

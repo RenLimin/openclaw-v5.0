@@ -1,7 +1,7 @@
 ---
 id: saas-cs-onboarding-playbook
 title: 客户 Onboarding 与首周体验 SOP
-category: business/saas-development/08-customer-success
+category: saas-development
 dimension: saas-development
 sub_area: customer-success
 type: knowledge

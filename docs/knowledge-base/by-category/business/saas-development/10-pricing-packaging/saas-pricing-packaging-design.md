@@ -1,7 +1,7 @@
 ---
 id: saas-pricing-packaging-design
 title: 定价与套餐设计 SOP
-category: business/saas-development/10-pricing-packaging
+category: saas-development
 dimension: saas-development
 sub_area: pricing-packaging
 type: knowledge

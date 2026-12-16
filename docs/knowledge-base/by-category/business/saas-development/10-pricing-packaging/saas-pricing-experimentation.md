@@ -1,7 +1,7 @@
 ---
 id: saas-pricing-experimentation
 title: 定价实验与迭代优化 SOP
-category: business/saas-development/10-pricing-packaging
+category: saas-development
 dimension: saas-development
 sub_area: pricing-packaging
 type: knowledge

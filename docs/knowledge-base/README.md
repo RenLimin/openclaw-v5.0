@@ -2,6 +2,8 @@
 
 > 系统建设的知识沉淀中枢。本知识库按 **3 维矩阵** 组织：层级 × 阶段 × 类别。
 
+> **口径分治（2026-12-16，[ADR-202612-039](../architecture/adr/ADR-202612-039-knowledge-system-reconciliation.md) D2）**：技术库沿用三维矩阵（layer/stage 必填）；业务知识库（`by-category/business/`，以 `dimension` 或 `kb_model: business` 标识）采用 **业务维度 × 角色 × 知识类型** 模型，豁免 layer/stage，`category` 取维度级受控枚举（禁止层级路径）。校验与统计由 `kb_index.py` 自动按模型分治。
+
 ## 1. 三维模型
 
 ```

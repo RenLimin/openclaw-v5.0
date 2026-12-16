@@ -1,7 +1,7 @@
 ---
 id: saas-iam-audit-logging
 title: 身份与访问审计日志 SOP
-category: business/saas-development/05-identity-access
+category: saas-development
 dimension: saas-development
 sub_area: identity-access
 type: knowledge

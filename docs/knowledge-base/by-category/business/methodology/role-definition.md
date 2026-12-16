@@ -4,6 +4,7 @@ title: "角色定义规范"
 description: "L3 业务角色的标准化定义流程和质量标准：四文件标准、行为边界、决策树、工具映射、端到端验证"
 source: "agency-agents-zh / L3 架构设计 v1.5"
 version: "1.1"
+category: methodology
 dimension: "methodology"
 sub_area: "role-definition"
 stage: "manage"

@@ -1,7 +1,7 @@
 ---
 id: saas-pm-feature-launch-plg
 title: PLG 功能启动与增长实验 SOP
-category: business/saas-development/01-product-management
+category: saas-development
 dimension: saas-development
 sub_area: product-management
 type: knowledge

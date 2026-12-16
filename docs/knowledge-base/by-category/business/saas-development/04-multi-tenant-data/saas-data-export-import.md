@@ -1,7 +1,7 @@
 ---
 id: saas-data-export-import
 title: 租户数据导入导出 SOP
-category: business/saas-development/04-multi-tenant-data
+category: saas-development
 dimension: saas-development
 sub_area: multi-tenant-data
 type: knowledge

@@ -1,7 +1,7 @@
 ---
 id: saas-webhook-integration
 title: Webhook 事件通知 SOP
-category: business/saas-development/06-integration-marketplace
+category: saas-development
 dimension: saas-development
 sub_area: integration-marketplace
 type: knowledge

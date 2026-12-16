@@ -1,7 +1,7 @@
 ---
 id: saas-integration-zapier-make
 title: 无代码集成平台对接 SOP（Zapier / Make 等）
-category: business/saas-development/06-integration-marketplace
+category: saas-development
 dimension: saas-development
 sub_area: integration-marketplace
 type: knowledge

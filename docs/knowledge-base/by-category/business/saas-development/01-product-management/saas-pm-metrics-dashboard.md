@@ -1,7 +1,7 @@
 ---
 id: saas-pm-metrics-dashboard
 title: SaaS 产品指标体系与数据看板 SOP
-category: business/saas-development/01-product-management
+category: saas-development
 dimension: saas-development
 sub_area: product-management
 type: knowledge

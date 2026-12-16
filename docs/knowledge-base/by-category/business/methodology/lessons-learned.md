@@ -4,6 +4,7 @@ title: "建设经验沉淀"
 description: "L3 业务层建设过程中验证过的正确做法与踩过的坑，持续更新"
 source: "L3 维度建设实证（DMS 框架/OCR/合同审批/交付报表）"
 version: "1.0"
+category: methodology
 dimension: "methodology"
 sub_area: "lessons-learned"
 stage: "manage"

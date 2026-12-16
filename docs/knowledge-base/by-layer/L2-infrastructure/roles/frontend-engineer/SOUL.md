@@ -11,6 +11,7 @@ type: role
 tags: [frontend-engineer, frontend, react, vue, web-development]
 related: [l2-role-frontend-engineer-IDENTITY, l2-role-frontend-engineer-AGENTS]
 last_reviewed: 2026-08-27
+kb_model: business
 ---
 
 # 前端工程师 SOUL.md

@@ -1,7 +1,7 @@
 ---
 id: saas-billing-architecture
 title: 订阅计费引擎架构设计 SOP
-category: business/saas-development/03-billing-subscription
+category: saas-development
 dimension: saas-development
 sub_area: billing-subscription
 type: knowledge

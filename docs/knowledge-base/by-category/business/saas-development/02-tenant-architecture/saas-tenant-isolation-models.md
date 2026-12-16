@@ -1,7 +1,7 @@
 ---
 id: saas-tenant-isolation-models
 title: 多租户隔离模型选型与设计 SOP
-category: business/saas-development/02-tenant-architecture
+category: saas-development
 dimension: saas-development
 sub_area: tenant-architecture
 type: knowledge

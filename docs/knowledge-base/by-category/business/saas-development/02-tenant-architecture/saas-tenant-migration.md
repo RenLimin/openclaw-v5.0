@@ -1,7 +1,7 @@
 ---
 id: saas-tenant-migration
 title: 租户跨环境迁移与升级 SOP
-category: business/saas-development/02-tenant-architecture
+category: saas-development
 dimension: saas-development
 sub_area: tenant-architecture
 type: knowledge

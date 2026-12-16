@@ -1,7 +1,7 @@
 ---
 id: saas-iam-rbac-abac
 title: RBAC 与 ABAC 权限模型设计 SOP
-category: business/saas-development/05-identity-access
+category: saas-development
 dimension: saas-development
 sub_area: identity-access
 type: knowledge

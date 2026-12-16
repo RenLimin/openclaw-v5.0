@@ -1,7 +1,7 @@
 ---
 id: saas-billing-proration-upgrade-downgrade
 title: 按比例计费与升降级 SOP
-category: business/saas-development/03-billing-subscription
+category: saas-development
 dimension: saas-development
 sub_area: billing-subscription
 type: knowledge

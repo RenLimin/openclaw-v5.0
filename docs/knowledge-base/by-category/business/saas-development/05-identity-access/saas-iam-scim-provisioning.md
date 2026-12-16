@@ -1,7 +1,7 @@
 ---
 id: saas-iam-scim-provisioning
 title: SCIM 用户自动配置 SOP
-category: business/saas-development/05-identity-access
+category: saas-development
 dimension: saas-development
 sub_area: identity-access
 type: knowledge

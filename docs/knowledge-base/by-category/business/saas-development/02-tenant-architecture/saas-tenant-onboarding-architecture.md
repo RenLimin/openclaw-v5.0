@@ -1,7 +1,7 @@
 ---
 id: saas-tenant-onboarding-architecture
 title: 租户自动化开通与初始化架构 SOP
-category: business/saas-development/02-tenant-architecture
+category: saas-development
 dimension: saas-development
 sub_area: tenant-architecture
 type: knowledge

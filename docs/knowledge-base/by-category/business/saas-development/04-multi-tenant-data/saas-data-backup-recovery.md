@@ -1,7 +1,7 @@
 ---
 id: saas-data-backup-recovery
 title: 多租户数据备份与恢复 SOP
-category: business/saas-development/04-multi-tenant-data
+category: saas-development
 dimension: saas-development
 sub_area: multi-tenant-data
 type: knowledge

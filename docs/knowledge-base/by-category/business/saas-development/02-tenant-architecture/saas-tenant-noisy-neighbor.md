@@ -1,7 +1,7 @@
 ---
 id: saas-tenant-noisy-neighbor
 title: 多租户性能噪声（Noisy Neighbor）治理 SOP
-category: business/saas-development/02-tenant-architecture
+category: saas-development
 dimension: saas-development
 sub_area: tenant-architecture
 type: knowledge

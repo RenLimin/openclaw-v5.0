@@ -1,7 +1,7 @@
 ---
 id: saas-cs-renewal-expansion
 title: 续约管理与增购扩展 SOP
-category: business/saas-development/08-customer-success
+category: saas-development
 dimension: saas-development
 sub_area: customer-success
 type: knowledge

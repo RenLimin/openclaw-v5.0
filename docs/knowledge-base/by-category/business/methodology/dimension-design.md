@@ -4,6 +4,7 @@ title: "业务维度设计方法"
 description: "L3 业务维度的标准化设计流程：需求识别、知识调研、维度定义、角色规划、依赖分析、优先级排序六步法"
 source: "L3 架构设计 v1.5; 业界实践调研（PMI/ITIL4/CFP/CLM）"
 version: "1.0"
+category: methodology
 dimension: "methodology"
 sub_area: "dimension-design"
 stage: "manage"

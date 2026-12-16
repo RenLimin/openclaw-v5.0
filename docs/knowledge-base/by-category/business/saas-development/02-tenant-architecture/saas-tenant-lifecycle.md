@@ -1,7 +1,7 @@
 ---
 id: saas-tenant-lifecycle
 title: 租户生命周期管理 SOP
-category: business/saas-development/02-tenant-architecture
+category: saas-development
 dimension: saas-development
 sub_area: tenant-architecture
 type: knowledge

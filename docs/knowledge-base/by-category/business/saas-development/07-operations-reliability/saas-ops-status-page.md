@@ -1,7 +1,7 @@
 ---
 id: saas-ops-status-page
 title: Status Page 运维与客户沟通 SOP
-category: business/saas-development/07-operations-reliability
+category: saas-development
 dimension: saas-development
 sub_area: operations-reliability
 type: knowledge

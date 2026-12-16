@@ -108,6 +108,7 @@ class Doc:
     drift: list[str] = field(default_factory=list)
     # 业务知识库扩展字段
     dimension: str | None = None        # 业务维度
+    kb_model: str | None = None         # 知识模型：tech(三维) | business(维度×角色×类型)
     sub_area: str | None = None         # 子领域
     xref: list[dict] = field(default_factory=list)  # 交叉引用 [{path, relation}]
     last_reviewed: str | None = None    # 最后审查日期
@@ -218,6 +219,7 @@ def parse_doc(path: Path, base: Path | None = None) -> Doc:
 
         # 业务知识库扩展字段
         doc.dimension = str(meta["dimension"]).strip() if meta.get("dimension") else None
+        doc.kb_model = str(meta["kb_model"]).strip() if meta.get("kb_model") else None
         doc.sub_area = str(meta["sub_area"]).strip() if meta.get("sub_area") else None
         doc.last_reviewed = str(meta["last_reviewed"]).strip() if meta.get("last_reviewed") else None
         doc.source = str(meta["source"]).strip() if meta.get("source") else None
@@ -243,6 +245,36 @@ def parse_doc(path: Path, base: Path | None = None) -> Doc:
 def load_docs(include_templates: bool = False) -> list[Doc]:
     docs = [parse_doc(p) for p in sorted(KB_ROOT.rglob("*.md"))]
     return docs if include_templates else [d for d in docs if not d.is_template]
+
+
+
+BUSINESS_DIR = "knowledge-base/by-category/business"
+# 业务库维度级 category 受控枚举（对应 by-category/business 下 9 个维度目录）；
+# saas 46 篇曾把层级路径塞进 category（D2 漂移），2026-12-16 已修正回归受控值。
+VALID_BUSINESS_CATEGORIES = {
+    "business", "industry-practice", "theoretical-knowledge",
+    "methodology", "project-management", "contract-management",
+    "after-sales", "implementation", "finance", "saas-development",
+    "software-development", "cross-border-ecommerce",
+}
+
+
+def is_business(d: Doc) -> bool:
+    """业务知识库判定：显式 kb_model=business，或带 dimension（业务维度模型）。
+
+    历史口径即「有 dimension 即业务库」（2026-11-30 定标），保留 dimension 兜底
+    以兼容测试/非标准目录；ADR-039 D2 增加显式 kb_model 声明。
+    """
+    return d.kb_model == "business" or bool(d.dimension)
+
+
+def is_biz_role(d: Doc) -> bool:
+    """业务角色四件套（roles/*/{AGENTS,IDENTITY,SOUL,references}）——参考知识，无 category 要求。"""
+    return (
+        is_business(d)
+        and "/roles/" in d.path
+        and Path(d.path).name in {"AGENTS.md", "IDENTITY.md", "SOUL.md"}
+    )
 
 
 # ---------- 校验 ----------
@@ -286,8 +318,8 @@ def validate(docs: list[Doc]) -> int:
                 soft.append(f"{d.path}: 缺 id")
         if not d.title:
             hard.append(f"{d.path}: 缺 title")
-        # 业务知识库不需要 layers/stage（有自己的维度体系）
-        if not d.dimension:
+        # 业务知识库不需要 layers/stage（有自己的维度体系，ADR-039 D2）
+        if not is_business(d):
             if not d.layers:
                 soft.append(f"{d.path}: 缺 layers")
             for lay in d.layers:
@@ -295,16 +327,16 @@ def validate(docs: list[Doc]) -> int:
                     hard.append(f"{d.path}: 非法 layer `{lay}`（合法: {sorted(VALID_LAYERS)}）")
             if d.stage and d.stage not in VALID_STAGES:
                 hard.append(f"{d.path}: 非法 stage `{d.stage}`（合法: {sorted(VALID_STAGES)}）")
-            # stage 是三维模型字段；业务知识库（有 dimension）用自己的维度体系，不要求 stage
-            # （见本函数上方注释与 quality-standard §2.2 软警告清单）。
-            # 此前该检查写在本分支之外，对 177 份业务文档无条件误报「缺 stage」。
             if not d.stage:
                 soft.append(f"{d.path}: 缺 stage（三维查询会漏）")
-        # 业务知识库（有 dimension）不受三维 category 约束
-        if d.dimension:
-            pass  # 业务知识库有自己的 frontmatter 规范
-        elif d.category and d.category not in VALID_CATEGORIES | {"correct", "wrong"}:
-            hard.append(f"{d.path}: 非法 category `{d.category}`")
+        # category 校验按库分治：业务库用维度级受控枚举；技术库用三维类别枚举。
+        # 角色四件套/参考知识不要求 category（ADR-039 D4）。
+        if not is_biz_role(d):
+            if is_business(d):
+                if d.category and d.category not in VALID_BUSINESS_CATEGORIES:
+                    hard.append(f"{d.path}: 非法 category `{d.category}`（业务库合法值: {sorted(VALID_BUSINESS_CATEGORIES)}）")
+            elif d.category and d.category not in VALID_CATEGORIES | {"correct", "wrong"}:
+                hard.append(f"{d.path}: 非法 category `{d.category}`")
         if not d.tags:
             soft.append(f"{d.path}: 无 tags（检索会变差）")
         if d.doc_type in {"adr", "experience"} and not d.status:
@@ -342,10 +374,12 @@ def validate(docs: list[Doc]) -> int:
     biz_hard: list[str] = []
     biz_soft: list[str] = []
     for d in docs:
-        if not d.dimension:
+        if not is_business(d):
             continue
         if d.dimension not in VALID_DIMENSIONS:
             biz_hard.append(f"{d.path}: 非法 dimension `{d.dimension}`")
+        if not is_biz_role(d) and not d.category:
+            biz_soft.append(f"{d.path}: 缺 category（业务库维度级枚举，角色四件套除外）")
         if not d.title:
             biz_hard.append(f"{d.path}: 缺 title")
         if not d.source:
@@ -677,20 +711,27 @@ def stats(docs: list[Doc]) -> None:
             print(f"  {str(k):<{width}}  {v:>3}  {bar}")
         print()
 
+    tech_docs = [d for d in docs if not is_business(d)]
+    biz_count = len(docs) - len(tech_docs)
+    print(f"## 按知识模型（ADR-039 分治口径）")
+    print(f"  tech（L1-L4 三维）    {len(tech_docs):>3}")
+    print(f"  business（维度×角色×类型） {biz_count:>3}")
+    print()
     layer_c: Counter = Counter()
-    for d in docs:
+    for d in tech_docs:
         for lay in d.layers or ["(未标注)"]:
             layer_c[lay] += 1
-    table("按层级 (layer)", layer_c, len(docs))
-    table("按阶段 (stage)", Counter(d.stage or "(未标注)" for d in docs), len(docs))
-    table("按类别 (category)", Counter(d.category or "(未标注)" for d in docs), len(docs))
+    table("按层级 (layer) — 仅技术库", layer_c, len(tech_docs))
+    table("按阶段 (stage) — 仅技术库", Counter(d.stage or "(未标注)" for d in tech_docs), len(tech_docs))
+    table("按类别 (category) — 技术库", Counter(d.category or "(未标注)" for d in tech_docs), len(tech_docs))
+    table("按类别 (category) — 业务库", Counter(d.category or "(未标注)" for d in biz_docs), len(biz_docs))
     table("按类型 (type)", Counter(d.doc_type or "(未标注)" for d in docs), len(docs))
     table("按状态 (status)", Counter(d.status or "(未标注)" for d in docs), len(docs))
 
-    # 三维交叉覆盖 —— 条件 3 的直接证据
-    print("## 三维交叉覆盖 (layer × stage)")
+    # 三维交叉覆盖 —— 条件 3 的直接证据（仅技术库，ADR-039 D2）
+    print("## 三维交叉覆盖 (layer × stage) — 仅技术库")
     cells: dict[tuple[str, str], int] = defaultdict(int)
-    for d in docs:
+    for d in tech_docs:
         for lay in d.layers:
             if d.stage:
                 cells[(lay, d.stage)] += 1

@@ -4,6 +4,7 @@ title: "L3 建设方法论"
 description: "L3 通用业务层的建设指南和标准规范：维度设计、角色定义、知识编写、质量标准、经验沉淀五篇核心文档"
 source: "L3 架构设计 v1.5"
 version: "1.5"
+category: methodology
 dimension: "methodology"
 sub_area: "index"
 stage: "manage"

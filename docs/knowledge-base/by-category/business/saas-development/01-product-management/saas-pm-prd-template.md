@@ -1,7 +1,7 @@
 ---
 id: saas-pm-prd-template
 title: SaaS 产品需求文档（PRD）模板与编写规范
-category: business/saas-development/01-product-management
+category: saas-development
 dimension: saas-development
 sub_area: product-management
 type: knowledge

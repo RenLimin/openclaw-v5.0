@@ -1,7 +1,7 @@
 ---
 id: saas-cs-churn-prediction
 title: 客户流失预警与挽留 SOP
-category: business/saas-development/08-customer-success
+category: saas-development
 dimension: saas-development
 sub_area: customer-success
 type: knowledge

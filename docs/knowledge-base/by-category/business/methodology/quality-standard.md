@@ -4,6 +4,7 @@ title: "质量标准与验证"
 description: "L3 业务知识库的质量标准：完整性、角色覆盖率、检索准确率、角色可用性、交付物质量、维度独立性六维检查"
 source: "L3 架构设计 v1.5 §7.5; kb_index.py 校验规则"
 version: "1.0"
+category: methodology
 dimension: "methodology"
 sub_area: "quality-standard"
 stage: "manage"

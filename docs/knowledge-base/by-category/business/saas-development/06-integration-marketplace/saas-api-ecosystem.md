@@ -1,7 +1,7 @@
 ---
 id: saas-api-ecosystem
 title: Open API 生态与开发者平台 SOP
-category: business/saas-development/06-integration-marketplace
+category: saas-development
 dimension: saas-development
 sub_area: integration-marketplace
 type: knowledge

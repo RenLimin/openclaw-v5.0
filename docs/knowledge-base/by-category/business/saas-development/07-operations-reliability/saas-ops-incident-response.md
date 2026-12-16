@@ -1,7 +1,7 @@
 ---
 id: saas-ops-incident-response
 title: 故障响应与应急处理 SOP
-category: business/saas-development/07-operations-reliability
+category: saas-development
 dimension: saas-development
 sub_area: operations-reliability
 type: knowledge

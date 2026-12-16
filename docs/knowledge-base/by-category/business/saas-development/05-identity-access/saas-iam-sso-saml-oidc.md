@@ -1,7 +1,7 @@
 ---
 id: saas-iam-sso-saml-oidc
 title: 企业 SSO 集成 SOP（SAML / OIDC）
-category: business/saas-development/05-identity-access
+category: saas-development
 dimension: saas-development
 sub_area: identity-access
 type: knowledge

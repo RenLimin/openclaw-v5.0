@@ -1,7 +1,7 @@
 ---
 id: saas-marketplace-listing
 title: 应用市场上架与合作伙伴 SOP
-category: business/saas-development/06-integration-marketplace
+category: saas-development
 dimension: saas-development
 sub_area: integration-marketplace
 type: knowledge

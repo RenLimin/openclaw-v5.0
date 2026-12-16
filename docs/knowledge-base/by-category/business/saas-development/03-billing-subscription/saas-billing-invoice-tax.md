@@ -1,7 +1,7 @@
 ---
 id: saas-billing-invoice-tax
 title: 发票管理与税务计算 SOP
-category: business/saas-development/03-billing-subscription
+category: saas-development
 dimension: saas-development
 sub_area: billing-subscription
 type: knowledge
