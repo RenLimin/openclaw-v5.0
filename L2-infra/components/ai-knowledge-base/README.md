@@ -127,48 +127,16 @@ python3 -m pytest tests/ -v
 
 ---
 
-## Agent 资产：Bangcle 产品专家
+## 已退役：Bangcle 产品专家实例（2026-12-16）
 
-基于本知识库构建的产品专家 Agent 资产（`agents/bangcle-product-expert/`）：
+`agents/bangcle-product-expert/` 与 `instances/bangcle-products/`（870 篇双写语料）已按
+[ADR-202612-039](../../../docs/architecture/adr/ADR-202612-039-knowledge-system-reconciliation.md)
+D1 方案 A 退役：产品知识的唯一权威在 L4 `product-kb`，产品问答统一走在役
+`product-manager-expert` skill；本仓库回归「通用 RAG 引擎」定位，不持有专有语料副本。
 
-| 资产 | 说明 |
-|---|---|
-| `SYSTEM_PROMPT.md` | Agent 系统提示词（强制来源引用/禁止编造/上下文管理） |
-| `TOOLS.md` | MCP 工具对接说明 |
-| `config.json` | Agent 运行配置（实例/MCP端点/检索参数） |
-| `scripts/init_instance.sh` | 创建 bangcle-products 实例（product-kb 模板） |
-| `scripts/import_knowledge.sh` | 从源目录批量导入产品知识（md/txt/doc/docx/pdf） |
-| `data/product_catalog.json` | 标准产品目录分层（由 `梆梆_产品价格查询-2026-09-08.xlsx` 生成，产品名唯一事实源） |
-| `tests/e2e_verify.py` | E2E 验证（18 项检查） |
-
-### 产品知识导入
-
-知识源目录：`/Users/bangcle/Bangcle Workspace/07. Bangcle Prod/`（注：2026-12-13 起源目录因磁盘空间已清空，
-内容已全部 ingest 沉淀进 `bangcle-products.db`（870 篇文档 / 9937 chunk / FTS+向量，以库实测为准）；
-恢复路径：重新执行 `product-kb` 的 `fetch_oa_kb.py` 全量拉取后重跑导入）
-
-```bash
-# 1. 创建实例（product-kb 模板）
-bash agents/bangcle-product-expert/scripts/init_instance.sh
-
-# 2. 从源目录导入全部产品知识（约 5-8 分钟）
-bash agents/bangcle-product-expert/scripts/import_knowledge.sh
-
-# 3. E2E 验证
-python3 agents/bangcle-product-expert/tests/e2e_verify.py
-```
-
-> 产品源文档体积约 2.4G，不纳入 git 仓库；`knowledge/` 目录为运行时副本（已 gitignore）。
-
-### 标准产品目录分层（检索优化）
-
-以 `梆梆_产品价格查询-2026-09-08.xlsx` 为标准产品/服务名称的唯一事实源，建立三层目录并接入检索：
-
-```
-产品线 (collection) → 产品/服务类别 (collection) → 产品/服务名称 (entity) → 关联文档 (kb_relation)
-```
-
-- 以库实测（2026-12-13 同步后）：202 产品/服务实体（与 product-kb 登记册 202/202 对齐）、870 文档、
-  9937 chunk；产品线/类别见 collection 表（68 产品集合）；标准产品名以 product-kb 为 SSOT（`sync_products_from_pkb.py` 同步）
-- 查询归一化：非标准叫法自动映射标准名（如"应用安全检测平台"→"应用安全测评软件V5.0"）
-- 详情见 `docs/DESIGN-DETAIL-检索层-v1.0.md` 第 11 章
+- 退役范围：`agents/bangcle-product-expert/` 全部资产、`scripts/sync_products_from_pkb.py`、
+  `scripts/fallback_catalog_relations.py` 及测试、实例数据目录 `instances/bangcle-products/`、
+  `instances/fix-smoke/`
+- 数据备份：`~/.openclaw/backups/kb-reconciliation-b3-20261216/`（SHA256 见同目录）
+- 受跟踪文件可从 git 历史恢复
+- 在役实例：`instances/ai-fde/`

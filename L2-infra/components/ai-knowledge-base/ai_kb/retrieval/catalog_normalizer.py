@@ -3,8 +3,10 @@
 将用户查询中的非标准叫法归一化为价格表标准产品/服务名称，
 提升实体匹配和 FTS 检索的准确性。
 
-数据源: agents/bangcle-product-expert/data/product_catalog.json
+数据源历史: agents/bangcle-product-expert/data/product_catalog.json
 (由 梆梆_产品价格查询-2026-09-08.xlsx 生成)
+该目录随 bangcle-products 实例退役（ADR-202612-039 D1，2026-12-16）；
+文件缺失时本模块优雅降级为空归一化（loaded=False），引擎通用能力保留。
 """
 import json
 import os
@@ -16,6 +18,7 @@ class CatalogNormalizer:
     """归一化用户查询到标准产品目录"""
 
     def __init__(self, catalog_path: Optional[str] = None):
+        # 默认目录已随实例退役；传入 catalog_path 即可复用归一化能力
         self.catalog_path = catalog_path or os.path.join(
             os.path.dirname(__file__), '../../agents/bangcle-product-expert/data/product_catalog.json'
         )

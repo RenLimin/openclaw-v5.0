@@ -11,9 +11,8 @@ L4 专有业务模块，提供 Bangcle 产品知识库，支持合同标的比�
 - OA 产品中心增量同步（`oa_sync_pipeline.sh`，每日 08:30 launchd 调度）写入共享源目录
   `~/Bangcle Workspace/07. Bangcle Prod/`（当前为空=磁盘清理后遗症，不影响服务器侧水位推进）
 
-**检索问答层由 ai-kb `bangcle-products` 实例承担**（文档语义检索、来源引用、产品专家 Agent）。
-两库共享同一文档源目录；ai-kb 侧产品标准名通过
-`L2-infra/components/ai-knowledge-base/scripts/sync_products_from_pkb.py` 从本库同步。
+**检索问答层**：ai-kb `bangcle-products` 实例已退役（[ADR-202612-039](../../../docs/architecture/adr/ADR-202612-039-knowledge-system-reconciliation.md) D1，2026-12-16）；
+产品问答统一走在役 `product-manager-expert` skill（查询路由本库 + RAG 检索由该入口编排）。
 
 ## 目录结构
 
