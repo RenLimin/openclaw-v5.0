@@ -70,3 +70,17 @@
 - 本次现场: 配置已落盘并解析成功：`{effectiveContextWindow:196608, microCompactMaxChars:5000, warnThreshold:0.3, debug:true}`  (evidence: memory/2026-11-17-1700.md:28-28; recalls=1; score=0.4693)
 <!-- dream-promoted: 69e867567167 -->
 - L4 组件结构统一 ✅: | 组件 | 重构前 | 测试 | |------|--------|------| | cissp-trainer | src/ + web/ 分离 | 155 ✅ | | bangcle-ppt | 多目录混根 | 249 ✅ (1 skipped) |  (evidence: memory/2026-09-11.md:20-23; recalls=1; score=0.4186)
+## Consolidated Memory (2026-12-02)
+
+<!-- openclaw-memory-promotion:memory:memory/2026-11-30.md:92:109 -->
+- → 显示「119,085,304.74 万」。修：拆 fmtWan(trend *_amount_wan 已是万元直渲染，golden R7=7190 不能再除) + fmtYuan(元/10000)，summary 6 处用后者。修后 11,908.53 万元。 设计文档 §16.9 补两条约束；test_page_renders 加静态契约门禁（span 未转义 + 单位映射）。 web_api 真实 HTTP 13 passed。 ### 正式库实测状态（data/bdms.db, 87 表） - needs_review 迁移【已生效】（ra_trend_row 有列）→ Open TODO#3 实际已完成 - RA 202606/202609 已生成；但 ra_bucket 表【空】（11-23 旧代码生成，无 P3 分桶）→ 副本 regenerate 后补出 8676 行/needs_review1364。正式库若要看分桶面板需在 Web UI regenerate（属 C1 范围）。 - 8000/8800 是周六起旧代码常驻 uvicorn(pid1109/1084)，不含本轮修复，未动。 ### 待办/边界 - faa71e9 待 owner 授权推送；本地领先 origin/main 8 笔 = 我的 faa71e9 + owner 并行线 7 笔... Source: memory/2026-11-30.md#L92-L109 <!-- trigger: router, amount-wan, 元/10000 --> <!-- importance: 8 -->
+
+## Dreaming 晋升（自动 · memory-promotion-gate）
+
+<!-- dream-promoted: 5f815500fb99 -->
+- 02:15 - BDMS v2.1 详细设计文档编制开始: Rex 要求今晚完成所有 BDMS v2.1 详细设计文档的编制，从 Base 层开始。  (evidence: memory/2026-09-19.md:5-5; recalls=1; score=0.4693)
+
+## Dreaming 晋升（自动 · memory-promotion-gate）
+
+<!-- dream-promoted: 20eb6a990719 -->
+- 修复（已执行）: fallback 链优化：去掉 `model-scheduling/auto`（减少一层代理），改用 `deepseek-v4-flash` + `doubao-seed-2.0-lite`  (evidence: memory/2026-10-03.md:20-20; recalls=1; score=0.4693)
