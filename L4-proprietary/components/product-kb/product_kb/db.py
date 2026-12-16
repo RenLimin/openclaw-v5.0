@@ -154,6 +154,34 @@ class ProductKBDB:
 
         self.conn.commit()
         cursor.close()
+        self.backfill_relations()
+
+
+    def backfill_relations(self):
+        """P2 派生关系回填（2026-12-16）：从外键列物化 kb_relation，幂等重建。
+
+        GraphRAG 用：doc_asset→product、sku→product、product→category/line、
+        product_category→line、product_category→parent_of。
+        数据变更后调用即可重建；DELETE+INSERT 全量，安全幂等。
+        """
+        if not self.conn:
+            self.connect()
+        cur = self.conn.cursor()
+        cur.execute("DELETE FROM kb_relation")
+        now = self.get_now()
+        rows = []
+        rows += [("doc_asset", a, "belongs_to", "product", p_) for (a, p_) in cur.execute("SELECT id, product_id FROM doc_asset").fetchall()]
+        rows += [("sku", s, "belongs_to", "product", p_) for (s, p_) in cur.execute("SELECT id, product_id FROM sku").fetchall()]
+        rows += [("product", p_, "categorized_in", "product_category", c) for (p_, c) in cur.execute("SELECT id, category_id FROM product").fetchall()]
+        rows += [("product", p_, "belongs_to", "product_line", l) for (p_, l) in cur.execute("SELECT id, line_id FROM product").fetchall()]
+        rows += [("product_category", c, "belongs_to", "product_line", l) for (c, l) in cur.execute("SELECT id, line_id FROM product_category").fetchall()]
+        rows += [("product_category", c, "parent_of", "product_category", p_) for (c, p_) in cur.execute("SELECT id, parent_id FROM product_category WHERE parent_id IS NOT NULL").fetchall()]
+        rows = [r for r in rows if r[1] is not None and r[4] is not None]
+        cur.executemany(
+            "INSERT INTO kb_relation (subject_type, subject_id, relation_type, object_type, object_id, metadata, created_at) VALUES (?,?,?,?,?,?,?)",
+            [(s, sid, rel, o, oid, None, now) for s, sid, rel, o, oid in rows],
+        )
+        self.conn.commit()
 
     def init_identity_tables(self):
         """P1 权威身份层（migration v12）：product_identity / product_alias.
