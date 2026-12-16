@@ -1,5 +1,6 @@
 ---
 title: 数据工程师业务能力
+id: swd-role-data-engineer-AGENTS
 description: 数据工程师的业务能力框架、工作流程与交付物
 source: Fundamentals of Data Engineering; Kleppmann DDI
 version: 1.0

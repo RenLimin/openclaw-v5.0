@@ -1,5 +1,6 @@
 ---
 title: 容器化与编排
+id: swd-containerization
 description: Docker、Kubernetes、Helm 与容器治理
 source: Docker Docs; Kubernetes Docs; Helm Docs
 version: 1.0

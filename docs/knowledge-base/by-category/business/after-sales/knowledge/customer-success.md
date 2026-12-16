@@ -1,5 +1,6 @@
 ---
 title: 客户成功
+id: as-customer-success
 description: 客户旅程、健康度评分、续约管理与主动关怀
 source: Gainsight; "Customer Success" Lincoln Murphy; NPS Framework
 version: 1.0

@@ -1,5 +1,6 @@
 ---
 title: "合同起草与模板管理"
+id: cm-drafting
 description: "合同起草的标准流程、模板管理和条款库维护"
 source: "IACCM Contract Management Standard / 中国合同法"
 version: "2026"

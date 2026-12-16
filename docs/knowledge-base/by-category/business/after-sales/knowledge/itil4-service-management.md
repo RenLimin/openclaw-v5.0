@@ -1,5 +1,6 @@
 ---
 title: ITIL 4 服务管理
+id: as-itil4-service-management
 description: ITIL 4 服务价值系统（SVS）、价值链与实践
 source: ITIL 4 Foundation; Axelos
 version: 1.0

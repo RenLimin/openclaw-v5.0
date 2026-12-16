@@ -1,5 +1,6 @@
 ---
 title: 前端工程化
+id: swd-frontend-engineering
 description: 构建工具、CI/CD、测试体系与 monorepo 管理
 source: Vite Docs; Turborepo Docs; Testing Library Docs
 version: 1.0

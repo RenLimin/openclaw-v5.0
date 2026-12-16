@@ -1,5 +1,6 @@
 ---
 title: "争议解决条款"
+id: cm-dispute-resolution
 description: "合同争议解决方式：协商、调解、仲裁和诉讼"
 source: "中国仲裁法 / 民事诉讼法"
 version: "2026"

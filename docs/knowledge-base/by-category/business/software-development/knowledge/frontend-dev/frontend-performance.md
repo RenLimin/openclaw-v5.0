@@ -1,5 +1,6 @@
 ---
 title: 前端性能优化
+id: swd-frontend-performance
 description: Web 性能优化策略、Core Web Vitals 与优化工具
 source: Google Web Dev; web.dev; Lighthouse
 version: 1.0

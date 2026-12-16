@@ -1,5 +1,6 @@
 ---
 title: "国际合同法基础"
+id: cm-international-contract-law
 description: "国际货物销售合同（CISG）和跨境合同的法律要点"
 source: "CISG / UNIDROIT Principles"
 version: "2026"

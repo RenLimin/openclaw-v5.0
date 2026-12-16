@@ -1,5 +1,6 @@
 ---
 title: 测试策略
+id: swd-test-strategy
 description: 测试金字塔、测试左移、覆盖率策略与质量度量
 source: ISTQB; "Agile Testing" Lisa Crispin; Google Testing Blog
 version: 1.0

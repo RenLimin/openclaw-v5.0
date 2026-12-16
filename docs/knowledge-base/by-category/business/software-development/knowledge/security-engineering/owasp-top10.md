@@ -1,5 +1,6 @@
 ---
 title: OWASP Top 10 威胁与防护
+id: swd-owasp-top10
 description: OWASP 2021 十大 Web 应用安全威胁与防护实践
 source: OWASP Foundation; OWASP Top 10 2021
 version: 1.0

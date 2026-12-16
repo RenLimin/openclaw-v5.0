@@ -1,5 +1,6 @@
 ---
 title: "CLM 阶段 1：需求受理与分类"
+id: cm-intake-request
 description: "合同生命周期的起点，接收合同需求并进行分类、编号和优先级排序"
 source: "Agiloft CLM Best Practices / Sirion CLM Guide"
 version: "CLM 2026"

@@ -1,5 +1,6 @@
 ---
 title: 品牌出海与 DTC 独立站
+id: cbe-brand-globalization
 description: 独立站建设、社交媒体营销与内容本地化
 source: Shopify Docs; Meta Business Suite; TikTok for Business
 version: 1.0

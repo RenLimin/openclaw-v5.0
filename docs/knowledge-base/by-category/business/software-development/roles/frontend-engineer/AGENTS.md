@@ -1,5 +1,6 @@
 ---
 title: 前端工程师业务能力
+id: swd-role-frontend-engineer-AGENTS
 description: 前端工程师的业务能力框架、工作流程与交付物
 source: React/Vue Official Docs; Google Web Dev; Smashing Magazine
 version: 1.0

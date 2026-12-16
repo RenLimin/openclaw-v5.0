@@ -1,5 +1,6 @@
 ---
 title: 软件架构师人设
+id: swd-role-software-architect-SOUL
 description: 软件架构师的角色定位、技术视野与行为边界
 source: O'Reilly "Fundamentals of Software Architecture"; Microsoft Architecture Practice
 version: 1.0

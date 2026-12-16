@@ -1,5 +1,6 @@
 ---
 title: 国际物流与海外仓
+id: cbe-international-logistics
 description: FBA/海外仓/自发货、头程物流与尾程配送
 source: Amazon FBA Docs; ShipBob; 菜鸟网络
 version: 1.0

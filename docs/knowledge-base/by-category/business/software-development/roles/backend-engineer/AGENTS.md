@@ -1,5 +1,6 @@
 ---
 title: 后端工程师业务能力
+id: swd-role-backend-engineer-AGENTS
 description: 后端工程师的业务能力框架、工作流程与交付物
 source: Richardson "Microservices Patterns"; Martin Fowler; OWASP
 version: 1.0

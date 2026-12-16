@@ -1,5 +1,6 @@
 ---
 title: Web 可访问性（Accessibility）
+id: swd-web-accessibility
 description: WCAG 标准、ARIA 规范与无障碍 Web 开发实践
 source: W3C WAI; WCAG 2.1; MDN Accessibility
 version: 1.0

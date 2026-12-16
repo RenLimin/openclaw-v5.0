@@ -1,5 +1,6 @@
 ---
 title: 跨境合规与税务
+id: cbe-cross-border-compliance
 description: 产品认证、平台规则、VAT/GST 税务合规与知识产权
 source: EU Product Compliance; Amazon Seller Central; Avalara
 version: 1.0

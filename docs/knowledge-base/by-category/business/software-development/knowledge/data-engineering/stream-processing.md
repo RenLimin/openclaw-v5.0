@@ -1,5 +1,6 @@
 ---
 title: 实时流处理
+id: swd-stream-processing
 description: Flink、Kafka Streams 与实时数据处理架构
 source: Flink Docs; Kafka Streams Docs; "Streaming Systems" Tyler Akidau
 version: 1.0

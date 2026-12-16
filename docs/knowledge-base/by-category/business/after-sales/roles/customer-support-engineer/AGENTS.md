@@ -1,5 +1,6 @@
 ---
 title: 客户支持工程师业务能力
+id: as-role-customer-support-engineer-AGENTS
 description: 客户支持工程师的业务能力框架、工作流程与交付物
 source: ITIL 4; Gainsight; "Customer Success"
 version: 1.0

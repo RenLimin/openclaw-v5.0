@@ -1,5 +1,6 @@
 ---
 title: "数据隐私与合同"
+id: cm-data-privacy
 description: "合同中的数据保护条款：个人信息处理和数据跨境传输"
 source: "中国PIPL / GDPR / 数据安全法"
 version: "2026"

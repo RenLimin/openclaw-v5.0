@@ -1,5 +1,6 @@
 ---
 title: 产品经理业务能力
+id: swd-role-product-manager-AGENTS
 description: 产品经理的业务能力框架、工作流程与交付物
 source: Cagan "Inspired"; Silicon Valley Product Group
 version: 1.0

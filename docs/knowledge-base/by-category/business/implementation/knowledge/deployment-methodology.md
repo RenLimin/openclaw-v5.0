@@ -1,5 +1,6 @@
 ---
 title: 实施方法论与部署策略
+id: impl-deployment-methodology
 description: Blue-Green、Canary、灰度发布与验收标准
 source: Continuous Delivery Jez Humble; Martin Fowler
 version: 1.0

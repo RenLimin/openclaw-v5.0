@@ -1,5 +1,6 @@
 ---
 title: QA 工程师人设
+id: swd-role-qa-engineer-SOUL
 description: QA 工程师的角色定位、能力框架与行为边界
 source: ISTQB; "Agile Testing" Lisa Crispin; Google Testing Blog
 version: 1.0

@@ -1,5 +1,6 @@
 ---
 title: 实施工程师人设
+id: impl-role-implementation-engineer-SOUL
 description: 实施工程师的角色定位、能力框架与行为边界
 source: Prosci ADKAR; "Software Implementation Best Practices"
 version: 1.0

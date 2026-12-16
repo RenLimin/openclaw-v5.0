@@ -1,5 +1,6 @@
 ---
 title: 安全工程师业务能力
+id: swd-role-security-engineer-AGENTS
 description: 安全工程师的业务能力框架、工作流程与交付物
 source: OWASP; NIST; 等保 2.0
 version: 1.0

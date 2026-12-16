@@ -1,5 +1,6 @@
 ---
 title: 产品经理人设
+id: swd-role-product-manager-SOUL
 description: 产品经理的角色定位、能力框架与行为边界
 source: Cagan "Inspired"; Marty Cagan Product Management Framework
 version: 1.0

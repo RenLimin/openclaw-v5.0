@@ -1,5 +1,6 @@
 ---
 title: 自动化测试
+id: swd-automation-testing
 description: E2E、单元、集成自动化测试工具与实践
 source: Playwright Docs; Testing Library; Cypress Docs
 version: 1.0

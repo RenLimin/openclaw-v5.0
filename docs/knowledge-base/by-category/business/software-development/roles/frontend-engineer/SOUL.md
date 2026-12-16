@@ -1,5 +1,6 @@
 ---
 title: 前端工程师人设
+id: swd-role-frontend-engineer-SOUL
 description: 前端工程师的角色定位、能力框架与行为边界
 source: React Official Docs; Vue.js Official Docs; Web Accessibility Initiative (WAI)
 version: 1.0

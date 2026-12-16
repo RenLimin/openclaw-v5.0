@@ -1,5 +1,6 @@
 ---
 title: 客户支持工程师简介
+id: as-role-customer-support-engineer-IDENTITY
 description: 客户支持工程师角色的身份卡片
 source: ITIL 4; Gainsight
 version: 1.0

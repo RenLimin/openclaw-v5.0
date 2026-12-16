@@ -1,5 +1,6 @@
 ---
 title: 变革管理
+id: impl-change-management
 description: ADKAR 模型、利益相关者管理与阻力应对
 source: Prosci ADKAR; Kotter 8-Step Model
 version: 1.0

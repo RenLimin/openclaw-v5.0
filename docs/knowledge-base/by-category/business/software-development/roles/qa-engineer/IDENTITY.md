@@ -1,5 +1,6 @@
 ---
 title: QA 工程师简介
+id: swd-role-qa-engineer-IDENTITY
 description: QA 工程师角色的身份卡片
 source: ISTQB
 version: 1.0

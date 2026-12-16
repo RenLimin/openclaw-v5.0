@@ -1,5 +1,6 @@
 ---
 title: 跨境电商运营专家简介
+id: cbe-role-cross-border-ecommerce-operator-IDENTITY
 description: 跨境电商运营专家角色的身份卡片
 source: agency-agents-zh
 version: 1.0

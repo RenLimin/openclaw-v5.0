@@ -1,5 +1,6 @@
 ---
 title: 领域驱动设计（DDD）
+id: swd-ddd
 description: DDD 战略设计与战术设计核心概念，含实体、值对象、聚合、领域事件
 source: Eric Evans "Domain-Driven Design"; Vaughn Vernon "Implementing DDD"
 version: 1.0

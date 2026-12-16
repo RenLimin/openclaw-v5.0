@@ -1,5 +1,6 @@
 ---
 title: 数据库设计
+id: swd-database-design
 description: 关系型与 NoSQL 数据库设计原则、索引策略与迁移管理
 source: Martin Fowler; MongoDB Docs; PostgreSQL Official Docs
 version: 1.0

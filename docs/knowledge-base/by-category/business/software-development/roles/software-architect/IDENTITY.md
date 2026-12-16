@@ -1,5 +1,6 @@
 ---
 title: 软件架构师简介
+id: swd-role-software-architect-IDENTITY
 description: 软件架构师角色的身份卡片
 source: O'Reilly "Fundamentals of Software Architecture"
 version: 1.0

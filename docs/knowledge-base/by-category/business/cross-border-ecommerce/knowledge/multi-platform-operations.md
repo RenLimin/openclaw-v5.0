@@ -1,5 +1,6 @@
 ---
 title: 多平台运营策略
+id: cbe-multi-platform-operations
 description: Amazon/Shopee/Lazada/AliExpress/Temu/TikTok Shop 全平台运营
 source: agency-agents-zh; Jungle Scout; Sellbrite
 version: 1.0

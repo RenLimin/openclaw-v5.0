@@ -1,5 +1,6 @@
 ---
 title: 选品策略与市场调研
+id: cbe-product-selection
 description: 跨境电商选品方法论、工具与本地化需求洞察
 source: Jungle Scout; Helium 10; Google Trends
 version: 1.0

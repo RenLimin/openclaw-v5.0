@@ -1,5 +1,6 @@
 ---
 title: "中国合同法基础"
+id: cm-chinese-contract-law
 description: "中国民法典合同编的核心概念和关键条款"
 source: "中华人民共和国民法典（2021）"
 version: "2026"

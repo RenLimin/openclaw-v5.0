@@ -1,5 +1,6 @@
 ---
 title: 架构模式
+id: swd-architectural-patterns
 description: 单体、微服务、事件驱动、CQRS、六边形架构等核心模式对比与选型
 source: Martin Fowler "Patterns of Enterprise Application Architecture"; Clean Architecture (Robert C. Martin); Building Microservices (Sam Newman)
 version: 1.0

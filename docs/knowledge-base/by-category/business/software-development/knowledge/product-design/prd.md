@@ -1,5 +1,6 @@
 ---
 title: 产品需求文档（PRD）
+id: swd-prd
 description: PRD 的结构、写作规范与评审流程
 source: Microsoft PRD Template; Google gPRD; Lenny's Newsletter
 version: 1.0

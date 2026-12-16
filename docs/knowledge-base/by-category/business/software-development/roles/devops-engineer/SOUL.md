@@ -1,5 +1,6 @@
 ---
 title: DevOps 工程师人设
+id: swd-role-devops-engineer-SOUL
 description: DevOps/SRE 工程师的角色定位、能力框架与行为边界
 source: The Phoenix Project; Site Reliability Engineering Google; Accelerate Forsgren
 version: 1.0

@@ -1,5 +1,6 @@
 ---
 title: "法务审查员 — 简介"
+id: cm-role-legal-reviewer-IDENTITY
 description: "合同法律风险审查专家的角色简介"
 source: "中国民法典合同编 / 美国 UCC"
 version: "2026"

@@ -1,5 +1,6 @@
 ---
 title: "合同变更与补充协议"
+id: cm-amendment
 description: "合同变更的触发条件、流程和补充协议管理"
 source: "中国合同法 / IACCM"
 version: "2026"

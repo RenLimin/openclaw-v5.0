@@ -1,5 +1,6 @@
 ---
 title: "反腐败与商业合规"
+id: cm-anti-corruption
 description: "合同中的反腐败条款：反商业贿赂和合规承诺"
 source: "中国反不正当竞争法 / 美国 FCPA / 英国 Bribery Act"
 version: "2026"

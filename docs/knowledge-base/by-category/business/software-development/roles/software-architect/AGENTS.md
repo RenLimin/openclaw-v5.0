@@ -1,5 +1,6 @@
 ---
 title: 软件架构师业务能力
+id: swd-role-software-architect-AGENTS
 description: 软件架构师的能力框架、工作流程与交付物
 source: O'Reilly "Fundamentals of Software Architecture"; Microsoft Architecture Practice
 version: 1.0

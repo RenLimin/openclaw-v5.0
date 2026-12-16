@@ -1,6 +1,7 @@
 ---
 last_reviewed: "2026-08-25"
 title: "合同经理 — 简介"
+id: cm-role-contract-manager-IDENTITY
 description: "合同全生命周期管理专家的角色简介"
 source: "Agiloft CLM / Harvey AI"
 version: "CLM 2026"

@@ -1,5 +1,6 @@
 ---
 title: "合同履行与监控"
+id: cm-execution
 description: "合同履行跟踪、里程碑监控和付款管理"
 source: "PMBOK 8th / IACCM"
 version: "2026"

@@ -1,5 +1,6 @@
 ---
 title: 安全工程师人设
+id: swd-role-security-engineer-SOUL
 description: 安全工程师的角色定位、能力框架与行为边界
 source: OWASP; NIST Cybersecurity Framework; 等保 2.0
 version: 1.0

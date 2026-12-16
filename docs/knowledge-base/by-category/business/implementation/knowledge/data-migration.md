@@ -1,5 +1,6 @@
 ---
 title: 数据迁移
+id: impl-data-migration
 description: ETL 流程、数据校验、回滚计划与零停机迁移
 source: Data Migration Best Practices; AWS DMS Docs
 version: 1.0

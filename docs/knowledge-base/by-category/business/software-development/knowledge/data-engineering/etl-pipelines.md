@@ -1,5 +1,6 @@
 ---
 title: ETL/ELT 数据管线
+id: swd-etl-pipelines
 description: 数据抽取、转换、加载流程设计与工具实践
 source: Fundamentals of Data Engineering; Airflow Docs; dbt Docs
 version: 1.0

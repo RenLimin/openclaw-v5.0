@@ -182,6 +182,11 @@ python3 L2-infra/components/knowledge-base/kb_index.py --validate  # schema 校�
 | [FIN-R03-IDENTITY](./by-category/business/finance/roles/insurance-advisor/IDENTITY.md) | 保险顾问 — 简介 | — | manage | — |
 | [FIN-R03-REF](./by-category/business/finance/roles/insurance-advisor/references/README.md) | 保险顾问 — 参考知识索引 | — | manage | — |
 | [FIN-R03-SOUL](./by-category/business/finance/roles/insurance-advisor/SOUL.md) | 保险顾问 — 身份人设 | — | manage | — |
+| [IN-001-复式记账与理财](./by-category/industry/personal-finance/IN-001-复式记账与理财.md) | 复式记账法在个人理财中的应用 | L3 | develop | active |
+| [IN-002-贷款类型与还款方式](./by-category/industry/personal-finance/IN-002-贷款类型与还款方式.md) | 贷款类型与还款方式全解析 | L3 | develop | active |
+| [IN-003-家庭保险配置方法论](./by-category/industry/personal-finance/IN-003-家庭保险配置方法论.md) | 家庭保险配置方法论 | L3 | develop | active |
+| [IN-004-资产配置与投资组合](./by-category/industry/personal-finance/IN-004-资产配置与投资组合.md) | 资产配置与投资组合管理 | L3 | develop | active |
+| [IN-005-家庭理财规划框架](./by-category/industry/personal-finance/IN-005-家庭理财规划框架.md) | 家庭理财规划完整框架 | L4 | develop | active |
 | [KB-L2-001](./by-layer/L2-infrastructure/knowledge/KB-001-css-design-system.md) | CSS 设计系统 | L2 | design | — |
 | [KB-L2-002](./by-layer/L2-infrastructure/knowledge/KB-002-dashboard-ui-patterns.md) | 仪表盘数据可视化 UI 模式 | L2 | design | — |
 | [KB-L2-003](./by-layer/L2-infrastructure/knowledge/KB-003-micro-interactions.md) | 微交互设计模式 | L2 | design | — |
@@ -224,6 +229,51 @@ python3 L2-infra/components/knowledge-base/kb_index.py --validate  # schema 校�
 | [PM-R04-IDENTITY](./by-category/business/project-management/roles/project-sponsor/IDENTITY.md) | 项目发起人 — 简介 | — | manage | — |
 | [PM-R04-REF](./by-category/business/project-management/roles/project-sponsor/references/README.md) | 项目发起人 — 参考知识索引 | — | manage | — |
 | [PM-R04-SOUL](./by-category/business/project-management/roles/project-sponsor/SOUL.md) | 项目发起人 — 身份人设 | — | manage | — |
+| [as-customer-success](./by-category/business/after-sales/knowledge/customer-success.md) | 客户成功 | — | — | — |
+| [as-incident-management](./by-category/business/after-sales/knowledge/incident-management.md) | 事件管理 | — | — | — |
+| [as-itil4-service-management](./by-category/business/after-sales/knowledge/itil4-service-management.md) | ITIL 4 服务管理 | — | — | — |
+| [as-role-customer-support-engineer-AGENTS](./by-category/business/after-sales/roles/customer-support-engineer/AGENTS.md) | 客户支持工程师业务能力 | — | — | — |
+| [as-role-customer-support-engineer-IDENTITY](./by-category/business/after-sales/roles/customer-support-engineer/IDENTITY.md) | 客户支持工程师简介 | — | — | — |
+| [as-role-customer-support-engineer-SOUL](./by-category/business/after-sales/roles/customer-support-engineer/SOUL.md) | 客户支持工程师人设 | — | — | — |
+| [as-sla-management](./by-category/business/after-sales/knowledge/sla-management.md) | SLA 管理 | — | — | — |
+| [cbe-brand-globalization](./by-category/business/cross-border-ecommerce/knowledge/brand-globalization.md) | 品牌出海与 DTC 独立站 | — | — | — |
+| [cbe-cross-border-compliance](./by-category/business/cross-border-ecommerce/knowledge/cross-border-compliance.md) | 跨境合规与税务 | — | — | — |
+| [cbe-international-logistics](./by-category/business/cross-border-ecommerce/knowledge/international-logistics.md) | 国际物流与海外仓 | — | — | — |
+| [cbe-multi-platform-operations](./by-category/business/cross-border-ecommerce/knowledge/multi-platform-operations.md) | 多平台运营策略 | — | — | — |
+| [cbe-product-selection](./by-category/business/cross-border-ecommerce/knowledge/product-selection.md) | 选品策略与市场调研 | — | — | — |
+| [cbe-role-cross-border-ecommerce-operator-AGENTS](./by-category/business/cross-border-ecommerce/roles/cross-border-ecommerce-operator/AGENTS.md) | 跨境电商运营专家业务能力 | — | — | — |
+| [cbe-role-cross-border-ecommerce-operator-IDENTITY](./by-category/business/cross-border-ecommerce/roles/cross-border-ecommerce-operator/IDENTITY.md) | 跨境电商运营专家简介 | — | — | — |
+| [cbe-role-cross-border-ecommerce-operator-SOUL](./by-category/business/cross-border-ecommerce/roles/cross-border-ecommerce-operator/SOUL.md) | 跨境电商运营专家人设 | — | — | — |
+| [cm-amendment](./by-category/business/contract-management/knowledge/clm-lifecycle/06-amendment.md) | 合同变更与补充协议 | — | — | — |
+| [cm-anti-corruption](./by-category/business/contract-management/knowledge/compliance/anti-corruption.md) | 反腐败与商业合规 | — | — | — |
+| [cm-approval](./by-category/business/contract-management/knowledge/clm-lifecycle/04-approval.md) | 合同审批与签署 | — | — | — |
+| [cm-chinese-contract-law](./by-category/business/contract-management/knowledge/legal-framework/chinese-contract-law.md) | 中国合同法基础 | — | — | — |
+| [cm-closure](./by-category/business/contract-management/knowledge/clm-lifecycle/07-closure.md) | 合同终止与归档 | — | — | — |
+| [cm-data-privacy](./by-category/business/contract-management/knowledge/compliance/data-privacy.md) | 数据隐私与合同 | — | — | — |
+| [cm-dispute-resolution](./by-category/business/contract-management/knowledge/compliance/dispute-resolution.md) | 争议解决条款 | — | — | — |
+| [cm-drafting](./by-category/business/contract-management/knowledge/clm-lifecycle/02-drafting.md) | 合同起草与模板管理 | — | — | — |
+| [cm-execution](./by-category/business/contract-management/knowledge/clm-lifecycle/05-execution.md) | 合同履行与监控 | — | — | — |
+| [cm-intake-request](./by-category/business/contract-management/knowledge/clm-lifecycle/01-intake-request.md) | CLM 阶段 1：需求受理与分类 | — | — | — |
+| [cm-intellectual-property](./by-category/business/contract-management/knowledge/legal-framework/intellectual-property.md) | 知识产权与合同 | — | — | — |
+| [cm-international-contract-law](./by-category/business/contract-management/knowledge/legal-framework/international-contract-law.md) | 国际合同法基础 | — | — | — |
+| [cm-negotiation](./by-category/business/contract-management/knowledge/clm-lifecycle/03-negotiation.md) | 合同谈判与修订 | — | — | — |
+| [cm-role-contract-manager-AGENTS](./by-category/business/contract-management/roles/contract-manager/AGENTS.md) | 合同经理 — 业务能力 | — | — | — |
+| [cm-role-contract-manager-IDENTITY](./by-category/business/contract-management/roles/contract-manager/IDENTITY.md) | 合同经理 — 简介 | — | — | — |
+| [cm-role-contract-manager-SOUL](./by-category/business/contract-management/roles/contract-manager/SOUL.md) | 合同经理 — 身份人设 | — | — | — |
+| [cm-role-legal-reviewer-AGENTS](./by-category/business/contract-management/roles/legal-reviewer/AGENTS.md) | 法务审查员 — 业务能力 | — | — | — |
+| [cm-role-legal-reviewer-IDENTITY](./by-category/business/contract-management/roles/legal-reviewer/IDENTITY.md) | 法务审查员 — 简介 | — | — | — |
+| [cm-role-legal-reviewer-SOUL](./by-category/business/contract-management/roles/legal-reviewer/SOUL.md) | 法务审查员 — 身份人设 | — | — | — |
+| [impl-change-management](./by-category/business/implementation/knowledge/change-management.md) | 变革管理 | — | — | — |
+| [impl-data-migration](./by-category/business/implementation/knowledge/data-migration.md) | 数据迁移 | — | — | — |
+| [impl-deployment-methodology](./by-category/business/implementation/knowledge/deployment-methodology.md) | 实施方法论与部署策略 | — | — | — |
+| [impl-ones-system-overview](./by-category/business/implementation/knowledge/ones-system-overview.md) | ONES 研发管理系统总览 | — | — | — |
+| [impl-role-implementation-engineer-AGENTS](./by-category/business/implementation/roles/implementation-engineer/AGENTS.md) | 实施工程师业务能力 | — | — | — |
+| [impl-role-implementation-engineer-IDENTITY](./by-category/business/implementation/roles/implementation-engineer/IDENTITY.md) | 实施工程师简介 | — | — | — |
+| [impl-role-implementation-engineer-SOUL](./by-category/business/implementation/roles/implementation-engineer/SOUL.md) | 实施工程师人设 | — | — | — |
+| [impl-user-training](./by-category/business/implementation/knowledge/user-training.md) | 用户培训 | — | — | — |
+| [l2-role-frontend-engineer-AGENTS](./by-layer/L2-infrastructure/roles/frontend-engineer/AGENTS.md) | 前端工程师业务能力 | — | — | — |
+| [l2-role-frontend-engineer-IDENTITY](./by-layer/L2-infrastructure/roles/frontend-engineer/IDENTITY.md) | 前端工程师简介 | — | — | — |
+| [l2-role-frontend-engineer-SOUL](./by-layer/L2-infrastructure/roles/frontend-engineer/SOUL.md) | 前端工程师人设 | — | — | — |
 | [saas-api-ecosystem](./by-category/business/saas-development/06-integration-marketplace/saas-api-ecosystem.md) | Open API 生态与开发者平台 SOP | — | — | active |
 | [saas-billing-architecture](./by-category/business/saas-development/03-billing-subscription/saas-billing-architecture.md) | 订阅计费引擎架构设计 SOP | — | — | active |
 | [saas-billing-dunning-collection](./by-category/business/saas-development/03-billing-subscription/saas-billing-dunning-collection.md) | 催收与逾期账款管理 SOP | — | — | active |
@@ -270,6 +320,64 @@ python3 L2-infra/components/knowledge-base/kb_index.py --validate  # schema 校�
 | [saas-tenant-noisy-neighbor](./by-category/business/saas-development/02-tenant-architecture/saas-tenant-noisy-neighbor.md) | 多租户性能噪声（Noisy Neighbor）治理 SOP | — | — | active |
 | [saas-tenant-onboarding-architecture](./by-category/business/saas-development/02-tenant-architecture/saas-tenant-onboarding-architecture.md) | 租户自动化开通与初始化架构 SOP | — | — | active |
 | [saas-webhook-integration](./by-category/business/saas-development/06-integration-marketplace/saas-webhook-integration.md) | Webhook 事件通知 SOP | — | — | active |
+| [swd-api-design-backend-dev](./by-category/business/software-development/knowledge/backend-dev/api-design.md) | API 设计 | — | — | — |
+| [swd-api-design-system-architecture](./by-category/business/software-development/knowledge/system-architecture/api-design.md) | API 设计 | — | — | — |
+| [swd-api-testing](./by-category/business/software-development/knowledge/testing/api-testing.md) | API 测试 | — | — | — |
+| [swd-architectural-patterns](./by-category/business/software-development/knowledge/system-architecture/architectural-patterns.md) | 架构模式 | — | — | — |
+| [swd-automation-testing](./by-category/business/software-development/knowledge/testing/automation-testing.md) | 自动化测试 | — | — | — |
+| [swd-backend-security](./by-category/business/software-development/knowledge/backend-dev/backend-security.md) | 后端安全 | — | — | — |
+| [swd-backend-testing](./by-category/business/software-development/knowledge/backend-dev/backend-testing.md) | 后端测试 | — | — | — |
+| [swd-bi-analytics](./by-category/business/software-development/knowledge/data-engineering/bi-analytics.md) | BI 分析与指标体系 | — | — | — |
+| [swd-cicd-pipelines](./by-category/business/software-development/knowledge/devops-sre/cicd-pipelines.md) | CI/CD 流水线 | — | — | — |
+| [swd-compliance](./by-category/business/software-development/knowledge/security-engineering/compliance.md) | 合规体系 | — | — | — |
+| [swd-containerization](./by-category/business/software-development/knowledge/devops-sre/containerization.md) | 容器化与编排 | — | — | — |
+| [swd-data-security](./by-category/business/software-development/knowledge/security-engineering/data-security.md) | 数据安全 | — | — | — |
+| [swd-data-warehousing](./by-category/business/software-development/knowledge/data-engineering/data-warehousing.md) | 数据仓库与数据建模 | — | — | — |
+| [swd-database-design](./by-category/business/software-development/knowledge/backend-dev/database-design.md) | 数据库设计 | — | — | — |
+| [swd-ddd](./by-category/business/software-development/knowledge/system-architecture/ddd.md) | 领域驱动设计（DDD） | — | — | — |
+| [swd-etl-pipelines](./by-category/business/software-development/knowledge/data-engineering/etl-pipelines.md) | ETL/ELT 数据管线 | — | — | — |
+| [swd-frontend-engineering](./by-category/business/software-development/knowledge/frontend-dev/frontend-engineering.md) | 前端工程化 | — | — | — |
+| [swd-frontend-performance](./by-category/business/software-development/knowledge/frontend-dev/frontend-performance.md) | 前端性能优化 | — | — | — |
+| [swd-infrastructure-as-code](./by-category/business/software-development/knowledge/devops-sre/infrastructure-as-code.md) | 基础设施即代码（IaC） | — | — | — |
+| [swd-microservices-backend-dev](./by-category/business/software-development/knowledge/backend-dev/microservices.md) | 微服务架构 | — | — | — |
+| [swd-microservices-system-architecture](./by-category/business/software-development/knowledge/system-architecture/microservices.md) | 微服务设计 | — | — | — |
+| [swd-monitoring-observability](./by-category/business/software-development/knowledge/devops-sre/monitoring-observability.md) | 监控与可观测性 | — | — | — |
+| [swd-owasp-top10](./by-category/business/software-development/knowledge/security-engineering/owasp-top10.md) | OWASP Top 10 威胁与防护 | — | — | — |
+| [swd-performance-testing](./by-category/business/software-development/knowledge/testing/performance-testing.md) | 性能测试 | — | — | — |
+| [swd-prd](./by-category/business/software-development/knowledge/product-design/prd.md) | 产品需求文档（PRD） | — | — | — |
+| [swd-product-strategy](./by-category/business/software-development/knowledge/product-design/product-strategy.md) | 产品策略 | — | — | — |
+| [swd-react-ecosystem](./by-category/business/software-development/knowledge/frontend-dev/react-ecosystem.md) | React 生态体系 | — | — | — |
+| [swd-requirement-analysis](./by-category/business/software-development/knowledge/product-design/requirement-analysis.md) | 需求分析 | — | — | — |
+| [swd-role-backend-engineer-AGENTS](./by-category/business/software-development/roles/backend-engineer/AGENTS.md) | 后端工程师业务能力 | — | — | — |
+| [swd-role-backend-engineer-IDENTITY](./by-category/business/software-development/roles/backend-engineer/IDENTITY.md) | 后端工程师简介 | — | — | — |
+| [swd-role-backend-engineer-SOUL](./by-category/business/software-development/roles/backend-engineer/SOUL.md) | 后端工程师人设 | — | — | — |
+| [swd-role-data-engineer-AGENTS](./by-category/business/software-development/roles/data-engineer/AGENTS.md) | 数据工程师业务能力 | — | — | — |
+| [swd-role-data-engineer-IDENTITY](./by-category/business/software-development/roles/data-engineer/IDENTITY.md) | 数据工程师简介 | — | — | — |
+| [swd-role-data-engineer-SOUL](./by-category/business/software-development/roles/data-engineer/SOUL.md) | 数据工程师人设 | — | — | — |
+| [swd-role-devops-engineer-AGENTS](./by-category/business/software-development/roles/devops-engineer/AGENTS.md) | DevOps 工程师业务能力 | — | — | — |
+| [swd-role-devops-engineer-IDENTITY](./by-category/business/software-development/roles/devops-engineer/IDENTITY.md) | DevOps 工程师简介 | — | — | — |
+| [swd-role-devops-engineer-SOUL](./by-category/business/software-development/roles/devops-engineer/SOUL.md) | DevOps 工程师人设 | — | — | — |
+| [swd-role-frontend-engineer-AGENTS](./by-category/business/software-development/roles/frontend-engineer/AGENTS.md) | 前端工程师业务能力 | — | — | — |
+| [swd-role-frontend-engineer-IDENTITY](./by-category/business/software-development/roles/frontend-engineer/IDENTITY.md) | 前端工程师简介 | — | — | — |
+| [swd-role-frontend-engineer-SOUL](./by-category/business/software-development/roles/frontend-engineer/SOUL.md) | 前端工程师人设 | — | — | — |
+| [swd-role-product-manager-AGENTS](./by-category/business/software-development/roles/product-manager/AGENTS.md) | 产品经理业务能力 | — | — | — |
+| [swd-role-product-manager-IDENTITY](./by-category/business/software-development/roles/product-manager/IDENTITY.md) | 产品经理简介 | — | — | — |
+| [swd-role-product-manager-SOUL](./by-category/business/software-development/roles/product-manager/SOUL.md) | 产品经理人设 | — | — | — |
+| [swd-role-qa-engineer-AGENTS](./by-category/business/software-development/roles/qa-engineer/AGENTS.md) | QA 工程师业务能力 | — | — | — |
+| [swd-role-qa-engineer-IDENTITY](./by-category/business/software-development/roles/qa-engineer/IDENTITY.md) | QA 工程师简介 | — | — | — |
+| [swd-role-qa-engineer-SOUL](./by-category/business/software-development/roles/qa-engineer/SOUL.md) | QA 工程师人设 | — | — | — |
+| [swd-role-security-engineer-AGENTS](./by-category/business/software-development/roles/security-engineer/AGENTS.md) | 安全工程师业务能力 | — | — | — |
+| [swd-role-security-engineer-IDENTITY](./by-category/business/software-development/roles/security-engineer/IDENTITY.md) | 安全工程师简介 | — | — | — |
+| [swd-role-security-engineer-SOUL](./by-category/business/software-development/roles/security-engineer/SOUL.md) | 安全工程师人设 | — | — | — |
+| [swd-role-software-architect-AGENTS](./by-category/business/software-development/roles/software-architect/AGENTS.md) | 软件架构师业务能力 | — | — | — |
+| [swd-role-software-architect-IDENTITY](./by-category/business/software-development/roles/software-architect/IDENTITY.md) | 软件架构师简介 | — | — | — |
+| [swd-role-software-architect-SOUL](./by-category/business/software-development/roles/software-architect/SOUL.md) | 软件架构师人设 | — | — | — |
+| [swd-stream-processing](./by-category/business/software-development/knowledge/data-engineering/stream-processing.md) | 实时流处理 | — | — | — |
+| [swd-test-strategy](./by-category/business/software-development/knowledge/testing/test-strategy.md) | 测试策略 | — | — | — |
+| [swd-user-research](./by-category/business/software-development/knowledge/product-design/user-research.md) | 用户研究方法论 | — | — | — |
+| [swd-vue-ecosystem](./by-category/business/software-development/knowledge/frontend-dev/vue-ecosystem.md) | Vue 生态体系 | — | — | — |
+| [swd-web-accessibility](./by-category/business/software-development/knowledge/frontend-dev/web-accessibility.md) | Web 可访问性（Accessibility） | — | — | — |
+| [swd-zero-trust](./by-category/business/software-development/knowledge/security-engineering/zero-trust.md) | 零信任架构 | — | — | — |
 
 ### 标签云
 

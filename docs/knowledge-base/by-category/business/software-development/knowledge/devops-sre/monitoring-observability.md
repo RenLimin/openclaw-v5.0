@@ -1,5 +1,6 @@
 ---
 title: 监控与可观测性
+id: swd-monitoring-observability
 description: Prometheus/Grafana、ELK、SLO/SLI 与事故响应
 source: Google SRE Book; Prometheus Docs; Grafana Docs
 version: 1.0

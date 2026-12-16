@@ -1,5 +1,6 @@
 ---
 title: DevOps 工程师业务能力
+id: swd-role-devops-engineer-AGENTS
 description: DevOps/SRE 工程师的业务能力框架、工作流程与交付物
 source: Google SRE Book; "Accelerate"; CNCF
 version: 1.0

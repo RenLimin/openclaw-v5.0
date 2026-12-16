@@ -1,5 +1,6 @@
 ---
 title: "法务审查员 — 业务能力"
+id: cm-role-legal-reviewer-AGENTS
 description: "法务审查员的工作流程、交付物和决策树"
 source: "中国民法典 / Harvey AI / 合规框架"
 version: "2026"

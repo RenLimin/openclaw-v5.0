@@ -1,5 +1,6 @@
 ---
 title: 产品策略
+id: swd-product-strategy
 description: 产品定位、商业模式、竞争分析与路线图规划方法论
 source: Inspired by Marty Cagan "Inspired"; Geoffrey Moore "Crossing the Chasm"; Strategyzer Business Model Canvas
 version: 1.0

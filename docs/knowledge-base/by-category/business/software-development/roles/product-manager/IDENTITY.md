@@ -1,5 +1,6 @@
 ---
 title: 产品经理简介
+id: swd-role-product-manager-IDENTITY
 description: 产品经理角色的身份卡片
 source: Cagan "Inspired"; Product Management Framework
 version: 1.0

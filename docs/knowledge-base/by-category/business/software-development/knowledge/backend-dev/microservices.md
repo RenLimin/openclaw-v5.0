@@ -1,5 +1,6 @@
 ---
 title: 微服务架构
+id: swd-microservices-backend-dev
 description: 服务拆分、事件驱动、Saga/CQRS 与微服务治理
 source: Richardson "Microservices Patterns"; Newman "Building Microservices"
 version: 1.0

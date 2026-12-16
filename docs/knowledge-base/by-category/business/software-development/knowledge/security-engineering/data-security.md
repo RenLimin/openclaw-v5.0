@@ -1,5 +1,6 @@
 ---
 title: 数据安全
+id: swd-data-security
 description: 数据分级分类、加密、脱敏与访问控制
 source: NIST SP 800-53; GDPR; 数据安全法
 version: 1.0

@@ -1,5 +1,6 @@
 ---
 title: CI/CD 流水线
+id: swd-cicd-pipelines
 description: 构建-测试-部署流水线、质量门禁与发布策略
 source: GitHub Actions Docs; GitLab CI Docs; ArgoCD Docs
 version: 1.0

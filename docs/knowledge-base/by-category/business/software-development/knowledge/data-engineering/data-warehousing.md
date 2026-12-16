@@ -1,5 +1,6 @@
 ---
 title: 数据仓库与数据建模
+id: swd-data-warehousing
 description: 维度建模、Data Vault 与数据仓库设计
 source: Kimball "Data Warehouse Toolkit"; Kleppmann DDI
 version: 1.0

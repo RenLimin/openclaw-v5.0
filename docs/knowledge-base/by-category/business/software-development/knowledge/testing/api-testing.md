@@ -1,5 +1,6 @@
 ---
 title: API 测试
+id: swd-api-testing
 description: API 功能测试、契约测试与 Mock 实践
 source: Postman Docs; Pact Docs; "API Testing Foundations"
 version: 1.0

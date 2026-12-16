@@ -1,5 +1,6 @@
 ---
 title: 客户支持工程师人设
+id: as-role-customer-support-engineer-SOUL
 description: 客户支持工程师的角色定位、能力框架与行为边界
 source: ITIL 4; "The Customer Success Revolution"; Gainsight
 version: 1.0

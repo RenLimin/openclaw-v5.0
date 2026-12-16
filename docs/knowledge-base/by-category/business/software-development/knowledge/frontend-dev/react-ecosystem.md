@@ -1,5 +1,6 @@
 ---
 title: React 生态体系
+id: swd-react-ecosystem
 description: React 核心概念、生态系统与最佳实践
 source: React Official Docs; Next.js Docs; Redux Docs
 version: 1.0

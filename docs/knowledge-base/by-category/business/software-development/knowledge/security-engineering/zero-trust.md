@@ -1,5 +1,6 @@
 ---
 title: 零信任架构
+id: swd-zero-trust
 description: 零信任安全模型、原则与实施路径
 source: NIST SP 800-207; Google BeyondCorp; "Zero Trust Networks" Evan Gilman
 version: 1.0

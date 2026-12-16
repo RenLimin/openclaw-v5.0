@@ -1,5 +1,6 @@
 ---
 title: 微服务设计
+id: swd-microservices-system-architecture
 description: 服务拆分、通信模式、数据管理与容错机制
 source: Sam Newman "Building Microservices"; Chris Richardson "Microservices Patterns"; Fowler "Microservices"
 version: 1.0

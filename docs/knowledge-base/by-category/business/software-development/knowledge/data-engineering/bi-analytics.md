@@ -1,5 +1,6 @@
 ---
 title: BI 分析与指标体系
+id: swd-bi-analytics
 description: 自助 BI、指标体系设计与数据可视化
 source: Measures of Success Kate Vitasek; Google HEART Framework
 version: 1.0

@@ -1,5 +1,6 @@
 ---
 title: API 设计
+id: swd-api-design-backend-dev
 description: RESTful、GraphQL、gRPC 等 API 设计规范与最佳实践
 source: Richardson "RESTful Web APIs"; GraphQL.org; Google API Design Guide
 version: 1.0

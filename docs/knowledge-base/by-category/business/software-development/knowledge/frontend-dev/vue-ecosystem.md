@@ -1,5 +1,6 @@
 ---
 title: Vue 生态体系
+id: swd-vue-ecosystem
 description: Vue 3 核心概念、生态系统与最佳实践
 source: Vue.js Official Docs; Pinia Docs; Nuxt Docs
 version: 1.0

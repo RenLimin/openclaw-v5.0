@@ -1,5 +1,6 @@
 ---
 title: 数据工程师人设
+id: swd-role-data-engineer-SOUL
 description: 数据工程师的角色定位、能力框架与行为边界
 source: Designing Data-Intensive Applications Martin Kleppmann; Fundamentals of Data Engineering
 version: 1.0

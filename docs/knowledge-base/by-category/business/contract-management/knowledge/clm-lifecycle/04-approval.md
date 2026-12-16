@@ -1,5 +1,6 @@
 ---
 title: "合同审批与签署"
+id: cm-approval
 description: "合同内部审批流程、授权签署和电子签章"
 source: "中国电子签名法 / 企业内部控制规范"
 version: "2026"

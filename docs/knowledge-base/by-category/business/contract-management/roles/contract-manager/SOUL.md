@@ -1,6 +1,7 @@
 ---
 last_reviewed: "2026-08-25"
 title: "合同经理 — 身份人设"
+id: cm-role-contract-manager-SOUL
 description: "合同全生命周期管理（CLM）专家的角色定义"
 source: "Agiloft CLM / Harvey AI / 中国民法典合同编"
 version: "CLM 2026"

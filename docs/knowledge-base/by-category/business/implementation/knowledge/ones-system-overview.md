@@ -1,5 +1,6 @@
 ---
 title: ONES 研发管理系统总览
+id: impl-ones-system-overview
 description: 邦清 ONES 系统核心能力、三大项目视图（签约/POC/异常）、数据导出方式与 API 接入指南
 source: ONES v3.14/v3.15 私有部署 + 实际使用经验
 version: 1.0

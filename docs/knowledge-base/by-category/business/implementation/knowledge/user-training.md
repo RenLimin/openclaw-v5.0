@@ -1,5 +1,6 @@
 ---
 title: 用户培训
+id: impl-user-training
 description: 培训体系设计、分层培训与效果评估
 source: Training & Development; Kirkpatrick Model
 version: 1.0

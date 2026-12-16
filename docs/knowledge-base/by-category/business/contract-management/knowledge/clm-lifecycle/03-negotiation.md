@@ -1,5 +1,6 @@
 ---
 title: "合同谈判与修订"
+id: cm-negotiation
 description: "合同谈判策略、修订流程和版本管理"
 source: "IACCM / Harvard Negotiation Project"
 version: "2026"

@@ -1,5 +1,6 @@
 ---
 title: "知识产权与合同"
+id: cm-intellectual-property
 description: "合同中的知识产权条款：归属、许可和保护"
 source: "中国专利法/著作权法/商标法"
 version: "2026"

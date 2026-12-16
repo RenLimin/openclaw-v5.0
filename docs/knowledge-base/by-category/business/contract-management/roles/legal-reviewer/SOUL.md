@@ -1,5 +1,6 @@
 ---
 title: "法务审查员 — 身份人设"
+id: cm-role-legal-reviewer-SOUL
 description: "合同法律风险审查专家的角色定义"
 source: "中国民法典合同编 / 美国 UCC / Harvey AI"
 version: "2026"

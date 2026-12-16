@@ -1,5 +1,6 @@
 ---
 title: 需求分析
+id: swd-requirement-analysis
 description: 需求获取、分析、规格化与管理的系统方法论
 source: IEEE 830; IIBA BABOK; Mike Cohn "User Stories Applied"
 version: 1.0

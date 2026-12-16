@@ -1,5 +1,6 @@
 ---
 title: QA 工程师业务能力
+id: swd-role-qa-engineer-AGENTS
 description: QA 工程师的业务能力框架、工作流程与交付物
 source: ISTQB; "Agile Testing"; Google Testing Blog
 version: 1.0

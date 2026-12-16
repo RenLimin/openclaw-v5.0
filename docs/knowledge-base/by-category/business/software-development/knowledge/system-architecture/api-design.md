@@ -1,5 +1,6 @@
 ---
 title: API 设计
+id: swd-api-design-system-architecture
 description: RESTful API、GraphQL、gRPC 设计原则与最佳实践
 source: Richardson "RESTful Web APIs"; Google API Design Guide; OpenAPI Specification
 version: 1.0

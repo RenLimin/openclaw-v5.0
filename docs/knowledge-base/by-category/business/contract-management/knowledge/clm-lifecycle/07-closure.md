@@ -1,5 +1,6 @@
 ---
 title: "合同终止与归档"
+id: cm-closure
 description: "合同正常终止、提前终止和归档管理"
 source: "中国合同法 / 档案管理规范"
 version: "2026"

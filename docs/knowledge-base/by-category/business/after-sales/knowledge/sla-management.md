@@ -1,5 +1,6 @@
 ---
 title: SLA 管理
+id: as-sla-management
 description: SLA/OLA/UC 定义、度量与违约处理
 source: ITIL 4; "Service Level Management Best Practices"
 version: 1.0

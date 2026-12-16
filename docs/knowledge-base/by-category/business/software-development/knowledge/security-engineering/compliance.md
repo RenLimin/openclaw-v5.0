@@ -1,5 +1,6 @@
 ---
 title: 合规体系
+id: swd-compliance
 description: 等保 2.0、GDPR、SOC 2 与 PCI DSS 合规要求
 source: 等保 2.0 GB/T 22239; GDPR; AICPA SOC 2
 version: 1.0

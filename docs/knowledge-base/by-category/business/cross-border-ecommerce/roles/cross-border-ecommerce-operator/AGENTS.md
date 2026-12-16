@@ -1,5 +1,6 @@
 ---
 title: 跨境电商运营专家业务能力
+id: cbe-role-cross-border-ecommerce-operator-AGENTS
 description: 跨境电商运营专家的业务能力框架、工作流程与交付物
 source: agency-agents-zh; 上海交大安泰; Jungle Scout
 version: 1.0

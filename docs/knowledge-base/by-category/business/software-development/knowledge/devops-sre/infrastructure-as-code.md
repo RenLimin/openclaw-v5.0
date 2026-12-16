@@ -1,5 +1,6 @@
 ---
 title: 基础设施即代码（IaC）
+id: swd-infrastructure-as-code
 description: Terraform、Pulumi、Ansible 与基础设施管理
 source: Terraform Docs; Pulumi Docs; Ansible Docs
 version: 1.0

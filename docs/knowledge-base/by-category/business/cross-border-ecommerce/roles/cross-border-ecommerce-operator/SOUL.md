@@ -1,5 +1,6 @@
 ---
 title: 跨境电商运营专家人设
+id: cbe-role-cross-border-ecommerce-operator-SOUL
 description: 跨境电商运营专家的角色定位、能力框架与行为边界
 source: agency-agents-zh; 上海交大安泰; 连连支付; Aspire
 version: 1.0

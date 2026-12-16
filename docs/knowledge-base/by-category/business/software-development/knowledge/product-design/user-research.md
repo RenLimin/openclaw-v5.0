@@ -1,5 +1,6 @@
 ---
 title: 用户研究方法论
+id: swd-user-research
 description: 定性/定量研究方法、用户画像、旅程地图与可用性测试
 source: Norman "The Design of Everyday Things"; Nielsen Norman Group; Steve Krug "Don't Make Me Think"
 version: 1.0

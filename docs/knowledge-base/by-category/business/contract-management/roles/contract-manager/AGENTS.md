@@ -1,6 +1,7 @@
 ---
 last_reviewed: "2026-08-25"
 title: "合同经理 — 业务能力"
+id: cm-role-contract-manager-AGENTS
 description: "合同经理的工作流程、交付物和决策树"
 source: "Agiloft CLM / Harvey AI / Sirion"
 version: "CLM 2026"

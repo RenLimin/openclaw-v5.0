@@ -1,5 +1,6 @@
 ---
 title: 事件管理
+id: as-incident-management
 description: 事件分级、响应流程、升级机制与 Post-Mortem
 source: ITIL 4; PagerDuty Best Practices
 version: 1.0
