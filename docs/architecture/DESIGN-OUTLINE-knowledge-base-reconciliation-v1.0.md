@@ -1,7 +1,13 @@
 # DESIGN-OUTLINE — 知识库体系架构对账与边界收敛（kb-reconciliation v1.0）
 
-- 状态：**待 Rex 评审**（本文档只对账与提议，不动任何内容/代码文件）
+- 状态：**已实施（2026-12-16，B1→B4 全部落地）**
 - 日期：2026-12-16
+
+> **实施结果（2026-12-16）**：P1=A / P2 / P3 / P4 / P5 全确认；B1→B4 完成。
+> ADR 实际编号 **ADR-202612-039**（文中 D3 草拟的 037 编号被同批占用，落库为 039）。
+> 提交链：957e668（ADR/B1）→ 9fff12b（B2）→ f8390cb（B3 type）→ d671813（B4）→ f01b697（B3 退役）。
+> 验收记录：[ACCEPTANCE-knowledge-base-reconciliation-v1.0.md](./ACCEPTANCE-knowledge-base-reconciliation-v1.0.md)。
+> 备份：`~/.openclaw/backups/kb-reconciliation-b3-20261216/`。
 - 作者：Jerry 🦞
 - 层级：L2（knowledge 域）+ L4（product 域）边界
 - 方法基线：BUILD-RULES-asset-construction-v2.0（FDE：先对账→设计→评审→建设→验证）
