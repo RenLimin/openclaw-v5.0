@@ -8,6 +8,7 @@ category: business
 dimension: software-development
 sub_area: role-definition
 type: role
+reference_only: true  # 无在役 skill 对应，纯参考知识（ADR-039 D4）
 tags: [backend-engineer, capabilities, workflow, api-development]
 related: [swd-api-design-backend-dev, swd-database-design, swd-role-backend-engineer-IDENTITY, swd-role-backend-engineer-SOUL]
 xref: [software-development/knowledge/backend-dev/api-design.md]

@@ -9,6 +9,7 @@ dimension: "finance"
 stage: "manage"
 sub_area: "roles"
 type: "role-definition"
+reference_only: true  # 无在役 skill 对应，纯参考知识（ADR-039 D4）
 tags: ["family-finance", "role", "agents", "financial-planner", "workflow"]
 related: [FIN-R02-IDENTITY, FIN-R02-SOUL]
 last_reviewed: "2026-09-06"

@@ -8,6 +8,7 @@ category: business
 dimension: after-sales
 sub_area: role-definition
 type: role
+reference_only: true  # 无在役 skill 对应，纯参考知识（ADR-039 D4）
 tags: [customer-support, capabilities, workflow]
 related: [as-itil4-service-management, as-sla-management, as-role-customer-support-engineer-IDENTITY, as-role-customer-support-engineer-SOUL]
 xref: [after-sales/knowledge/itil4-service-management.md]

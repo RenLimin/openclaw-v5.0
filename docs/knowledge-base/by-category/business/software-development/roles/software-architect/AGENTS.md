@@ -8,6 +8,7 @@ category: business
 dimension: software-development
 sub_area: role-definition
 type: role
+reference_only: true  # 无在役 skill 对应，纯参考知识（ADR-039 D4）
 tags: [software-architect, capabilities, workflow, ADR]
 related: [swd-architectural-patterns, swd-ddd, swd-microservices-system-architecture, swd-role-software-architect-IDENTITY, swd-role-software-architect-SOUL]
 xref: [software-development/knowledge/system-architecture/architectural-patterns.md]

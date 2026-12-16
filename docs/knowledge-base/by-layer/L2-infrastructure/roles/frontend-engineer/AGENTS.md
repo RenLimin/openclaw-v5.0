@@ -8,6 +8,7 @@ category: business
 dimension: software-development
 sub_area: role-definition
 type: role
+reference_only: true  # 无在役 skill 对应，纯参考知识（ADR-039 D4）
 tags: [frontend-engineer, capabilities, workflow, component-development]
 related: [l2-role-frontend-engineer-IDENTITY, l2-role-frontend-engineer-SOUL]
 xref: [software-development/knowledge/frontend-dev/react-ecosystem.md]

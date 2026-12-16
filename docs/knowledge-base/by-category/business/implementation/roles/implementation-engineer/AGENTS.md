@@ -8,6 +8,7 @@ category: business
 dimension: implementation
 sub_area: role-definition
 type: role
+reference_only: true  # 无在役 skill 对应，纯参考知识（ADR-039 D4）
 tags: [implementation-engineer, capabilities, workflow]
 related: [impl-deployment-methodology, impl-change-management, impl-role-implementation-engineer-IDENTITY, impl-role-implementation-engineer-SOUL]
 xref: [implementation/knowledge/change-management.md]

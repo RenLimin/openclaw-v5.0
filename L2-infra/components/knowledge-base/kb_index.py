@@ -109,6 +109,8 @@ class Doc:
     # 业务知识库扩展字段
     dimension: str | None = None        # 业务维度
     kb_model: str | None = None         # 知识模型：tech(三维) | business(维度×角色×类型)
+    runtime_skill: str | None = None    # 角色参考知识 → 在役 skill 映射（ADR-039 D4）
+    reference_only: bool = False        # 无运行时映射的纯参考角色
     sub_area: str | None = None         # 子领域
     xref: list[dict] = field(default_factory=list)  # 交叉引用 [{path, relation}]
     last_reviewed: str | None = None    # 最后审查日期
@@ -220,6 +222,8 @@ def parse_doc(path: Path, base: Path | None = None) -> Doc:
         # 业务知识库扩展字段
         doc.dimension = str(meta["dimension"]).strip() if meta.get("dimension") else None
         doc.kb_model = str(meta["kb_model"]).strip() if meta.get("kb_model") else None
+        doc.runtime_skill = str(meta["runtime_skill"]).strip() if meta.get("runtime_skill") else None
+        doc.reference_only = bool(meta.get("reference_only", False))
         doc.sub_area = str(meta["sub_area"]).strip() if meta.get("sub_area") else None
         doc.last_reviewed = str(meta["last_reviewed"]).strip() if meta.get("last_reviewed") else None
         doc.source = str(meta["source"]).strip() if meta.get("source") else None
@@ -267,6 +271,19 @@ def is_business(d: Doc) -> bool:
     """
     return d.kb_model == "business" or bool(d.dimension)
 
+
+
+# 在役自建 skill 目录（ADR-039 D4：角色参考知识只能映射到真实存在的 skill）
+def _discover_runtime_skills() -> set[str]:
+    names: set[str] = set()
+    for skills_dir in REPO.glob("L[0-9]-*/skills"):
+        if not skills_dir.is_dir():
+            continue
+        names.update(
+            d.name for d in skills_dir.iterdir()
+            if d.is_dir() and (d / "SKILL.md").exists()
+        )
+    return names
 
 def is_biz_role(d: Doc) -> bool:
     """业务角色四件套（roles/*/{AGENTS,IDENTITY,SOUL,references}）——参考知识，无 category 要求。"""
@@ -397,6 +414,22 @@ def validate(docs: list[Doc]) -> int:
                 biz_soft.append(f"{d.path}: xref 指向不存在的文件 `{xr['path']}`")
             if xr.get("relation") not in VALID_XREF_RELATIONS:
                 biz_soft.append(f"{d.path}: xref 非法 relation `{xr.get('relation')}`")
+
+    # 角色参考知识 → 运行时映射（ADR-039 D4）
+    # 映射只在角色的 AGENTS.md（能力规格文件）声明一次；IDENTITY/SOUL 跟随不要求。
+    runtime_skills = _discover_runtime_skills()
+    for d in docs:
+        if "/roles/" not in d.path or Path(d.path).name != "AGENTS.md":
+            continue
+        if d.runtime_skill:
+            if d.runtime_skill not in runtime_skills:
+                biz_hard.append(
+                    f"{d.path}: runtime_skill `{d.runtime_skill}` 不存在（在役 skill 清单中无此目录）"
+                )
+        elif not d.reference_only:
+            biz_soft.append(
+                f"{d.path}: 角色未声明 runtime_skill 映射，也未标 reference_only（ADR-039 D4）"
+            )
 
     if biz_hard or biz_soft:
         print()

@@ -8,6 +8,7 @@ category: business
 dimension: software-development
 sub_area: role-definition
 type: role
+runtime_skill: product-manager-expert  # 角色参考知识 → 在役 skill（ADR-039 D4）
 tags: [product-manager, capabilities, workflow, product-discovery]
 related: [swd-prd, swd-requirement-analysis, swd-product-strategy, swd-role-product-manager-IDENTITY, swd-role-product-manager-SOUL]
 xref: [software-development/knowledge/product-design/prd.md]

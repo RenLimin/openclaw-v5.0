@@ -8,6 +8,7 @@ category: "business"
 dimension: "contract-management"
 sub_area: "roles"
 type: "role-definition"
+runtime_skill: contract-manager-expert  # 角色参考知识 → 在役 skill（ADR-039 D4）
 tags: ["contract-management", "role", "agents", "legal-reviewer"]
 related: [cm-negotiation, cm-chinese-contract-law, cm-data-privacy, cm-role-legal-reviewer-IDENTITY, cm-role-legal-reviewer-SOUL]
 last_reviewed: "2026-08-25"

@@ -69,6 +69,16 @@ high_risk_dirs:
 # 定位不是漏登记，而是层级契约（ADR-202608-001）：L1 = OpenClaw 基座 +
 # 运行时适配层，不可修改、不对外提供可调用能力，故不产生 capability 条目。
 # 此处显式声明，使 --coverage / --lifecycle 报告将其列为「已知豁免」而非缺口。
+# 跨 domain 语料重叠对账声明（ADR-202612-039 D5）
+# authoritative_db 是唯一权威语料库；replica_db 是 L2 引擎侧实例副本。
+# corpus_overlap.py 按 doc_asset.md5 对账，交集非零即双写复发（coverage 阻断）。
+# bangcle-products 计划退役（D1=A）；退役删除后此条 pair 移除，探针保留防新型双写。
+corpus_pairs:
+  - name: product-kb-vs-ai-kb-products
+    authoritative_db: L4-proprietary/components/product-kb/data/product_kb.db
+    replica_db: L2-infra/components/ai-knowledge-base/instances/bangcle-products/data/bangcle-products.db
+    status: retiring  # 实例退役执行前（ADR-039 D1）；B3 删除后此 pair 移除
+
 scope_exemptions:
   - path: L1_runtime/components/agent-registry
     reason: L1 运行时适配层（不可修改、无对外能力）；健康判定走 health_check components 类

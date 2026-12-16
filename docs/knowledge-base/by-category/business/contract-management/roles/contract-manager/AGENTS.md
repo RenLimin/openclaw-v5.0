@@ -7,6 +7,7 @@ source: "Agiloft CLM / Harvey AI / Sirion"
 version: "CLM 2026"
 dimension: "contract-management"
 sub_area: "roles"
+runtime_skill: contract-manager-expert  # 角色参考知识 → 在役 skill（ADR-039 D4）
 tags: [contract-management, role, agents]
 related: [cm-intake-request, cm-approval, cm-execution, cm-role-contract-manager-IDENTITY, cm-role-contract-manager-SOUL]
 ---

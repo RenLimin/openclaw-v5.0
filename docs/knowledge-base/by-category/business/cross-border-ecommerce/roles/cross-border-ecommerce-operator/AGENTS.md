@@ -8,6 +8,7 @@ category: business
 dimension: cross-border-ecommerce
 sub_area: role-definition
 type: role
+reference_only: true  # 无在役 skill 对应，纯参考知识（ADR-039 D4）
 tags: [cross-border-ecommerce, capabilities, workflow, multi-platform]
 related: [cbe-role-cross-border-ecommerce-operator-IDENTITY, cbe-role-cross-border-ecommerce-operator-SOUL]
 xref: [cross-border-ecommerce/knowledge/multi-platform-operations.md]

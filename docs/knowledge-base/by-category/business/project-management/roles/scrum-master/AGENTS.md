@@ -9,6 +9,7 @@ dimension: "project-management"
 stage: "manage"
 sub_area: "roles"
 type: "role-definition"
+reference_only: true  # 无在役 skill 对应，纯参考知识（ADR-039 D4）
 tags: ["project-management", "role", "agents", "scrum-master", "agile-coach"]
 related: [PM-R02-IDENTITY, PM-R02-SOUL]
 last_reviewed: "2026-09-06"

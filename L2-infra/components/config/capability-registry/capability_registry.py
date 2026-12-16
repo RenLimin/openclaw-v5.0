@@ -463,9 +463,33 @@ def cmd_coverage(args, reg: Registry) -> int:
         print()
         print("处理: 在 registry.yaml 补条目（entry 必须可直接调用），")
         print("      或确认为废弃资产后从目录移除。")
+
+    # 跨 domain 语料重叠探针（ADR-202612-039 D5）：retiring pair 只报告，active pair 交集非零阻断
+    overlap_fail = 0
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import corpus_overlap as _co
+        results, overlap_fail = _co.run(REGISTRY)
+        if results:
+            print()
+            for r in results:
+                rate = (r.overlap / r.replica_total * 100) if r.replica_total else 0
+                if r.error:
+                    print(f"❌ 语料重叠探针 [{r.name}] 执行失败: {r.error}")
+                elif r.overlap:
+                    tag = "（retiring 过渡期，不阻断）" if r.status == "retiring" else ""
+                    mark = "⚠️ " if r.status == "retiring" else "❌"
+                    print(f"{mark} 语料双写 [{r.name}] 交集 {r.overlap} 篇（{rate:.1f}%）{tag}")
+                else:
+                    print(f"✅ 语料无重叠 [{r.name}]")
+    except Exception as exc:
+        print(f"❌ 语料重叠探针无法执行（fail-closed）: {exc}")
+        overlap_fail = 1
+
+    if unreg_comp or unreg_skill or overlap_fail:
         return 1
 
-    print("\n✅ 全部组件与 skill 均已登记，无覆盖缺口。")
+    print("\n✅ 全部组件与 skill 均已登记，无覆盖缺口、无语料双写。")
     return 0
 
 

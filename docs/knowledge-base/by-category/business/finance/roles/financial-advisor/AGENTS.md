@@ -7,6 +7,7 @@ category: business
 dimension: finance
 sub_area: role-definition
 type: role
+reference_only: true  # 无在役 skill 对应，纯参考知识（ADR-039 D4）
 tags: [financial-advisor, capabilities, workflow]
 related: [FIN-R01-IDENTITY, FIN-R01-SOUL]
 last_reviewed: 2026-08-26

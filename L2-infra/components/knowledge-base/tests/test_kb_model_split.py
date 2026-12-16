@@ -37,7 +37,11 @@ def _write(root: Path, rel: str, body: str) -> Path:
 
 def _validate(tmp_path, mod, capsys):
     mod.REPO = tmp_path
-    docs = [mod.parse_doc(p, base=tmp_path) for p in sorted(tmp_path.rglob("*.md"))]
+    kb = tmp_path / "docs/knowledge-base"
+    roots = [kb] if kb.exists() else [tmp_path]
+    docs = []
+    for root in roots:
+        docs += [mod.parse_doc(p, base=tmp_path) for p in sorted(root.rglob("*.md"))]
     rc = mod.validate(docs)
     return rc, capsys.readouterr().out
 
@@ -93,3 +97,60 @@ def test_tech_bad_category_still_hard_error(tmp_path, capsys):
     rc, out = _validate(tmp_path, mod, capsys)
     assert rc == 1
     assert "非法 category" in out
+
+
+# ── ADR-039 D4：角色 runtime_skill 映射 ──
+
+def _role_agents(**kw):
+    lines = ["---", "title: 角色", "dimension: contract-management",
+             "sub_area: roles", "category: contract-management",
+             "tags: [role, x, y]", "source: web", "last_reviewed: 2026-12-16"]
+    for k, v in kw.items():
+        lines.append(f"{k}: {v}")
+    lines += ["---", "", "# 角色", ""]
+    return "\n".join(lines)
+
+
+def test_role_without_mapping_is_soft_warning(tmp_path, capsys, monkeypatch):
+    mod = _load()
+    monkeypatch.setattr(mod, "REPO", tmp_path)
+    _write(tmp_path, "by-category/business/contract-management/roles/r/AGENTS.md",
+           _role_agents())
+    rc, out = _validate(tmp_path, mod, capsys)
+    assert rc == 0
+    assert "reference_only" in out
+
+
+def test_reference_only_role_passes(tmp_path, capsys, monkeypatch):
+    mod = _load()
+    monkeypatch.setattr(mod, "REPO", tmp_path)
+    _write(tmp_path, "by-category/business/contract-management/roles/r/AGENTS.md",
+           _role_agents(**{"reference_only": "true"}))
+    rc, out = _validate(tmp_path, mod, capsys)
+    assert rc == 0, out
+    assert "reference_only" not in out
+
+
+def test_runtime_skill_must_exist(tmp_path, capsys, monkeypatch):
+    mod = _load()
+    monkeypatch.setattr(mod, "REPO", tmp_path)
+    _write(tmp_path, "by-category/business/contract-management/roles/r/AGENTS.md",
+           _role_agents(runtime_skill="ghost-skill"))
+    rc, out = _validate(tmp_path, mod, capsys)
+    assert rc == 1
+    assert "runtime_skill `ghost-skill` 不存在" in out
+
+
+def test_runtime_skill_existing_skill_passes(tmp_path, capsys, monkeypatch):
+    mod = _load()
+    monkeypatch.setattr(mod, "REPO", tmp_path)
+    # 构造一个真实 skill 目录
+    sk = tmp_path / "L4-proprietary/skills/real-skill"
+    sk.mkdir(parents=True)
+    (sk / "SKILL.md").write_text(
+        "---\ntitle: real skill\nlayers: [L4]\nstage: manage\ntags: [x]\n---\n# real\n"
+    )
+    _write(tmp_path, "by-category/business/contract-management/roles/r/AGENTS.md",
+           _role_agents(runtime_skill="real-skill"))
+    rc, out = _validate(tmp_path, mod, capsys)
+    assert rc == 0, out

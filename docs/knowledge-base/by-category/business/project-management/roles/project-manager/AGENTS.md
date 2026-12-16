@@ -9,6 +9,7 @@ dimension: "project-management"
 stage: "manage"
 sub_area: "roles"
 type: "role-definition"
+runtime_skill: bangcle-project-manager-expert  # 角色参考知识 → 在役 skill（ADR-039 D4）
 tags: ["project-management", "role", "agents", "pm"]
 related: [PM-R01-IDENTITY, PM-R01-SOUL]
 last_reviewed: "2026-09-06"

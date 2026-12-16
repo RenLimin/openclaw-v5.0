@@ -4,6 +4,8 @@
 
 > **口径分治（2026-12-16，[ADR-202612-039](../architecture/adr/ADR-202612-039-knowledge-system-reconciliation.md) D2）**：技术库沿用三维矩阵（layer/stage 必填）；业务知识库（`by-category/business/`，以 `dimension` 或 `kb_model: business` 标识）采用 **业务维度 × 角色 × 知识类型** 模型，豁免 layer/stage，`category` 取维度级受控枚举（禁止层级路径）。校验与统计由 `kb_index.py` 自动按模型分治。
 
+> **角色库定位（2026-12-16，[ADR-202612-039](../architecture/adr/ADR-202612-039-knowledge-system-reconciliation.md) D4）**：`roles/*/` 四件套是**角色能力参考知识**，不自动等于可运行 agent。每个角色 AGENTS.md 用 `runtime_skill: <在役 skill>` 声明运行时映射（映射目标必须真实存在）；无对应 skill 的标 `reference_only: true`。21 个角色现状：4 个有映射、17 个参考专用。
+
 ## 1. 三维模型
 
 ```
