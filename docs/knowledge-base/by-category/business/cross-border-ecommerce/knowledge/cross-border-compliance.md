@@ -9,6 +9,7 @@ dimension: cross-border-ecommerce
 sub_area: compliance
 type: knowledge
 tags: [compliance, vat, gst, product-certification, intellectual-property]
+related: [cbe-international-logistics, cbe-brand-globalization]
 last_reviewed: 2026-08-27
 ---
 

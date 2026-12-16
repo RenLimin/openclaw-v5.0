@@ -6,6 +6,7 @@ dimension: saas-development
 sub_area: product-management
 type: knowledge
 tags: [product-management, PLG, feature-launch, growth]
+related: [saas-pm-metrics-dashboard, saas-pm-roadmap-framework]
 version: 1.0.0
 status: active
 created: 2026-09-06

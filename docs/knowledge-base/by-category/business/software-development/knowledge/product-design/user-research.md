@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: product-design
 type: knowledge
 tags: [user-research, persona, journey-map, usability-testing]
+related: [swd-product-strategy, swd-requirement-analysis]
 xref: [software-development/knowledge/product-design/product-strategy.md]
 last_reviewed: 2026-08-26
 ---

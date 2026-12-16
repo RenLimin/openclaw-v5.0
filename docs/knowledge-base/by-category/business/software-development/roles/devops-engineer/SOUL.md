@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: role-definition
 type: role
 tags: [devops-engineer, sre, cicd, infrastructure, reliability]
+related: [swd-role-devops-engineer-IDENTITY, swd-role-devops-engineer-AGENTS]
 last_reviewed: 2026-08-27
 ---
 

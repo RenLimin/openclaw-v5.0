@@ -10,6 +10,7 @@ stage: "manage"
 sub_area: "agile"
 type: "industry-practice"
 tags: ["project-management", "agile", "kanban", "flow"]
+related: [PM-005, PM-012]
 last_reviewed: "2026-09-06"
 ---
 

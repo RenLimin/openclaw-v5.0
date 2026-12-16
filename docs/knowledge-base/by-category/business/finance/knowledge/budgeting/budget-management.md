@@ -10,6 +10,7 @@ stage: "manage"
 sub_area: "budgeting"
 type: "theoretical-knowledge"
 tags: ["family-finance", "budget", "50-30-20", "cash-flow", "standard-poor"]
+related: [FIN-KB-009, FIN-KB-001]
 last_reviewed: "2026-09-06"
 ---
 # 家庭预算管理

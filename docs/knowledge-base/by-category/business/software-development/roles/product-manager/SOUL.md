@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: role-definition
 type: role
 tags: [product-manager, PM, product-ownership]
+related: [swd-role-product-manager-IDENTITY, swd-role-product-manager-AGENTS]
 last_reviewed: 2026-08-26
 ---
 

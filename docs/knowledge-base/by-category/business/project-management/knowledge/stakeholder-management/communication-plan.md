@@ -10,6 +10,7 @@ stage: "manage"
 sub_area: "stakeholder-management"
 type: "industry-practice"
 tags: ["project-management", "stakeholder", "communication-plan", "information"]
+related: [PM-008, PM-014]
 last_reviewed: "2026-09-06"
 ---
 

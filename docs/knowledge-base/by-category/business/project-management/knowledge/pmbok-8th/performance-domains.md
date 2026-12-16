@@ -10,6 +10,7 @@ stage: "manage"
 sub_area: "pmbok-8th"
 type: "theoretical-knowledge"
 tags: ["project-management", "pmbok", "performance-domains"]
+related: [PM-002, PM-004]
 last_reviewed: "2026-09-06"
 ---
 

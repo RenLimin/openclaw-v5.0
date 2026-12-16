@@ -10,6 +10,7 @@ stage: "manage"
 sub_area: "financial-health"
 type: "theoretical-knowledge"
 tags: ["family-finance", "financial-health", "savings-rate", "DTI", "liquidity", "emergency-fund"]
+related: [FIN-KB-009, FIN-KB-002]
 last_reviewed: "2026-09-06"
 ---
 # 家庭财务健康诊断

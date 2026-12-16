@@ -8,6 +8,7 @@ deciders: [Rex]
 layers: [L3]
 stage: develop
 tags: [office, business-dimension, template, document, knowledge]
+related: [METHODOLOGY-004, KB-L3-001]
 supersedes: null
 superseded_by: null
 ---

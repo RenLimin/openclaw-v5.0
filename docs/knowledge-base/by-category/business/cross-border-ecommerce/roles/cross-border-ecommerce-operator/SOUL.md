@@ -9,6 +9,7 @@ dimension: cross-border-ecommerce
 sub_area: role-definition
 type: role
 tags: [cross-border-ecommerce, amazon, shopee, lazada, international-trade]
+related: [cbe-role-cross-border-ecommerce-operator-IDENTITY, cbe-role-cross-border-ecommerce-operator-AGENTS]
 last_reviewed: 2026-08-27
 ---
 

@@ -10,6 +10,7 @@ stage: "manage"
 sub_area: "templates"
 type: "template"
 tags: ["project-management", "template", "change-request", "change-control"]
+related: [PM-004, PM-006]
 last_reviewed: "2026-09-06"
 ---
 

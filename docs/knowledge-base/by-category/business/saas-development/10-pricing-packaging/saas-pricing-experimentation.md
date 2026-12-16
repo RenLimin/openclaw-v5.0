@@ -6,6 +6,7 @@ dimension: saas-development
 sub_area: pricing-packaging
 type: knowledge
 tags: [pricing, experimentation, optimization, A-B-testing]
+related: [saas-pricing-packaging-design, saas-pricing-value-metrics]
 version: 1.0.0
 status: active
 created: 2026-09-06

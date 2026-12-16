@@ -9,6 +9,7 @@ dimension: cross-border-ecommerce
 sub_area: multi-platform
 type: knowledge
 tags: [multi-platform, amazon, shopee, lazada, temu, tiktok-shop]
+related: [cbe-product-selection, cbe-international-logistics]
 last_reviewed: 2026-08-27
 ---
 

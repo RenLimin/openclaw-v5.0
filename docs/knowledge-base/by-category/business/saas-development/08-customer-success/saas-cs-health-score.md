@@ -6,6 +6,7 @@ dimension: saas-development
 sub_area: customer-success
 type: knowledge
 tags: [customer-success, health-score, retention, churn-prediction]
+related: [saas-cs-churn-prediction, saas-cs-onboarding-playbook]
 version: 1.0.0
 status: active
 created: 2026-09-06

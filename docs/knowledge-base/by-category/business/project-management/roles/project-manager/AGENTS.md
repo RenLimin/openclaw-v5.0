@@ -10,6 +10,7 @@ stage: "manage"
 sub_area: "roles"
 type: "role-definition"
 tags: ["project-management", "role", "agents", "pm"]
+related: [PM-R01-IDENTITY, PM-R01-SOUL]
 last_reviewed: "2026-09-06"
 ---
 

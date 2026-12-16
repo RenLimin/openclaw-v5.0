@@ -10,6 +10,7 @@ stage: "manage"
 sub_area: "roles"
 type: "role-definition"
 tags: ["project-management", "role", "identity", "scrum-master"]
+related: [PM-R02-SOUL, PM-R02-AGENTS]
 last_reviewed: "2026-09-06"
 ---
 

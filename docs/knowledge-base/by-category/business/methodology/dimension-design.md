@@ -8,6 +8,7 @@ dimension: "methodology"
 sub_area: "dimension-design"
 stage: "manage"
 tags: ["l3", "methodology", "dimension-design", "business-dimension"]
+related: [METHODOLOGY-002, METHODOLOGY-004]
 last_reviewed: "2026-09-06"
 ---
 

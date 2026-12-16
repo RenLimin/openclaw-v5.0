@@ -6,6 +6,7 @@ dimension: saas-development
 sub_area: integration-marketplace
 type: knowledge
 tags: [integration, API, developer-platform, ecosystem]
+related: [saas-webhook-integration, saas-integration-zapier-make]
 version: 1.0.0
 status: active
 created: 2026-09-06

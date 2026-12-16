@@ -8,6 +8,7 @@ dimension: "methodology"
 sub_area: "role-definition"
 stage: "manage"
 tags: ["l3", "methodology", "role-definition", "soul", "agents"]
+related: [METHODOLOGY-001, METHODOLOGY-005]
 last_reviewed: "2026-09-06"
 ---
 

@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: role-definition
 type: role
 tags: [data-engineer, identity, data-pipeline]
+related: [swd-role-data-engineer-SOUL, swd-role-data-engineer-AGENTS]
 last_reviewed: 2026-08-27
 ---
 

@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: role-definition
 type: role
 tags: [qa-engineer, identity, testing]
+related: [swd-role-qa-engineer-SOUL, swd-role-qa-engineer-AGENTS]
 last_reviewed: 2026-08-27
 ---
 

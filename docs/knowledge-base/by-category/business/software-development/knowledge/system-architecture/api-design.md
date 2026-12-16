@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: system-architecture
 type: knowledge
 tags: [API, REST, GraphQL, gRPC, OpenAPI]
+related: [swd-microservices-system-architecture, swd-api-testing]
 xref: [software-development/knowledge/system-architecture/microservices.md]
 last_reviewed: 2026-08-26
 ---

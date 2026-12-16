@@ -9,6 +9,7 @@ dimension: cross-border-ecommerce
 sub_area: logistics
 type: knowledge
 tags: [logistics, fba, overseas-warehouse, fbm, supply-chain]
+related: [cbe-cross-border-compliance, cbe-multi-platform-operations]
 last_reviewed: 2026-08-27
 ---
 

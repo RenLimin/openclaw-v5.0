@@ -8,6 +8,7 @@ version: "CLM 2026"
 dimension: "contract-management"
 sub_area: "roles"
 tags: [contract-management, role, identity]
+related: [cm-role-contract-manager-SOUL, cm-role-contract-manager-AGENTS]
 ---
 # 合同经理 — 简介
 

@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: accessibility
 type: knowledge
 tags: [accessibility, a11y, wcag, aria, inclusive-design]
+related: [swd-frontend-engineering, swd-frontend-performance]
 last_reviewed: 2026-08-27
 ---
 

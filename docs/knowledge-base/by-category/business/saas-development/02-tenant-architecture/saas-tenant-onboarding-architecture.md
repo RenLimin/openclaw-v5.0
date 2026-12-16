@@ -6,6 +6,7 @@ dimension: saas-development
 sub_area: tenant-architecture
 type: knowledge
 tags: [multi-tenant, provisioning, onboarding, automation]
+related: [saas-tenant-lifecycle, saas-tenant-isolation-models]
 version: 1.0.0
 status: active
 created: 2026-09-06

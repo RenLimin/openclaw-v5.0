@@ -8,6 +8,7 @@ dimension: finance
 sub_area: investment
 type: knowledge
 tags: [portfolio, asset-allocation, MPT, strategic-allocation, tactical-allocation]
+related: [FIN-KB-003, FIN-KB-004]
 xref: [project-management/knowledge/pmbok-8th/principles.md]
 last_reviewed: 2026-08-26
 id: FIN-KB-002

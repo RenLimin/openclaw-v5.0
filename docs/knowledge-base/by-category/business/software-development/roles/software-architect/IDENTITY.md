@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: role-definition
 type: role
 tags: [software-architect, identity, architecture]
+related: [swd-role-software-architect-SOUL, swd-role-software-architect-AGENTS]
 last_reviewed: 2026-08-26
 ---
 

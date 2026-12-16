@@ -9,6 +9,7 @@ dimension: cross-border-ecommerce
 sub_area: product-selection
 type: knowledge
 tags: [product-selection, market-research, jungle-scout, localization]
+related: [cbe-brand-globalization, cbe-multi-platform-operations]
 last_reviewed: 2026-08-27
 ---
 

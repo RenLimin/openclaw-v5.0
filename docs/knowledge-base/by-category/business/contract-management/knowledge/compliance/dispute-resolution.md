@@ -9,6 +9,7 @@ dimension: "contract-management"
 sub_area: "compliance"
 type: "industry-practice"
 tags: ["contract-management", "compliance", "dispute", "arbitration", "litigation"]
+related: [cm-negotiation, cm-international-contract-law]
 last_reviewed: "2026-08-25"
 ---
 

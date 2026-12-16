@@ -6,6 +6,7 @@ dimension: saas-development
 sub_area: customer-success
 type: knowledge
 tags: [customer-success, renewal, expansion, upsell, cross-sell]
+related: [saas-cs-churn-prediction, saas-cs-health-score]
 version: 1.0.0
 status: active
 created: 2026-09-06

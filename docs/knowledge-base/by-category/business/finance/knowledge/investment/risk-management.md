@@ -8,6 +8,7 @@ dimension: finance
 sub_area: investment
 type: knowledge
 tags: [risk-management, VaR, drawdown, sharpe-ratio, hedging]
+related: [FIN-KB-002, FIN-KB-003]
 xref: [project-management/knowledge/risk-management/risk-register.md]
 last_reviewed: 2026-08-26
 id: FIN-KB-004

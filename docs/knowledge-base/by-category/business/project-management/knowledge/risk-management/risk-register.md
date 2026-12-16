@@ -10,6 +10,7 @@ stage: "manage"
 sub_area: "risk-management"
 type: "industry-practice"
 tags: ["project-management", "risk", "assessment", "mitigation"]
+related: [PM-006, PM-007]
 last_reviewed: "2026-09-06"
 ---
 

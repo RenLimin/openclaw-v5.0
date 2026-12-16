@@ -8,6 +8,7 @@ dimension: finance
 sub_area: tax-planning
 type: knowledge
 tags: [enterprise-tax, corporate-income-tax, VAT, SME-preferences]
+related: [FIN-KB-005, FIN-KB-010]
 xref: [finance/knowledge/tax-planning/individual-income-tax.md]
 last_reviewed: 2026-08-26
 id: FIN-KB-006

@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: role-definition
 type: role
 tags: [frontend-engineer, frontend, react, vue, web-development]
+related: [swd-role-frontend-engineer-IDENTITY, swd-role-frontend-engineer-AGENTS]
 last_reviewed: 2026-08-27
 ---
 

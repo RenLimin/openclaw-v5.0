@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: role-definition
 type: role
 tags: [data-engineer, etl, data-modeling, bi, analytics]
+related: [swd-role-data-engineer-IDENTITY, swd-role-data-engineer-AGENTS]
 last_reviewed: 2026-08-27
 ---
 

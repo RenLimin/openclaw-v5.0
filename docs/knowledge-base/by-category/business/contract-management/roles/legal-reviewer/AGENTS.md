@@ -9,6 +9,7 @@ dimension: "contract-management"
 sub_area: "roles"
 type: "role-definition"
 tags: ["contract-management", "role", "agents", "legal-reviewer"]
+related: [cm-negotiation, cm-chinese-contract-law, cm-data-privacy, cm-role-legal-reviewer-IDENTITY, cm-role-legal-reviewer-SOUL]
 last_reviewed: "2026-08-25"
 ---
 

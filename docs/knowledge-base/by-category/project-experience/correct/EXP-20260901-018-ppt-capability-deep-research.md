@@ -8,6 +8,7 @@ title: PPT 生成能力深度调研 — pptxgenjs 高级能力边界 + 业界对
 status: active
 category: correct
 tags: [ppt, pptxgenjs, capability-research, flowchart, table, chart, shapes]
+related: [KB-L2-001, KB-L2-003]
 ---
 
 # EXP-20260901-018: PPT 生成能力深度调研

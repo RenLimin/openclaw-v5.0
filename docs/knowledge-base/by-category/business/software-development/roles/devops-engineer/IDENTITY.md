@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: role-definition
 type: role
 tags: [devops-engineer, identity, cicd]
+related: [swd-role-devops-engineer-SOUL, swd-role-devops-engineer-AGENTS]
 last_reviewed: 2026-08-27
 ---
 

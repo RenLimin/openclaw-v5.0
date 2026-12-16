@@ -5,6 +5,7 @@ layers: [L2]
 stage: design
 category: industry-practice
 tags: [micro-interactions, animation, transition, ux, feedback]
+related: [KB-L2-001, KB-L2-002]
 created: 2026-09-04
 updated: 2026-09-04
 confidence: high

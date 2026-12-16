@@ -10,6 +10,7 @@ stage: "manage"
 sub_area: "risk-management"
 type: "industry-practice"
 tags: ["project-management", "risk", "qualitative-analysis", "prioritization"]
+related: [PM-007, PM-013]
 last_reviewed: "2026-09-06"
 ---
 

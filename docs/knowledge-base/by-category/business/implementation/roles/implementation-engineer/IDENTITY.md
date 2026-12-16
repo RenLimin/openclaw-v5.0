@@ -9,6 +9,7 @@ dimension: implementation
 sub_area: role-definition
 type: role
 tags: [implementation-engineer, identity, implementation]
+related: [impl-role-implementation-engineer-SOUL, impl-role-implementation-engineer-AGENTS]
 last_reviewed: 2026-08-27
 ---
 

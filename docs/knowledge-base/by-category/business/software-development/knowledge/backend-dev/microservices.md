@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: microservices
 type: knowledge
 tags: [microservices, event-driven, saga, cqrs, service-mesh]
+related: [swd-microservices-system-architecture, swd-api-design-backend-dev]
 xref: [software-development/knowledge/backend-dev/database-design.md]
 last_reviewed: 2026-08-27
 ---

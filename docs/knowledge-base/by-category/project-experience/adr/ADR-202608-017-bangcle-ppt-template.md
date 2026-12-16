@@ -9,6 +9,7 @@ stage: manage
 component_id: CPT-012
 component_name: Bangcle PPT 模板系统
 tags: [adr, design-system, ppt, bangcle-vi, L4]
+related: [KB-L2-001, KB-L2-002]
 ---
 
 # ADR-017: 将 Bangcle 官方 PPT 模板注册为 L4 专有业务层组件

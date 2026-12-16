@@ -9,6 +9,7 @@ dimension: after-sales
 sub_area: role-definition
 type: role
 tags: [customer-support, identity, after-sales]
+related: [as-role-customer-support-engineer-SOUL, as-role-customer-support-engineer-AGENTS]
 last_reviewed: 2026-08-27
 ---
 

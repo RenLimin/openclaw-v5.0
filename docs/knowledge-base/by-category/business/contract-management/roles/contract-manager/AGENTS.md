@@ -8,6 +8,7 @@ version: "CLM 2026"
 dimension: "contract-management"
 sub_area: "roles"
 tags: [contract-management, role, agents]
+related: [cm-intake-request, cm-approval, cm-execution, cm-role-contract-manager-IDENTITY, cm-role-contract-manager-SOUL]
 ---
 # 合同经理 — 业务能力
 

@@ -8,6 +8,7 @@ dimension: finance
 sub_area: role-definition
 type: role
 tags: [financial-advisor, CFP, family-finance]
+related: [FIN-R01-IDENTITY, FIN-R01-AGENTS]
 last_reviewed: 2026-08-26
 id: FIN-R01-SOUL
 stage: manage

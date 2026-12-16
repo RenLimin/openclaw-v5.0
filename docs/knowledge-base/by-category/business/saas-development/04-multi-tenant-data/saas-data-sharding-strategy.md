@@ -6,6 +6,7 @@ dimension: saas-development
 sub_area: multi-tenant-data
 type: knowledge
 tags: [multi-tenant, data-sharding, database, scalability]
+related: [saas-data-isolation-audit, saas-data-backup-recovery]
 version: 1.0.0
 status: active
 created: 2026-09-06

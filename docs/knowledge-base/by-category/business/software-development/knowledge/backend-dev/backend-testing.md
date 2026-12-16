@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: testing
 type: knowledge
 tags: [testing, unit-test, integration-test, e2e, contract-test]
+related: [swd-test-strategy, swd-api-testing]
 xref: [software-development/knowledge/backend-dev/backend-security.md]
 last_reviewed: 2026-08-27
 ---

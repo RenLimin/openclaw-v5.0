@@ -8,6 +8,7 @@ dimension: "methodology"
 sub_area: "quality-standard"
 stage: "manage"
 tags: ["l3", "methodology", "quality-standard", "validation"]
+related: [METHODOLOGY-001, METHODOLOGY-003]
 last_reviewed: "2026-09-06"
 ---
 

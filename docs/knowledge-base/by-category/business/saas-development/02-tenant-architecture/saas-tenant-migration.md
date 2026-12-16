@@ -6,6 +6,7 @@ dimension: saas-development
 sub_area: tenant-architecture
 type: knowledge
 tags: [multi-tenant, migration, upgrade, data-migration]
+related: [saas-tenant-lifecycle, saas-tenant-noisy-neighbor]
 version: 1.0.0
 status: active
 created: 2026-09-06

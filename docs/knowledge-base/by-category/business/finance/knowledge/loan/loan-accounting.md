@@ -10,6 +10,7 @@ stage: "manage"
 sub_area: "loan"
 type: "theoretical-knowledge"
 tags: ["family-finance", "loan", "mortgage", "PMT", "amortization", "LPR"]
+related: [FIN-KB-013, FIN-KB-009]
 last_reviewed: "2026-09-06"
 ---
 # 贷款核算与还款方式

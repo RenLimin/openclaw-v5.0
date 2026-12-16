@@ -10,6 +10,7 @@ dimension: "contract-management"
 sub_area: "roles"
 type: "role-definition"
 tags: ["contract-management", "clm", "role", "soul"]
+related: [cm-role-contract-manager-IDENTITY, cm-role-contract-manager-AGENTS]
 ---
 
 # 合同经理 — 身份人设

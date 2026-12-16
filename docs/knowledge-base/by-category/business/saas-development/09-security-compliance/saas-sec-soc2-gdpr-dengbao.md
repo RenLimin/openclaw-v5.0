@@ -6,6 +6,7 @@ dimension: saas-development
 sub_area: security-compliance
 type: knowledge
 tags: [security, compliance, SOC2, GDPR, dengbao]
+related: [saas-sec-data-privacy, saas-sec-sdlc]
 version: 1.0.0
 status: active
 created: 2026-09-06

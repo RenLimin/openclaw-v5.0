@@ -10,6 +10,7 @@ stage: "manage"
 sub_area: "roles"
 type: "role-reference"
 tags: ["family-finance", "role", "reference", "financial-planner"]
+related: [FIN-R02-AGENTS, FIN-R02-SOUL, FIN-R02-IDENTITY]
 last_reviewed: "2026-09-06"
 ---
 # 财务规划师 — 参考知识索引

@@ -6,6 +6,7 @@ dimension: saas-development
 sub_area: security-compliance
 type: knowledge
 tags: [security, SDLC, secure-coding, devsecops]
+related: [saas-sec-pentest-vuln-mgmt, saas-sec-soc2-gdpr-dengbao]
 version: 1.0.0
 status: active
 created: 2026-09-06

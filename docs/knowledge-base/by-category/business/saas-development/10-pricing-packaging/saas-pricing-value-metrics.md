@@ -6,6 +6,7 @@ dimension: saas-development
 sub_area: pricing-packaging
 type: knowledge
 tags: [pricing, value-metrics, PLG, conversion]
+related: [saas-pricing-packaging-design, saas-pricing-experimentation]
 version: 1.0.0
 status: active
 created: 2026-09-06

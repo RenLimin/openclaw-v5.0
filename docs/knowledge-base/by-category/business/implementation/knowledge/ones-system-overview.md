@@ -9,6 +9,7 @@ dimension: implementation
 sub_area: ones
 type: knowledge
 tags: [ones, project-management, delivery, poc, 签约项目, 异常处置]
+related: [impl-user-training, impl-deployment-methodology]
 last_reviewed: 2026-10-10
 ---
 

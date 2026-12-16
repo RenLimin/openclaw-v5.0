@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: role-definition
 type: role
 tags: [qa-engineer, capabilities, workflow, test-strategy]
+related: [swd-test-strategy, swd-automation-testing, swd-role-qa-engineer-IDENTITY, swd-role-qa-engineer-SOUL]
 xref: [software-development/knowledge/testing/test-strategy.md]
 last_reviewed: 2026-08-27
 ---

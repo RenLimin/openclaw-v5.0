@@ -9,6 +9,7 @@ dimension: "contract-management"
 sub_area: "compliance"
 type: "industry-practice"
 tags: ["contract-management", "compliance", "anti-corruption", "fcpa"]
+related: [cm-data-privacy, cm-dispute-resolution]
 last_reviewed: "2026-08-25"
 ---
 

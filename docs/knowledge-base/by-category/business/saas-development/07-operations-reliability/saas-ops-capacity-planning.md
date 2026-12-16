@@ -6,6 +6,7 @@ dimension: saas-development
 sub_area: operations-reliability
 type: knowledge
 tags: [operations, capacity-planning, scalability, auto-scaling]
+related: [saas-ops-sla-management, saas-ops-monitoring-alerting]
 version: 1.0.0
 status: active
 created: 2026-09-06

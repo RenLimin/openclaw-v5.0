@@ -9,6 +9,7 @@ dimension: "contract-management"
 sub_area: "legal-framework"
 type: "theoretical-knowledge"
 tags: ["contract-management", "legal", "ip", "intellectual-property"]
+related: [cm-data-privacy, cm-international-contract-law]
 last_reviewed: "2026-08-25"
 ---
 

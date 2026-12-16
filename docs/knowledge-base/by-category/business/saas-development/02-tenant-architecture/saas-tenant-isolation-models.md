@@ -6,6 +6,7 @@ dimension: saas-development
 sub_area: tenant-architecture
 type: knowledge
 tags: [multi-tenant, isolation, architecture, silo, pool, hybrid]
+related: [saas-tenant-lifecycle, saas-tenant-onboarding-architecture, saas-sec-data-privacy]
 version: 1.0.0
 status: active
 created: 2026-09-06

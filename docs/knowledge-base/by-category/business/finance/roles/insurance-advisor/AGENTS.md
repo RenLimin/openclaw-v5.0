@@ -10,6 +10,7 @@ stage: "manage"
 sub_area: "roles"
 type: "role-definition"
 tags: ["family-finance", "role", "agents", "insurance-advisor", "workflow"]
+related: [FIN-R03-IDENTITY, FIN-R03-SOUL]
 last_reviewed: "2026-09-06"
 ---
 # 保险顾问 — 业务能力

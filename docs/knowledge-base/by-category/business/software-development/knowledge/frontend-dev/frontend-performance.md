@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: performance
 type: knowledge
 tags: [performance, core-web-vitals, lighthouse, optimization]
+related: [swd-frontend-engineering, swd-web-accessibility]
 last_reviewed: 2026-08-27
 ---
 

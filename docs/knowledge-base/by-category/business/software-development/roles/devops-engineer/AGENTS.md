@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: role-definition
 type: role
 tags: [devops-engineer, capabilities, workflow, cicd]
+related: [swd-cicd-pipelines, swd-containerization, swd-monitoring-observability, swd-role-devops-engineer-IDENTITY, swd-role-devops-engineer-SOUL]
 xref: [software-development/knowledge/devops-sre/cicd-pipelines.md]
 last_reviewed: 2026-08-27
 ---

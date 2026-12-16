@@ -6,6 +6,7 @@ dimension: saas-development
 sub_area: identity-access
 type: knowledge
 tags: [identity, SSO, SAML, OIDC, authentication]
+related: [saas-iam-mfa-passwordless, saas-iam-rbac-abac, saas-sec-soc2-gdpr-dengbao]
 version: 1.0.0
 status: active
 created: 2026-09-06

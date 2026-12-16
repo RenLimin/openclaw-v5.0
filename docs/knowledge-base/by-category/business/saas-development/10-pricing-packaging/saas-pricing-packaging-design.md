@@ -6,6 +6,7 @@ dimension: saas-development
 sub_area: pricing-packaging
 type: knowledge
 tags: [pricing, packaging, strategy, monetization]
+related: [saas-pricing-experimentation, saas-pricing-value-metrics]
 version: 1.0.0
 status: active
 created: 2026-09-06

@@ -10,6 +10,7 @@ stage: "manage"
 sub_area: "roles"
 type: "role-definition"
 tags: ["project-management", "role", "identity", "product-owner"]
+related: [PM-R03-SOUL, PM-R03-AGENTS]
 last_reviewed: "2026-09-06"
 ---
 

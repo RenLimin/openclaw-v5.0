@@ -8,6 +8,7 @@ dimension: finance
 sub_area: insurance
 type: knowledge
 tags: [health-insurance, medical-insurance, critical-illness, long-term-care]
+related: [FIN-KB-007, FIN-KB-014]
 xref: [finance/knowledge/insurance/life-insurance.md]
 last_reviewed: 2026-08-26
 id: FIN-KB-008

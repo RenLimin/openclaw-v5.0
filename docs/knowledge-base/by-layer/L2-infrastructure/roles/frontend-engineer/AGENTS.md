@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: role-definition
 type: role
 tags: [frontend-engineer, capabilities, workflow, component-development]
+related: [l2-role-frontend-engineer-IDENTITY, l2-role-frontend-engineer-SOUL]
 xref: [software-development/knowledge/frontend-dev/react-ecosystem.md]
 last_reviewed: 2026-08-27
 ---

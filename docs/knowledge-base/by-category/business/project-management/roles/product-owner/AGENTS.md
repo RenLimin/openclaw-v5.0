@@ -10,6 +10,7 @@ stage: "manage"
 sub_area: "roles"
 type: "role-definition"
 tags: ["project-management", "role", "agents", "product-owner", "backlog"]
+related: [PM-R03-IDENTITY, PM-R03-SOUL]
 last_reviewed: "2026-09-06"
 ---
 

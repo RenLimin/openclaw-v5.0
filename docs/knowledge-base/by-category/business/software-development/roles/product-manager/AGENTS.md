@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: role-definition
 type: role
 tags: [product-manager, capabilities, workflow, product-discovery]
+related: [swd-prd, swd-requirement-analysis, swd-product-strategy, swd-role-product-manager-IDENTITY, swd-role-product-manager-SOUL]
 xref: [software-development/knowledge/product-design/prd.md]
 last_reviewed: 2026-08-26
 ---

@@ -10,6 +10,7 @@ stage: "manage"
 sub_area: "accounting"
 type: "theoretical-knowledge"
 tags: ["family-finance", "accounting", "double-entry", "bookkeeping", "net-worth"]
+related: [FIN-KB-010, FIN-KB-014]
 last_reviewed: "2026-09-06"
 ---
 # 家庭账户体系与记账方法

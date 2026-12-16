@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: role-definition
 type: role
 tags: [backend-engineer, capabilities, workflow, api-development]
+related: [swd-api-design-backend-dev, swd-database-design, swd-role-backend-engineer-IDENTITY, swd-role-backend-engineer-SOUL]
 xref: [software-development/knowledge/backend-dev/api-design.md]
 last_reviewed: 2026-08-27
 ---

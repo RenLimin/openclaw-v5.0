@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: role-definition
 type: role
 tags: [software-architect, capabilities, workflow, ADR]
+related: [swd-architectural-patterns, swd-ddd, swd-microservices-system-architecture, swd-role-software-architect-IDENTITY, swd-role-software-architect-SOUL]
 xref: [software-development/knowledge/system-architecture/architectural-patterns.md]
 last_reviewed: 2026-08-26
 ---

@@ -10,6 +10,7 @@ stage: "manage"
 sub_area: "roles"
 type: "role-reference"
 tags: ["project-management", "role", "reference", "project-sponsor"]
+related: [PM-R04-AGENTS, PM-R04-SOUL, PM-R04-IDENTITY]
 last_reviewed: "2026-09-06"
 ---
 

@@ -9,6 +9,7 @@ dimension: "contract-management"
 sub_area: "roles"
 type: "role-definition"
 tags: ["contract-management", "role", "identity", "legal-reviewer"]
+related: [cm-role-legal-reviewer-SOUL, cm-role-legal-reviewer-AGENTS]
 last_reviewed: "2026-08-25"
 ---
 

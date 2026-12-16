@@ -8,6 +8,7 @@ dimension: "methodology"
 sub_area: "knowledge-authoring"
 stage: "manage"
 tags: ["l3", "methodology", "knowledge-authoring", "authoring-guide"]
+related: [METHODOLOGY-003, METHODOLOGY-004]
 last_reviewed: "2026-09-06"
 ---
 

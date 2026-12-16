@@ -10,6 +10,7 @@ stage: "manage"
 sub_area: "interest-rate"
 type: "theoretical-knowledge"
 tags: ["family-finance", "interest-rate", "LPR", "api", "central-bank"]
+related: [FIN-KB-013, FIN-KB-011]
 last_reviewed: "2026-09-06"
 ---
 # 利率服务与实时利率获取

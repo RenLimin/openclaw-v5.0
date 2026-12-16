@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: role-definition
 type: role
 tags: [security-engineer, owasp, compliance, zero-trust]
+related: [swd-role-security-engineer-IDENTITY, swd-role-security-engineer-AGENTS]
 last_reviewed: 2026-08-27
 ---
 

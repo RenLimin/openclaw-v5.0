@@ -3,6 +3,7 @@ id: EXP-20261003-001
 title: 48小时运维复盘 — 僵尸任务/Cron污染/DB损坏/凭据丢失
 date: 2026-10-04
 tags: [troubleshooting, cron, subagent, database, gateway, backup]
+related: [saas-ops-incident-response, saas-ops-monitoring-alerting]
 layers: [L1, L2]
 stage: manage
 status: active

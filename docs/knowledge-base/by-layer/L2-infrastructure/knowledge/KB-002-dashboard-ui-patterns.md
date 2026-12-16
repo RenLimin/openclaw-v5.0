@@ -5,6 +5,7 @@ layers: [L2]
 stage: design
 category: industry-practice
 tags: [dashboard, ui, pattern, data-viz, cards, tables, grid]
+related: [KB-L2-001, KB-L2-003]
 created: 2026-09-04
 updated: 2026-09-04
 confidence: high

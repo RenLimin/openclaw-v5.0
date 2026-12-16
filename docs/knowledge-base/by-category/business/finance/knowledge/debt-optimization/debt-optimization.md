@@ -10,6 +10,7 @@ stage: "manage"
 sub_area: "debt-optimization"
 type: "theoretical-knowledge"
 tags: ["family-finance", "debt", "snowball", "avalanche", "DTI", "refinance"]
+related: [FIN-KB-011, FIN-KB-001]
 last_reviewed: "2026-09-06"
 ---
 # 家庭债务优化策略

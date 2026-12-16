@@ -3,6 +3,7 @@ title: Bangcle OA 项目实施管理流程 —— 三类流程结构固化
 layers: [L4]
 stage: manage
 tags: [oa, project-management, workflow, approval, poc, implementation, sales, bangcle]
+related: [impl-ones-system-overview, impl-change-management]
 id: EXP-20261112-001
 ---
 

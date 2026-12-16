@@ -9,6 +9,7 @@ dimension: cross-border-ecommerce
 sub_area: role-definition
 type: role
 tags: [cross-border-ecommerce, identity, multi-platform]
+related: [cbe-role-cross-border-ecommerce-operator-SOUL, cbe-role-cross-border-ecommerce-operator-AGENTS]
 last_reviewed: 2026-08-27
 ---
 

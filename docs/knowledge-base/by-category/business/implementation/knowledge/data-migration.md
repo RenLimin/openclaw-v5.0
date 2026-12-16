@@ -9,6 +9,7 @@ dimension: implementation
 sub_area: data-migration
 type: knowledge
 tags: [data-migration, etl, validation, rollback, zero-downtime]
+related: [impl-deployment-methodology, impl-change-management]
 last_reviewed: 2026-08-27
 ---
 

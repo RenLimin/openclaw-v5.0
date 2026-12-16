@@ -10,6 +10,7 @@ stage: "manage"
 sub_area: "agile"
 type: "industry-practice"
 tags: ["project-management", "agile", "hybrid", "tailoring"]
+related: [PM-010, PM-011]
 last_reviewed: "2026-09-06"
 ---
 

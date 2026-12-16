@@ -9,6 +9,7 @@ dimension: after-sales
 sub_area: role-definition
 type: role
 tags: [customer-support, itil4, sla, customer-success]
+related: [as-role-customer-support-engineer-IDENTITY, as-role-customer-support-engineer-AGENTS]
 last_reviewed: 2026-08-27
 ---
 

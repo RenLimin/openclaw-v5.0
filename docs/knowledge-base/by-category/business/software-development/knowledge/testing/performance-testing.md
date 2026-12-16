@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: performance
 type: knowledge
 tags: [performance-testing, k6, jmeter, load-test, benchmark]
+related: [swd-test-strategy, swd-automation-testing]
 last_reviewed: 2026-08-27
 ---
 

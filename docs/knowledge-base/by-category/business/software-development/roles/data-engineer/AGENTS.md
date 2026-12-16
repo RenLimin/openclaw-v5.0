@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: role-definition
 type: role
 tags: [data-engineer, capabilities, workflow, data-pipeline]
+related: [swd-data-warehousing, swd-etl-pipelines, swd-role-data-engineer-IDENTITY, swd-role-data-engineer-SOUL]
 xref: [software-development/knowledge/data-engineering/etl-pipelines.md]
 last_reviewed: 2026-08-27
 ---

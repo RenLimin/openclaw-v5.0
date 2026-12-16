@@ -6,6 +6,7 @@ dimension: saas-development
 sub_area: customer-success
 type: knowledge
 tags: [customer-success, onboarding, activation, first-experience]
+related: [saas-cs-health-score, saas-cs-renewal-expansion]
 version: 1.0.0
 status: active
 created: 2026-09-06

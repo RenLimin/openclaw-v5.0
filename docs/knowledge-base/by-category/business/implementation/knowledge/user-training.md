@@ -9,6 +9,7 @@ dimension: implementation
 sub_area: training
 type: knowledge
 tags: [user-training, training-system, kirkpatrick, certification]
+related: [impl-ones-system-overview, impl-change-management]
 last_reviewed: 2026-08-27
 ---
 

@@ -8,6 +8,7 @@ dimension: "methodology"
 sub_area: "lessons-learned"
 stage: "manage"
 tags: ["l3", "methodology", "lessons-learned", "experience"]
+related: [METHODOLOGY-002, METHODOLOGY-005]
 last_reviewed: "2026-09-06"
 ---
 

@@ -6,6 +6,7 @@ dimension: saas-development
 sub_area: identity-access
 type: knowledge
 tags: [identity, RBAC, ABAC, authorization, permissions]
+related: [saas-iam-sso-saml-oidc, saas-iam-audit-logging]
 version: 1.0.0
 status: active
 created: 2026-09-06

@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: bi-analytics
 type: knowledge
 tags: [bi, analytics, metrics, kpi, dashboard]
+related: [swd-data-warehousing, swd-etl-pipelines]
 last_reviewed: 2026-08-27
 ---
 

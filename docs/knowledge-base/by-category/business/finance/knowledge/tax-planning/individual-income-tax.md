@@ -8,6 +8,7 @@ dimension: finance
 sub_area: tax-planning
 type: knowledge
 tags: [tax, individual-income-tax, special-deduction, annual-bonus]
+related: [FIN-KB-006, FIN-KB-010]
 xref: [finance/knowledge/tax-planning/enterprise-tax.md]
 last_reviewed: 2026-08-26
 id: FIN-KB-005

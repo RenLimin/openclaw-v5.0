@@ -9,6 +9,7 @@ dimension: "contract-management"
 sub_area: "clm-lifecycle"
 type: "industry-practice"
 tags: ["contract-management", "clm", "closure", "archive"]
+related: [cm-amendment, cm-execution]
 last_reviewed: "2026-08-25"
 ---
 

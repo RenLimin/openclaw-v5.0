@@ -5,6 +5,7 @@ layers: [L3]
 stage: design
 category: industry-practice
 tags: [finance, dashboard, personal-finance, ui, data-viz]
+related: [KB-L2-002, KB-L4-001]
 created: 2026-09-04
 updated: 2026-09-04
 confidence: high

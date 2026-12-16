@@ -6,6 +6,7 @@ dimension: saas-development
 sub_area: operations-reliability
 type: knowledge
 tags: [operations, status-page, communication, transparency]
+related: [saas-ops-monitoring-alerting, saas-ops-incident-response]
 version: 1.0.0
 status: active
 created: 2026-09-06

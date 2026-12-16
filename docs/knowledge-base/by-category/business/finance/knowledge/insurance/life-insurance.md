@@ -8,6 +8,7 @@ dimension: finance
 sub_area: insurance
 type: knowledge
 tags: [life-insurance, term-life, whole-life, increasing-life, protection]
+related: [FIN-KB-008, FIN-KB-014]
 xref: [finance/knowledge/insurance/health-insurance.md]
 last_reviewed: 2026-08-26
 id: FIN-KB-007

@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: vue
 type: knowledge
 tags: [vue, pinia, nuxt, composition-api, frontend]
+related: [swd-react-ecosystem, swd-frontend-engineering]
 xref: [software-development/knowledge/frontend-dev/react-ecosystem.md]
 last_reviewed: 2026-08-27
 ---

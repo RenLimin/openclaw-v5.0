@@ -9,6 +9,7 @@ dimension: after-sales
 sub_area: incident
 type: knowledge
 tags: [incident-management, escalation, post-mortem, on-call]
+related: [as-sla-management, as-itil4-service-management]
 last_reviewed: 2026-08-27
 ---
 

@@ -9,6 +9,7 @@ dimension: "contract-management"
 sub_area: "clm-lifecycle"
 type: "industry-practice"
 tags: ["contract-management", "clm", "drafting", "template"]
+related: [cm-intake-request, cm-negotiation]
 last_reviewed: "2026-08-25"
 ---
 

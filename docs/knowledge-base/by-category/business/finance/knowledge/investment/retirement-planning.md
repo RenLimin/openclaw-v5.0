@@ -8,6 +8,7 @@ dimension: finance
 sub_area: investment
 type: knowledge
 tags: [retirement, 4-percent-rule, annuity, pension, social-security]
+related: [FIN-KB-002, FIN-KB-004]
 xref: [finance/knowledge/investment/portfolio-allocation.md]
 last_reviewed: 2026-08-26
 id: FIN-KB-003

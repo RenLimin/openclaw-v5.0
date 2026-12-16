@@ -10,6 +10,7 @@ stage: "manage"
 sub_area: "roles"
 type: "role-definition"
 tags: ["family-finance", "role", "identity", "insurance-advisor"]
+related: [FIN-R03-SOUL, FIN-R03-AGENTS]
 last_reviewed: "2026-09-06"
 ---
 # 保险顾问 — 简介

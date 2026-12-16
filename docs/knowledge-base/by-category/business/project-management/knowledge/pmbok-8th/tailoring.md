@@ -10,6 +10,7 @@ stage: "manage"
 sub_area: "pmbok-8th"
 type: "theoretical-knowledge"
 tags: ["project-management", "pmbok", "tailoring", "method-selection"]
+related: [PM-001, PM-003]
 last_reviewed: "2026-09-06"
 ---
 

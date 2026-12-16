@@ -8,6 +8,7 @@ dimension: finance
 sub_area: estate-planning
 type: knowledge
 tags: [will, trust, estate-planning, inheritance, family-trust]
+related: [FIN-KB-010, FIN-KB-013]
 xref: [finance/knowledge/insurance/life-insurance.md]
 last_reviewed: 2026-08-26
 id: FIN-KB-001

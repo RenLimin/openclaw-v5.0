@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: iac
 type: knowledge
 tags: [iac, terraform, pulumi, ansible, infrastructure]
+related: [swd-cicd-pipelines, swd-containerization]
 last_reviewed: 2026-08-27
 ---
 

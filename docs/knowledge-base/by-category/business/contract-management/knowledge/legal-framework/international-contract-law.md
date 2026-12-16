@@ -9,6 +9,7 @@ dimension: "contract-management"
 sub_area: "legal-framework"
 type: "theoretical-knowledge"
 tags: ["contract-management", "legal", "international", "cisg"]
+related: [cm-chinese-contract-law, cm-dispute-resolution]
 last_reviewed: "2026-08-25"
 ---
 

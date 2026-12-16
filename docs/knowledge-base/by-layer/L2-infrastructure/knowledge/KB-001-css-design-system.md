@@ -5,6 +5,7 @@ layers: [L2]
 stage: design
 category: industry-practice
 tags: [css, design-system, design-token, spacing, color, typography]
+related: [KB-L2-002, KB-L2-003]
 created: 2026-09-04
 updated: 2026-09-04
 confidence: high

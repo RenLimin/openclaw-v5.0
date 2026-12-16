@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: role-definition
 type: role
 tags: [backend-engineer, identity, api-development]
+related: [swd-role-backend-engineer-SOUL, swd-role-backend-engineer-AGENTS]
 last_reviewed: 2026-08-27
 ---
 

@@ -10,6 +10,7 @@ stage: "manage"
 sub_area: "index"
 type: "index"
 tags: ["project-management", "index", "pmbok", "agile", "risk", "stakeholder"]
+related: [PM-001, PM-010, PM-R01-AGENTS]
 last_reviewed: "2026-09-06"
 ---
 

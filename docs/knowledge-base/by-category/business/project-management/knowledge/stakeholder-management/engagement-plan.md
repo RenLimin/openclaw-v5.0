@@ -10,6 +10,7 @@ stage: "manage"
 sub_area: "stakeholder-management"
 type: "industry-practice"
 tags: ["project-management", "stakeholder", "engagement-plan", "participation"]
+related: [PM-009, PM-014]
 last_reviewed: "2026-09-06"
 ---
 

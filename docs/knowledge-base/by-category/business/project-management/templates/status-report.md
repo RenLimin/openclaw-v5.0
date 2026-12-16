@@ -10,6 +10,7 @@ stage: "manage"
 sub_area: "templates"
 type: "template"
 tags: ["project-management", "template", "status-report", "reporting"]
+related: [PM-008, PM-009]
 last_reviewed: "2026-09-06"
 ---
 

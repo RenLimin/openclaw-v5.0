@@ -6,6 +6,7 @@ dimension: saas-development
 sub_area: integration-marketplace
 type: knowledge
 tags: [marketplace, partnership, integration, ecosystem]
+related: [saas-api-ecosystem, saas-cs-onboarding-playbook]
 version: 1.0.0
 status: active
 created: 2026-09-06

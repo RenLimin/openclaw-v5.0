@@ -8,6 +8,7 @@ dimension: "methodology"
 sub_area: "index"
 stage: "manage"
 tags: ["l3", "methodology", "guide", "index"]
+related: [METHODOLOGY-001, METHODOLOGY-004, METHODOLOGY-005]
 last_reviewed: "2026-09-06"
 ---
 

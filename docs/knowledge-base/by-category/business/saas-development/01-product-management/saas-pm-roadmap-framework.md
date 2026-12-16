@@ -6,6 +6,7 @@ dimension: saas-development
 sub_area: product-management
 type: knowledge
 tags: [product-management, roadmap, strategy]
+related: [saas-pm-requirement-triage, saas-pm-feature-launch-plg]
 version: 1.0.0
 status: active
 created: 2026-09-06

@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: role-definition
 type: role
 tags: [qa-engineer, testing, quality-assurance, tdd, automation]
+related: [swd-role-qa-engineer-IDENTITY, swd-role-qa-engineer-AGENTS]
 last_reviewed: 2026-08-27
 ---
 

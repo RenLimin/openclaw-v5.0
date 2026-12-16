@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: data-security
 type: knowledge
 tags: [data-security, encryption, desensitization, privacy]
+related: [swd-backend-security, swd-zero-trust]
 last_reviewed: 2026-08-27
 ---
 

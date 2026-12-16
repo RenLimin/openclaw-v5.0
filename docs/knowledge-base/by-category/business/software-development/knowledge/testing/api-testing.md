@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: api-testing
 type: knowledge
 tags: [api-testing, postman, pact, contract-test, mock]
+related: [swd-api-design-backend-dev, swd-automation-testing]
 last_reviewed: 2026-08-27
 ---
 

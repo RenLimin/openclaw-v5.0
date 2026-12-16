@@ -6,6 +6,7 @@ dimension: saas-development
 sub_area: billing-subscription
 type: knowledge
 tags: [billing, proration, upgrade, downgrade]
+related: [saas-billing-architecture, saas-billing-reconciliation]
 version: 1.0.0
 status: active
 created: 2026-09-06

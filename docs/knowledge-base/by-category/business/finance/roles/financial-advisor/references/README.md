@@ -10,6 +10,7 @@ stage: "manage"
 sub_area: "roles"
 type: "role-reference"
 tags: ["family-finance", "role", "reference", "financial-advisor"]
+related: [FIN-R01-AGENTS, FIN-R01-SOUL, FIN-R01-IDENTITY]
 last_reviewed: "2026-09-06"
 ---
 

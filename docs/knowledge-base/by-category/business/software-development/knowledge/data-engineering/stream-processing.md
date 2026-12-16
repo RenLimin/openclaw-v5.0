@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: stream-processing
 type: knowledge
 tags: [stream-processing, flink, kafka, real-time, event-driven]
+related: [swd-etl-pipelines, swd-data-warehousing]
 last_reviewed: 2026-08-27
 ---
 

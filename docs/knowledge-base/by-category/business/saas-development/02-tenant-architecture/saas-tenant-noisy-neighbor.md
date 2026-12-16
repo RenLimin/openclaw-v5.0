@@ -6,6 +6,7 @@ dimension: saas-development
 sub_area: tenant-architecture
 type: knowledge
 tags: [multi-tenant, performance, noisy-neighbor, rate-limiting]
+related: [saas-tenant-isolation-models, saas-tenant-lifecycle]
 version: 1.0.0
 status: active
 created: 2026-09-06

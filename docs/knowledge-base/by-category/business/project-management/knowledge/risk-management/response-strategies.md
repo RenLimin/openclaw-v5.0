@@ -10,6 +10,7 @@ stage: "manage"
 sub_area: "risk-management"
 type: "industry-practice"
 tags: ["project-management", "risk", "response-strategies", "contingency"]
+related: [PM-006, PM-013]
 last_reviewed: "2026-09-06"
 ---
 

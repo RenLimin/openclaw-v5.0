@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: role-definition
 type: role
 tags: [security-engineer, identity, security]
+related: [swd-role-security-engineer-SOUL, swd-role-security-engineer-AGENTS]
 last_reviewed: 2026-08-27
 ---
 

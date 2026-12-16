@@ -5,6 +5,7 @@ layers: [L4]
 stage: develop
 category: project-experience
 tags: [fin-l4, personal-finance, ui, implementation, css]
+related: [KB-L3-001, KB-L2-002]
 created: 2026-09-04
 updated: 2026-09-04
 confidence: high

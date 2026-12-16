@@ -6,6 +6,7 @@ dimension: saas-development
 sub_area: product-management
 type: knowledge
 tags: [product-management, requirements, triage]
+related: [saas-pm-roadmap-framework, saas-pm-prd-template]
 version: 1.0.0
 status: active
 created: 2026-09-06

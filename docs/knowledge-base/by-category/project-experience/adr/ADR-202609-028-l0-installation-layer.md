@@ -8,6 +8,7 @@ deciders: [Rex, Jerry]
 layers: [L0]
 stage: manage
 tags: [l0, installation, setup, architecture, environment]
+related: [METHODOLOGY-001, METHODOLOGY-002]
 supersedes: null
 superseded_by: null
 ---

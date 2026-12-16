@@ -9,6 +9,7 @@ dimension: software-development
 sub_area: security
 type: knowledge
 tags: [security, jwt, oauth2, rbac, owasp, authentication]
+related: [swd-data-security, swd-owasp-top10]
 xref: [software-development/knowledge/backend-dev/backend-testing.md]
 last_reviewed: 2026-08-27
 ---

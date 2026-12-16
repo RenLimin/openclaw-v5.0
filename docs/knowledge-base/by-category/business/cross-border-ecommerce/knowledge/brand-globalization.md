@@ -9,6 +9,7 @@ dimension: cross-border-ecommerce
 sub_area: brand-globalization
 type: knowledge
 tags: [dtc, brand, shopify, social-media, localization]
+related: [cbe-multi-platform-operations, cbe-cross-border-compliance]
 last_reviewed: 2026-08-27
 ---
 
