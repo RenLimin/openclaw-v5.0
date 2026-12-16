@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-16 17:14 UTC+08:00
+最后生成：2026-12-16 17:57 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -231,7 +231,7 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | 类别 | 数量 | 来源 |
 |---|---|---|
 | ADR（架构决策记录） | 32 | `docs/knowledge-base/**` |
-| ADR（架构目录） | 8 | `docs/architecture/adr/` |
+| ADR（架构目录） | 9 | `docs/architecture/adr/` |
 | EXP（经验卡片） | 32 | `docs/knowledge-base/**` |
 | 模板 | 4 | `docs/knowledge-base/templates/` |
 
@@ -284,6 +284,7 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | [`ADR-202610-035-prompt-rule-system`](../architecture/adr/ADR-202610-035-prompt-rule-system.md) | accepted |
 | [`ADR-202611-037-capability-routing-orchestration-layer`](../architecture/adr/ADR-202611-037-capability-routing-orchestration-layer.md) | accepted |
 | [`ADR-202612-038-pdl-cpr-l3-l4-split`](../architecture/adr/ADR-202612-038-pdl-cpr-l3-l4-split.md) | accepted |
+| [`ADR-202612-039-knowledge-system-reconciliation`](../architecture/adr/ADR-202612-039-knowledge-system-reconciliation.md) | accepted |
 
 ### 经验卡片清单
 
@@ -327,8 +328,8 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `b207315` |
-| Commit 数 | 1076 |
+| HEAD | `5396166` |
+| Commit 数 | 1077 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
