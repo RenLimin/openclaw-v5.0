@@ -13,7 +13,7 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 SRC_DIR="L2-infra/components/config/git-hooks"
-DST_DIR=".git/hooks"
+DST_DIR="$(git rev-parse --git-path hooks)"
 
 if [ ! -d "$SRC_DIR" ]; then
     echo "❌ 找不到 $SRC_DIR" >&2
