@@ -82,6 +82,13 @@ class Capability:
     scheduling: str = "on_demand"
     # scheduled 时建议填的 launchd job label（如 ai.openclaw.memory-promotion），精确定位。
     schedule_label: str = ""
+    # 生命周期（lifecycle）：资产当前状态（2026-12-16 批量补齐，根治「规则只在设计稿」）。
+    #   stable     — 正常服役（基线）
+    #   deprecated — 已废弃但条目保留备查（通常 authority 也=deprecated）
+    #   draft      — 设计/建设中，尚未交付
+    #   archived   — 归档下线
+    lifecycle: str = "stable"
+    lifecycle_explicit: bool = False
     # 该键是否在 yaml 中**显式写出**（加载时从原始字典判定，不来自 yaml）。
     # 关键：缺字段 = 作者从没回答过调度问题（新增资产门禁阻断）；
     #       显式 on_demand = 作者确认按需（通过）。两者必须可区分。
@@ -139,6 +146,8 @@ def load_registry(path: Path = REGISTRY) -> Registry:
         d["scheduling_explicit"] = "scheduling" in c
         d["scheduling"] = _normalize_scheduling(c.get("scheduling"))
         d["schedule_label"] = str(c.get("schedule_label", "") or "").strip()
+        # lifecycle：记录键是否显式出现（存量可能缺，新增资产必须显式声明）。
+        d["lifecycle_explicit"] = "lifecycle" in c
         caps.append(Capability(**d))
     return Registry(
         version=int(raw.get("version", 0)),
@@ -534,6 +543,33 @@ def cmd_validate(args, reg: Registry) -> int:
         print("      路径确已废弃 → 更新 entry 或移除该能力条目。")
         return 1
 
+    # ── lifecycle 必填 + 枚举校验（2026-12-16 新增，根治「规则只在设计稿」）──
+    LEGAL_LIFECYCLE = {"stable", "deprecated", "draft", "archived"}
+    missing_lc: list[str] = []
+    illegal_lc: list[str] = []
+    for c in reg.capabilities:
+        lc = getattr(c, "lifecycle", None)
+        if not lc:
+            missing_lc.append(c.id)
+        elif lc not in LEGAL_LIFECYCLE:
+            illegal_lc.append(f"{c.id}: {lc}")
+    if missing_lc or illegal_lc:
+        print()
+        print(f"❌ lifecycle 字段校验失败（缺 {len(missing_lc)} / 非法值 {len(illegal_lc)}）:")
+        for mid in missing_lc[:10]:
+            print(f"  • 缺失: {mid}")
+        if len(missing_lc) > 10:
+            print(f"  …还有 {len(missing_lc) - 10} 个")
+        for ill in illegal_lc[:10]:
+            print(f"  • 非法: {ill}")
+        if len(illegal_lc) > 10:
+            print(f"  …还有 {len(illegal_lc) - 10} 个")
+        print()
+        print(f"合法值: {sorted(LEGAL_LIFECYCLE)}")
+        print("处理: 给 registry.yaml 对应 entry 补齐 lifecycle: <合法值>")
+        return 1
+    print(f"✅ lifecycle 字段：{len(reg.capabilities)}/{len(reg.capabilities)} 全填写且合法")
+
     # ── health 探针：entry 路径存在 ≠ 能力可用（可调用性硬指标）──
     # 只执行显式登记在 `health:` 的离线探针；超时/无法执行均 fail-closed。
     if getattr(args, "skip_health", False):
@@ -794,6 +830,42 @@ def cmd_lifecycle(args, reg: Registry) -> int:
             print("        scheduled — 需要 launchd/cron 周期触发（scheduler-guard 将强制对账）")
             print("        event     — 由 gateway 插件 / automation 事件触发（非 launchd）")
             return 1
+
+    # ── 生命周期声明：新增资产必须显式写 lifecycle（2026-12-16 新增，根治「规则只在设计稿」）──
+    # 设计稿里写了 lifecycle 四态，但从未机器化校验 → 存量 99 个资产全缺字段。
+    # 新资产必须显式表态（stable/deprecated/draft/archived 四选一），避免再欠账。
+    if getattr(args, "require_lifecycle", False):
+        LEGAL = {"stable", "deprecated", "draft", "archived"}
+        by_name = _cap_by_asset_name(reg)
+        stated, missing, illegal = [], [], []
+        for key in sorted(new_keys):
+            cap = by_name.get(key.split("/", 2)[2])
+            if cap is None:
+                continue  # 未登记由 --coverage 负责
+            if getattr(cap, "lifecycle_explicit", False):
+                if cap.lifecycle in LEGAL:
+                    stated.append(key)
+                else:
+                    illegal.append(f"{key}（{cap.lifecycle}）")
+            else:
+                missing.append(key)
+        total = len(stated) + len(missing) + len(illegal)
+        if total:
+            print(f"  生命周期声明: {len(stated)}/{total}")
+        if missing or illegal:
+            print()
+            print("❌ 新增资产未声明 lifecycle 或值非法 —— 「规则只在设计稿」欠账模式:")
+            for m in missing:
+                print(f"  • 缺失: {m}")
+            for ill in illegal:
+                print(f"  • 非法: {ill}")
+            print()
+            print("处理: 在 registry.yaml 该条目补 lifecycle:（四选一，必须显式写出）")
+            print("        stable     — 正常服役（基线，绝大多数资产）")
+            print("        deprecated — 已废弃但条目保留备查")
+            print("        draft      — 设计/建设中，尚未交付")
+            print("        archived   — 归档下线")
+            return 1
     return 0
 
 
@@ -858,6 +930,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--require-health", action="store_true", help="配合 --lifecycle：新增资产必须有 health 探针或显式豁免理由")
     ap.add_argument("--require-scheduling", action="store_true",
                     help="配合 --lifecycle：新增资产必须显式写 scheduling: 键（on_demand/scheduled/event），根治「建了没接线」")
+    ap.add_argument("--require-lifecycle", action="store_true",
+                    help="配合 --lifecycle：新增资产必须显式写 lifecycle: 键（stable/deprecated/draft/archived），根治「规则只在设计稿」")
     ap.add_argument("--skip-health-requirement", action="store_true", help="配合 --lifecycle：跳过新增资产探针强制要求（应急）")
     ap.add_argument("--skip-health", action="store_true", help="配合 --validate：跳过 health 探针（仅验路径）")
     ap.add_argument("--staged", action="store_true", help="只扫暂存区（配 pre-commit）")
