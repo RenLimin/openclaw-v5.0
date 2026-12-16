@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <dict>
+    <key>Label</key>
+    <string>com.bdms.backup-retention</string>
+    <key>Comment</key>
+    <string>BDMS 备份 TTL 清理 — 每天 04:30 --apply（2026-12-16 新建；白名单+21天保留期，活库结构上不可删；根治 ad-hoc 备份污染工作区/占盘）</string>
+    <key>ProgramArguments</key>
+    <array>
+      <string>/opt/homebrew/bin/python3</string>
+      <string>/Users/bangcle/.openclaw/workspace/L4-proprietary/components/bdms/scripts/backup_retention.py</string>
+      <string>--apply</string>
+      <string>--retention-days</string>
+      <string>21</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string>/Users/bangcle/.openclaw/workspace/L4-proprietary/components/bdms</string>
+    <key>StartCalendarInterval</key>
+    <dict>
+      <key>Hour</key>
+      <integer>4</integer>
+      <key>Minute</key>
+      <integer>30</integer>
+    </dict>
+    <key>StandardOutPath</key>
+    <string>/Users/bangcle/.openclaw/workspace/L4-proprietary/components/bdms/logs/backup_retention.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/bangcle/.openclaw/workspace/L4-proprietary/components/bdms/logs/backup_retention.log</string>
+    <key>EnvironmentVariables</key>
+    <dict>
+      <key>HOME</key>
+      <string>/Users/bangcle</string>
+      <key>PATH</key>
+      <string>/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    </dict>
+  </dict>
+</plist>

@@ -1,5 +1,5 @@
 version: 1
-updated: '2026-12-05T17:55:00+08:00'
+updated: '2026-12-16T11:50:00+08:00'
 entries:
 - script: /Users/bangcle/.openclaw/workspace/L2-infra/components/model-scheduling/scripts/check_quota_and_restore.py
   plist: /Users/bangcle/Library/LaunchAgents/ai.openclaw.quota-restore.plist
@@ -128,3 +128,8 @@ entries:
   schedule: 每天 08:30
   status: scheduled
   note: 2026-12-13 补齐调度落地——OA 产品中心文档增量同步（product-kb 登记册 + ai-kb 共享源目录）；launchd kickstart 实测通过（exit 0，水位 2026-10-08 保持）；源目录空=磁盘清理后遗症，36 篇 PDF 待全量重拉后自动补齐文本；杜绝「写好了没接线」哑资产
+- script: /Users/bangcle/.openclaw/workspace/L4-proprietary/components/bdms/scripts/backup_retention.py
+  plist: /Users/bangcle/Library/LaunchAgents/com.bdms.backup-retention.plist
+  schedule: 每天 04:30 --apply --retention-days 21
+  status: scheduled
+  note: 2026-12-16 新建——BDMS ad-hoc 备份（purge/consolidate/data backup_*）TTL 自动清理；白名单 glob + resolve 根约束 + 默认 dry-run，活库 bdms.db/revenue.db 结构上不可删；隔离测试 4 组通过（删旧留新/活库无损）；launchd bootstrap+kickstart 实测 exit 0；保留期 21 天覆盖月度对账
