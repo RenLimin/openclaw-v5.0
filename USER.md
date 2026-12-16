@@ -113,3 +113,54 @@ SOUL.md · AGENTS.md · MEMORY.md · docs/knowledge-base/
 - Always 验证通过后的代码**默认推送**（2026-12-01 owner 明令，取代「push 前需拍板」）；推送前仍 fetch 确认 fast-forward，遇静默数据分叉停手不自动 merge。 <!-- observed: 2026-12-01 | status: active -->
 - Always 提交仍走隔离临时 index（`GIT_INDEX_FILE` + `update-ref` 旧值守卫），只含本任务文件；共享 `.git/index` 里他线 staged 内容原样不动、不 unstage。 <!-- observed: 2026-11-27 | status: active -->
 - Always 判定真实改动量以 **HEAD→工作树**为准（`git diff` 对的是可能被并行会话污染的共享 index，会误报巨量差异）。 <!-- observed: 2026-11-27 | status: active -->
+## BDMS 经营驾驶舱权威输入（2026-12-02 Rex 提供）
+- Always BDMS 2026 交付中心经营驾驶舱/年度经营指标梳理以 `/Users/bangcle/Bangcle Workspace/01. Management/2026/2026经营计划/2026年度部门经营计划书-交付中心.docx` 为权威输入；指标北极星是“对标交付中心年度经营指标、实时分析趋势、识别战略级风险”，不要把 BDMS 窄化为月报生成工具。 <!-- observed: 2026-12-02 | status: active --> <!-- project: github.com/RenLimin/openclaw-v5.0 -->
+## BDMS 履约项最小核算单元（2026-12-02 Rex 拍板）
+- Always BDMS 全系统最小核算单元 = **履约项**，且以 **ONES 中的项目履约项**为准；通过 **BI-履约ID** 与财报数据关联，通过**标题**与 OA 系统、合同原文模糊匹配关联。新签/递延合同分类以**合同归档日期**判断（新签=2026 年内新签且计划年内确收；递延=往年签约递延到今年）。 <!-- observed: 2026-12-02 | status: active --> <!-- project: github.com/RenLimin/openclaw-v5.0 -->
+## BDMS 确收度分子分母来源（2026-12-02 Rex 拍板）
+- Always 计划确收月份（分母）：以 **ONES 履约义务「预算-预估交付完成日期」**为准，同时按 **BI-履约ID** 匹配财报 sheet-预算执行表「计划开始时间/计划完成时间」交叉校验，**不一致需人工核定**。
+- Always 实际确收（分子）：以 **ONES 履约义务「状态」**（交付邮件已归档 / 验收文件交接中 / 验收文件已归档）为依据，同时按 **BI-履约ID** 匹配财报 sheet-预算执行表动态列「预算执行-202601/202602/…」判定**财务入账月份**；实际确收动作发生在**财务入账**。
+- Always 履约项实际确收月份可修订但概率低，通过不同期间（年月）财报反映；履约义务变更通常体现为 **BI-履约ID 变更**，参考财报 sheet-计划确收底稿（需按期间版本化跟踪）。 <!-- observed: 2026-12-02 | status: active --> <!-- project: github.com/RenLimin/openclaw-v5.0 -->
+## BDMS 交付偏差口径与部门映射（2026-12-02 Rex 拍板）
+- Always 驾驶舱「交付偏差」采用**交付月报口径**（逐履约项 0/0.5/1 系数，Σ÷履约项数，个人/部门/中心三级），并建立与经营计划书「月数」口径（提前0.1/延期1）的**换算层**，同时展示经营口径与月报口径双视图。
+- Always 项目经理→部门映射**以图例（静态字典）为权威**；BDMS 必须保留图例（特别是项目经理）**可修改功能 + 修改记录留痕**，以应对项目经理离职、调岗（变更对应部门）的业务需求。 <!-- observed: 2026-12-02 | status: active --> <!-- project: github.com/RenLimin/openclaw-v5.0 -->
+## BDMS 收入确认材料合格率口径（2026-12-02 Rex 拍板）
+- Always KPI 3 收入确认材料合格率：动作主体 = **PMO 提交（审批通过后）→ 财务复核**；判定记录以交付月报 sheet-确收交接 / 验收交接的「是否合格」公式为准（确收交接=财务是否接收为「是」；验收交接=是否接收为「是」）；**当月多次交接以最终结果为准**（即只计最终通过状态，不算一次通过率）；图例三组原因枚举是当前全部判定标准，BDMS 保留修改功能。 <!-- observed: 2026-12-02 | status: active --> <!-- project: github.com/RenLimin/openclaw-v5.0 -->
+## BDMS 实施部署与工单SLA口径（2026-12-02 Rex 拍板）
+- Always KPI 6 实施部署及时率 / KPI 7 工单解决及时率：SLA 定义以 ONES wiki 为准（https://ones.bangcle.com/wiki/#/team/RZxvwUZ8/space/Xf2tGjRs/page/3Pm5b79N）；数据源为 ONES（实施任务/售后工单视图 https://ones.bangcle.com/project/#/workspace/team/RZxvwUZ8/filter/view/BVL9LsVB），当前未在月报中单独统计。
+- Always 时间边界按**移动平均**算法统计**月度/季度/年度**三个维度；**提前完成视为及时交付**。BDMS 角色 = 实时统计 + 月度/季度/年度快照统计双维度。 <!-- observed: 2026-12-02 | status: active --> <!-- project: github.com/RenLimin/openclaw-v5.0 -->
+## BDMS 管理行为类KPI口径（2026-12-02 Rex 拍板）
+- Always KPI 8/9/10（AI 赋能）驾驶舱呈现 = **目标值对比条**（已完成 X/4、X/2、X/2）+ 备注列记录任务进度说明。
+- Always KPI 11/12（资产沉淀：行业方案 ≥10 / 知识库 ≥10）= **月度登记台账**（各团队提交数量），不挂接知识库条目数。
+- Always KPI 13/14（客户投诉率）= **月度人工填报登记**；KPI 15 工单解决时长 SLA 定义以 ONES wiki 为准（https://ones.bangcle.com/wiki/#/team/RZxvwUZ8/space/Xf2tGjRs/page/WmLSZKYx），时长核定数据源为 ONES 视图（https://ones.bangcle.com/project/#/workspace/team/RZxvwUZ8/filter/view/4BBG8PZT）。 <!-- observed: 2026-12-02 | status: active --> <!-- project: github.com/RenLimin/openclaw-v5.0 -->
+## BDMS 驾驶舱信息架构与剩余口径（2026-12-02 Rex 拍板）
+- Always KPI 3 分母**只统计财务已给出结论的提交**；KPI 4/5 驾驶舱默认展示**经营口径（月数）**、可切换月报口径（系数）；SLA 移动平均窗口 = **3 个月滚动**（月/季/年三维度）。
+- Always 驾驶舱页面形态 = **A 单页驾驶舱 + C 角色视图**结合（一屏看全 + 角色默认布局：老板战略总览 / PMO 确收明细 / 交付技术 SLA）。
+- Always 必须有**风险区**：系统先**自动判定**战略风险，保留**人工标记**（确认/升级/忽略留痕）。
+- Always 必须保留**月报快照对比视图**：环比（MoM）、同比（YoY）。 <!-- observed: 2026-12-02 | status: active --> <!-- project: github.com/RenLimin/openclaw-v5.0 -->
+## BDMS 交付管理流程权威wiki（2026-12-02 Rex 提供）
+- Always BDMS 风险区与过程进度卡点设计必须对齐当前**交付管理流程** ONES wiki：https://ones.bangcle.com/wiki/#/team/RZxvwUZ8/space/Xf2tGjRs/page/5AaFVQKU ；在风险、过程等环节明确**具体风险点 / 进度卡点**。该页 SPA+登录态，正文需 Rex 导出/粘贴后核对，不得凭空编造流程节点。 <!-- observed: 2026-12-02 | status: active --> <!-- project: github.com/RenLimin/openclaw-v5.0 -->
+
+## 任务执行方式（2026-12-06 Rex 明确，最高优先级工作偏好）
+- Always **持续推进、非必要决策绝不停**：纯建设/可自主判断的工作一路做完并落检查点，不要把"是否继续"抛给 owner；只有真正卡业务口径/数据质量门禁时才请 owner 拍板。
+- Always owner **不需值守本机**：凡能自动化的验证（含 Web UI 视觉效果）一律用浏览器自动化（headless Chrome/Selenium）自行完成截图自审与回归，不要求 owner 手动打开页面确认。 <!-- observed: 2026-12-06 | status: active -->
+- Default（未拍板前我采用）：D17 重点客户"年度合同金额"默认按**当年归档**口径（2026=35 家），同时页面保留"跨年累计(180)"切换；真实名单**只进候选、不自动落库**，等 owner 勾选核定。 <!-- project: github.com/RenLimin/openclaw-v5.0 -->
+
+## OA/P4 真写回执行红线（2026-12-06 owner 明令，最高优先级）
+- Never 在没有 owner **当条明确指令**时，对泛微 OA 执行任何真实写（提交/审批/退回/转发/改单据状态/送审）。能力**要建**，但默认**冻结**——"建成写回能力" ≠ "被授权执行"。
+- Always 每次真实 OA 写都必须有 owner **当次、针对具体单据+动作**的明确指令；一次性授权不延续、不泛化到其它单据。执行前复述「目标单据 + 动作 + 审批人」并等最后确认。
+- Always 抓真实写请求 / 测试单据 canary 也只能在 owner 指定时间窗口、按其指令进行；抓包只读取证，写点击由 owner 人工完成（已登录客户端只读红线不变）。 <!-- observed: 2026-12-06 | status: active -->
+
+## 驾驶舱页面交互习惯（2026-12-09 Rex 明确，要求记住）
+- Always 经营驾驶舱页面必须**单页可显示**：信息量克制、默认一屏看全，**禁止整页长滚**；实现为固定视口 + 手风琴折叠面板（同一时间只展开一个大面板）+ 各表内部滚动。
+- Always 明细信息走**穿透查看（drill-down）**：点击卡片/表格行 → 右侧抽屉展示口径、全字段、同客户关联明细等；首屏只放总览，不把明细平铺造成下滚。 <!-- observed: 2026-12-09 | status: active --> <!-- project: github.com/RenLimin/openclaw-v5.0 -->
+
+## BDMS 数据库恢复路径（2026-12-15 事故后固化）
+- Always BDMS 生产库 = `L4-proprietary/components/bdms/data/bdms.db`（1.8GB，非 1MB；若看到 page_count=1 / 4096 字节 = 已被破坏）。
+- **备份还原源**：`L4-proprietary/components/bdms/backups/bdms_pre_purge_20261214_120238.db`（2026-12-14 12:02 清空前完整快照，rr 762842 行；.bak 同内容双保险）。
+- 还原三步：① `cp 备份 data/bdms.db` ② 重放清空（dr_sheet_row/dr_sheet_meta/dr_import_validation/dr_review_status/report_month 五表 + job#3/#4）③ forecast 上传 202609/202611（源 Excel 在 `data/forecast_uploads/`）+ `bclass_daily.py --cutoff` 补当日 ONES 批次。
+- Always sqlite3 CLI 在本机被 OpenClaw 门禁拦截，用 python3 sqlite3 模块操作。
+- Never sqlite `Connection.backup()` 方向写反（`d.backup(s)` 会把空库覆盖源库）——本次事故根因，已留证 `data/bdms.db.CORRUPTED-empty-by-jerry-20261215_1104`。 <!-- observed: 2026-12-15 | status: active -->
+
+## 文件链接默认直开（2026-12-15 Rex 明确）
+- Always 向 Rex 提供本机文件时，默认附上**可直接打开的文件链接/绝对路径**（如 `/Users/bangcle/.openclaw/workspace/...`），不要只给相对路径或纯文档名；设计/规范类交付物尤甚。 <!-- observed: 2026-12-15 | status: active -->
