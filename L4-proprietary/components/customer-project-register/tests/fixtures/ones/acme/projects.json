@@ -1,0 +1,41 @@
+{
+  "data": {
+    "projects": [
+      {
+        "uuid": "SynProjFormal01",
+        "name": "合成示例-安全平台正式项目 SSXM-2026-0001",
+        "_7KF6tXvk": "XSZS2601019001"
+      },
+      {
+        "uuid": "SynProjPoc02",
+        "name": "合成示例新功能试点（POC）SSXM-2025-0088",
+        "_7KF6tXvk": null
+      },
+      {
+        "uuid": "SynProjPre03",
+        "name": "合成示例能力预研 SSXM-2026-0042",
+        "_7KF6tXvk": null
+      },
+      {
+        "uuid": "SynProjSup04",
+        "name": "合成示例补充续签 SSXM-2024-0007",
+        "_7KF6tXvk": null
+      },
+      {
+        "uuid": "SynProjFormal05",
+        "name": "合成示例正式扩容（无编号项目）",
+        "_7KF6tXvk": null
+      },
+      {
+        "uuid": "SynProjContract07",
+        "name": "某客户匿名工程 SSXM-2026-0100",
+        "_7KF6tXvk": "HT-合成示例-77"
+      },
+      {
+        "uuid": "SynProjOther06",
+        "name": "合成友商无关项目 SSXM-2026-0099",
+        "_7KF6tXvk": null
+      }
+    ]
+  }
+}

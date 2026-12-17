@@ -1,0 +1,118 @@
+# CPR component — example configuration (slice 3: OA ledger adapter only).
+# Copy to config.yaml and adjust; nothing here is hard-required — the adapter
+# falls back to the built-in DEFAULT_COLUMNS mapping when keys are absent.
+#
+# The ledger path is NEVER hardcoded:
+#   1. explicit OALedgerSource(path=...) argument wins, then
+#   2. CPR_OA_LEDGER_PATH environment variable, then
+#   3. ~/.openclaw/data/oa_exports/contract_ledger_202610.xlsx placeholder.
+oa_ledger:
+  # path: null                      # set absolute path or rely on env var
+  currency: CNY
+  # Real 64-column headers of the 202610 OA export. Override only if the
+  # export schema changes; recall always covers the three customer columns.
+  columns:
+    contract_no: "合同编号！"
+    customer_name: "客户名称"
+    customer_browse: "客户名称（浏览框）"   # legacy CDI missed this column (CPR-REQ-02)
+    end_user: "最终用户名称"
+    amount: "签约金额（元）"
+    invalid_reason: "无效原因"
+    service_start: "服务开始日期"
+    service_end: "服务结束日期"
+    seller: "签约主体"
+    seller_branch: "所属分部"
+    flow_no: "流程编号"
+    original_contract_no: "原销售合同编号"
+    product_category: "产品服务类别"
+    opportunity: "商机"
+    template_category: "合同模板类别"
+    archive_status: "合同归档状态"
+
+# ── Slice 4: ONES project-side adapter (offline-replayable) ──────────────
+# Nothing here is read by the adapter automatically; construct ONESProjectSource
+# explicitly. The HTTP transport is ALWAYS injected — there is NO default
+# network path (unconfigured => SourceUnavailable). No token is ever stored
+# here; the future browser transport reads Ones-Auth-Token from the logged-in
+# browser's localStorage['ct'] (a later slice; this slice never touches it).
+ones:
+  # Team UUID is environment-dependent. Override via arg/env, never commit one.
+  team_uuid: null                      # e.g. CPR_ONES_TEAM_UUID
+  endpoint_template: "https://ones.bangcle.com/project/api/project/team/{team_uuid}/items/graphql"
+  # Performance-obligation issueType: environment-specific UUID(s). Resolve at
+  # runtime via { issueTypes { uuid name } }; NEVER hardcode a single uuid
+  # (measured sample WEpkPvew differs across environments).
+  obligation_issue_type_uuids: []      # e.g. ["WEpkPvew"]; env CPR_ONES_OBL_UUIDS (comma sep)
+  obligation_issue_type_names: ["项目履约义务"]
+  task_cap: 5000                       # >= cap => fail-toward-capped (page_capped=true)
+  max_retries: 3                       # code 801 => exponential backoff
+  backoff_base: 2.0                    # wait = base ** attempt  (2s, 4s, ...)
+  # Offline replay (tests): directory of recorded JSON envelopes.
+  # replay_fixture_dir: "tests/fixtures/ones/acme"
+
+# ── Slice 5: identity whitelist + gate0 ──────────────────────────────────
+# Entity disambiguation is CONFIG-DRIVEN (never a hardcoded constant).
+# Built-in default ships at config/bangcle_entities.yaml (22 Bangcle
+# entities: 18 companies + 4 research institutes, verified on 202610 OA).
+# Override with an absolute path; a missing/malformed file is a hard error
+# (fail-closed), never a silent empty whitelist.
+identity:
+  # entity_registry: config/bangcle_entities.yaml
+  # gate0/gate1 are never skippable; generic refs (e.g. "梆梆", "成都梆梆")
+  # that hit >1 non-mergeable entity resolve to ambiguous and stop at gate0.
+  gate0_required: true
+
+# ── Slice 7: linker three-tier matching (exact / fuzzy / none) ───────────
+# Pure mechanism only; these are L4 value overrides of the PDL neutral
+# defaults. exact comes ONLY from the contract-no key path (OA contract_no ==
+# ONES _7KF6tXvk hint after space/case normalization); a high fuzzy score can
+# never be exact. fuzzy pairs require human gate1 adjudication.
+linker:
+  weights:                       # sum-normalized by pdl.score_link; [0,1] each
+    end_user_equal: 0.30
+    year_equal: 0.20
+    product_overlap: 0.25
+    name_similarity: 0.25
+  thresholds:
+    t_confirm: 0.85              # strong-fuzzy band marker (still fuzzy)
+    t_reject: 0.55               # score >= t_reject => fuzzy; below => none
+
+# ── Slice 8: render (md_p2 + xlsx) + gate2 ───────────────────────────────
+render:
+  # P2 report passes L2 check_answer_contract.py after landing on disk;
+  # a missing tool or non-zero exit BLOCKS delivery (fail-closed). The tool
+  # is invoked by absolute path (default resolves the repo L2 tool); tests
+  # may inject a fake tool.
+  answer_contract_tool: "../../../L2-infra/prompts/tools/check_answer_contract.py"
+  md_out_dir: "analysis_output"          # local artifacts only
+  xlsx: true                             # needs openpyxl; missing dep = clear error
+  # audience: internal shows full evidence notes / vendor ext / source URIs;
+  # external redacts them.
+  default_audience: "internal"
+
+gate2:
+  # External sign-off is MANDATORY and never skippable: it re-checks
+  # gate0_passed + gate1_passed + state S5_READY and re-runs validate_ledger
+  # (any ERROR => rejected). Internal lightweight artifacts may skip gate2;
+  # the skip still records a gate2_skip event (gate0/gate1 are always run).
+  internal_skip: false
+  internal_skip_reason: "internal audience: gate2 skipped by config"
+
+# ── Slice 11: CDI bridge + cdi.use_cpr three-state flag (default off) ─────
+# Three states:
+#   off    CDI keeps its current path (default; bridge never invoked).
+#   shadow CDI still uses the old path; CPR runs out-of-band and emits a diff
+#          (only_in_cpr / only_in_baseline / field_mismatches) for comparison.
+#          A shadow failure is wrapped (ShadowCompareError) and logged; it
+#          NEVER blocks CDI delivery.
+#   on     CDI consumes the CPR ledger. FROZEN in this slice: resolving 'on'
+#          is possible but ensure_cutover_authorized() raises
+#          CutoverNotAuthorized until owner second confirmation + a zeroed
+#          shadow diff. Do not flip without both.
+# Precedence: env CPR_USE_CPR > config cdi.use_cpr > default off.
+# Caliber for effective-contract counting: strict_effective (default;
+# 已归档 且 非无效 且 UNIQUE) | unique_include_void (UNIQUE 不剔无效;
+# explains 119 vs 116 counting differences).
+cdi:
+  use_cpr: off
+  caliber: strict_effective

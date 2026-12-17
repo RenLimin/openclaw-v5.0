@@ -1456,6 +1456,35 @@ capabilities:
     notes: "2026-12-08 三路调研（OpenAI/Anthropic/Google/AWS/LangGraph/Temporal 等），可靠性机制对照"
     supersedes: []
 
+  - id: project-delivery-ledger
+    lifecycle: stable
+    version: v1.0.0
+    name: 交付台账方法论（PDL 契约+纯校验器）
+    layer: L3
+    domain: delivery
+    authority: authoritative
+    scheduling: on_demand
+    interfaces: [ledger, pdl, validate, delivery, ledger-validate]
+    entry:
+      - "python3 -m pytest L3-business/skills/project-delivery-ledger/tests -q"
+    notes: "L4 CPR 父契约；validate_ledger 纯函数零IO，68 用例"
+    supersedes: []
+
+  - id: customer-project-register
+    lifecycle: draft
+    version: v1.0.0-slice11
+    name: 客户项目汇总台账引擎（CPR，OA×ONES 事实引擎）
+    layer: L4
+    domain: delivery
+    authority: authoritative
+    scheduling: on_demand
+    interfaces: [cpr, ledger, oa, ones, project-summary, register]
+    entry:
+      - "python3 L4-proprietary/components/customer-project-register/cpr/health.py"
+      - "python3 -m pytest L4-proprietary/components/customer-project-register/tests -q"
+    notes: "口径A有效合同=已归档且非无效；gate0/1不可跳；cdi.use_cpr 三态flag默认off，on需owner二次授权；真实ONES只读transport已通（token仅进程内存不落盘）"
+    supersedes: []
+
 # 已登记的合法一次性脚本（门禁白名单；用完即归档/清理）
 allow:
   - path: "L4-proprietary/skills/ones-browser-export/scripts/oa_workflow_ones.py"

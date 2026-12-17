@@ -1,0 +1,158 @@
+# CPR identity whitelist — Bangcle selling/contracting entities (slice 5).
+#
+# CONFIG-DRIVEN, never hardcoded as a code constant. Overridable via
+# load_entity_registry(path) / config.example.yaml (entity_registry key).
+#
+# Fields per entity:
+#   canonical_name    : authoritative name (must match OA ledger surface)
+#   aliases           : short names / surface variants (e.g. 合肥梆梆)
+#   type              : company | institute — the two must NEVER merge
+#   region            : blocking/disambiguation token (region prefix)
+#   exclude_keywords  : tokens that reject a same-family surface for THIS
+#                       entity (other regions + the other entity type marker)
+#
+# Facts: 202610 OA ledger carries 22 "梆梆" entities = 18 companies + 4
+# research institutes. They are INDEPENDENT buyers; the generic keyword
+# "梆梆" must never merge them (CPR-REQ-04, gate0).
+version: 1
+entities:
+  - canonical_name: 合肥梆梆信息科技有限公司
+    aliases: ["合肥梆梆"]
+    type: company
+    region: "合肥"
+    exclude_keywords: &company_excludes
+      ["湖北", "深圳", "福建", "云南", "天津", "广西", "成都", "杭州",
+       "北京", "厦门", "山东", "椰梆", "研究院"]
+
+  - canonical_name: 湖北梆梆安全科技有限公司
+    aliases: ["湖北梆梆"]
+    type: company
+    region: "湖北"
+    exclude_keywords: *company_excludes
+
+  - canonical_name: 深圳梆梆安全科技有限公司
+    aliases: ["深圳梆梆"]
+    type: company
+    region: "深圳"
+    exclude_keywords: *company_excludes
+
+  - canonical_name: 福建梆梆信息安全科技有限公司
+    aliases: ["福建梆梆"]
+    type: company
+    region: "福建"
+    exclude_keywords: *company_excludes
+
+  - canonical_name: 云南梆梆信息安全科技有限公司
+    aliases: ["云南梆梆"]
+    type: company
+    region: "云南"
+    exclude_keywords: *company_excludes
+
+  - canonical_name: 天津梆梆安全科技有限公司
+    aliases: ["天津梆梆"]
+    type: company
+    region: "天津"
+    exclude_keywords: *company_excludes
+
+  - canonical_name: 广西梆梆信息安全技术有限公司
+    aliases: ["广西梆梆"]
+    type: company
+    region: "广西"
+    exclude_keywords: *company_excludes
+
+  # Chengdu: TWO independent companies share the "成都梆梆" prefix.
+  # The short name is deliberately NOT an alias of either => ambiguous.
+  - canonical_name: 成都梆梆信息科技有限公司
+    aliases: ["成都梆梆信息科技"]
+    type: company
+    region: "成都"
+    exclude_keywords: *company_excludes
+
+  - canonical_name: 成都梆梆信息技术咨询服务有限公司
+    aliases: ["成都梆梆信息技术咨询", "成都梆梆咨询"]
+    type: company
+    region: "成都"
+    exclude_keywords: *company_excludes
+
+  - canonical_name: 杭州梆梆安服科技有限公司
+    aliases: ["杭州梆梆", "杭州梆梆安服"]
+    type: company
+    region: "杭州"
+    exclude_keywords: *company_excludes
+
+  # Beijing: four independent entities; only full distinctive names are
+  # aliases. The generic "北京梆梆" stays ambiguous by design.
+  - canonical_name: 北京梆梆云服科技有限公司
+    aliases: ["北京梆梆云服"]
+    type: company
+    region: "北京"
+    exclude_keywords: *company_excludes
+
+  - canonical_name: 北京梆梆安服科技有限公司
+    aliases: ["北京梆梆安服"]
+    type: company
+    region: "北京"
+    exclude_keywords: *company_excludes
+
+  - canonical_name: 北京梆梆深醒数据科技有限公司
+    aliases: ["北京梆梆深醒"]
+    type: company
+    region: "北京"
+    exclude_keywords: *company_excludes
+
+  - canonical_name: 北京梆梆青蓝科技有限公司
+    aliases: ["北京梆梆青蓝"]
+    type: company
+    region: "北京"
+    exclude_keywords: *company_excludes
+
+  - canonical_name: 厦门市梆梆科技有限公司
+    aliases: ["厦门梆梆", "厦门市梆梆"]
+    type: company
+    region: "厦门"
+    exclude_keywords: *company_excludes
+
+  - canonical_name: 椰梆金信（北京）科技有限公司
+    aliases: ["梆梆金信", "椰梆金信", "梆梆金信(北京)"]
+    type: company
+    region: "金信"
+    exclude_keywords: *company_excludes
+
+  - canonical_name: 椰梆金服（北京）科技有限公司
+    aliases: ["梆梆金服", "椰梆金服", "梆梆金服(北京)"]
+    type: company
+    region: "金服"
+    exclude_keywords: *company_excludes
+
+  - canonical_name: 山东梆梆青蓝教育科技有限公司
+    aliases: ["山东梆梆", "山东梆梆青蓝"]
+    type: company
+    region: "山东"
+    exclude_keywords: *company_excludes
+
+  # ── research institutes: type=institute, never merged with companies ──
+  - canonical_name: 上海华东电信梆梆安全研究院
+    aliases: ["华东电信梆梆安全研究院"]
+    type: institute
+    region: "上海"
+    exclude_keywords: &institute_excludes
+      ["有限公司", "信息科技", "安全科技", "信息技术", "安服", "云服",
+       "金信", "金服", "教育科技"]
+
+  - canonical_name: 中国信息通信梆梆安全研究院
+    aliases: ["信通院梆梆安全研究院"]
+    type: institute
+    region: "中国信通"
+    exclude_keywords: *institute_excludes
+
+  - canonical_name: 中国电子技术标准化梆梆安全研究院
+    aliases: ["电子标准院梆梆安全研究院"]
+    type: institute
+    region: "中国电子"
+    exclude_keywords: *institute_excludes
+
+  - canonical_name: 湖南省电子信息产业梆梆安全研究院
+    aliases: ["湖南电子信息产业梆梆安全研究院"]
+    type: institute
+    region: "湖南"
+    exclude_keywords: *institute_excludes

@@ -1,0 +1,51 @@
+{
+  "data": {
+    "tasks": [
+      {
+        "number": 900101,
+        "uuid": "SynTask900101",
+        "name": "合成任务-安全平台联调",
+        "statusCategory": "DONE",
+        "createTime": 1772673330000000,
+        "planStartDate": 1769904000000000,
+        "planEndDate": 1775800800000000,
+        "progress": 100,
+        "attachmentCount": 2,
+        "discussionCount": 1,
+        "status": { "name": "已完成", "category": "DONE" },
+        "owner": { "name": "合成张三" },
+        "issueType": { "uuid": "SynTypeTask0000", "name": "任务" },
+        "project": { "uuid": "SynProjFormal01", "name": "合成示例-安全平台正式项目 SSXM-2026-0001" },
+        "parent": null,
+        "products": [ { "uuid": "SynProdSec01", "name": "合成安全检测平台" } ]
+      },
+      {
+        "number": 900102,
+        "uuid": "SynTask900102",
+        "name": "合成任务-现场部署",
+        "statusCategory": "IN_PROGRESS",
+        "createTime": 1775800800000000,
+        "progress": 40,
+        "attachmentCount": 0,
+        "discussionCount": 3,
+        "status": { "name": "进行中", "category": "IN_PROGRESS" },
+        "owner": { "name": "合成李四" },
+        "issueType": { "uuid": "SynTypeTask0000", "name": "任务" },
+        "project": { "uuid": "SynProjFormal01", "name": "合成示例-安全平台正式项目 SSXM-2026-0001" },
+        "products": []
+      },
+      {
+        "number": 900103,
+        "uuid": "SynTask900103",
+        "name": "合成任务-字段缺失缺省校验",
+        "statusCategory": "TODO",
+        "createTime": 1779266712000000,
+        "status": null,
+        "owner": null,
+        "issueType": null,
+        "project": { "uuid": "SynProjFormal01" },
+        "products": null
+      }
+    ]
+  }
+}

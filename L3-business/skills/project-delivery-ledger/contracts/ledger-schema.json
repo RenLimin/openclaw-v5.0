@@ -1,0 +1,227 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bangcle.local/schemas/pdl/ledger-schema.json",
+  "title": "Project Delivery Ledger (PDL) — source-neutral ledger model",
+  "description": "PDL DETAIL v1.0 §3. Source ids are open; no vendor keys are fixed by L3.",
+  "type": "object",
+  "$defs": {
+    "EvidenceGrade": {
+      "type": "string",
+      "enum": ["verified", "inferred", "missing"]
+    },
+    "ResolveState": {
+      "type": "string",
+      "enum": ["resolved", "ambiguous"]
+    },
+    "ProjectType": {
+      "type": "string",
+      "enum": ["formal", "poc", "pre_sales", "supplement", "unknown"]
+    },
+    "LinkConfidence": {
+      "type": "string",
+      "enum": ["exact", "fuzzy", "none"]
+    },
+    "ObligationState": {
+      "type": "string",
+      "enum": ["done", "open"]
+    },
+    "DedupStatus": {
+      "type": "string",
+      "enum": ["unique", "duplicate_of"]
+    },
+    "Evidenced": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["grade", "source", "observed_at", "note"],
+      "properties": {
+        "grade": {"$ref": "#/$defs/EvidenceGrade"},
+        "source": {"type": ["string", "null"]},
+        "observed_at": {"type": ["string", "null"]},
+        "note": {"type": ["string", "null"]}
+      }
+    },
+    "CustomerEntity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "canonical_name", "aliases", "exclude", "resolve_state", "evidence"
+      ],
+      "properties": {
+        "canonical_name": {"type": "string"},
+        "aliases": {"type": "array", "items": {"type": "string"}},
+        "exclude": {"type": "array", "items": {"type": "string"}},
+        "resolve_state": {"$ref": "#/$defs/ResolveState"},
+        "evidence": {"$ref": "#/$defs/Evidenced"}
+      }
+    },
+    "AmbiguityReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["customer_ref", "candidates", "reasons", "exclude_hits", "evidence"],
+      "properties": {
+        "customer_ref": {"type": "string"},
+        "candidates": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/CustomerEntity"}
+        },
+        "reasons": {"type": "array", "items": {"type": "string"}},
+        "exclude_hits": {"type": "array", "items": {"type": "string"}},
+        "evidence": {"$ref": "#/$defs/Evidenced"}
+      }
+    },
+    "Contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract_no", "name", "buyer", "seller", "end_user",
+        "amount", "currency", "status",
+        "service_start", "service_end",
+        "dedup_status", "duplicate_of", "evidence", "vendor_ext"
+      ],
+      "properties": {
+        "contract_no": {"type": "string"},
+        "name": {"type": "string"},
+        "buyer": {"type": "string"},
+        "seller": {"type": "string"},
+        "end_user": {"type": "string"},
+        "amount": {"type": ["number", "null"]},
+        "currency": {"type": "string"},
+        "status": {"type": "string"},
+        "service_start": {"type": ["string", "null"]},
+        "service_end": {"type": ["string", "null"]},
+        "dedup_status": {"$ref": "#/$defs/DedupStatus"},
+        "duplicate_of": {"type": ["string", "null"]},
+        "evidence": {"$ref": "#/$defs/Evidenced"},
+        "vendor_ext": {"type": "object"}
+      }
+    },
+    "Project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "project_no", "name", "ptype", "status_raw", "year",
+        "evidence", "vendor_ext"
+      ],
+      "properties": {
+        "project_no": {"type": "string"},
+        "name": {"type": "string"},
+        "ptype": {"$ref": "#/$defs/ProjectType"},
+        "status_raw": {"type": "string"},
+        "year": {"type": ["integer", "null"]},
+        "evidence": {"$ref": "#/$defs/Evidenced"},
+        "vendor_ext": {"type": "object"}
+      }
+    },
+    "WorkItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "number", "project_no", "name", "status_raw", "owner",
+        "issue_type", "attachment_count", "discussion_count", "evidence"
+      ],
+      "properties": {
+        "number": {"type": "string"},
+        "project_no": {"type": "string"},
+        "name": {"type": "string"},
+        "status_raw": {"type": "string"},
+        "owner": {"type": ["string", "null"]},
+        "issue_type": {"type": "string"},
+        "attachment_count": {"type": "integer", "minimum": 0},
+        "discussion_count": {"type": "integer", "minimum": 0},
+        "evidence": {"$ref": "#/$defs/Evidenced"}
+      }
+    },
+    "PerformanceObligation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "obligation_no", "project_no", "name",
+        "product_line", "product_line_grade",
+        "state", "status_raw", "evidence"
+      ],
+      "properties": {
+        "obligation_no": {"type": "string"},
+        "project_no": {"type": "string"},
+        "name": {"type": "string"},
+        "product_line": {"type": ["string", "null"]},
+        "product_line_grade": {"$ref": "#/$defs/EvidenceGrade"},
+        "state": {"$ref": "#/$defs/ObligationState"},
+        "status_raw": {"type": "string"},
+        "evidence": {"$ref": "#/$defs/Evidenced"}
+      }
+    },
+    "Link": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract_no", "project_no", "confidence", "score",
+        "evidence", "matched_by", "gate1_decided"
+      ],
+      "properties": {
+        "contract_no": {"type": ["string", "null"]},
+        "project_no": {"type": ["string", "null"]},
+        "confidence": {"$ref": "#/$defs/LinkConfidence"},
+        "score": {"type": ["number", "null"]},
+        "evidence": {"$ref": "#/$defs/Evidenced"},
+        "matched_by": {"type": "array", "items": {"type": "string"}},
+        "gate1_decided": {"type": "boolean"}
+      }
+    },
+    "FetchProof": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source", "source_id", "fetched_at",
+        "page_capped", "last_page_size", "page_size",
+        "has_next_explicit", "uri"
+      ],
+      "properties": {
+        "source": {"type": "string"},
+        "source_id": {"type": "string"},
+        "fetched_at": {"type": "string"},
+        "page_capped": {"type": "boolean"},
+        "last_page_size": {"type": "integer", "minimum": 0},
+        "page_size": {"type": "integer", "minimum": 0},
+        "has_next_explicit": {"type": ["boolean", "null"]},
+        "uri": {"type": "string"}
+      }
+    },
+    "Ledger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "customer", "ambiguity", "generated_at", "spec_version",
+        "contracts", "projects", "work_items", "obligations", "links",
+        "proofs", "referenced_sources", "metrics", "quality"
+      ],
+      "properties": {
+        "customer": {"$ref": "#/$defs/CustomerEntity"},
+        "ambiguity": {
+          "oneOf": [{"$ref": "#/$defs/AmbiguityReport"}, {"type": "null"}]
+        },
+        "generated_at": {"type": "string"},
+        "spec_version": {"type": "string"},
+        "contracts": {"type": "array", "items": {"$ref": "#/$defs/Contract"}},
+        "projects": {"type": "array", "items": {"$ref": "#/$defs/Project"}},
+        "work_items": {"type": "array", "items": {"$ref": "#/$defs/WorkItem"}},
+        "obligations": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/PerformanceObligation"}
+        },
+        "links": {"type": "array", "items": {"$ref": "#/$defs/Link"}},
+        "proofs": {
+          "type": "object",
+          "description": "Keyed by source id named by L4 (open set).",
+          "additionalProperties": {"$ref": "#/$defs/FetchProof"}
+        },
+        "referenced_sources": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "metrics": {"type": "object"},
+        "quality": {"type": "object"}
+      }
+    }
+  },
+  "$ref": "#/$defs/Ledger"
+}

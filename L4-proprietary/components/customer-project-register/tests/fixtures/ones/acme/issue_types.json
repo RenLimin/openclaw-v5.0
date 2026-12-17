@@ -1,0 +1,8 @@
+{
+  "data": {
+    "issueTypes": [
+      { "uuid": "SynTypeTask0000", "name": "任务" },
+      { "uuid": "SynTypeObl0001", "name": "项目履约义务" }
+    ]
+  }
+}

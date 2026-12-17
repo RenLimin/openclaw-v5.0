@@ -1,0 +1,18 @@
+{
+  "data": {
+    "tasks": [
+      {
+        "number": 920001,
+        "uuid": "SynObl920001",
+        "name": "合成义务-POC验证归档",
+        "statusCategory": "DONE",
+        "createTime": 1768188645000000,
+        "status": { "name": "验收文件已归档", "category": "DONE" },
+        "owner": { "name": "合成王五" },
+        "issueType": { "uuid": "SynTypeObl0001", "name": "项目履约义务" },
+        "project": { "uuid": "SynProjPoc02" },
+        "products": [ { "uuid": "SynProdPoc03", "name": "合成POC环境" } ]
+      }
+    ]
+  }
+}

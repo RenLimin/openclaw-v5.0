@@ -1,0 +1,37 @@
+{
+  "data": {
+    "tasks": [
+      {
+        "number": 910001,
+        "uuid": "SynObl910001",
+        "name": "合成义务-平台交付与验收",
+        "statusCategory": "DONE",
+        "createTime": 1772673330000000,
+        "attachmentCount": 5,
+        "discussionCount": 2,
+        "status": { "name": "已完成", "category": "DONE" },
+        "owner": { "name": "合成张三" },
+        "issueType": { "uuid": "SynTypeObl0001", "name": "项目履约义务" },
+        "project": { "uuid": "SynProjFormal01" },
+        "products": [
+          { "uuid": "SynProdSec01", "name": "合成安全检测平台" },
+          { "uuid": "SynProdMon02", "name": "合成监控组件" }
+        ]
+      },
+      {
+        "number": 910002,
+        "uuid": "SynObl910002",
+        "name": "合成义务-未挂产品持续运维",
+        "statusCategory": "IN_PROGRESS",
+        "createTime": 1775800800000000,
+        "attachmentCount": 0,
+        "discussionCount": 0,
+        "status": { "name": "进行中", "category": "IN_PROGRESS" },
+        "owner": { "name": "合成李四" },
+        "issueType": { "uuid": "SynTypeObl0001", "name": "项目履约义务" },
+        "project": { "uuid": "SynProjFormal01" },
+        "products": []
+      }
+    ]
+  }
+}
