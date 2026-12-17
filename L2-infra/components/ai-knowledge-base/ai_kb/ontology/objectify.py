@@ -114,9 +114,15 @@ def stage_candidate(
     return cur.lastrowid
 
 
-def _find_entity_by_code(db, domain_id: int, code: str):
+def _find_entity_by_code(db, domain_id: int, object_type: str, code: str):
+    """O4.5：按 (domain_id, entity_type, code) 解析正式对象。
+
+    类型作用域身份——不同类型允许同码（SKU 与 product 共码合法），
+    故必须带 entity_type，不能只按 (domain_id, code)（同域共码会误判）。
+    """
     return db.execute(
-        "SELECT id FROM entity WHERE domain_id=? AND code=?", (domain_id, code)
+        "SELECT id FROM entity WHERE domain_id=? AND entity_type=? AND code=?",
+        (domain_id, object_type, code),
     ).fetchone()
 
 
@@ -163,7 +169,7 @@ def confirm_candidate(
         }
     }
 
-    existing = _find_entity_by_code(db, domain_id, object_key)
+    existing = _find_entity_by_code(db, domain_id, object_type, object_key)
     if existing:
         entity_id = existing["id"]
         db.update_entity(

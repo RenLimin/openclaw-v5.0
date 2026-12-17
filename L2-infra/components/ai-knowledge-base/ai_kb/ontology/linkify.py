@@ -46,16 +46,20 @@ def _validate_evidence(evidence: Optional[Mapping[str, Any]]) -> Dict[str, Any]:
     return dict(evidence)
 
 
-def _find_entity_by_key(db, domain_id: int, code: str):
-    """按 (domain_id, code) 复合解析正式对象；绝不用全局 code 猜（防跨域撞码）。"""
+def _find_entity_by_key(db, domain_id: int, object_type: str, code: str):
+    """O4.5：按 (domain_id, entity_type, code) 解析正式对象。
+
+    类型作用域身份：必须带 entity_type，防同域跨类型共码（SKU/product）误判。
+    """
     return db.execute(
-        "SELECT id, entity_type, status FROM entity WHERE domain_id=? AND code=?",
-        (domain_id, code),
+        "SELECT id, entity_type, status FROM entity "
+        "WHERE domain_id=? AND entity_type=? AND code=?",
+        (domain_id, object_type, code),
     ).fetchone()
 
 
 def _resolve_endpoint(db, domain_id: int, object_type: str, object_key: str) -> Dict[str, Any]:
-    ent = _find_entity_by_key(db, domain_id, object_key)
+    ent = _find_entity_by_key(db, domain_id, object_type, object_key)
     if ent is None:
         raise LinkifyError(
             f"端点对象不存在：domain={domain_id} type={object_type} key={object_key}；"

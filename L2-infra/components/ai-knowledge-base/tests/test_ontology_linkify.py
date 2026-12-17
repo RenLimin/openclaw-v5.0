@@ -296,14 +296,14 @@ def test_cross_domain_permission_filtered(seeded, registry):
 
 
 def test_bootstrap_chain_includes_v17(tmp_path):
-    """bootstrap 一键建 v8→v17 完整链，二次幂等无重复登记。"""
+    """bootstrap 一键建 v8→v18 完整链，二次幂等无重复登记。"""
     db = AIKB(str(tmp_path / "chain.db"))
     db.init_db()
     db.init_ontology_tables()
     vers = [r[0] for r in db.execute(
         "SELECT version FROM kb_migration ORDER BY version"
     ).fetchall()]
-    assert vers == [8, 9, 10, 11, 12, 13, 14, 15, 16, 17], vers
+    assert vers == [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], vers
     db.init_ontology_tables()
     vers2 = [r[0] for r in db.execute(
         "SELECT version FROM kb_migration ORDER BY version"

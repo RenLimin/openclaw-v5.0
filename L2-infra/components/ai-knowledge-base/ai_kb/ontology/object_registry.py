@@ -92,6 +92,20 @@ class ObjectRegistry:
                 f"object_type {type_code!r} 非法实例状态 {status!r}；合法 {list(ot.statuses)}"
             )
 
+    def normalize_status(self, type_code: str, raw: str) -> str:
+        """O4.5：权威库本地枚举 → 本体标准态。
+
+        raw 已是标准态 → 原样；命中 status_map → 返回标准态；否则 fail-closed。
+        """
+        ot = self.require_object_type(type_code)
+        canonical = ot.normalize_status(raw)
+        if canonical is None:
+            raise RegistryError(
+                f"object_type {type_code!r} 无法映射权威状态 {raw!r}；"
+                f"标准态 {list(ot.statuses)}，已注册映射 {list(ot.status_map)}"
+            )
+        return canonical
+
     # ---- 关系校验（fail-closed）----
     def require_link_type(self, relation_type: str) -> LinkType:
         lt = self._schema.get_link_type(relation_type)

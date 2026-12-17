@@ -10,7 +10,7 @@ business-ontology O1（DESIGN-DETAIL-business-ontology-O1-v1.0）。
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 import yaml
 
@@ -41,12 +41,20 @@ class ObjectType:
     properties: Tuple[str, ...] = ()
     statuses: Tuple[str, ...] = ("active",)
     status: str = "active"  # 注册生命周期：active/retired/draft
+    # O4.5：权威库本地枚举 → 本体标准态映射（可空；空=该类型无本地枚举适配）
+    status_map: Mapping[str, str] = field(default_factory=dict)
 
     def allows_property(self, key: str) -> bool:
         return key in self.properties
 
     def allows_instance_status(self, status: str) -> bool:
         return status in self.statuses
+
+    def normalize_status(self, raw: str) -> Optional[str]:
+        """权威库本地状态 → 本体标准态；无法映射返回 None（调用方 fail-closed）。"""
+        if raw in self.statuses:
+            return raw
+        return self.status_map.get(raw)
 
 
 @dataclass(frozen=True)
@@ -147,6 +155,16 @@ def _parse_object_types(items: Any) -> Dict[str, ObjectType]:
             raise SchemaError(f"{ctx}({code}) properties 必须是字符串列表")
         if not all(isinstance(v, str) and v for v in statuses):
             raise SchemaError(f"{ctx}({code}) statuses 必须是字符串列表")
+        raw_map = item.get("status_map") or {}
+        if not isinstance(raw_map, dict) or not all(
+            isinstance(k, str) and isinstance(v, str) for k, v in raw_map.items()
+        ):
+            raise SchemaError(f"{ctx}({code}) status_map 必须是 字符串→字符串 映射")
+        bad_targets = [v for v in raw_map.values() if v not in statuses]
+        if bad_targets:
+            raise SchemaError(
+                f"{ctx}({code}) status_map 目标态 {bad_targets} 不在 statuses {list(statuses)}"
+            )
         result[code] = ObjectType(
             code=code,
             domain=item["domain"],
@@ -157,6 +175,7 @@ def _parse_object_types(items: Any) -> Dict[str, ObjectType]:
             properties=properties,
             statuses=statuses,
             status=status,
+            status_map=dict(raw_map),
         )
     return result
 

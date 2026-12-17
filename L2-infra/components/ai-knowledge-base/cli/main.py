@@ -397,6 +397,7 @@ def _objectify_ctx(db_path, domain_code):
     db = AIKB(db_path)
     db.init_db()  # 核心表
     db.init_object_candidate_tables()  # O2：幂等建 obj_candidate / migration v16
+    db.init_entity_scoped_identity()    # O4.5 migration v18
     reg = ObjectRegistry.from_file(DEFAULT_SCHEMA_PATH)
     row = db.execute("SELECT id FROM domain WHERE code=?", (domain_code,)).fetchone()
     if row is None:
@@ -509,6 +510,7 @@ def _linkify_ctx(db_path):
     db = AIKB(db_path)
     db.init_db()  # 核心表
     db.init_link_candidate_tables()  # O3：幂等建 link_candidate / migration v17
+    db.init_entity_scoped_identity()    # O4.5 migration v18
     reg = ObjectRegistry.from_file(DEFAULT_SCHEMA_PATH)
     return db, reg
 
@@ -620,6 +622,7 @@ def _autopropose_ctx(db_path):
     db.init_db()
     db.init_object_candidate_tables()  # O2 obj_candidate
     db.init_link_candidate_tables()    # O3 link_candidate
+    db.init_entity_scoped_identity()    # O4.5 v18
     reg = ObjectRegistry.from_file(DEFAULT_SCHEMA_PATH)
     return db, reg
 
@@ -680,6 +683,45 @@ def autopropose_objects(db_path, domain_code, object_type, doc_id, pattern, prop
     except RegistryError as e:
         raise click.ClickException(str(e))
     click.echo(json.dumps(rep, ensure_ascii=False, indent=2))
+
+
+# === business-ontology O4.5: authoritative source adapters (read L4 -> staging) ===
+
+@cli.group(name='adapt')
+def adapt_group():
+    """权威源适配：只读外部权威库 → 产对象/link pending 候选（O4.5，人确认）"""
+
+
+@adapt_group.command(name='product-kb')
+@click.option('--source-db', required=True, help='L4 product_kb.db 路径（只读打开）')
+@click.option('--db-path', required=True, help='目标 ai-kb 实例库')
+@click.option('--phase', type=click.Choice(['objects', 'links', 'both']),
+              default='objects', help='objects=产对象候选；links=端点须已确认；both=先对象后link')
+@click.option('--dry-run', is_flag=True, help='只出报告，不写 staging')
+def adapt_product_kb(source_db, db_path, phase, dry_run):
+    """从 L4 product-kb 只读适配，产本体对象/link 候选（绝不自动确认）。"""
+    from ai_kb import AIKB
+    from ai_kb.ontology import ObjectRegistry, DEFAULT_SCHEMA_PATH
+    from ai_kb.ontology.adapters.product_kb_source import ProductKBSource
+    db = AIKB(db_path)
+    db.init_db()
+    db.init_object_candidate_tables()
+    db.init_link_candidate_tables()
+    db.init_entity_scoped_identity()
+    reg = ObjectRegistry.from_file(DEFAULT_SCHEMA_PATH)
+    did = db.get_or_create_domain("Product", "product", "O4.5-adapt")
+    src = ProductKBSource(source_db)
+    try:
+        out = {"phase": phase, "dry_run": dry_run}
+        if phase in ("objects", "both"):
+            out["objects"] = src.stage_object_candidates(
+                db, reg, domain_id=did, dry_run=dry_run)
+        if phase in ("links", "both"):
+            out["links"] = src.stage_link_candidates(
+                db, reg, domain_id=did, dry_run=dry_run)
+    finally:
+        src.close()  # 内含源库未变自检
+    click.echo(json.dumps(out, ensure_ascii=False, indent=2))
 
 
 def main():

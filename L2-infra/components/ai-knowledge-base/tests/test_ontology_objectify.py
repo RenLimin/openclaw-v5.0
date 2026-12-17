@@ -93,7 +93,7 @@ def test_stage_valid_is_pending(kb, registry):
     row = kb.execute("SELECT status FROM obj_candidate WHERE id=?", (cid,)).fetchone()
     assert row["status"] == "pending"
     # pending 阶段不写正式 entity
-    assert objf._find_entity_by_code(kb, kb._o2_domain_id, "P-001") is None
+    assert objf._find_entity_by_code(kb, kb._o2_domain_id, "project", "P-001") is None
 
 
 def test_stage_idempotent_upsert(kb, registry):
@@ -166,7 +166,7 @@ def test_reject_does_not_create_entity(kb, registry):
     cid = _stage_one(kb, registry, key="P-103")
     objf.reject_candidate(kb, domain_id=kb._o2_domain_id, candidate_id=cid,
                           rejected_by="rex", reason="重复项目")
-    assert objf._find_entity_by_code(kb, kb._o2_domain_id, "P-103") is None
+    assert objf._find_entity_by_code(kb, kb._o2_domain_id, "project", "P-103") is None
     with pytest.raises(ObjectifyError):
         objf.confirm_candidate(kb, registry, domain_id=kb._o2_domain_id,
                                candidate_id=cid, confirmed_by="rex")

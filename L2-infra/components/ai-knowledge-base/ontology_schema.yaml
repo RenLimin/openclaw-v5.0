@@ -26,7 +26,7 @@ object_types:
     authoritative_layer: L4
     authoritative_source: product-kb:product_category
     identity_keys: [code]
-    properties: [name, code]
+    properties: [name, code, status]
     statuses: [active, retired]
 
   - code: product
@@ -37,7 +37,14 @@ object_types:
     authoritative_source: product-kb:product
     identity_keys: [code]
     properties: [sku, price, product_line, category, status]
-    statuses: [active, draft, retired]
+    # O4.5：保留真实中文业务态（不强行压成 active/retired），原值经适配器存 evidence.source_status
+    statuses: [active, controlled, reported, retired, third_party, draft]
+    status_map:
+      正常销售: active
+      受控销售: controlled
+      报备销售: reported
+      文档归档: retired
+      第三方产品/服务: third_party
 
   - code: sku
     domain: product
@@ -48,6 +55,9 @@ object_types:
     identity_keys: [code]
     properties: [name, code, price, status]
     statuses: [active, retired]
+    status_map:
+      启用: active
+      停用: retired
 
   # ---- L4 合同域（bdms）----
   - code: contract

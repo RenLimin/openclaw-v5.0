@@ -245,7 +245,7 @@ def propose_objects_from_text(
             continue
         seen.add(key)
 
-        if _objectify._find_entity_by_code(db, domain_id, key) is not None:
+        if _objectify._find_entity_by_code(db, domain_id, object_type, key) is not None:
             skipped.append({"key": key, "reason": "entity_exists"})
             continue
         existing = db.execute(

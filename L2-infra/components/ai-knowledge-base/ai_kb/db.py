@@ -66,7 +66,7 @@ class AIKB:
             family TEXT,
             name TEXT NOT NULL,
             aliases TEXT,
-            code TEXT UNIQUE,
+            code TEXT,
             version_latest TEXT,
             status TEXT,
             summary TEXT,
@@ -74,7 +74,8 @@ class AIKB:
             created_at DATETIME,
             updated_at DATETIME,
             FOREIGN KEY (domain_id) REFERENCES domain (id),
-            FOREIGN KEY (collection_id) REFERENCES collection (id)
+            FOREIGN KEY (collection_id) REFERENCES collection (id),
+            UNIQUE (domain_id, entity_type, code)
         )
         """)
 
@@ -1159,6 +1160,100 @@ class AIKB:
         if self.get_current_migration_version() < 17:
             self.apply_migration(17, "link_candidate_staging")
 
+    def init_entity_scoped_identity(self):
+        """business-ontology O4.5 (migration v18)：entity 身份从「全局唯一 code」
+        收窄为「UNIQUE(domain_id, entity_type, code)」。
+
+        动机：真实权威库里 SKU 与所属 product 共用来源编码（193/385），全局 code
+        唯一会让跨类型同码冲突。entity 为 CREATE TABLE IF NOT EXISTS，旧库不会随
+        DDL 变更，故用 12 步表重建，**保留原 id**（kb_relation/doc_asset 等按 id
+        引用不断）。additive + idempotent，仅在 migration 版本 < 18 时执行。
+        """
+        if not self.conn:
+            self.connect()
+
+        already = self.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='entity'"
+        ).fetchone()
+        if not already:
+            # 全新库会由 init_db 直接按新 DDL 建表（见 entity 定义），此处只登记版本
+            if self.get_current_migration_version() < 18:
+                self.apply_migration(18, "entity_scoped_identity")
+            return
+
+        # 已是目标约束则幂等跳过（检测 sql_create 是否含复合 UNIQUE）
+        ddl = self.execute(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='entity'"
+        ).fetchone()[0] or ""
+        target = "UNIQUE (domain_id, entity_type, code)"
+        target_alt = "UNIQUE(domain_id, entity_type, code)"
+        if target in ddl or target_alt in ddl:
+            if self.get_current_migration_version() < 18:
+                self.apply_migration(18, "entity_scoped_identity")
+            return
+
+        if self.get_current_migration_version() >= 18:
+            # 版本已登记但表结构仍旧 → 异常，不擅自重建
+            raise RuntimeError("migration v18 已登记但 entity 仍为全局 code 唯一；需人工介入")
+
+        cur = self.conn.cursor()
+        try:
+            cur.execute("BEGIN")
+            # 冲突预检：新复合键下不允许同 (domain,type,code) 多行（历史脏数据）
+            dup = cur.execute(
+                "SELECT domain_id, entity_type, code, COUNT(*) n FROM entity "
+                "WHERE code IS NOT NULL GROUP BY domain_id, entity_type, code "
+                "HAVING n > 1 LIMIT 1"
+            ).fetchone()
+            if dup:
+                raise RuntimeError(
+                    f"entity 存在违反新复合键的重复行 domain={dup[0]} type={dup[1]} "
+                    f"code={dup[2]} n={dup[3]}；迁移中止"
+                )
+
+            before = cur.execute("SELECT COUNT(*) FROM entity").fetchone()[0]
+            cur.execute("""
+            CREATE TABLE entity_new (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                domain_id INTEGER NOT NULL,
+                collection_id INTEGER,
+                entity_type TEXT NOT NULL,
+                family TEXT,
+                name TEXT NOT NULL,
+                aliases TEXT,
+                code TEXT,
+                version_latest TEXT,
+                status TEXT,
+                summary TEXT,
+                metadata TEXT,
+                created_at DATETIME,
+                updated_at DATETIME,
+                FOREIGN KEY (domain_id) REFERENCES domain (id),
+                FOREIGN KEY (collection_id) REFERENCES collection (id),
+                UNIQUE (domain_id, entity_type, code)
+            )
+            """)
+            cur.execute("""
+            INSERT INTO entity_new (id, domain_id, collection_id, entity_type, family,
+                name, aliases, code, version_latest, status, summary, metadata,
+                created_at, updated_at)
+            SELECT id, domain_id, collection_id, entity_type, family, name, aliases,
+                code, version_latest, status, summary, metadata, created_at, updated_at
+            FROM entity
+            """)
+            after = cur.execute("SELECT COUNT(*) FROM entity_new").fetchone()[0]
+            if after != before:
+                raise RuntimeError(f"entity 重建行数不一致 {before} -> {after}；回滚")
+            cur.execute("DROP TABLE entity")
+            cur.execute("ALTER TABLE entity_new RENAME TO entity")
+            cur.execute("COMMIT")
+        except Exception:
+            cur.execute("ROLLBACK")
+            raise
+
+        self.commit()
+        self.apply_migration(18, "entity_scoped_identity")
+
     # --- Operational ontology: one-shot bootstrap for runtime entrypoints ---
     def init_ontology_tables(self):
         """Create ALL ontology tables (v8-v11) in dependency order.
@@ -1179,6 +1274,7 @@ class AIKB:
         self.init_ontology_evidence_tables()
         self.init_object_candidate_tables()
         self.init_link_candidate_tables()
+        self.init_entity_scoped_identity()
 
     # --- Migration ---
     def get_current_migration_version(self) -> int:
