@@ -221,6 +221,12 @@ class KnowledgeExtractor:
         """
         Auto extract entities and relations and add to knowledge graph in AIKB.
         Returns: (entity_ids, relation_ids)
+
+        .. deprecated:: business-ontology O4
+            死代码且已损坏：调用 AIKB 上不存在的 get_or_create_entity /
+            add_relation(confidence=)，真跑必崩；且共现硬编码的 related_to
+            未在 ontology_schema 注册。请改用 ai_kb.ontology.auto_propose
+            （只提 pending 候选、经人 confirm 落库）。O4 不接线本方法。
         """
         entities = self.extract_entities(text)
         relations = self.extract_relations(text, entities)

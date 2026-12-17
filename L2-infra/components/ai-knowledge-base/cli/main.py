@@ -610,6 +610,78 @@ def linkify_reject(db_path, candidate_id, rejected_by, reason):
                           ensure_ascii=False))
 
 
+# === business-ontology O4: auto-propose (machine proposes -> human confirms) ===
+
+def _autopropose_ctx(db_path):
+    """打开实例库（幂等建 O2/O3 staging 表）+ 装配 registry。"""
+    from ai_kb import AIKB
+    from ai_kb.ontology import ObjectRegistry, DEFAULT_SCHEMA_PATH
+    db = AIKB(db_path)
+    db.init_db()
+    db.init_object_candidate_tables()  # O2 obj_candidate
+    db.init_link_candidate_tables()    # O3 link_candidate
+    reg = ObjectRegistry.from_file(DEFAULT_SCHEMA_PATH)
+    return db, reg
+
+
+def _resolve_domain_id(db, code):
+    row = db.execute("SELECT id FROM domain WHERE code=?", (code,)).fetchone()
+    if row is None:
+        raise click.ClickException(f"domain 不存在：{code}")
+    return row["id"]
+
+
+@cli.group(name='autopropose')
+def autopropose_group():
+    """自动提议：机器产 pending 候选，人用 objectify/linkify confirm（O4）"""
+
+
+@autopropose_group.command(name='links')
+@click.option('--db-path', required=True)
+@click.option('--doc-id', type=int, required=True, help='待扫描的 doc_asset id')
+@click.option('--subject-domain', 'subject_domains', multiple=True,
+              help='限定参与词典的 domain code（可重复；不给=全部域）')
+@click.option('--proposer', default='auto')
+def autopropose_links(db_path, doc_id, subject_domains, proposer):
+    """扫描档案各 chunk，共现对象 + 命中注册 pair → 提议 pending link"""
+    from ai_kb.ontology.auto_propose import propose_from_doc
+    db, reg = _autopropose_ctx(db_path)
+    domain_ids = [_resolve_domain_id(db, c) for c in subject_domains] or None
+    try:
+        rep = propose_from_doc(db, reg, doc_id=doc_id, domain_ids=domain_ids,
+                               proposer=proposer)
+    except ValueError as e:
+        raise click.ClickException(str(e))
+    click.echo(json.dumps(rep, ensure_ascii=False, indent=2))
+
+
+@autopropose_group.command(name='objects')
+@click.option('--db-path', required=True)
+@click.option('--domain-code', '-d', required=True)
+@click.option('--type', 'object_type', required=True, help='已注册 object_type')
+@click.option('--doc-id', type=int, required=True)
+@click.option('--pattern', required=True, help=r'编号正则，如 P-\d{4}-\d+')
+@click.option('--proposer', default='auto')
+def autopropose_objects(db_path, domain_code, object_type, doc_id, pattern, proposer):
+    """扫描档案，按编号正则抽疑似新对象 → 提议 pending object"""
+    from ai_kb.ontology.auto_propose import propose_objects_from_text
+    from ai_kb.ontology.object_registry import RegistryError
+    db, reg = _autopropose_ctx(db_path)
+    domain_id = _resolve_domain_id(db, domain_code)
+    chunks = db.get_chunks_by_doc(doc_id, limit=10000)
+    if not chunks:
+        raise click.ClickException(f"doc {doc_id} 无 chunk")
+    text = "\n".join(c["text"] for c in chunks)
+    try:
+        rep = propose_objects_from_text(
+            db, reg, domain_id=domain_id, object_type=object_type, text=text,
+            pattern=pattern, source=f"auto:doc{doc_id}", proposer=proposer,
+        )
+    except RegistryError as e:
+        raise click.ClickException(str(e))
+    click.echo(json.dumps(rep, ensure_ascii=False, indent=2))
+
+
 def main():
     cli(obj={})
 
