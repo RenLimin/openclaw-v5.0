@@ -199,7 +199,7 @@ def main():
             pg.on("pageerror",lambda e: perr.append(str(e)))
             pg.on("response",lambda r: pbad.append(f"{r.status} {r.url.replace(base,'')}") if ("/api/" in r.url and r.status>=400) else None)
             for path in ["/","/overview","/report","/revenue","/revenue/compare","/forecast",
-                         "/revenue-analysis","/master-data","/dashboard","/settings","/cockpit/"]:
+                         "/revenue-analysis","/master-data","/dashboard","/settings"]:
                 try:
                     pg.goto(base+path,wait_until="networkidle",timeout=20000); pg.wait_for_timeout(600)
                 except Exception as e:

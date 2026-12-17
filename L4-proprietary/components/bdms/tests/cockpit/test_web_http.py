@@ -9,7 +9,7 @@ import sqlite3
 import subprocess
 import sys
 import time
-import urllib.request, urllib.parse
+import urllib.request, urllib.parse, urllib.error
 from datetime import date
 from pathlib import Path
 
@@ -126,10 +126,20 @@ def test_risk_list_filters_and_order(server):
     assert d["items"][0]["bi_pob_id"] == "B2"
 
 
-def test_page_html_served(server):
-    st, ctype, body = _get(server, "/cockpit/")
-    assert st == 200 and "text/html" in ctype
-    assert "交付经营驾驶舱".encode() in body
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):
+        return None
+
+
+def test_legacy_page_url_redirects(server):
+    """旧版深色页已停用：/cockpit/ 首响应必须 302->/，不再直出旧页面。"""
+    opener = urllib.request.build_opener(_NoRedirect)
+    try:
+        resp = opener.open(f"http://127.0.0.1:{server}/cockpit/", timeout=5)
+        code, loc = resp.status, resp.headers.get("Location")
+    except urllib.error.HTTPError as e:
+        code, loc = e.code, e.headers.get("Location")
+    assert code == 302 and loc == "/", f"期望 302->/，实际 {code} {loc}"
 
 
 # ── 风险三动作写 API（真实 HTTP POST，AC5 的 HTTP 闭环）──

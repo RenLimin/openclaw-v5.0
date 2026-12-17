@@ -73,7 +73,7 @@ def server(tmp_path_factory):
     subprocess.run([sys.executable, "-c", setup], env=env, check=True, cwd=str(COMP))
     port = _free_port()
     proc = subprocess.Popen(
-        [sys.executable, "-m", "uvicorn", "bdms.modules.cockpit.web.app:app",
+        [sys.executable, "-m", "uvicorn", "bdms.web.main:app",
          "--host", "127.0.0.1", "--port", str(port), "--log-level", "warning"],
         env=env, cwd=str(COMP), stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     try:
@@ -99,7 +99,7 @@ def driver():
 
 
 def test_renders_real_data_no_overflow(server, driver, tmp_path_factory):
-    driver.get(f"http://127.0.0.1:{server}/cockpit/")
+    driver.get(f"http://127.0.0.1:{server}/")
     WebDriverWait(driver, 10).until(
         EC.presence_of_element_located((By.CSS_SELECTOR, "#risks tbody tr")))
     assert "2026-06-30" in driver.find_element(By.ID, "cutoff").text
@@ -132,21 +132,29 @@ def test_renders_real_data_no_overflow(server, driver, tmp_path_factory):
 
 def test_risk_action_click_ack_real_browser(server, driver):
     """AC9 人工操作路径：真实点击「确认」→填原因→提交→状态变更并留痕。"""
-    driver.get(f"http://127.0.0.1:{server}/cockpit/")
+    driver.get(f"http://127.0.0.1:{server}/")
     WebDriverWait(driver, 10).until(
         EC.presence_of_element_located((By.CSS_SELECTOR, "#riskbody tr .rabtn.ack")))
     row = driver.find_element(By.CSS_SELECTOR, "#riskbody tr")
+    def latest_toast():
+        # 统一框架 toast.js 渲染到 #toastContainer。
+        # headless Chrome 下元素 .text 可能因动画时机返回空串，用 textContent 取值。
+        els = driver.find_elements(By.CSS_SELECTOR, "#toastContainer .toast")
+        if not els:
+            return ""
+        return driver.execute_script("return arguments[0].textContent", els[-1])
+
     # 空原因提交被前端拦截（不发请求）
     row.find_element(By.CSS_SELECTOR, ".rabtn.ack").click()
     time.sleep(0.2)
     row.find_element(By.CSS_SELECTOR, ".inlineform .go").click()
     time.sleep(0.2)
-    assert "原因" in driver.find_element(By.ID, "toast").text
-    # 填原因提交
+    assert "原因" in latest_toast(), f"空原因应提示，实际 toast={latest_toast()!r}"
+    # 填原因提交（写入隔离临时库）
     row.find_element(By.CSS_SELECTOR, ".inlineform .reason").send_keys("已线下跟进")
     row.find_element(By.CSS_SELECTOR, ".inlineform .go").click()
     time.sleep(0.8)
-    assert "已确认" in driver.find_element(By.ID, "toast").text
+    assert "已确认" in latest_toast(), f"提交成功应提示，实际 toast={latest_toast()!r}"
     # 列表刷新后该行状态变 ack，操作列不再显示 open 动作按钮
     status_txt = driver.find_element(By.CSS_SELECTOR, "#riskbody tr .rstatus").text
     assert "ack" in status_txt

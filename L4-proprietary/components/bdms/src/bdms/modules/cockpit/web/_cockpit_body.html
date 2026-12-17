@@ -193,7 +193,9 @@ async function loadRisks(){
     });
   });
 }
-function showToast(msg,err){const t=document.getElementById("toast");t.textContent=msg;t.className=err?"toast err":"toast";t.style.display="block";clearTimeout(window.__tt);window.__tt=setTimeout(()=>t.style.display="none",2600);}
+/* Toast 统一走 web-common toast.js（window.Toast）；其第二参为类型，勿再用旧式 (msg,bool)。
+   独立壳（已停用，仅兜底）无 toast.js 时退回内联 #toast。 */
+if(!window.Toast){window.Toast={};["success","error","warning","info"].forEach(function(k){window.Toast[k]=function(m){var t=document.getElementById("toast");if(t){t.textContent=m;t.style.display="block";}};});}
 
 document.getElementById("riskbody").addEventListener("click",async e=>{
   const btn=e.target.closest(".rabtn");if(!btn)return;
@@ -207,9 +209,9 @@ document.getElementById("riskbody").addEventListener("click",async e=>{
   td.appendChild(form);form.querySelector(".reason").focus();
   form.querySelector(".go").onclick=async()=>{
     const reason=form.querySelector(".reason").value.trim();
-    if(!reason){showToast("请填写原因",true);return;}
+    if(!reason){Toast.warning("请填写原因");return;}
     const until=needDate?form.querySelector(".until").value:"";
-    if(needDate&&!until){showToast("忽略必须选到期日",true);return;}
+    if(needDate&&!until){Toast.warning("忽略必须选到期日");return;}
     const operator=document.getElementById("operator")?.value.trim()||"Rex";
     try{
       const resp=await fetch(`/cockpit/api/risks/${encodeURIComponent(key)}/action`,{
@@ -217,9 +219,9 @@ document.getElementById("riskbody").addEventListener("click",async e=>{
         body:JSON.stringify({action:act,operator,reason,suppress_until:until||null})});
       if(!resp.ok){const d=await resp.json().catch(()=>({}));const dt=d.detail;
         throw new Error(typeof dt==="string"?dt:(dt?JSON.stringify(dt):String(resp.status)));}
-      showToast("已"+({ack:"确认",escalate:"升级",suppress:"忽略"})[act]);
+      Toast.success("已"+({ack:"确认",escalate:"升级",suppress:"忽略"})[act]);
       await loadRisks();
-    }catch(err){showToast("失败: "+err.message,true);}
+    }catch(err){Toast.error("失败: "+err.message);}
   };
 });
 
@@ -245,7 +247,7 @@ async function loadKA(allYears){
           <p class="muted">${rl.total} 条在手风险（该客户）</p>
           <table><thead><tr><th>级</th><th>规则</th><th>履约项</th><th>状态</th><th>命中</th></tr></thead><tbody>`+
           rl.items.map(x=>`<tr><td class="lvl-${esc(x.level)}">${esc(x.level)}</td><td class="muted">${esc(x.rule_code)}</td><td>${esc(x.pob_title)}</td><td>${esc(x.current_status)}</td><td>${x.hit_count}</td></tr>`).join("")+"</tbody></table>");
-      }catch(err){showToast("加载失败: "+err.message,true);}
+      }catch(err){Toast.error("加载失败: "+err.message);}
     });
   });
 }
@@ -273,15 +275,15 @@ async function loadMP(){
 }
 document.getElementById("mpadd").onclick=async()=>{
   const product_name=document.getElementById("mpname").value.trim();
-  if(!product_name){showToast("请填写产品名",true);return;}
+  if(!product_name){Toast.warning("请填写产品名");return;}
   const body={product_name,match_mode:document.getElementById("mpmode").value,
     note:document.getElementById("mpnote").value.trim(),
     designated_by:document.getElementById("mpoperator").value.trim()||"Rex",year:2026};
   const r=await fetch("/cockpit/api/mature-products",{method:"POST",
     headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-  if(!r.ok){const e=await r.json().catch(()=>({}));showToast("失败: "+(e.detail||r.status),true);return;}
+  if(!r.ok){const e=await r.json().catch(()=>({}));Toast.error("失败: "+(e.detail||r.status));return;}
   document.getElementById("mpname").value="";document.getElementById("mpnote").value="";
-  showToast("已加入清单");loadMP();
+  Toast.success("已加入清单");loadMP();
 };
 document.querySelector("#mp tbody").addEventListener("click",async e=>{
   const btn=e.target.closest("[data-revoke]");if(!btn)return;
@@ -289,19 +291,19 @@ document.querySelector("#mp tbody").addEventListener("click",async e=>{
   const operator=document.getElementById("mpoperator").value.trim()||"Rex";
   const r=await fetch(`/cockpit/api/mature-products/${id}/revoke`,{method:"POST",
     headers:{"Content-Type":"application/json"},body:JSON.stringify({operator})});
-  if(!r.ok){showToast("撤销失败 "+r.status,true);return;}
-  showToast("已撤销");loadMP();
+  if(!r.ok){Toast.error("撤销失败 "+r.status);return;}
+  Toast.success("已撤销");loadMP();
 });
 document.getElementById("mprecompute").onclick=async()=>{
   const btn=document.getElementById("mprecompute");btn.disabled=true;btn.textContent="重算中…";
   try{
     const r=await fetch("/cockpit/api/bclass/recompute",{method:"POST"});
     const d=await r.json();
-    if(!r.ok){showToast("重算失败: "+(d.detail||r.status),true);return;}
-    showToast(`重算完成 cutoff=${d.cutoff} K7=${(d.K7.value*100).toFixed(1)}%`);
+    if(!r.ok){Toast.error("重算失败: "+(d.detail||r.status));return;}
+    Toast.success(`重算完成 cutoff=${d.cutoff} K7=${(d.K7.value*100).toFixed(1)}%`);
     const kb=await get("/cockpit/api/kpis");
     renderKpis(kb.items);
-  }catch(err){showToast("重算失败: "+err.message,true);}
+  }catch(err){Toast.error("重算失败: "+err.message);}
   finally{btn.disabled=false;btn.textContent="重算 K6/K7/K15";}
 };
 loadMP();

@@ -13,6 +13,7 @@ import subprocess
 import sys
 import time
 import urllib.request
+import urllib.error
 from datetime import date
 from pathlib import Path
 
@@ -135,14 +136,20 @@ def test_overview_serves_legacy_home(server):
     assert 'id="sys-status"' in html
 
 
-def test_standalone_cockpit_preserved(server):
-    st, ctype, body = _get(server, "/cockpit/")
-    assert st == 200 and "text/html" in ctype
-    html = body.decode()
-    assert "交付经营驾驶舱" in html
-    # standalone 有自己的深色 header + 返回链接，无系统侧栏
-    assert 'class="sidebar"' not in html
-    assert "返回交付管理系统" in html
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):
+        return None  # 不跟随，保留首响应
+
+
+def test_legacy_cockpit_url_redirects_to_home(server):
+    """旧版独立深色驾驶舱已停用：/cockpit(/)->302 统一首页 /。"""
+    opener = urllib.request.build_opener(_NoRedirect)
+    try:
+        resp = opener.open(f"http://127.0.0.1:{server}/cockpit/", timeout=5)
+        code, loc = resp.status, resp.headers.get("Location")
+    except urllib.error.HTTPError as e:
+        code, loc = e.code, e.headers.get("Location")
+    assert code == 302 and loc == "/", f"期望 302->/，实际 {code} {loc}"
 
 
 def test_cockpit_apis_on_main_port(server):

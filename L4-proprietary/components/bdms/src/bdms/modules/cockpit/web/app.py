@@ -1,7 +1,7 @@
 """驾驶舱独立 FastAPI 子应用（M4）。
 
 端点（全部只读；写动作 ack/escalate/suppress 一期不暴露 HTTP，留 CLI/后续）：
-  GET /cockpit/                 单页总览
+  GET /cockpit/                 （已停用）302 → 统一首页 /
   GET /cockpit/api/overview     九级分布 + 风险汇总
   GET /cockpit/api/kpis         受控指标注册表 + 最近期值
   GET /cockpit/api/risks        风险清单（level/status/rule/key/分页）
@@ -11,12 +11,10 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
-from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
-from fastapi.responses import HTMLResponse, JSONResponse
-from fastapi.templating import Jinja2Templates
+from fastapi.responses import JSONResponse, RedirectResponse
 from starlette.requests import Request as _Request
 
 from bdms.core import db as _db
@@ -41,8 +39,6 @@ class MatureProductIn(BaseModel):
 class MatureRevokeIn(BaseModel):
     operator: str = "Rex"
 
-_TEMPLATES_DIR = Path(__file__).resolve().parent
-_templates = Jinja2Templates(directory=str(_TEMPLATES_DIR))
 
 
 def init_cockpit_schema(conn) -> None:
@@ -201,13 +197,15 @@ def create_app() -> FastAPI:
         finally:
             conn.close()
 
-    @app.get("/cockpit/", response_class=HTMLResponse)
+    # 旧版独立深色驾驶舱已并入统一框架首页 "/"（见 cockpit.html）。
+    # 旧地址 302 到统一首页，避免书签死链并彻底停用旧 UI；数据接口 /cockpit/api/* 保留。
+    @app.get("/cockpit/", include_in_schema=False)
     def page(request: _Request):
-        return _templates.TemplateResponse(request, "page.html")
+        return RedirectResponse(url="/", status_code=302)
 
-    @app.get("/cockpit", response_class=HTMLResponse)
+    @app.get("/cockpit", include_in_schema=False)
     def page_slash(request: _Request):
-        return _templates.TemplateResponse(request, "page.html")
+        return RedirectResponse(url="/", status_code=302)
 
     return app
 
