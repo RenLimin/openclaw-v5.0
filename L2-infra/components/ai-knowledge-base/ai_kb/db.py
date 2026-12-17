@@ -1122,6 +1122,43 @@ class AIKB:
         if self.get_current_migration_version() < 16:
             self.apply_migration(16, "object_candidate_staging")
 
+    def init_link_candidate_tables(self):
+        """business-ontology O3：跨域类型化 link 候选暂存表。
+
+        与 O2 obj_candidate 同范式；confirm 后经应用层幂等去重落 kb_relation。
+        additive + idempotent，登记 migration v17。
+        """
+        if not self.conn:
+            self.connect()
+        self.execute("""
+        CREATE TABLE IF NOT EXISTS link_candidate (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            subject_domain_id INTEGER NOT NULL,
+            subject_type TEXT NOT NULL,
+            subject_key TEXT NOT NULL,
+            relation_type TEXT NOT NULL,
+            object_domain_id INTEGER NOT NULL,
+            object_type TEXT NOT NULL,
+            object_key TEXT NOT NULL,
+            evidence_json TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending',
+            proposer TEXT,
+            created_at DATETIME NOT NULL,
+            confirmed_at DATETIME,
+            confirmed_by TEXT,
+            reject_reason TEXT,
+            UNIQUE(subject_domain_id, subject_type, subject_key,
+                   relation_type, object_domain_id, object_type, object_key)
+        )
+        """)
+        self.execute("""
+        CREATE INDEX IF NOT EXISTS idx_link_candidate_status
+        ON link_candidate (subject_domain_id, status)
+        """)
+        self.commit()
+        if self.get_current_migration_version() < 17:
+            self.apply_migration(17, "link_candidate_staging")
+
     # --- Operational ontology: one-shot bootstrap for runtime entrypoints ---
     def init_ontology_tables(self):
         """Create ALL ontology tables (v8-v11) in dependency order.
@@ -1141,6 +1178,7 @@ class AIKB:
         self.init_ontology_eval_tables()
         self.init_ontology_evidence_tables()
         self.init_object_candidate_tables()
+        self.init_link_candidate_tables()
 
     # --- Migration ---
     def get_current_migration_version(self) -> int:

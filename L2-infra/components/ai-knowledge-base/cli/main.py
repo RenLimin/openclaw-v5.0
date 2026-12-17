@@ -157,10 +157,16 @@ def ingest(action, db_path, domain_code, file, dir, collection_id):
 @click.option('--top-k', '-k', help='Number of results', default=5)
 @click.option('--format', '-f', type=click.Choice(['json', 'markdown']), default='markdown')
 @click.option('--include-expired', help='Include expired entities', is_flag=True)
-def query(question, db_path, domain_code, top_k, format, include_expired):
+@click.option('--use-graph', help='Use GraphRAG enhanced search', is_flag=True)
+@click.option('--start-entity', help='Starting entity name for graph expansion')
+@click.option('--cross-domain', help='Cross-domain graph search (requires --use-graph + --start-entity)', is_flag=True)
+def query(question, db_path, domain_code, top_k, format, include_expired,
+          use_graph, start_entity, cross_domain):
     """Query the knowledge base"""
     service = AIKBService(db_path, domain_code, include_expired=include_expired)
-    result = service.query(question, top_k=top_k, format=format)
+    result = service.query(question, top_k=top_k, format=format,
+                           use_graph=use_graph, start_entity=start_entity,
+                           cross_domain=cross_domain)
     if format == 'markdown':
         click.echo(result.get('markdown', json.dumps(result, indent=2)))
     else:
@@ -489,6 +495,116 @@ def objectify_reject(db_path, domain_code, candidate_id, rejected_by, reason):
         reject_candidate(db, domain_id=domain_id, candidate_id=candidate_id,
                          rejected_by=rejected_by, reason=reason)
     except ObjectifyError as e:
+        raise click.ClickException(str(e))
+    click.echo(json.dumps({"rejected": True, "candidate_id": candidate_id},
+                          ensure_ascii=False))
+
+
+# === business-ontology O3: linkify pipeline (stage -> confirm/reject) ===
+
+def _linkify_ctx(db_path):
+    """打开实例库（幂等建表）+ 装配 registry。link 可跨 domain，无需 domain_code。"""
+    from ai_kb import AIKB
+    from ai_kb.ontology import ObjectRegistry, DEFAULT_SCHEMA_PATH
+    db = AIKB(db_path)
+    db.init_db()  # 核心表
+    db.init_link_candidate_tables()  # O3：幂等建 link_candidate / migration v17
+    reg = ObjectRegistry.from_file(DEFAULT_SCHEMA_PATH)
+    return db, reg
+
+
+@cli.group(name='linkify')
+def linkify_group():
+    """跨域类型化 Link 管线：候选 stage/confirm/reject/list（business-ontology O3）"""
+
+
+@linkify_group.command(name='stage')
+@click.option('--db-path', required=True)
+@click.option('--subject-domain', required=True, help='主体 domain code')
+@click.option('--subject-type', required=True, help='主体 object_type（已注册）')
+@click.option('--subject-key', required=True, help='主体对象身份键值')
+@click.option('--relation', 'relation_type', required=True, help='link_type（已注册）')
+@click.option('--object-domain', required=True, help='客体 domain code')
+@click.option('--object-type', required=True, help='客体 object_type（已注册）')
+@click.option('--object-key', required=True, help='客体对象身份键值')
+@click.option('--evidence-json', required=True, help='溯源 JSON，至少含 source')
+@click.option('--proposer', default='manual')
+def linkify_stage(db_path, subject_domain, subject_type, subject_key,
+                  relation_type, object_domain, object_type, object_key,
+                  evidence_json, proposer):
+    """提出 link 候选（pending，fail-closed 校验）"""
+    from ai_kb.ontology.linkify import stage_link, LinkifyError
+    from ai_kb.ontology.object_registry import RegistryError
+    try:
+        evidence = json.loads(evidence_json)
+    except json.JSONDecodeError as e:
+        raise click.ClickException(f"--evidence-json 非法 JSON：{e}")
+    db, reg = _linkify_ctx(db_path)
+    def _dom(code):
+        row = db.execute("SELECT id FROM domain WHERE code=?", (code,)).fetchone()
+        if row is None:
+            raise click.ClickException(f"domain 不存在：{code}")
+        return row["id"]
+    try:
+        cid = stage_link(
+            db, reg,
+            subject={"domain_id": _dom(subject_domain), "type": subject_type,
+                     "key": subject_key},
+            relation_type=relation_type,
+            object={"domain_id": _dom(object_domain), "type": object_type,
+                    "key": object_key},
+            evidence=evidence, proposer=proposer,
+        )
+    except (RegistryError, LinkifyError) as e:
+        raise click.ClickException(str(e))
+    click.echo(json.dumps({"staged": True, "candidate_id": cid,
+                           "relation_type": relation_type,
+                           "subject_key": subject_key, "object_key": object_key},
+                          ensure_ascii=False))
+
+
+@linkify_group.command(name='list')
+@click.option('--db-path', required=True)
+@click.option('--status', type=click.Choice(['pending', 'confirmed', 'rejected']),
+              default=None)
+def linkify_list(db_path, status):
+    """列出 link 候选（确认队列）"""
+    from ai_kb.ontology.linkify import list_links
+    db, reg = _linkify_ctx(db_path)
+    rows = list_links(db, status=status)
+    click.echo(json.dumps(rows, ensure_ascii=False, indent=2))
+
+
+@linkify_group.command(name='confirm')
+@click.option('--db-path', required=True)
+@click.option('--id', 'candidate_id', type=int, required=True)
+@click.option('--by', 'confirmed_by', required=True)
+def linkify_confirm(db_path, candidate_id, confirmed_by):
+    """确认 link 候选 → 幂等落 kb_relation（去重防重复边）"""
+    from ai_kb.ontology.linkify import confirm_link, LinkifyError
+    from ai_kb.ontology.object_registry import RegistryError
+    db, reg = _linkify_ctx(db_path)
+    try:
+        out = confirm_link(db, reg, candidate_id=candidate_id,
+                           confirmed_by=confirmed_by)
+    except (RegistryError, LinkifyError) as e:
+        raise click.ClickException(str(e))
+    click.echo(json.dumps({"confirmed": True, **out}, ensure_ascii=False))
+
+
+@linkify_group.command(name='reject')
+@click.option('--db-path', required=True)
+@click.option('--id', 'candidate_id', type=int, required=True)
+@click.option('--by', 'rejected_by', required=True)
+@click.option('--reason', required=True)
+def linkify_reject(db_path, candidate_id, rejected_by, reason):
+    """驳回 link 候选（不落边）"""
+    from ai_kb.ontology.linkify import reject_link, LinkifyError
+    db, reg = _linkify_ctx(db_path)
+    try:
+        reject_link(db, candidate_id=candidate_id, rejected_by=rejected_by,
+                    reason=reason)
+    except LinkifyError as e:
         raise click.ClickException(str(e))
     click.echo(json.dumps({"rejected": True, "candidate_id": candidate_id},
                           ensure_ascii=False))

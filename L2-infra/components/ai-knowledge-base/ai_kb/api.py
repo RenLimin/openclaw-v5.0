@@ -54,7 +54,8 @@ class AIKBService:
     # === Core Query API ===
 
     def query(self, question: str, top_k: int = 5, use_graph: bool = False,
-              start_entity: Optional[str] = None, format: str = 'json', include_expired: bool = False) -> Dict:
+              start_entity: Optional[str] = None, format: str = 'json',
+              include_expired: bool = False, cross_domain: bool = False) -> Dict:
         """
         Query the knowledge base and return answers WITH source references.
         Source attribution is MANDATORY — no answer without traceable sources.
@@ -66,14 +67,23 @@ class AIKBService:
             start_entity: Starting entity name for graph expansion
             format: 'json' (structured) or 'markdown' (human-readable)
             include_expired: Whether to include expired entities in results
+            cross_domain: Whether to use cross-domain graph search
+                (only when use_graph and start_entity are set)
         
         Returns:
             Dict with answer + sources + confidence
         """
         if use_graph and start_entity:
-            results = self.graph.graph_enhanced_search(
-                self.domain_id, question, start_entity, top_k=top_k, include_expired=include_expired
-            )
+            if cross_domain:
+                results = self.graph.graph_enhanced_search_cross_domain(
+                    question, start_entity, top_k=top_k,
+                    include_expired=include_expired,
+                    permission_checker=self.perms, user_attrs=self.user_attrs,
+                )
+            else:
+                results = self.graph.graph_enhanced_search(
+                    self.domain_id, question, start_entity, top_k=top_k, include_expired=include_expired
+                )
         else:
             if include_expired != self.search.include_expired:
                 # Rebuild search with requested expired setting

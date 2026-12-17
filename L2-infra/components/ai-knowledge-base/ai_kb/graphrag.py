@@ -122,6 +122,109 @@ class GraphRAG:
         else:
             return all_results[:top_k]
 
+    def graph_enhanced_search_cross_domain(
+        self, query: str, start_entity_name: str, top_k: int = 5,
+        include_expired: bool = False,
+        permission_checker=None, user_attrs=None,
+    ) -> List[Dict]:
+        """跨域图增强检索（business-ontology O3 §3.3）。
+
+        与 graph_enhanced_search 的区别：扩展得到跨域实体 id 集合后，
+        按实体 id 直接取关联文档 chunk（doc_asset.entity_id IN (...)），
+        不再被单一 domain_id 过滤——让 contract→product 这类跨域 link
+        的终点档案可被检出。权限/expired 语义与单域路径一致。
+
+        混合策略：实体关联文档召回（channel='graph'）+ 向量召回，
+        按相关性排序（向量分 x0.5 与图召回分混合），取 top_k。
+        """
+        from .db import AIKB  # noqa: F401  (类型提示用)
+        from .search import HybridSearch
+
+        if not start_entity_name:
+            raise ValueError("cross-domain 图检索必须提供 start_entity_name")
+
+        # 1. 解析起点实体 → 跨域 BFS 扩展
+        #    （不限定 domain：expand_related_entities 按实体 id 双向扩展）
+        start_row = self.kb.execute(
+            "SELECT id, domain_id FROM entity WHERE name=? "
+            "ORDER BY id LIMIT 1",
+            (start_entity_name,),
+        ).fetchone()
+        if not start_row:
+            # 兜底：按别名匹配
+            start_row = self.kb.execute(
+                "SELECT id, domain_id FROM entity WHERE aliases LIKE ? "
+                "ORDER BY id LIMIT 1",
+                (f"%{start_entity_name}%",),
+            ).fetchone()
+        if not start_row:
+            return []
+
+        related_ids = self.expand_related_entities(start_row["id"], max_depth=2)
+        related_ids.add(start_row["id"])
+
+        # 2. 向量召回（对查询本身，跨域实体也能命中——向量不分 domain）
+        hs = HybridSearch(self.kb, start_row["domain_id"], include_expired=include_expired)
+        vec_results = hs.search(query, top_k=top_k * 3)
+        vec_by_entity = {}
+        for r in vec_results:
+            eid = r["entity"]["id"]
+            if eid in related_ids:
+                vec_by_entity.setdefault(eid, []).append(r)
+
+        # 3. 图召回：related_ids 关联的文档 chunk
+        graph_recall = []
+        seen = set()
+        if related_ids:
+            placeholders = ",".join("?" * len(related_ids))
+            docs = self.kb.execute(
+                f"SELECT da.* FROM doc_asset da "
+                f"WHERE da.entity_id IN ({placeholders})",
+                tuple(related_ids),
+            ).fetchall()
+            for doc in docs:
+                ent = self.kb.get_entity(doc["entity_id"])
+                if not ent:
+                    continue
+                if not include_expired and ent["status"] == "expired":
+                    continue
+                if permission_checker and not permission_checker.can_access_doc(
+                    user_attrs or {}, doc["permissions"]
+                ):
+                    continue
+                for chunk in self.kb.get_chunks_by_doc(doc["id"], 3):
+                    if chunk["id"] in seen:
+                        continue
+                    seen.add(chunk["id"])
+                    graph_recall.append({
+                        "entity": dict(ent),
+                        "doc": dict(doc),
+                        "chunk": dict(chunk),
+                        "similarity": 0.8,
+                        "channel": "graph",
+                    })
+
+        # 4. 混合排序：向量命中优先（更相关），图召回兜底
+        merged = list(graph_recall)
+        for r in vec_by_entity.values():
+            for vr in r:
+                merged.append(vr)
+
+        # 按 (channel 权重, similarity) 排序：向量 1.0 vs 图 0.8，向量优先
+        merged.sort(key=lambda r: (0 if r.get("channel") == "vector" else 1,
+                                   -float(r["similarity"])))
+        out = []
+        seen_chunk = set()
+        for r in merged:
+            cid = r["chunk"]["id"]
+            if cid in seen_chunk:
+                continue
+            seen_chunk.add(cid)
+            out.append(r)
+            if len(out) >= top_k:
+                break
+        return out
+
     def extract_entities_and_relations(self, text: str, llm_client) -> List[Dict]:
         """Use LLM to extract entities and relations from text.
         Caller provides llm_client that accepts prompt and returns structured output.
