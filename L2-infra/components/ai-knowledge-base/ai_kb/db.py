@@ -1087,6 +1087,41 @@ class AIKB:
         if self.get_current_migration_version() < 15:
             self.apply_migration(15, "write_evidence_boundary")
 
+    def init_object_candidate_tables(self):
+        """business-ontology O2：对象化 staging 表（档案→候选→人确认→正式对象）。
+
+        正式对象落既有 entity/entity_attr；本方法只建候选暂存表。
+        additive + idempotent，登记 migration v16。
+        """
+        if not self.conn:
+            self.connect()
+        self.execute("""
+        CREATE TABLE IF NOT EXISTS obj_candidate (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            domain_id INTEGER NOT NULL,
+            object_type TEXT NOT NULL,
+            object_key TEXT NOT NULL,
+            display_name TEXT NOT NULL,
+            attrs_json TEXT,
+            evidence_json TEXT NOT NULL,
+            source_doc_id INTEGER,
+            status TEXT NOT NULL DEFAULT 'pending',
+            proposer TEXT,
+            created_at DATETIME NOT NULL,
+            confirmed_at DATETIME,
+            confirmed_by TEXT,
+            reject_reason TEXT,
+            UNIQUE(domain_id, object_type, object_key)
+        )
+        """)
+        self.execute("""
+        CREATE INDEX IF NOT EXISTS idx_obj_candidate_status
+        ON obj_candidate (domain_id, status)
+        """)
+        self.commit()
+        if self.get_current_migration_version() < 16:
+            self.apply_migration(16, "object_candidate_staging")
+
     # --- Operational ontology: one-shot bootstrap for runtime entrypoints ---
     def init_ontology_tables(self):
         """Create ALL ontology tables (v8-v11) in dependency order.
@@ -1105,6 +1140,7 @@ class AIKB:
         self.init_ontology_marking_tables()
         self.init_ontology_eval_tables()
         self.init_ontology_evidence_tables()
+        self.init_object_candidate_tables()
 
     # --- Migration ---
     def get_current_migration_version(self) -> int:

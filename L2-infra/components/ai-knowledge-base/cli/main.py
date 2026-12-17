@@ -382,6 +382,118 @@ def ontology_schema_export(fmt, schema_file):
         click.echo(_yaml.safe_dump(payload, allow_unicode=True, sort_keys=False))
 
 
+# === business-ontology O2: objectify pipeline (stage -> confirm/reject) ===
+
+def _objectify_ctx(db_path, domain_code):
+    """打开实例库（幂等建表）+ 解析 domain_id + 装配 registry。"""
+    from ai_kb import AIKB
+    from ai_kb.ontology import ObjectRegistry, DEFAULT_SCHEMA_PATH
+    db = AIKB(db_path)
+    db.init_db()  # 核心表
+    db.init_object_candidate_tables()  # O2：幂等建 obj_candidate / migration v16
+    reg = ObjectRegistry.from_file(DEFAULT_SCHEMA_PATH)
+    row = db.execute("SELECT id FROM domain WHERE code=?", (domain_code,)).fetchone()
+    if row is None:
+        raise click.ClickException(f"domain 不存在：{domain_code}（请先 instance/domain 创建）")
+    return db, reg, row["id"]
+
+
+@cli.group(name='objectify')
+def objectify_group():
+    """对象化管线：候选 stage/confirm/reject/list（business-ontology O2）"""
+
+
+@objectify_group.command(name='stage')
+@click.option('--db-path', required=True)
+@click.option('--domain-code', '-d', required=True)
+@click.option('--type', 'object_type', required=True, help='已注册 object_type，如 project')
+@click.option('--key', 'object_key', required=True, help='身份键值，如项目编号')
+@click.option('--name', 'display_name', required=True)
+@click.option('--attr', 'attrs', multiple=True, help='key=value，可重复')
+@click.option('--evidence-json', required=True, help='溯源 JSON，至少含 source')
+@click.option('--source-doc-id', type=int, default=None)
+@click.option('--proposer', default='manual')
+@click.option('--status', 'instance_status', default='active', help='实例状态')
+def objectify_stage(db_path, domain_code, object_type, object_key, display_name,
+                    attrs, evidence_json, source_doc_id, proposer, instance_status):
+    """提出候选（pending，fail-closed 校验）"""
+    from ai_kb.ontology.objectify import stage_candidate, ObjectifyError
+    from ai_kb.ontology.object_registry import RegistryError
+    parsed = {}
+    for kv in attrs:
+        if '=' not in kv:
+            raise click.ClickException(f"--attr 须为 key=value：{kv}")
+        k, v = kv.split('=', 1)
+        parsed[k] = v
+    try:
+        evidence = json.loads(evidence_json)
+    except json.JSONDecodeError as e:
+        raise click.ClickException(f"--evidence-json 非法 JSON：{e}")
+    db, reg, domain_id = _objectify_ctx(db_path, domain_code)
+    try:
+        cid = stage_candidate(
+            db, reg, domain_id=domain_id, object_type=object_type,
+            object_key=object_key, display_name=display_name, attrs=parsed,
+            evidence=evidence, source_doc_id=source_doc_id, proposer=proposer,
+            instance_status=instance_status,
+        )
+    except (RegistryError, ObjectifyError) as e:
+        raise click.ClickException(str(e))
+    click.echo(json.dumps({"staged": True, "candidate_id": cid,
+                           "object_type": object_type, "object_key": object_key},
+                          ensure_ascii=False))
+
+
+@objectify_group.command(name='list')
+@click.option('--db-path', required=True)
+@click.option('--domain-code', '-d', required=True)
+@click.option('--status', type=click.Choice(['pending', 'confirmed', 'rejected']),
+              default=None)
+def objectify_list(db_path, domain_code, status):
+    """列出候选（确认队列）"""
+    from ai_kb.ontology.objectify import list_candidates
+    db, reg, domain_id = _objectify_ctx(db_path, domain_code)
+    rows = list_candidates(db, domain_id=domain_id, status=status)
+    click.echo(json.dumps(rows, ensure_ascii=False, indent=2))
+
+
+@objectify_group.command(name='confirm')
+@click.option('--db-path', required=True)
+@click.option('--domain-code', '-d', required=True)
+@click.option('--id', 'candidate_id', type=int, required=True)
+@click.option('--by', 'confirmed_by', required=True)
+def objectify_confirm(db_path, domain_code, candidate_id, confirmed_by):
+    """确认候选 → 落正式对象（幂等）"""
+    from ai_kb.ontology.objectify import confirm_candidate, ObjectifyError
+    from ai_kb.ontology.object_registry import RegistryError
+    db, reg, domain_id = _objectify_ctx(db_path, domain_code)
+    try:
+        out = confirm_candidate(db, reg, domain_id=domain_id,
+                                candidate_id=candidate_id, confirmed_by=confirmed_by)
+    except (RegistryError, ObjectifyError) as e:
+        raise click.ClickException(str(e))
+    click.echo(json.dumps({"confirmed": True, **out}, ensure_ascii=False))
+
+
+@objectify_group.command(name='reject')
+@click.option('--db-path', required=True)
+@click.option('--domain-code', '-d', required=True)
+@click.option('--id', 'candidate_id', type=int, required=True)
+@click.option('--by', 'rejected_by', required=True)
+@click.option('--reason', required=True)
+def objectify_reject(db_path, domain_code, candidate_id, rejected_by, reason):
+    """驳回候选"""
+    from ai_kb.ontology.objectify import reject_candidate, ObjectifyError
+    db, reg, domain_id = _objectify_ctx(db_path, domain_code)
+    try:
+        reject_candidate(db, domain_id=domain_id, candidate_id=candidate_id,
+                         rejected_by=rejected_by, reason=reason)
+    except ObjectifyError as e:
+        raise click.ClickException(str(e))
+    click.echo(json.dumps({"rejected": True, "candidate_id": candidate_id},
+                          ensure_ascii=False))
+
+
 def main():
     cli(obj={})
 

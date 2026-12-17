@@ -71,6 +71,17 @@ object_types:
     properties: [file_name, format, md5]
     statuses: [active, expired]
 
+  # ---- L3 项目域（PDL project-delivery-ledger，O2 首域）----
+  - code: project
+    domain: project
+    description: 项目（结构化源 PDL；O2 起经 staging 人确认后入本体）
+    status: active
+    authoritative_layer: L3
+    authoritative_source: pdl:project
+    identity_keys: [project_no]
+    properties: [name, ptype, status, year]
+    statuses: [active, completed, suspended]
+
 link_types:
   # 多态 belongs_to：用显式 pairs 精确声明每一种合法端点组合
   - code: belongs_to
