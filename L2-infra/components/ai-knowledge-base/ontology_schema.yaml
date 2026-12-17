@@ -1,0 +1,99 @@
+# 业务本体对象模型注册（Object/Link Type Registry）—— 唯一事实源
+# business-ontology O1（DESIGN-DETAIL-business-ontology-O1-v1.0）
+#
+# 约束：
+# - object_type / link_type 必须先在此注册，写路径方可使用（fail-closed）。
+# - 权威在 L4，L2 只存对象指针与 link；authoritative_source 指明真值库表。
+# - link 用显式 pairs 声明端点（belongs_to 是多态关系，不能用笛卡尔积）。
+version: 1
+
+object_types:
+  # ---- L4 product-kb 域（实测实体类型，2026-12-17）----
+  - code: product_line
+    domain: product
+    description: 产品线
+    status: active
+    authoritative_layer: L4
+    authoritative_source: product-kb:product_line
+    identity_keys: [code]
+    properties: [name, code, status]
+    statuses: [active, retired]
+
+  - code: product_category
+    domain: product
+    description: 产品分类
+    status: active
+    authoritative_layer: L4
+    authoritative_source: product-kb:product_category
+    identity_keys: [code]
+    properties: [name, code]
+    statuses: [active, retired]
+
+  - code: product
+    domain: product
+    description: 产品（权威在 L4 product-kb）
+    status: active
+    authoritative_layer: L4
+    authoritative_source: product-kb:product
+    identity_keys: [code]
+    properties: [sku, price, product_line, category, status]
+    statuses: [active, draft, retired]
+
+  - code: sku
+    domain: product
+    description: 产品 SKU
+    status: active
+    authoritative_layer: L4
+    authoritative_source: product-kb:sku
+    identity_keys: [code]
+    properties: [name, code, price, status]
+    statuses: [active, retired]
+
+  # ---- L4 合同域（bdms）----
+  - code: contract
+    domain: contract
+    description: 合同（权威在 L4 bdms cr_contracts）
+    status: active
+    authoritative_layer: L4
+    authoritative_source: bdms:cr_contracts
+    identity_keys: [code]
+    properties: [contract_no, amount, status, counterparty]
+    statuses: [draft, active, expired, terminated]
+
+  # ---- L2 语料对象（非业务权威，仅溯源挂接）----
+  - code: doc_asset
+    domain: corpus
+    description: 可检索档案资产（RAG substrate，非业务权威；见 ADR-202612-039）
+    status: active
+    authoritative_layer: L2
+    authoritative_source: ai-knowledge-base:doc_asset
+    identity_keys: [md5]
+    properties: [file_name, format, md5]
+    statuses: [active, expired]
+
+link_types:
+  # 多态 belongs_to：用显式 pairs 精确声明每一种合法端点组合
+  - code: belongs_to
+    description: 归属（SKU→产品、产品→产品线、分类→产品线、文档→产品）
+    status: active
+    cardinality: mixed
+    pairs:
+      - {subject: sku, object: product}
+      - {subject: product, object: product_line}
+      - {subject: product_category, object: product_line}
+      - {subject: doc_asset, object: product}
+
+  - code: categorized_in
+    description: 产品归属分类
+    status: active
+    cardinality: many-to-one
+    pairs:
+      - {subject: product, object: product_category}
+
+  - code: references
+    description: 合同引用产品（合同标的）；O3 启用对象化后落库
+    status: active
+    cardinality: many-to-many
+    evidence_fields: [evidence_doc_id, chunk_span]
+    pairs:
+      - {subject: contract, object: product}

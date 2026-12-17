@@ -30,6 +30,18 @@ from .connectors import (
     CompensationUnavailable,
 )
 
+
+# business-ontology O1: controlled object/link type registry
+from .object_schema import (
+    ObjectType,
+    LinkType,
+    LinkPair,
+    OntologySchema,
+    SchemaError,
+    load_schema,
+)
+from .object_registry import ObjectRegistry, RegistryError, DEFAULT_SCHEMA_PATH
+
 __all__ = [
     "IdentityService",
     "is_operational_object_type",
@@ -50,4 +62,13 @@ __all__ = [
     "NullConnector",
     "SagaContext",
     "CompensationUnavailable",
+    "ObjectType",
+    "LinkType",
+    "LinkPair",
+    "OntologySchema",
+    "SchemaError",
+    "load_schema",
+    "ObjectRegistry",
+    "RegistryError",
+    "DEFAULT_SCHEMA_PATH",
 ]

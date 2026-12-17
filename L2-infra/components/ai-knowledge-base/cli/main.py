@@ -303,6 +303,85 @@ def serve(host, port, config):
     run_server(host, port, config)
 
 
+# === business-ontology O1: object/link type schema ===
+
+@cli.group(name='ontology-schema')
+def ontology_schema_group():
+    """受控对象模型注册（Object/Link Type Registry）"""
+
+
+@ontology_schema_group.command(name='validate')
+@click.option('--file', '-f', 'schema_file', default=None,
+              help='ontology_schema.yaml 路径（默认组件内置）')
+def ontology_schema_validate(schema_file):
+    """校验 schema 文件自洽（类型互引/枚举/幂等键）"""
+    from ai_kb.ontology import ObjectRegistry, DEFAULT_SCHEMA_PATH, SchemaError
+    path = schema_file or DEFAULT_SCHEMA_PATH
+    try:
+        reg = ObjectRegistry.from_file(path)
+    except (SchemaError, Exception) as e:  # noqa: BLE001
+        click.echo(f"INVALID: {e}")
+        sys.exit(1)
+    no = len(reg.list_object_types())
+    nl = len(reg.list_link_types())
+    click.echo(f"VALID: {no} object types, {nl} link types ({path})")
+
+
+@ontology_schema_group.command(name='list')
+@click.option('--kind', type=click.Choice(['object', 'link', 'all']), default='all')
+@click.option('--business-only', is_flag=True, help='排除 L2 语料对象')
+@click.option('--file', '-f', 'schema_file', default=None)
+def ontology_schema_list(kind, business_only, schema_file):
+    """列出已注册类型"""
+    from ai_kb.ontology import ObjectRegistry, DEFAULT_SCHEMA_PATH
+    reg = ObjectRegistry.from_file(schema_file or DEFAULT_SCHEMA_PATH)
+    if kind in ('object', 'all'):
+        click.echo("OBJECT TYPES:")
+        for ot in reg.list_object_types(include_corpus=not business_only):
+            click.echo(f"  [{ot.status}] {ot.code:18s} domain={ot.domain:9s} "
+                       f"src={ot.authoritative_source} props={list(ot.properties)}")
+    if kind in ('link', 'all'):
+        click.echo("LINK TYPES:")
+        for lt in reg.list_link_types():
+            pairs = ", ".join(f"{p.subject}->{p.object}" for p in lt.pairs)
+            click.echo(f"  [{lt.status}] {lt.code:15s} {lt.cardinality:12s} {pairs}")
+
+
+@ontology_schema_group.command(name='whitelist')
+@click.option('--file', '-f', 'schema_file', default=None)
+def ontology_schema_whitelist(schema_file):
+    """导出 IdentityService 用的 domain->object_type 封闭世界白名单（JSON）"""
+    from ai_kb.ontology import ObjectRegistry, DEFAULT_SCHEMA_PATH
+    reg = ObjectRegistry.from_file(schema_file or DEFAULT_SCHEMA_PATH)
+    wl = {d: sorted(s) for d, s in reg.operational_whitelist().items()}
+    click.echo(json.dumps(wl, ensure_ascii=False, indent=2))
+
+
+@ontology_schema_group.command(name='export')
+@click.option('--format', 'fmt', type=click.Choice(['json', 'yaml']), default='json')
+@click.option('--file', '-f', 'schema_file', default=None)
+def ontology_schema_export(fmt, schema_file):
+    """导出当前注册表（供审计）"""
+    from ai_kb.ontology import ObjectRegistry, DEFAULT_SCHEMA_PATH
+    reg = ObjectRegistry.from_file(schema_file or DEFAULT_SCHEMA_PATH)
+    objs = [vars(o) for o in reg.list_object_types()]
+    links = []
+    for lt in reg.list_link_types():
+        d = vars(lt).copy()
+        d["pairs"] = [vars(p) for p in lt.pairs]
+        links.append(d)
+    payload = {
+        "version": reg.schema.version,
+        "object_types": objs,
+        "link_types": links,
+    }
+    if fmt == 'json':
+        click.echo(json.dumps(payload, ensure_ascii=False, indent=2, default=tuple))
+    else:
+        import yaml as _yaml
+        click.echo(_yaml.safe_dump(payload, allow_unicode=True, sort_keys=False))
+
+
 def main():
     cli(obj={})
 
