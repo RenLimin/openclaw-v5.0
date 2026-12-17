@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-17 22:37 UTC+08:00
+最后生成：2026-12-17 23:50 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -231,7 +231,7 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | 类别 | 数量 | 来源 |
 |---|---|---|
 | ADR（架构决策记录） | 32 | `docs/knowledge-base/**` |
-| ADR（架构目录） | 8 | `docs/architecture/adr/` |
+| ADR（架构目录） | 9 | `docs/architecture/adr/` |
 | EXP（经验卡片） | 32 | `docs/knowledge-base/**` |
 | 模板 | 4 | `docs/knowledge-base/templates/` |
 
@@ -283,6 +283,7 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | [`ADR-202610-034-workspace-temp-cleanup`](../architecture/adr/ADR-202610-034-workspace-temp-cleanup.md) | accepted |
 | [`ADR-202610-035-prompt-rule-system`](../architecture/adr/ADR-202610-035-prompt-rule-system.md) | accepted |
 | [`ADR-202611-037-capability-routing-orchestration-layer`](../architecture/adr/ADR-202611-037-capability-routing-orchestration-layer.md) | accepted |
+| [`ADR-202612-038-pdl-cpr-l3-l4-split`](../architecture/adr/ADR-202612-038-pdl-cpr-l3-l4-split.md) | accepted |
 | [`ADR-202612-039-knowledge-system-reconciliation`](../architecture/adr/ADR-202612-039-knowledge-system-reconciliation.md) | accepted |
 
 ### 经验卡片清单
@@ -327,8 +328,8 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `f276f90` |
-| Commit 数 | 1090 |
+| HEAD | `0ab9e2f` |
+| Commit 数 | 1094 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -395,6 +396,7 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | `bdms` | 225 | 21 | 44 | `L4-proprietary/components/bdms` |
 | `cissp-trainer` | 24 | 0 | 9 | `L4-proprietary/components/cissp-trainer` |
 | `customer-delivery-intelligence` | 21 | 7 | 1 | `L4-proprietary/components/customer-delivery-intelligence` |
+| `customer-project-register` | 29 | 0 | 8 | `L4-proprietary/components/customer-project-register` |
 | `delivery-center` | 81 | 0 | 16 | `L4-proprietary/components/delivery-center` |
 | `fin-l4` | 56 | 0 | 14 | `L4-proprietary/components/fin-l4` |
 | `office-contract` | 14 | 0 | 3 | `L4-proprietary/components/office-contract` |
@@ -493,7 +495,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 > 维护：`L2-infra/components/config/capability-registry/registry.yaml`
 > 门禁：pre-commit `--check --staged`（重复家族脚本命中即阻断并指出权威入口）
 
-**共 99 项能力**（更新于 2026-12-07）
+**共 101 项能力**（更新于 2026-12-07）
 
 | 能力 ID | 名称 | 类型 | 层 | 权威入口 |
 |---|---|---|---|---|
@@ -596,4 +598,6 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 | `research-ontology-enterprise-semantics` | 调研：Ontology 企业级业务语义（五要素） | — | L2 | `docs/research/RESEARCH-ontology-enterprise-semantics-v1.0.md` |
 | `research-fde-spec-driven` | 调研：FDE 专家式建设方法论（Spec-Driven Development） | — | L2 | `docs/research/RESEARCH-fde-spec-driven-construction-v1.0.md` |
 | `research-harness-reliable-execution` | 调研：AI Agent Harness 可靠流程执行 | — | L2 | `docs/research/RESEARCH-harness-reliable-execution-v1.0.md` |
+| `project-delivery-ledger` | 交付台账方法论（PDL 契约+纯校验器） | — | L3 | `python3 -m pytest L3-business/skills/project-delivery-ledger/tests -q` |
+| `customer-project-register` | 客户项目汇总台账引擎（CPR，OA×ONES 事实引擎） | — | L4 | `python3 L4-proprietary/components/customer-project-register/cpr/health.py` |
 
