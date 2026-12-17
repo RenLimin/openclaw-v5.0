@@ -147,8 +147,15 @@ def main(argv: list[str] | None = None) -> int:
         g.add("明文凭据扫描", False, _missing_msg(SECRET_SCAN))
 
     # 2. 资产清单新鲜度（只校验，不重生；重生由 pre-commit bash 负责）
+    # range 模式（pre-push/CI）校验的是「推送/合并的提交内容」：清单含本机 openclaw
+    # 运行时快照段，推送环境（干净 worktree / CI runner）无法复现 → 走 --ci 确定性段
+    # 口径；staged/paths/working-tree（pre-commit/safe_commit 在本机完整环境跑）保持
+    # 全量口径，保住 2026-11-19 防降级稿当权威的事故防线。
     if INVENTORY.exists():
-        ok, d = g.run("资产清单新鲜度", [sys.executable, str(INVENTORY), "--check"])
+        inv_args = [sys.executable, str(INVENTORY), "--check"]
+        if args.mode == "range":
+            inv_args.append("--ci")
+        ok, d = g.run("资产清单新鲜度", inv_args)
         g.add("资产清单新鲜度", ok, d)
     else:
         g.add("资产清单新鲜度", False, _missing_msg(INVENTORY))

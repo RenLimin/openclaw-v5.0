@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -1150,10 +1151,51 @@ def strip_transient(text: str) -> str:
     )
 
 
+# 运行时快照段（用标题子串匹配）。
+# 这些段的数据来自本机 openclaw CLI / 实时环境（基座版本、插件、技能、agent、
+# 工具策略、凭据元信息、cron、git remote/HEAD），CI 的干净 runner 不装 openclaw CLI，
+# 结构上无法复现 → 全量比对必然误报「过期」（2026-12-14 起 CI 连续失败根因）。
+# 因此：本地门禁仍做全量新鲜度校验（含运行时段，保住 2026-11-19 防降级稿当权威的
+# 事故防线）；CI（GITHUB_ACTIONS=true）只校验运行时段之外、纯由仓库内容生成的
+# 确定性段（L0 接入层、安全护栏、Prompt 治理、文档、组件、能力注册表）。
+RUNTIME_SECTION_KEYWORDS = (
+    "L1 — 系统层资产",
+    "插件资产",
+    "技能资产",
+    "Agent 资产",
+    "工具策略资产",
+    "凭据资产",
+    "调度资产",
+    "仓库资产",
+)
+
+
+def _is_runtime_heading(heading: str) -> bool:
+    # 标题形如 "L2 — 技能资产 (Skills)"，运行时段名均为独有特征词，用子串匹配。
+    return any(k in heading for k in RUNTIME_SECTION_KEYWORDS)
+
+
+def deterministic_text(text: str) -> str:
+    """剥离运行时快照段与瞬时行，只保留仓库可复现的确定性段（CI 校验口径）。"""
+    kept: list[str] = []
+    skip = False
+    for line in text.splitlines():
+        if line.startswith("## "):
+            skip = _is_runtime_heading(line[3:].strip())
+        if not skip:
+            kept.append(line)
+    return strip_transient("\n".join(kept))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="生成系统资产清单")
     parser.add_argument("--check", action="store_true", help="只检查漂移，有差异返回 1")
     parser.add_argument("--stdout", action="store_true", help="打印到标准输出，不写文件")
+    parser.add_argument(
+        "--ci",
+        action="store_true",
+        help="CI 口径：只校验仓库可复现的确定性段（跳过本机 openclaw 运行时快照段）",
+    )
     args = parser.parse_args()
 
     content = build_document(collect())
@@ -1163,14 +1205,20 @@ def main() -> int:
         return 0
 
     old = OUTPUT_PATH.read_text(encoding="utf-8") if OUTPUT_PATH.exists() else ""
-    changed = strip_transient(old) != strip_transient(content)
+    # GitHub runner 自动注入 GITHUB_ACTIONS=true；显式 --ci 便于本地复现 CI 口径。
+    ci_mode = args.ci or os.environ.get("GITHUB_ACTIONS") == "true"
+    if ci_mode:
+        changed = deterministic_text(old) != deterministic_text(content)
+    else:
+        changed = strip_transient(old) != strip_transient(content)
 
     if args.check:
+        scope = "CI 确定性段" if ci_mode else "全量"
         if changed:
-            print(f"资产清单已过期: {OUTPUT_PATH.relative_to(REPO_ROOT)}", file=sys.stderr)
+            print(f"资产清单已过期（{scope}口径）: {OUTPUT_PATH.relative_to(REPO_ROOT)}", file=sys.stderr)
             print("运行 python3 scripts/gen_asset_inventory.py 更新", file=sys.stderr)
             return 1
-        print("资产清单是最新的")
+        print(f"资产清单是最新的（{scope}口径）")
         return 0
 
     if not changed:
