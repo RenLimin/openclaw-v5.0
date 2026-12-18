@@ -81,25 +81,21 @@ class RevenueAnalysisEngine(BaseEngine):
         conn = _db.get_connection(self.db_path)
         try:
             sheets = _db.list_sheets(conn, period, prefix=PREFIX)
-            # A3（Rex 2026-11-30）：确收偏差分析报告逻辑依赖当月交付月报，
-            # 先编制交付月报再完成确收分析 → 缺失即 fail-closed。
-            dr = _db.get_month_status(conn, "delivery_report", period)
+            # 2026-12-18 组件精简：delivery_report 模块已下线，A3「先编制交付月报」
+            # 前置门随之移除（经核对 ra 计算只读 rr_ 宽表，从不读交付月报明细）。
+            # 源可用性仍 fail-closed：预算执行表 + 计划确收底稿缺一不可。
             return {
                 "period": period,
                 "sheets": sheets,
                 "has_budget": SHEET_BUDGET in sheets,
                 "has_draft": SHEET_DRAFT in sheets,
-                "has_delivery_report": dr is not None,
-                "delivery_report_generated_at": (
-                    dr.get("generated_at") if dr else None),
             }
         finally:
             conn.close()
 
     def sources_available(self, period: str) -> bool:
         src = self.check_sources(period)
-        return (src["has_budget"] and src["has_draft"]
-                and src["has_delivery_report"])
+        return src["has_budget"] and src["has_draft"]
 
     def import_source(self, period: str, excel_path: Optional[Path] = None) -> dict:
         if excel_path is None:

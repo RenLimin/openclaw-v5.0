@@ -239,14 +239,12 @@ async def ra_sources(period: str):
     try:
         svc = RevenueAnalysisService()
         detail = svc.engine.check_sources(resolved)
-        # A3-HTTP：除 available 外回传依赖明细，前端据此精确提示卡点（如交付月报未编制）
+        # 2026-12-18 精简：移除已下线的交付月报依赖；只回预算表/底稿可用性。
         return {
             "period": resolved,
             "available": svc.sources_available(resolved),
             "has_budget": detail["has_budget"],
             "has_draft": detail["has_draft"],
-            "has_delivery_report": detail["has_delivery_report"],
-            "delivery_report_generated_at": detail["delivery_report_generated_at"],
         }
     except Exception as e:
         raise HTTPException(400, str(e))

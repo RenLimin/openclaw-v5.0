@@ -86,7 +86,6 @@ templates.env.globals.update({
             "title": "概览",
             "items": [
                 {"id": "home", "label": "经营驾驶舱", "url": "/", "icon": "🛰️"},
-                {"id": "overview", "label": "系统概览", "url": "/overview", "icon": "🏠"},
             ],
         },
         {
@@ -126,12 +125,6 @@ def _render(request: Request, name: str, ctx: dict | None = None) -> HTMLRespons
 async def index(request: Request):
     """系统首页 = 经营驾驶舱（嵌入 web-common 标准布局）。"""
     return _render(request, "cockpit.html", {"active_page": "home"})
-
-
-@app.get("/overview", response_class=HTMLResponse)
-async def page_overview(request: Request):
-    """旧首页概览（功能导航 + 系统状态 + 动态账期），平移到 /overview。"""
-    return _render(request, "index.html", {"active_page": "overview"})
 
 
 

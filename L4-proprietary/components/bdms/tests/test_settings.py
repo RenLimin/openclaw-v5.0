@@ -34,7 +34,7 @@ def svc_with_months(tmp_path):
     for m in ["202605", "202606", "202607", "202608"]:
         _db.register_month(conn, "revenue", m, source_path="/x.xlsx",
                            row_counts={"预算执行表": 100})
-    _db.register_month(conn, "delivery_report", "202606", row_counts={"签约": 50})
+    _db.register_month(conn, "forecast", "202606", row_counts={"预估行": 80})
     conn.commit()
     conn.close()
     return SettingsService(db)
@@ -116,7 +116,7 @@ def test_reset_defaults(svc):
 
 def test_get_available_months(svc_with_months):
     assert svc_with_months.get_available_months() == ["202608", "202607", "202606", "202605"]
-    assert svc_with_months.get_available_months("delivery_report") == ["202606"]
+    assert svc_with_months.get_available_months("forecast") == ["202606"]
 
 
 def test_sync_available_months(svc_with_months):
@@ -127,7 +127,7 @@ def test_sync_available_months(svc_with_months):
 
 def test_month_coverage(svc_with_months):
     cov = {c["month"]: c["modules"] for c in svc_with_months.get_month_coverage()}
-    assert set(cov["202606"]) == {"revenue", "delivery_report"}
+    assert set(cov["202606"]) == {"revenue", "forecast"}
     assert cov["202608"] == ["revenue"]
 
 

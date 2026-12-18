@@ -147,36 +147,20 @@ def test_alerts_empty_is_legal_result(server):
     assert r.json()["alerts"] == []
 
 
-def test_sources_exposes_delivery_report_dependency(server):
-    """A3-HTTP：/sources 暴露依赖明细，空库三项缺、available=false（不伪造）。"""
+def test_sources_reports_wide_sheets_only(server):
+    """精简后：/sources 只暴露宽表依赖（budget/draft），无 delivery_report 字段。"""
     client, _ = server
     d = client.get("/api/revenue-analysis/sources/202606").json()
     assert d["period"] == "202606"
     assert d["available"] is False
     assert d["has_budget"] is False
     assert d["has_draft"] is False
-    assert d["has_delivery_report"] is False
-    assert d["delivery_report_generated_at"] is None
+    assert "has_delivery_report" not in d
+    assert "delivery_report_generated_at" not in d
 
 
-def test_sources_flips_after_delivery_report_registered(server):
-    """登记当月交付月报后 has_delivery_report 翻 true，available 仍受宽表约束。"""
-    client, db_path = server
-    conn = _db.get_connection(db_path)
-    try:
-        _db.register_month(conn, "delivery_report", "202606")
-        conn.commit()
-    finally:
-        conn.close()
-    d = client.get("/api/revenue-analysis/sources/202606").json()
-    assert d["has_delivery_report"] is True
-    assert d["delivery_report_generated_at"] is not None
-    # 仅月报就绪、宽表未导入 → 整体仍不可用（fail-closed，不臆造可生成）
-    assert d["available"] is False
-
-
-def test_generate_job_failed_without_delivery_report(server):
-    """A3 真实 HTTP：缺月报触发生成 → job 终态 failed/progress=0，message 指明先编月报。"""
+def test_generate_job_failed_without_wide_data(server):
+    """精简后真实 HTTP：缺宽表触发生成 → job 终态 failed/progress=0，message 指明宽表缺失。"""
     client, _ = server
     r = client.post("/api/revenue-analysis/generate",
                     json={"period": "202606", "mode": "auto"})
@@ -185,7 +169,7 @@ def test_generate_job_failed_without_delivery_report(server):
     final = _poll(client, job_id)
     assert final["status"] == "failed", final
     assert final["progress"] == 0
-    assert "交付月报" in (final.get("message") or "")
+    assert "宽表" in (final.get("message") or "")
 
 
 def test_progress_not_found(server):
@@ -237,7 +221,7 @@ def test_download_refuses_other_module_output(server, tmp_path):
     f.write_bytes(b"x")
     conn = _db.get_connection(db_path)
     try:
-        jid = _db.create_job(conn, "delivery_report", "202606", "auto")
+        jid = _db.create_job(conn, "other_module", "202606", "auto")
         _db.update_job_status(conn, jid, "done", 100,
                               output_path=str(f))
         conn.commit()
@@ -264,12 +248,6 @@ def test_e2e_import_generate_and_read(server):
     from bdms.modules.revenue_analysis.service import RevenueAnalysisService
 
     svc = RevenueAnalysisService(db_path)
-    conn = _db.get_connection(db_path)
-    try:
-        _db.register_month(conn, "delivery_report", "202606")
-        conn.commit()
-    finally:
-        conn.close()
     st = svc.import_source("202606", REAL_SOURCE)
     assert st, "导入未返回统计"
 

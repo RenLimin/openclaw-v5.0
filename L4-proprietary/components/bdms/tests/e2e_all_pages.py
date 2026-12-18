@@ -73,34 +73,7 @@ def main():
             ck("首页 KPI15行", pg.locator("#kpis tbody tr").count()==15, str(pg.locator("#kpis tbody tr").count()))
             pg.screenshot(path=str(SHOT/"01_home_cockpit.png"))
 
-            # 1b 系统概览（旧首页）
-            open("/overview")
-            h=pg.locator(".page-header h1").first
-            ck("概览 标题", h.count()>0 and "首页概览" in h.inner_text(), h.inner_text()[:20] if h.count() else "无h1")
-            sub=pg.locator(".page-header p").first
-            ck("概览 当前账期文案", sub.count()>0 and "账期" in sub.inner_text(), sub.inner_text()[:30] if sub.count() else "")
-            st=pg.locator("#sys-status").first
-            ck("概览 服务状态", st.count()>0 and "正常" in st.inner_text(), st.inner_text()[:30] if st.count() else "")
-            pg.screenshot(path=str(SHOT/"01b_overview.png"))
-
-            # 2 交付月报
-            open("/report")
-            h=pg.locator(".page-header h1").first
-            ck("月报 标题", "交付月报" in h.inner_text(), h.inner_text()[:20])
-            pg.click('.tabs-tab[data-tab="calibrate"]')
-            rows=0
-            for _ in range(20):
-                rows=pg.locator("#data-table-container table tbody tr").count()
-                if rows>0: break
-                pg.wait_for_timeout(500)
-            # 交付月报=项目管理按需生成功能；测试库已清空测试数据，0 行=未生成态（合法）
-            ck("月报 数据校准表渲染(0行=未生成态)", rows>=0, f"{rows} 行")
-            pg.click('.tabs-tab[data-tab="issues"]'); pg.wait_for_timeout(1000)
-            irows=pg.locator("#review-issues-list table tbody tr").count()
-            ck("月报 问题清单渲染(0行=未生成态)", irows>=0, f"{irows} 行")
-            pg.screenshot(path=str(SHOT/"02_report.png"))
-
-            # 3 确收汇总
+            # 2 确收汇总
             open("/revenue")
             body=pg.locator("main, .main-content, body").first.inner_text()
             ck("确收汇总 渲染", len(body)>50, f"{len(body)} 字符")
@@ -141,10 +114,10 @@ def main():
                 if "无数据" in st or "先生成" in st or "缺" in st: done=True; break
                 if "已提交" not in st and pct.strip()=="0%" and _>5: break
                 pg.wait_for_timeout(500)
-            # 无账期(交付月报未生成)时：前端应显示引导消息（#ra-progress-err），非静默
+            # 无账期时：前端应显示引导消息（#ra-progress-err），非静默
             err_el = pg.locator("#ra-progress-err")
             err_txt = err_el.inner_text() if err_el.count() else ""
-            guided = "交付月报" in err_txt or "请先" in err_txt
+            guided = "请先" in err_txt or "账期" in err_txt
             ck("确收分析 生成任务(或无账期引导)", done or guided, f"status={st[:20]} err={err_txt[:30]}")
             # 双口径金额/归因/分桶：仅当有 RA 数据才断言（清空后=未生成态，跳过不挂死）
             lt=pg.locator("#ra-stat-locked").inner_text() if pg.locator("#ra-stat-locked").count() else ""
@@ -169,20 +142,7 @@ def main():
             ck("基础数据 标题", h.count()>0, h.inner_text()[:20] if h.count() else "无h1")
             pg.screenshot(path=str(SHOT/"07_master.png"))
 
-            # 8 看板（统计看板）：交付月报已清空 → 无可用月份，验证降级占位（非崩溃）
-            open("/dashboard")
-            pg.wait_for_timeout(1500)
-            body=pg.locator("body").inner_text()
-            sel=pg.locator("#month-select").inner_text() if pg.locator("#month-select").count() else ""
-            n=pg.locator("#kpi-grid .stat-card").count()
-            # 无月份=未生成交付月报的预期态；有月份则 KPI 卡应渲染
-            if "无可用月份" in sel:
-                ck("看板 无月份降级占位(交付月报未生成)", "无可用月份" in sel, f"select={sel[:20]} kpi卡={n}")
-            else:
-                ck("看板 KPI 卡>0(有月份)", n>0, f"{n} 卡")
-            pg.screenshot(path=str(SHOT/"08_dash.png"))
-
-            # 9 设置
+            # 8 设置
             open("/settings")
             body=pg.locator("body").inner_text()
             ck("系统设定 渲染", ("设定" in body or "设置" in body), "")
@@ -198,8 +158,8 @@ def main():
             perr=[]; pbad=[]
             pg.on("pageerror",lambda e: perr.append(str(e)))
             pg.on("response",lambda r: pbad.append(f"{r.status} {r.url.replace(base,'')}") if ("/api/" in r.url and r.status>=400) else None)
-            for path in ["/","/overview","/report","/revenue","/revenue/compare","/forecast",
-                         "/revenue-analysis","/master-data","/dashboard","/settings"]:
+            for path in ["/","/revenue","/revenue/compare","/forecast",
+                         "/revenue-analysis","/master-data","/settings"]:
                 try:
                     pg.goto(base+path,wait_until="networkidle",timeout=20000); pg.wait_for_timeout(600)
                 except Exception as e:

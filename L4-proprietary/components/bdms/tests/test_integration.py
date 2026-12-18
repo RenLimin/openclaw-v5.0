@@ -149,7 +149,7 @@ class TestIntegrationService:
         result = svc.sync("local_import", file_path=str(csv))
         promoted = svc.promote_staging(
             "local_import", result["batch_id"],
-            "delivery_report", "dr_sheet_row")
+            "revenue", "rr_sheet_row")
         assert promoted["promoted_count"] == 2
         assert promoted["error_count"] == 0
 

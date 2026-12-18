@@ -1,8 +1,8 @@
 """BDMS 全站 UI 回归套件（真实 HTTP + 真实 Chromium，非 TestClient）。
 
-覆盖：7 页可达性/标题、首页动态账期、服务状态中文化、
-logo 无白描边（像素采样）、全站无英文 UI 残留、月报 4 子页签工作流、
-审批按钮显隐一致、键盘切换、侧栏折叠、console/pageerror=0。
+覆盖：6 页可达性/标题、全站无英文 UI 残留、
+logo 无白描边（像素采样）、键盘切换、侧栏折叠、console/pageerror=0。
+（2026-12-18 精简：/overview /report /dashboard 已下线，相关用例移除）
 
 运行前提：BDMS 服务已启动（http://127.0.0.1:8000）。
 运行：python3 -m pytest tests/e2e_ui_regression.py -v
@@ -16,12 +16,9 @@ BASE = "http://127.0.0.1:8000"
 
 PAGES = [
     ("/", "经营驾驶舱"),
-    ("/overview", "首页概览"),
-    ("/report", "交付月报"),
     ("/revenue", "确收汇总"),
     ("/revenue/compare", "对比分析"),
     ("/master-data", "基础数据"),
-    ("/dashboard", "统计看板"),
     ("/settings", "系统设定"),
 ]
 
@@ -123,29 +120,12 @@ class TestCockpitHome:
         assert sw <= cw + 2, f"水平溢出 scrollWidth={sw} clientWidth={cw}"
 
 
-class TestOverview:
-    """/overview（旧首页）动态账期 + 服务状态中文化。"""
-
-    def test_dynamic_period(self, page):
-        goto(page, "/overview")
-        sub = page.query_selector(".page-header p")
-        assert sub is not None, "/overview 缺少 .page-header p"
-        m = re.search(r"当前账期 (\d{4})年(\d{2})月", sub.inner_text())
-        assert m, f"动态账期文案缺失: {sub.inner_text()}"
-        assert m.group(1) == "2026" and m.group(2) == "06", f"账期非 202606: {sub.inner_text()}"
-
-    def test_service_status_chinese(self, page):
-        goto(page, "/overview")
-        st = page.query_selector("#sys-status")
-        assert st is not None, "/overview 缺少 #sys-status"
-        text = st.inner_text()
-        assert "正常" in text, f"服务状态未中文化: {text}"
-        assert "ok" not in text.lower(), f"服务状态仍有英文 ok: {text}"
+class TestLogo:
+    """侧栏 logo 边角像素采样：不得有白色描边环（在首页验证）。"""
 
     def test_logo_no_border(self, page):
-        """侧栏 logo 边角像素采样：不得有白色描边环。"""
         from PIL import Image
-        goto(page, "/report")
+        goto(page, "/")
         logo = page.locator(".brand-logo-img")
         assert logo.count() == 1, "侧栏 logo 缺失"
         logo.screenshot(path="/tmp/bdms-logo-regression.png")
@@ -162,69 +142,11 @@ class TestOverview:
         assert not white, f"logo 边角存在白色描边像素: {white}"
 
 
-class TestReportWorkflow:
-    """月报页 4 子页签工作流 + 审批按钮显隐一致。"""
-
-    def test_tabs_switch(self, page):
-        goto(page, "/report")
-        for t in ["import", "calibrate", "issues", "approval"]:
-            page.click(f'.tabs-tab[data-tab="{t}"]')
-            page.wait_for_timeout(400)
-            act = page.evaluate('document.querySelector(\'.tabs-tab[aria-selected="true"]\')?.dataset.tab')
-            assert act == t, f"tab {t} 切换失败: active={act}"
-
-    def test_keyboard_tab_nav(self, page):
-        goto(page, "/report")
-        page.click('.tabs-tab[data-tab="import"]')
-        page.keyboard.press("ArrowRight")
-        page.wait_for_timeout(200)
-        act = page.evaluate('document.querySelector(\'.tabs-tab[aria-selected="true"]\')?.dataset.tab')
-        assert act == "calibrate", f"ArrowRight 切换失败: active={act}"
-
-    def test_calibrate_has_rows(self, page):
-        goto(page, "/report")
-        page.click('.tabs-tab[data-tab="calibrate"]')
-        # 真实后端查询 1.7 万行需 ~2s，显式等待行数出现（最长 8s）
-        rows = 0
-        for _ in range(16):
-            rows = page.locator("#data-table-container table tbody tr").count()
-            if rows > 0:
-                break
-            page.wait_for_timeout(500)
-        assert rows > 0, f"校准数据为空（等待 8s 后 rows={rows}）"
-
-    def test_issues_has_rows(self, page):
-        goto(page, "/report")
-        page.click('.tabs-tab[data-tab="issues"]')
-        page.wait_for_timeout(800)
-        rows = page.locator("#review-issues-list table tbody tr").count()
-        assert rows > 0, "问题清单为空"
-
-    def test_approval_timeline(self, page):
-        goto(page, "/report")
-        page.click('.tabs-tab[data-tab="approval"]')
-        page.wait_for_timeout(800)
-        nodes = page.locator(".timeline .tl-item").count()
-        assert nodes >= 1, "审批时间线无节点"
-
-    def test_approval_buttons_visibility(self, page):
-        """ctxbar 与 panel 的 4 个审批按钮显隐一致（无审批权时均隐藏）。"""
-        goto(page, "/report")
-        for sel in ["#btn-approve", "#btn-reject", "#btn-approve-panel", "#btn-reject-panel"]:
-            st = page.evaluate(
-                f"(() => {{const el=document.querySelector('{sel}'); "
-                f"if(!el)return 'missing'; "
-                f"return (el.disabled?'disabled':'enabled')+'/'+(el.style.display==='none'?'hidden':'visible');}})()"
-            )
-            assert "missing" not in st, f"{sel} 缺失"
-            assert st != "disabled/hidden", f"{sel} 状态异常: {st}"
-
-
 class TestSidebar:
     """侧栏折叠 236px ↔ 68px。"""
 
     def test_collapse(self, page):
-        goto(page, "/report")
+        goto(page, "/")
         w1 = page.evaluate("getComputedStyle(document.querySelector('.sidebar')).width")
         tog = page.query_selector(".sidebar-collapse-btn")
         assert tog is not None, "缺少侧栏折叠按钮"
@@ -232,16 +154,6 @@ class TestSidebar:
         page.wait_for_timeout(400)
         w2 = page.evaluate("getComputedStyle(document.querySelector('.sidebar')).width")
         assert w1 == "236px" and w2 == "68px", f"折叠异常: {w1} → {w2}"
-
-
-class TestDashboard:
-    """看板 KPI 卡。"""
-
-    def test_kpi_cards(self, page):
-        goto(page, "/dashboard")
-        page.wait_for_timeout(1200)
-        n = page.locator("#kpi-grid .stat-card").count()
-        assert n == 8, f"KPI 卡数量异常: {n}"
 
 
 if __name__ == "__main__":

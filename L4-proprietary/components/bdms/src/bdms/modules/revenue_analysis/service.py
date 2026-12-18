@@ -42,23 +42,6 @@ class RevenueAnalysisService(BaseService):
         super().__init__(module_name=self.module_name, engine=self.engine,
                          meta_db_path=resolved)
 
-    def _require_delivery_report(self, period: str) -> dict:
-        """A3（Rex 2026-11-30）：确收偏差分析报告逻辑依赖当月交付月报。
-
-        先编制交付月报，再完成确收偏差分析报告 → 缺失即 fail-closed（报错不伪造）。
-        返回交付月报登记信息；缺失抛 ImportError_。
-        """
-        conn = _db.get_connection(self.engine.db_path)
-        try:
-            dr = _db.get_month_status(conn, "delivery_report", period)
-        finally:
-            conn.close()
-        if dr is None:
-            raise ImportError_(
-                f"{period} 交付月报未编制：确收偏差分析报告依赖当月交付月报，"
-                f"请先完成交付月报生成")
-        return dr
-
     def generate(self, period: str, mode: str = MODE_AUTO) -> dict:
         """幂等生成/读取 + 快照兜底。
 
@@ -66,7 +49,6 @@ class RevenueAnalysisService(BaseService):
         不写 ra_caliber/ra_trend_row/ra_period 快照；这里在 read 分支后
         检查快照缺失并补一次 compute+persist，保证双口径/趋势始终可查。
         """
-        self._require_delivery_report(period)
         r = super().generate(period, mode)
         self._ensure_snapshots(period)
         # Q6/Q7（§7.1）：生成后自动 upsert 当期台账快照（月度/履约汇总记录）
@@ -397,7 +379,6 @@ class RevenueAnalysisService(BaseService):
 
         try:
             self._ensure_ready()
-            self._require_delivery_report(period)
             has = self.engine.has_data(period)
             if mode == MODE_READ and not has:
                 raise ValueError(

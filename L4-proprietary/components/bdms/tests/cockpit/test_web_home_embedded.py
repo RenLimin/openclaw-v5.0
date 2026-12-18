@@ -2,7 +2,6 @@
 
 起真实 uvicorn bdms.web.main:app（随机端口 + 临时库），断言：
 - GET /            → 200，web-common 标准布局内嵌驾驶舱（侧栏 + 面板 + cutoff 节点）
-- GET /overview    → 200，旧首页概览内容（功能导航 + 服务状态 + 动态账期）
 - GET /cockpit/    → 200，standalone 全屏版保留
 - /cockpit/api/*   → 在主应用单端口下可用
 """
@@ -116,24 +115,25 @@ def test_home_is_embedded_cockpit(server):
     assert "功能导航" not in html
 
 
-def test_sidebar_has_overview_and_no_duplicate_cockpit_entry(server):
+def test_sidebar_no_duplicate_or_dead_entries(server):
     _, _, body = _get(server, "/")
     html = body.decode()
-    assert 'href="/overview"' in html
-    # 统计看板组已移除重复的 /cockpit/ 侧栏入口（正文 API 路径不算）
-    # 侧栏导航块内不得出现 href="/cockpit/"
     nav = html[html.find('<nav class="sidebar-nav"'):html.find('</nav>')]
+    # 已下线的 /overview 死入口不得残留
+    assert 'href="/overview"' not in nav
+    # 独立 /cockpit/ 深色版入口不得重复（数据接口 /cockpit/api 不算导航）
     assert '/cockpit/' not in nav
     assert 'href="/"' in nav
 
 
-def test_overview_serves_legacy_home(server):
-    st, ctype, body = _get(server, "/overview")
-    assert st == 200 and "text/html" in ctype
-    html = body.decode()
-    assert "首页概览" in html
-    assert "功能导航" in html
-    assert 'id="sys-status"' in html
+def test_overview_removed_404(server):
+    """精简后旧概览页 /overview 已下线 → 404。"""
+    import urllib.error
+    try:
+        _get(server, "/overview")
+        assert False, "/overview 应返回 404"
+    except urllib.error.HTTPError as e:
+        assert e.code == 404
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):

@@ -15,7 +15,7 @@
 <div id="st-list"></div>
 {% endcall %}
 
-{% call card(title="可用月份") %}
+{% call card(title="确收账期") %}
 <div id="st-months" class="text-muted">加载中...</div>
 {% endcall %}
 {% endblock %}
@@ -86,14 +86,12 @@ async function saveSetting(key) {
 }
 
 async function loadMonths() {
-  const r = await fetch('/api/report/months');
+  // 2026-12-18 精简：改用确收账期（/api/revenue/months），交付月报已下线
+  const r = await fetch('/api/revenue/months');
   const d = await r.json();
-  const months = (d.months || []).map(m => {
-    const mm = (typeof m === 'string') ? m : (m.month || '');
-    return { month: mm };
-  }).filter(m => m.month && /^\d{6}$/.test(m.month));
+  const months = (d.months || []).filter(m => /^\d{6}$/.test(m));
   document.getElementById('st-months').textContent =
-    months.length ? months.map(m => m.month).join(', ') : '尚无已生成月份';
+    months.length ? months.join(', ') : '尚无确收账期';
 }
 
 document.addEventListener('DOMContentLoaded', () => { loadSettings(); loadMonths(); });

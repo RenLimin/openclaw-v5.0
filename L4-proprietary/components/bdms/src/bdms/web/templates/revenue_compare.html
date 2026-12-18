@@ -90,17 +90,13 @@ async function runCompare() {
 }
 
 async function loadMonthOptions() {
-  const r = await fetch('/api/report/months');
+  // 2026-12-18 精简：改用确收账期（交付月报已下线）
+  const r = await fetch('/api/revenue/months');
   const d = await r.json();
-  const raw = d.months || [];
-
-  const months = raw
-    .map(m => {
-      const mm = (typeof m === 'string') ? m : (m.month || '');
-      return { month: mm, row_counts: m.row_counts, generated_at: m.generated_at };
-    })
-    .filter(m => m.month && /^\d{6}$/.test(m.month))
-    .sort((a, b) => b.month.localeCompare(a.month));
+  const months = (d.months || [])
+    .filter(mm => /^\d{6}$/.test(mm))
+    .sort((a, b) => b.localeCompare(a))
+    .map(mm => ({ month: mm }));
 
   const sel = document.getElementById('cmp-month');
   // 如果 cmp-month 是 input，改成 select
