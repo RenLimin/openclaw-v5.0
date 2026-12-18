@@ -24,6 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from bdms.modules.cockpit.bclass_runner import collect_and_store, recompute_latest  # noqa: E402
+from bdms.modules.cockpit.snapshot import recompute_pob_snapshot  # noqa: E402
 from bdms.core.db import DB_PATH  # noqa: E402
 
 log = logging.getLogger("bclass_daily")
@@ -43,6 +44,8 @@ def main() -> int:
     try:
         conn = sqlite3.connect(args.db)
         conn.row_factory = sqlite3.Row
+        collect_err = None
+        stats, res = {}, None
         try:
             log.info("collect_and_store cutoff=%s db=%s", cutoff, args.db)
             stats = collect_and_store(
@@ -58,10 +61,31 @@ def main() -> int:
                      res["K6"]["value"], res["K6"]["data_status"],
                      res["K7"]["value"], res["K7"]["data_status"],
                      res["K15"]["value"], res["K15"]["data_status"])
-            print(json_dumps({**stats, "kpis": res}))
-            return 0
+        except Exception as ce:  # 采集/网络失败不阻断本地 POB 推进
+            collect_err = ce
+            log.error("ONES 采集/KPI 重算失败（继续推进 POB cutoff）: %s", ce)
+
+        # POB 九级态始终按当天 cutoff 推进（纯本地重算，不依赖 ONES 网络）。
+        # 这一步保证驾驶舱「截止日」不再因周报/采集停滞而冻结。
+        pob = None
+        try:
+            pob = recompute_pob_snapshot(
+                conn, target_cutoff=cutoff, imported_by="bclass-daily-launchd")
+            log.info("pob recut ok cutoff=%s rows=%s dist=%s",
+                     pob["cutoff"], pob["rows"], pob["distribution"])
+        except Exception as pe:
+            log.error("POB 重算失败: %s", pe)
+            if collect_err is not None:
+                return 2
+            raise
         finally:
+            if res is not None or pob is not None:
+                print(json_dumps({"collect": stats, "kpis": res, "pob": pob}))
             conn.close()
+
+        if collect_err is not None:
+            return 2  # 数据源不可用仍显式非零，但 POB cutoff 已推进
+        return 0
     except Exception as e:  # noqa: BLE001 —— 数据源不可用/任何失败都显式退出非 0
         log.error("bclass_daily failed: %s", e)
         print(f"ERROR: {e}", file=sys.stderr)

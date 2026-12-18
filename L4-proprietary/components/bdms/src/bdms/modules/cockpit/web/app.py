@@ -197,6 +197,24 @@ def create_app() -> FastAPI:
         finally:
             conn.close()
 
+    @app.post("/cockpit/api/pob/recut")
+    def pob_recut(cutoff: str | None = None):
+        """用最新周报 POB 明细，按 cutoff（默认今天）重算九级态并写新分区。
+
+        周报未更新但日期推进时，把驾驶舱「截止日」与逾期态推进到当天（D6）。
+        不重新采集、不篡改明细，只新增一个 cutoff 分区（幂等可重跑）。
+        """
+        from bdms.modules.cockpit.snapshot import recompute_pob_snapshot
+        conn = _db.get_connection()
+        try:
+            conn.row_factory = __import__("sqlite3").Row
+            try:
+                return recompute_pob_snapshot(conn, target_cutoff=cutoff)
+            except ValueError as e:
+                raise HTTPException(status_code=400, detail=str(e))
+        finally:
+            conn.close()
+
     # 旧版独立深色驾驶舱已并入统一框架首页 "/"（见 cockpit.html）。
     # 旧地址 302 到统一首页，避免书签死链并彻底停用旧 UI；数据接口 /cockpit/api/* 保留。
     @app.get("/cockpit/", include_in_schema=False)
