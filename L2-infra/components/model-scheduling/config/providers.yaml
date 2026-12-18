@@ -22,7 +22,7 @@ providers:
     api_type: "openai-completions"
     auth_type: "bearer"
     api_key_ref: "coding-plan-2"
-    enabled: false  # 2026-12-10 订阅失效(400 InvalidSubscription),临时禁用；修复订阅后改回 true
+    enabled: true  # 2026-12-18 实测恢复(账号 2131644427 额度可用)；2026-12-10 曾因 400 InvalidSubscription 临时禁用
     health_check:
       endpoint: "/models"
       timeout_ms: 5000

@@ -51,6 +51,8 @@ class Capability:
     layer: str
     interfaces: list[str] = field(default_factory=list)
     entry: list[str] = field(default_factory=list)
+    # 文档指针（可外部引用架构级文档；生命周期门禁把它与资产目录扫描合并判定）
+    docs: list[str] = field(default_factory=list)
     notes: str = ""
     supersedes: list[str] = field(default_factory=list)
     ssot: str = ""
@@ -654,6 +656,39 @@ def _asset_docs(asset_dir: Path) -> dict:
     return {"design": design, "verify": verify}
 
 
+def _asset_docs_with_registry(asset_dir: Path, reg: Registry, asset_key: str) -> dict:
+    """资产目录扫描 + registry docs: 字段合并判定（架构级文档在 docs/architecture/ 的先例）。
+
+    registry `docs:` 字段登记的是「该能力的权威文档路径」，与资产目录内扫描互补：
+    - 目录内找到 DESIGN/PRD/SKILL → 直接达标（既有行为不变）；
+    - 目录内没有，但 registry docs: 指向的文档真实存在且命名合规 → 达标。
+    门禁口径从「只认目录内」放宽为「目录内 + 登记文档」，符合 BUILD-RULES §7
+    （架构级文档允许放 docs/architecture/，组件级 DESIGN 放组件目录内）。
+    """
+    info = _asset_docs(asset_dir)
+    if info["design"] or info["verify"]:
+        return info
+    # asset_key: "L3/skills/project-delivery-ledger" → cap id 去 skill- 前缀
+    cap_name = asset_key.split("/")[-1]
+    for cap in reg.capabilities:
+        cid = cap.id[len("skill-"):] if cap.id.startswith("skill-") else cap.id
+        if cid != cap_name:
+            continue
+        for d in cap.docs:
+            p = REPO_ROOT / d
+            if not p.is_file():
+                continue
+            n = p.name.upper()
+            if re.match(r"^(DESIGN|PRD|SKILL)", n):
+                if str(p) not in info["design"]:
+                    info["design"].append(str(p))
+            elif n.startswith("VERIFICATION"):
+                if str(p) not in info["verify"]:
+                    info["verify"].append(str(p))
+        break
+    return info
+
+
 def _iter_asset_dirs(root: Path | None = None) -> list[tuple[str, str, Path]]:
     base_root = root or REPO_ROOT
     out = []
@@ -754,7 +789,7 @@ def cmd_lifecycle(args, reg: Registry) -> int:
         key = f"{layer}/{kind}/{d.name}"
         if new_only and key not in new_dirs:
             continue
-        info = _asset_docs(d)
+        info = _asset_docs_with_registry(d, reg, key)
         rows.append({"key": key, "name": d.name, "kind": kind, **info})
 
     if not rows:

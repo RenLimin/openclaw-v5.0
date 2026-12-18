@@ -1478,6 +1478,10 @@ capabilities:
     interfaces: [ledger, pdl, validate, delivery, ledger-validate]
     entry:
       - "python3 -m pytest L3-business/skills/project-delivery-ledger/tests -q"
+    docs:
+      - "docs/architecture/DESIGN-OUTLINE-project-delivery-ledger-v1.0.md"
+      - "docs/architecture/DESIGN-DESIGN-project-delivery-ledger-v1.0.md"
+      - "docs/architecture/ACCEPTANCE-project-delivery-ledger-v1.0.md"
     notes: "L4 CPR 父契约；validate_ledger 纯函数零IO，68 用例"
     supersedes: []
 
@@ -1493,6 +1497,10 @@ capabilities:
     entry:
       - "python3 L4-proprietary/components/customer-project-register/cpr/health.py"
       - "python3 -m pytest L4-proprietary/components/customer-project-register/tests -q"
+    docs:
+      - "docs/architecture/DESIGN-DETAIL-customer-project-register-v1.0.md"
+      - "docs/architecture/DESIGN-OUTLINE-customer-project-register-v1.0.md"
+      - "docs/architecture/ACCEPTANCE-customer-project-register-v1.0.md"
     notes: "口径A有效合同=已归档且非无效；gate0/1不可跳；cdi.use_cpr 三态flag默认off，on需owner二次授权；真实ONES只读transport已通（token仅进程内存不落盘）"
     supersedes: []
 
