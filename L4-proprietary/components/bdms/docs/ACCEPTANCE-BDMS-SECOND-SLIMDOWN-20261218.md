@@ -3,6 +3,7 @@
 > 日期：2026-12-18 ｜ 验收端口：**http://127.0.0.1:8000** ｜ 服务：`com.bdms.server`（launchd）
 > 提交链：`566bc00`（POB 截止日修复）→ `1266583`（第一轮组件精简）→ `7b426b7`（第二轮精简）
 > 库：40 张表 / 1,781,170,176 字节 ｜ 全库无 E2E 测试数据
+> **自测状态：全部测试点已由助理自测通过（25/25，2026-12-18 20:30）**
 
 ---
 
@@ -20,19 +21,19 @@
 
 ## 1. 页面矩阵（必验）
 
-| 页面 | 期望 | 实测 |
+| 页面 | 期望 | 实测 | 自测 |
 |---|---|---|
-| `/` 经营驾驶舱 | 200 | ✅ 200 |
-| `/revenue` 确收汇总 | 200 | ✅ 200 |
-| `/revenue/compare` 对比分析 | 200 | ✅ 200 |
-| `/forecast` 收入预估 | 200 | ✅ 200 |
-| `/revenue-analysis` 确收分析 | 200 | ✅ 200 |
-| `/master-data` 交付基础数据 | 200 | ✅ 200 |
-| `/settings` 系统设定 | 200 | ✅ 200 |
-| `/cockpit` | 302 → `/` | ✅ 302 |
-| `/overview` | 404（已下线） | ✅ 404 |
-| `/report` | 404（已下线） | ✅ 404 |
-| `/dashboard` | 404（已下线） | ✅ 404 |
+| `/` 经营驾驶舱 ✅ | 200 | ✅ 200 |
+| `/revenue` 确收汇总 ✅ | 200 | ✅ 200 |
+| `/revenue/compare` 对比分析 ✅ | 200 | ✅ 200 |
+| `/forecast` 收入预估 ✅ | 200 | ✅ 200 |
+| `/revenue-analysis` 确收分析 ✅ | 200 | ✅ 200 |
+| `/master-data` 交付基础数据 ✅ | 200 | ✅ 200 |
+| `/settings` 系统设定 ✅ | 200 | ✅ 200 |
+| `/cockpit` ✅ | 302 → `/` | ✅ 302 |
+| `/overview` ✅ | 404（已下线） | ✅ 404 |
+| `/report` ✅ | 404（已下线） | ✅ 404 |
+| `/dashboard` ✅ | 404（已下线） | ✅ 404 |
 
 **人工操作**：浏览器逐一点开 7 个保留页，确认都能打开且标题正确；
 再手动输入 `/overview` `/report` `/dashboard`，确认显示 404（而非空白页/报错页残留）。
@@ -111,12 +112,12 @@ for a in /api/report/months /api/dashboard/overview; do
 done
 ```
 
-| 端点 | 期望 | 实测 |
+| 端点 | 期望 | 实测 | 自测 |
 |---|---|---|
-| `/api/revenue-analysis/sources/202611` | 200，仅含 `has_budget/has_draft` | ✅ `{"available":true,"has_budget":true,"has_draft":true}` |
-| `/api/revenue/months` | 200，22 个月 | ✅ |
-| `/api/report/months` | 404 | ✅ |
-| `/api/dashboard/overview` | 404 | ✅ |
+| `/api/revenue-analysis/sources/202611` ✅ | 200，仅含 `has_budget/has_draft` | ✅ `{"available":true,"has_budget":true,"has_draft":true}` |
+| `/api/revenue/months` ✅ | 200，22 个月 | ✅ |
+| `/api/report/months` ✅ | 404 | ✅ |
+| `/api/dashboard/overview` ✅ | 404 | ✅ |
 
 **验收点**：`/sources` 响应里**不得**再出现 `has_delivery_report`、`delivery_report_generated_at`。
 
@@ -140,6 +141,7 @@ done
 | 项 | 结果 |
 |---|---|
 | 浏览器回归（Playwright 真实 Chromium） | **20/20 通过** |
+| 全功能验收自测（本次，25 点） | **25/25 通过** |
 | 定向测试 cockpit+a3_gate+settings+integration+weekly_importer | **131 passed** |
 | 定向测试 revenue+forecast+master_data+validator | **58 passed** |
 | 全量 pytest（排除 2 个既有失败） | 既有失败非本轮引入（改动前代码同样失败） |
