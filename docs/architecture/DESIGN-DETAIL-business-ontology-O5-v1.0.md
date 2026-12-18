@@ -9,6 +9,29 @@
 
 ---
 
+> **实施结果（2026-12-18，已建成；Rex 批准方案 A + frozen 首版后落地）**
+> - **投影器** `ai_kb/ontology/projection.py`：只投影 obj_candidate.status=confirmed 的 entity
+>   （46 个 pending 派生对象不投影）；canonical_key=code；projected_at 幂等保留；
+>   二次 reconcile 全 in_sync 零重复；orphan 检测（entity 已无 confirmed 候选→报告不删）。
+> - **产品域动作** `ontology_actions/`：装配 `set_product_status`（human 级），
+>   handler 状态机 active→controlled/reported/retired、controlled/reported→retired、
+>   retired 终态不可回跳；AssemblyGate 装配期开/运行期关。
+> - **CLI**：`ontology reconcile`（dry-run/正式）+ `ontology action`（propose/validate/review-commit），
+>   复用 ProposalService 五态，agent 审 human 级动作被引擎拒。
+> - **真实 pilot**（真实产品实例，frozen 语义）：
+>   - reconcile 投影 **586**（8 线+193 产品+385 SKU），46 pending 零投影，orphan 0，
+>     二次 reconcile 全 in_sync；
+>   - 动作 e2e：agent propose → validate OK → preflight dry-run → agent 审被拒（PermissionError）
+>     → human review+commit committed；非法转移（active→active、retired→active）被 handler 拒；
+>   - decision 链可回放，change_set 记录 before/after；
+>   - L4 product_kb.db sha256 前后一致（9dea6931…），零真实写。
+> - 测试：新增 9 用例；ai-kb 全量 **305 passed** 零回归；合同域 **711 passed 零回归**。
+> - 首版连接器 NullConnector（仅库内变更，动作本体侧闭环可逆）；
+>   真实 L4 写回为 O5.1（需 Rex 提供写契约+白名单+当次授权）。
+
+
+---
+
 ## 1. 关键事实（先对账，结论基于实测而非猜测）
 
 **O5 要的"受治理动作层"在引擎里已经存在，且在合同域实战跑通。** `ai_kb/ontology/` 现成零件：

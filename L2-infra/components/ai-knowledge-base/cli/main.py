@@ -724,6 +724,99 @@ def adapt_product_kb(source_db, db_path, phase, dry_run):
     click.echo(json.dumps(out, ensure_ascii=False, indent=2))
 
 
+# === business-ontology O5: entity -> ont_identity 投影 + 动作提案 ===
+
+@cli.group(name='ontology')
+def ontology_group():
+    """O5 动作门禁复用：投影 reconcile + set_product_status 提案"""
+
+
+@ontology_group.command(name='reconcile')
+@click.option('--db-path', required=True, help='目标实例库')
+@click.option('--domain-code', '-d', required=True)
+@click.option('--dry-run', is_flag=True, help='只报告不写')
+def ontology_reconcile(db_path, domain_code, dry_run):
+    """把已确认 entity 幂等投影为 ont_identity（O5 方案 A）"""
+    from ai_kb.ontology.projection import reconcile_identities
+    from ai_kb.ontology import ObjectRegistry, DEFAULT_SCHEMA_PATH
+    db = AIKB(db_path)
+    db.init_db()
+    db.init_ontology_identity_tables()
+    db.init_entity_scoped_identity()
+    reg = ObjectRegistry.from_file(DEFAULT_SCHEMA_PATH)
+    did = db.get_or_create_domain("Product", "product", "O5")
+    if domain_code != "product":
+        did = db.execute("SELECT id FROM domain WHERE code=?", (domain_code,)).fetchone()
+        if did is None:
+            raise click.ClickException(f"domain not found: {domain_code}")
+        did = did["id"]
+    out = reconcile_identities(db, reg, did, dry_run=dry_run)
+    click.echo(json.dumps(out, ensure_ascii=False, indent=2))
+
+
+@ontology_group.command(name='action')
+@click.option('--db-path', required=True)
+@click.option('--domain-code', '-d', required=True)
+@click.option('--action', 'action_name', required=True, help='如 set_product_status')
+@click.option('--object-ref', 'object_ref', required=True, help='canonical_key（产品 code）')
+@click.option('--params-json', required=True, help='动作参数 JSON')
+@click.option('--operator', required=True, help='操作者')
+@click.option('--step', type=click.Choice(['propose', 'validate', 'review-commit']),
+              default='propose')
+@click.option('--reviewer', default=None)
+@click.option('--idempotency-key', default=None)
+def ontology_action(db_path, domain_code, action_name, object_ref, params_json,
+                    operator, step, reviewer, idempotency_key):
+    """对本体对象执行受治理动作（agent 可 propose/validate；commit 须 human）"""
+    from ai_kb.ontology import ObjectRegistry, DEFAULT_SCHEMA_PATH
+    from ai_kb.ontology import ProposalService, ActionRegistry, AssemblyGate
+    from ai_kb.ontology.connectors import NullConnector
+    db = AIKB(db_path)
+    db.init_db()
+    db.init_ontology_identity_tables()
+    db.init_ontology_kinetic_tables()
+    db.init_ontology_proposal_tables()
+    db.init_ontology_saga_tables()
+    db.init_entity_scoped_identity()
+    reg = ObjectRegistry.from_file(DEFAULT_SCHEMA_PATH)
+
+    did = db.execute("SELECT id FROM domain WHERE code=?", (domain_code,)).fetchone()
+    if did is None:
+        raise click.ClickException(f"domain not found: {domain_code}")
+    did = did["id"]
+
+    gate = AssemblyGate(open_by_default=False)
+    ar = ActionRegistry(db, gate=gate)
+    svc = ProposalService(db, ar, default_connector=NullConnector())
+    try:
+        params = json.loads(params_json)
+    except json.JSONDecodeError as e:
+        raise click.ClickException(f"--params-json 非法 JSON: {e}")
+
+    if step == 'propose':
+        out = svc.propose_action(
+            did, action_name, [object_ref], params,
+            caller_id=operator, caller_kind="agent",
+            rationale="O5 CLI", idempotency_key=idempotency_key,
+        )
+    elif step == 'validate':
+        pid = int(object_ref) if object_ref.isdigit() else None
+        if pid is None:
+            raise click.ClickException("validate 需传 --object-ref=<proposal_id>")
+        out = svc.validate(pid, {
+            "user_id": operator, "role": operator, "clearance": "internal",
+        })
+    else:  # review-commit：human 级动作，agent 审会被引擎拒
+        pid = int(object_ref) if object_ref.isdigit() else None
+        if pid is None:
+            raise click.ClickException("review-commit 需传 --object-ref=<proposal_id>")
+        out = svc.review(
+            pid, "approve", reviewer or operator,
+            reviewer_kind="human", auto_commit=True,
+        )
+    click.echo(json.dumps(out, ensure_ascii=False, indent=2))
+
+
 def main():
     cli(obj={})
 
