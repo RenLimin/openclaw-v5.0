@@ -91,18 +91,29 @@ capabilities:
   # ══════════ L2 基础设施组件 ══════════
   - id: ai-knowledge-base
     lifecycle: stable
-    version: v1.0.0
-    name: AI 知识库（多 agent 实例 + 导入）
+    version: v1.1.0
+    name: AI 知识库（多 agent 实例 + 导入 + 业务本体 + 反馈回流）
     type: service  # 通用 RAG 引擎，不拥有专有语料（ADR-039 D1/D5）
     layer: L2
     domain: knowledge
     authority: authoritative
     scheduling: scheduled
     schedule_label: ai.openclaw.personal-kb
-    interfaces: [ai, knowledge, kb, import, instance]
+    interfaces: [ai, knowledge, kb, import, instance, ontology, objectify, linkify,
+                 reconcile, action, proposal, identity, feedback, report]
     entry:
       - "python3 L2-infra/components/ai-knowledge-base/cli/main.py"
-    notes: "多 agent RAG 引擎（在役实例 ai-fde）；bangcle-products 实例已退役（ADR-039 D1）"
+    notes: >-
+      多 agent RAG 引擎（在役实例 ai-fde）。
+      【口径演变，不改 ADR-039 原文】ADR-039 D1 曾将 bangcle-products 实例退役（语料/同步视角）；
+      business-ontology O4.5（2026-12-18）将真实产品权威库以【只读】方式重接回该实例
+      （632 对象→586 confirmed→578 typed link），仅作本体权威源只读投影，不恢复语料双向同步。
+      【业务本体 O1–O6（v1.1.0，DESIGN-DETAIL-business-ontology-O1..O6）】
+      O1 类型注册；O2 对象化（obj_candidate 人确认）；O3 跨域类型化 link；O4 档案自动提议；
+      O4.5 真实权威库只读接入；O5 entity→ont_identity 单向投影 + set_product_status 受治理动作
+      （propose→validate→human commit→decision 留痕，agent 不可 commit）；
+      O6 反馈回流（kb_feedback migration v19 + feedback report 优化需求归集）。
+      动作首版 NullConnector 仅库内闭环，真写 L4 为 O5.1（待写契约+授权）。
     supersedes: []
 
   - id: backup

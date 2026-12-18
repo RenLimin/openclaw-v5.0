@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-18 11:27 UTC+08:00
+最后生成：2026-12-18 11:49 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -328,8 +328,8 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `612b1eb` |
-| Commit 数 | 1096 |
+| HEAD | `3402b0c` |
+| Commit 数 | 1097 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -499,7 +499,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 
 | 能力 ID | 名称 | 类型 | 层 | 权威入口 |
 |---|---|---|---|---|
-| `ai-knowledge-base` | AI 知识库（多 agent 实例 + 导入） | service | L2 | `python3 L2-infra/components/ai-knowledge-base/cli/main.py` |
+| `ai-knowledge-base` | AI 知识库（多 agent 实例 + 导入 + 业务本体 + 反馈回流） | service | L2 | `python3 L2-infra/components/ai-knowledge-base/cli/main.py` |
 | `backup` | 备份（SQLite 加密 / 官方全量） | — | L2 | `bash L2-infra/components/backup/backup.sh --daily` |
 | `browser-automation` | 浏览器自动化基础设施（隔离 Chrome 幂等管理） | — | L2 | `python3 L2-infra/components/browser-automation/scripts/ensure_chrome.py ensure` |
 | `config` | 配置管理（快照/审计/hook 安装/版本变更门禁） | — | L2 | `bash L2-infra/components/config/config.sh apply` |
