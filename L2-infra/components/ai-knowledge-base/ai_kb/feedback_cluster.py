@@ -8,7 +8,17 @@ from typing import List, Dict, Any, Tuple, Optional
 from dataclasses import dataclass
 
 from ai_kb.db import AIKB
-from ai_kb.embedding import EmbeddingProvider
+
+# O6 修复：原 `from ai_kb.embedding import EmbeddingProvider` 引用了一个
+# embedding.py 中并不存在的符号，导致整个模块在 import 期即 ImportError
+# （与 kb_feedback 0 行、能力从未启用一致）。聚类算法本体仍是 TODO（O6.1），
+# 此处仅做 typing 占位，保证 get_all_feedback 等确定性方法可正常导入使用。
+try:  # pragma: no cover - 仅类型提示，运行期不强依赖
+    from typing import TYPE_CHECKING
+    if TYPE_CHECKING:  # 永不实际导入
+        from ai_kb.embedding import embed_text as _embed_text  # noqa: F401
+except Exception:
+    pass
 
 
 @dataclass

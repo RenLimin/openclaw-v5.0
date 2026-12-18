@@ -208,34 +208,54 @@ def entity(action, db_path, domain_code, id, collection_id, status):
 # === Feedback management ===
 
 @cli.command(name='feedback')
-@click.argument('action', type=click.Choice(['submit', 'stats', 'list-low']))
+@click.argument('action', type=click.Choice(['submit', 'stats', 'list-low', 'report']))
 @click.option('--db-path', help='Database path', required=True)
 @click.option('--domain-code', '-d', help='Domain code', required=True)
 @click.option('--query', help='Query text', default=None)
-@click.option('--type', 'feedback-type', type=click.Choice(['useful', 'not_useful', 'incorrect']), default=None)
+@click.option('--type', 'feedback_type', type=click.Choice(['useful', 'not_useful', 'incorrect']), default=None)
 @click.option('--entity-id', type=int, default=None)
+@click.option('--doc-id', type=int, default=None)
+@click.option('--answer', help='Answer text being rated (O6)', default=None)
+@click.option('--comment', help='Free-text remark / 备注 (O6)', default=None)
+@click.option('--user', 'user_id', help='Reviewer id (O6)', default=None)
 @click.option('--threshold', help='Negative feedback threshold', default=1)
-def feedback(action, db_path, domain_code, query, feedback_type, entity_id, threshold):
-    """Feedback management"""
+@click.option('--detail-limit', type=int, default=50)
+def feedback(action, db_path, domain_code, query, feedback_type, entity_id,
+             doc_id, answer, comment, user_id, threshold, detail_limit):
+    """Feedback management (O6: submit 全字段 + report 优化需求清单)"""
     service = AIKBService(db_path, domain_code)
+    # O6 migration v19：确保 kb_feedback.domain_id 存在（additive 幂等）
+    service.kb.init_feedback_domain_column()
 
     if action == 'submit':
         if not query or not feedback_type:
             click.echo("Error: query and feedback-type required")
             sys.exit(1)
-        result = service.add_feedback(query, feedback_type, entity_id=entity_id)
-        click.echo(json.dumps(result, indent=2))
+        result = service.add_feedback(
+            query, feedback_type, answer_text=answer,
+            feedback_comment=comment, entity_id=entity_id, doc_id=doc_id,
+            user_id=user_id,
+        )
+        click.echo(json.dumps(result, indent=2, ensure_ascii=False))
 
     elif action == 'stats':
         if not entity_id:
             click.echo("Error: entity-id required")
             sys.exit(1)
         result = service.get_entity_feedback_stats(entity_id)
-        click.echo(json.dumps(result, indent=2))
+        click.echo(json.dumps(result, indent=2, ensure_ascii=False))
 
     elif action == 'list-low':
         result = service.list_low_score_knowledge(threshold)
-        click.echo(json.dumps(result, indent=2))
+        click.echo(json.dumps(result, indent=2, ensure_ascii=False))
+
+    elif action == 'report':
+        from ai_kb.feedback_report import build_optimization_report
+        result = build_optimization_report(
+            service.kb, service.domain_id,
+            threshold=int(threshold), detail_limit=detail_limit,
+        )
+        click.echo(json.dumps(result, indent=2, ensure_ascii=False))
 
 
 # === Template management ===

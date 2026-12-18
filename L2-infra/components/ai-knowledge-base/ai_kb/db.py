@@ -155,11 +155,17 @@ class AIKB:
             doc_id INTEGER, -- 关联到相关文档 (可选)
             chunk_id INTEGER, -- 关联到相关切片 (可选)
             user_id TEXT, -- 反馈人 (可选)
+            domain_id INTEGER, -- O6: 反馈所属域（修复 feedback_cluster 漂移）
             created_at DATETIME NOT NULL,
             FOREIGN KEY (entity_id) REFERENCES entity (id),
             FOREIGN KEY (doc_id) REFERENCES doc_asset (id),
-            FOREIGN KEY (chunk_id) REFERENCES doc_chunk (id)
+            FOREIGN KEY (chunk_id) REFERENCES doc_chunk (id),
+            FOREIGN KEY (domain_id) REFERENCES domain (id)
         )
+        """)
+        cursor.execute("""
+        CREATE INDEX IF NOT EXISTS idx_kb_feedback_domain
+        ON kb_feedback (domain_id, feedback_type)
         """)
 
         # Migration version: track database schema version
@@ -392,15 +398,19 @@ class AIKB:
     # --- Feedback operations ---
     def add_feedback(self, query_text: str, feedback_type: str, answer_text: str = None,
                      feedback_comment: str = None, entity_id: int = None, doc_id: int = None,
-                     chunk_id: int = None, user_id: str = None) -> int:
-        """Add user feedback for a query/answer"""
+                     chunk_id: int = None, user_id: str = None,
+                     domain_id: int = None) -> int:
+        """Add user feedback for a query/answer.
+
+        O6: domain_id 记录反馈所属域（feedback_cluster/report 按域归集）。
+        """
         now = self.get_now()
         cursor = self.execute("""
         INSERT INTO kb_feedback (query_text, answer_text, feedback_type, feedback_comment,
-                               entity_id, doc_id, chunk_id, user_id, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                               entity_id, doc_id, chunk_id, user_id, domain_id, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (query_text, answer_text, feedback_type, feedback_comment,
-              entity_id, doc_id, chunk_id, user_id, now))
+              entity_id, doc_id, chunk_id, user_id, domain_id, now))
         self.commit()
         return cursor.lastrowid
 
@@ -1253,6 +1263,30 @@ class AIKB:
 
         self.commit()
         self.apply_migration(18, "entity_scoped_identity")
+
+    # --- O6: feedback domain scoping (migration v19) ---
+    def init_feedback_domain_column(self):
+        """business-ontology O6 (migration v19)：kb_feedback 增 domain_id 列。
+
+        动机：feedback_cluster.get_all_feedback 按 domain_id 过滤，但建表 DDL
+        长期缺该列（schema 漂移，一跑即 OperationalError）；O6 反馈回流要按域
+        归集。additive + idempotent：旧库 ALTER 增列，新库 DDL 已含列。
+        """
+        if not self.conn:
+            self.connect()
+        cols = [r[1] for r in self.execute("PRAGMA table_info(kb_feedback)")]
+        if "domain_id" not in cols:
+            self.execute(
+                "ALTER TABLE kb_feedback ADD COLUMN domain_id INTEGER"
+            )
+            self.commit()
+        self.execute("""
+        CREATE INDEX IF NOT EXISTS idx_kb_feedback_domain
+        ON kb_feedback (domain_id, feedback_type)
+        """)
+        self.commit()
+        if self.get_current_migration_version() < 19:
+            self.apply_migration(19, "feedback_domain_column")
 
     # --- Operational ontology: one-shot bootstrap for runtime entrypoints ---
     def init_ontology_tables(self):

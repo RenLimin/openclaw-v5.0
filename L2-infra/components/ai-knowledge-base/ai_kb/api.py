@@ -105,15 +105,18 @@ class AIKBService:
 
     def add_feedback(self, query_text: str, feedback_type: str, answer_text: str = None,
                      feedback_comment: str = None, entity_id: int = None, doc_id: int = None,
-                     chunk_id: int = None, user_id: str = None) -> Dict:
+                     chunk_id: int = None, user_id: str = None,
+                     domain_id: int = None) -> Dict:
         """
         Add user feedback for a query/answer.
-        
+
         feedback_type: 'useful' / 'not_useful' / 'incorrect'
+        O6: 默认落当前 service 域；domain_id 可显式覆盖。
         """
         feedback_id = self.kb.add_feedback(
             query_text, feedback_type, answer_text, feedback_comment,
-            entity_id, doc_id, chunk_id, user_id
+            entity_id, doc_id, chunk_id, user_id,
+            domain_id if domain_id is not None else self.domain_id,
         )
         return {
             'feedback_id': feedback_id,
