@@ -1,12 +1,11 @@
 """BDMS Web UI — FastAPI 主应用。
 
 基于 L2 web-common 组件库构建，与 delivery-center 保持一致的 UI 规范。
-五大模块：
-  1. 交付月度管理（月报生成/导出）
-  2. 确认收入管理（导入/计算/汇总/对比）
+确收全链路（2026-12-18 组件精简后）：
+  1. 经营驾驶舱（POB 九级态 / 风险 / KPI）
+  2. 确认收入管理（汇总 / 对比 / 预估 / 确收分析）
   3. 交付基础数据（图例等）
-  4. 交付统计看板（图表 + 下钻）
-  5. 交付管理系统设定
+  4. 交付管理系统设定
 """
 
 import sys
@@ -56,7 +55,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="交付管理系统",
     version="1.0.0",
-    description="交付管理系统：交付月报 / 确认收入 / 交付基础数据 / 统计看板 / 系统设定",
+    description="交付管理系统：经营驾驶舱 / 确认收入 / 交付基础数据 / 系统设定",
     lifespan=lifespan,
 )
 
@@ -91,12 +90,6 @@ templates.env.globals.update({
             ],
         },
         {
-            "title": "交付月度管理",
-            "items": [
-                {"id": "report", "label": "交付月报", "url": "/report", "icon": "📋"},
-            ],
-        },
-        {
             "title": "确认收入管理",
             "items": [
                 {"id": "revenue", "label": "确收汇总", "url": "/revenue", "icon": "💰"},
@@ -109,12 +102,6 @@ templates.env.globals.update({
             "title": "基础数据管理",
             "items": [
                 {"id": "master", "label": "交付基础数据", "url": "/master-data", "icon": "📖"},
-            ],
-        },
-        {
-            "title": "统计看板",
-            "items": [
-                {"id": "dashboard", "label": "统计看板", "url": "/dashboard", "icon": "📊"},
             ],
         },
         {
@@ -147,10 +134,6 @@ async def page_overview(request: Request):
     return _render(request, "index.html", {"active_page": "overview"})
 
 
-@app.get("/report", response_class=HTMLResponse)
-async def page_report(request: Request):
-    return _render(request, "report.html", {"active_page": "report"})
-
 
 @app.get("/revenue", response_class=HTMLResponse)
 async def page_revenue(request: Request):
@@ -177,10 +160,6 @@ async def page_revenue_analysis(request: Request):
 async def page_master_data(request: Request):
     return _render(request, "master_data.html", {"active_page": "master"})
 
-
-@app.get("/dashboard", response_class=HTMLResponse)
-async def page_dashboard(request: Request):
-    return _render(request, "dashboard.html", {"active_page": "dashboard"})
 
 
 @app.get("/settings", response_class=HTMLResponse)

@@ -149,14 +149,15 @@ CREATE TABLE IF NOT EXISTS import_log (
 
 
 def init_db(db_path: Optional[Path] = None) -> None:
-    """初始化 schema（幂等）。加载 v1 基础 + v2.1 全部模块 schema。"""
-    from .schemas import DR_SCHEMA, RR_SCHEMA, DASHBOARD_SCHEMA
+    """初始化 schema（幂等）。确收全链路（2026-12-18 组件精简后）。
+
+    保留：基础(SCHEMA) + 确收(RR) + 确收分析(RA/RR_EXT) + 集成(INT)
+    + 驾驶舱(COCKPIT) + outbox/错误表。
+    """
+    from .schemas import RR_SCHEMA
     from .schemas_v21 import (
-        CR_SCHEMA, PM_SCHEMA, CT_SCHEMA, RK_SCHEMA,
-        AS_SCHEMA, CH_SCHEMA, INT_SCHEMA, KB_SCHEMA,
-        DASH_V2_SCHEMA, OUTBOX_SCHEMA, IMPORT_ERRORS_SCHEMA,
-        DR_EXT_SCHEMA, RR_EXT_SCHEMA, PF_SCHEMA,
-        DR_CALIBRATION_SCHEMA, RA_SCHEMA,
+        INT_SCHEMA, RR_EXT_SCHEMA, RA_SCHEMA,
+        OUTBOX_SCHEMA, IMPORT_ERRORS_SCHEMA,
     )
     from bdms.modules.cockpit.schema import COCKPIT_SCHEMA
     conn = get_connection(db_path)
@@ -164,25 +165,11 @@ def init_db(db_path: Optional[Path] = None) -> None:
         # 轻量列迁移：旧库已存在的表，ALTER TABLE 补齐新增列（幂等）
         _migrate_columns(conn)
         conn.executescript(SCHEMA)
-        conn.executescript(DR_SCHEMA)
         conn.executescript(RR_SCHEMA)
-        conn.executescript(DASHBOARD_SCHEMA)
-        # v2.1 模块 schema
-        conn.executescript(CR_SCHEMA)
-        conn.executescript(PM_SCHEMA)
-        conn.executescript(CT_SCHEMA)
-        conn.executescript(RK_SCHEMA)
-        conn.executescript(AS_SCHEMA)
-        conn.executescript(CH_SCHEMA)
         conn.executescript(INT_SCHEMA)
-        conn.executescript(KB_SCHEMA)
-        conn.executescript(DASH_V2_SCHEMA)
         conn.executescript(OUTBOX_SCHEMA)
         conn.executescript(IMPORT_ERRORS_SCHEMA)
-        conn.executescript(DR_EXT_SCHEMA)
-        conn.executescript(DR_CALIBRATION_SCHEMA)
         conn.executescript(RR_EXT_SCHEMA)
-        conn.executescript(PF_SCHEMA)
         conn.executescript(RA_SCHEMA)
         conn.executescript(COCKPIT_SCHEMA)
         # cockpit 受控指标注册表种子（幂等，不覆盖人工校准；D12）
@@ -201,35 +188,7 @@ def _migrate_columns(conn: sqlite3.Connection) -> None:
     新版本 schema 新增的列需要 ALTER TABLE 补上。
     """
     migrations: list[tuple[str, str, str]] = [
-        # (表名, 列名, 列定义)
-        ("cr_contracts", "impl_owner", "TEXT"),
-        ("cr_contracts", "impl_status", "TEXT DEFAULT 'not_started'"),
-        ("pm_projects", "impl_owner", "TEXT"),
-        ("pm_projects", "impl_status", "TEXT DEFAULT 'not_started'"),
-        ("pm_projects", "impl_start_date", "TEXT"),
-        ("pm_projects", "impl_end_date", "TEXT"),
-        ("as_tickets", "description", "TEXT"),
-        ("as_tickets", "state", "TEXT DEFAULT 'open'"),
-        ("as_tickets", "service_level", "TEXT DEFAULT 'silver'"),
-        ("as_tickets", "source", "TEXT DEFAULT 'warranty'"),
-        ("as_tickets", "response_deadline", "TEXT"),
-        ("as_tickets", "resolution_deadline", "TEXT"),
-        ("as_tickets", "response_at", "TEXT"),
-        ("as_tickets", "resolution", "TEXT"),
-        ("as_tickets", "resolution_type", "TEXT"),
-        ("as_tickets", "close_note", "TEXT"),
-        ("as_tickets", "customer_contact", "TEXT"),
-        ("as_tickets", "customer_phone", "TEXT"),
-        ("as_warranty_contracts", "contract_no", "TEXT"),
-        ("as_warranty_contracts", "customer_contact", "TEXT"),
-        ("as_warranty_contracts", "customer_phone", "TEXT"),
-        ("ct_timesheets", "created_by", "TEXT"),
-        ("ct_timesheets", "updated_by", "TEXT"),
-        ("ct_timesheets", "updated_at", "TEXT"),
-        ("pf_timesheet", "approval_comment", "TEXT"),
-        ("pf_timesheet", "created_by", "TEXT"),
-        ("dr_review_status", "rejected_at", "TEXT"),
-        ("dr_review_status", "reject_reason", "TEXT"),
+        # (表名, 列名, 列定义) —— 仅保留表
         ("ra_bucket", "budget_fill_source", "TEXT"),
         ("ra_bucket", "needs_review", "INTEGER DEFAULT 0"),
         ("ra_trend_row", "needs_review", "INTEGER DEFAULT 0"),

@@ -337,9 +337,18 @@ class RevenueValidator:
     # ========================================================
 
     def _check_contract_existence(self, rows: List[Dict]) -> List[int]:
-        """R5: 检查合同在 cr_contracts 是否存在。返回不存在的行号。"""
+        """R5: 检查合同在 cr_contracts 是否存在。返回不存在的行号。
+
+        2026-12-18 组件精简后 contract_management 已下线（cr_contracts 已删），
+        本规则优雅降级：表不存在 → 视为无基准，跳过该项校验（不影响主链路）。
+        """
         conn = _db.get_connection(self.db_path)
         try:
+            exists = conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='cr_contracts'"
+            ).fetchone()
+            if not exists:
+                return []
             known = {
                 r[0] for r in conn.execute(
                     "SELECT contract_no FROM cr_contracts WHERE deleted_at IS NULL"

@@ -9,6 +9,7 @@
 """
 
 import sys
+import re
 import sqlite3
 from pathlib import Path
 from typing import Optional
@@ -25,316 +26,54 @@ from bdms.core.paths import DB_PATH
 # 格式: { 表名: { "columns": [列名...], "indexes": [索引名...] } }
 # columns 只验证存在性，不验证类型（SQLite 灵活，类型是建议的）
 
-EXPECTED_TABLES: dict[str, dict[str, list[str]]] = {
-    # === v1.0 核心表 ===
-    "job": {
-        "columns": ["id", "module", "month", "mode", "status", "progress",
-                    "message", "output_path", "started_at", "finished_at",
-                    "created_at"],
-        "indexes": ["idx_job_module_month"],
-    },
-    "report_month": {
-        "columns": ["id", "module", "month", "source_path", "generated_at",
-                    "row_counts"],
-        "indexes": [],
-    },
-    "md_reference": {
-        "columns": ["id", "data_type", "code", "label", "extra",
-                    "sort_order", "enabled", "updated_at"],
-        "indexes": ["idx_md_ref_type"],
-    },
-    "sys_settings": {
-        "columns": ["key", "value", "description", "updated_at"],
-        "indexes": [],
-    },
-    "import_log": {
-        "columns": ["id", "module", "month", "source_type", "source_path",
-                    "data_type", "row_count", "status", "message",
-                    "created_at"],
-        "indexes": [],
-    },
-    # === 交付月报（v1.0）===
-    "dr_sheet_row": {
-        "columns": ["month", "sheet", "row_index", "data"],
-        "indexes": [],
-    },
-    "dr_sheet_meta": {
-        "columns": ["month", "sheet", "columns", "row_count"],
-        "indexes": [],
-    },
-    # === 确收（v1.0）===
-    "rr_sheet_row": {
-        "columns": ["period", "sheet", "row_index", "contract_no",
-                    "category", "archive_month", "perf_id", "data"],
-        "indexes": [],
-    },
-    "rr_sheet_meta": {
-        "columns": ["period", "sheet", "columns", "row_count"],
-        "indexes": [],
-    },
-    # === v2.1 合同管理 ===
-    "cr_contracts": {
-        "columns": ["id", "contract_no", "title", "contract_type", "party_a",
-                    "party_b", "amount", "currency", "effective_date",
-                    "expiry_date", "status", "approval_level", "signed_date",
-                    "archive_date",
-                    "created_by", "updated_by", "created_at", "updated_at",
-                    "deleted_at"],
-        "indexes": ["idx_cr_status", "idx_cr_deleted"],
-    },
-    "cr_contract_documents": {
-        "columns": ["id", "contract_id", "version", "file_path", "file_hash",
-                    "watermark", "created_by", "created_at"],
-        "indexes": [],
-    },
-    "cr_contract_clauses": {
-        "columns": ["id", "contract_id", "clause_type", "clause_title",
-                    "clause_content", "sort_order", "created_at",
-                    "deleted_at"],
-        "indexes": [],
-    },
-    "cr_risk_scan_results": {
-        "columns": ["id", "contract_id", "scan_batch", "risk_category",
-                    "risk_level", "issue_summary", "suggestion", "status",
-                    "created_at", "deleted_at"],
-        "indexes": ["idx_cr_risk_level"],
-    },
-    "cr_approval_log": {
-        "columns": ["id", "contract_id", "from_status", "to_status",
-                    "action", "approver_name", "approver_role", "comment",
-                    "created_at"],
-        "indexes": [],
-    },
-    "cr_audit_trail": {
-        "columns": ["id", "contract_id", "operation", "field_name",
-                    "old_value", "new_value", "operator", "created_at"],
-        "indexes": [],
-    },
-    "cr_templates": {
-        "columns": ["id", "template_code", "template_name", "contract_type",
-                    "file_path", "version", "is_default", "enabled",
-                    "created_at", "updated_at", "deleted_at"],
-        "indexes": [],
-    },
-    "cr_clause_library": {
-        "columns": ["id", "clause_code", "clause_name", "clause_type",
-                    "content", "risk_level", "applicable_contract_types",
-                    "created_at", "updated_at", "deleted_at"],
-        "indexes": [],
-    },
-    # === v2.1 项目管理 ===
-    "pm_projects": {
-        "columns": ["id", "project_no", "project_name", "contract_id",
-                    "project_type", "dept", "pm", "status", "start_date",
-                    "end_date", "budget",
-                    "created_by", "updated_by", "created_at", "updated_at",
-                    "deleted_at"],
-        "indexes": ["idx_pm_status", "idx_pm_pm", "idx_pm_deleted"],
-    },
-    "pm_phases": {
-        "columns": ["id", "project_id", "phase_name", "phase_order",
-                    "status", "planned_start", "planned_end",
-                    "actual_start", "actual_end", "created_at"],
-        "indexes": [],
-    },
-    "pm_team_members": {
-        "columns": ["id", "project_id", "member_name", "role",
-                    "allocation", "start_date", "end_date", "created_at"],
-        "indexes": [],
-    },
-    "pm_milestones": {
-        "columns": ["id", "project_id", "milestone_name", "planned_date",
-                    "actual_date", "status", "created_at"],
-        "indexes": [],
-    },
-    "pm_delivery_reports": {
-        "columns": ["id", "project_id", "report_type", "title", "content",
-                    "status", "submitted_at", "reviewed_at", "created_at"],
-        "indexes": [],
-    },
-    # === v2.1 成本管理 ===
-    "ct_timesheets": {
-        "columns": ["id", "project_id", "employee_name", "work_date",
-                    "hours", "work_type", "description", "status",
-                    "approver", "approved_at", "created_at", "deleted_at"],
-        "indexes": ["idx_ct_ts_project", "idx_ct_ts_deleted"],
-    },
-    "ct_staff_rates": {
-        "columns": ["id", "role", "level", "rate_per_hour",
-                    "effective_date", "created_at", "deleted_at"],
-        "indexes": [],
-    },
-    "ct_device_usage": {
-        "columns": ["id", "project_id", "device_name", "start_date",
-                    "end_date", "cost_per_day", "total_cost", "status",
-                    "created_at"],
-        "indexes": [],
-    },
-    "ct_travel_costs": {
-        "columns": ["id", "project_id", "employee_name", "travel_date",
-                    "cost_type", "amount", "description", "status",
-                    "created_at"],
-        "indexes": [],
-    },
-    # === v2.1 风险管理 ===
-    "rk_risks": {
-        "columns": ["id", "risk_no", "project_id", "risk_type", "risk_level",
-                    "title", "description", "impact", "likelihood",
-                    "reporter", "status", "owner", "due_date", "closed_at",
-                    "created_at", "updated_at", "deleted_at"],
-        "indexes": ["idx_rk_project", "idx_rk_status", "idx_rk_deleted"],
-    },
-    "rk_risk_history": {
-        "columns": ["id", "risk_id", "action", "operator", "detail",
-                    "created_at"],
-        "indexes": [],
-    },
-    "rk_risk_actions": {
-        "columns": ["id", "risk_id", "action_type", "description",
-                    "owner", "due_date", "completed_at", "created_at"],
-        "indexes": [],
-    },
-    # === v2.1 售后管理（Full）===
-    "as_tickets": {
-        "columns": ["id", "ticket_no", "title", "ticket_type", "priority",
-                    "status", "project_id", "customer_name", "contact_person",
-                    "contact_phone", "product_id", "product_version",
-                    "assignee", "sla_level", "sla_response_hours",
-                    "sla_resolve_hours", "first_response_at", "resolved_at",
-                    "closed_at", "satisfaction_score",
-                    "created_by", "updated_by", "created_at", "updated_at",
-                    "deleted_at"],
-        "indexes": ["idx_as_status", "idx_as_project",
-                    "idx_as_assignee", "idx_as_deleted"],
-    },
-    "as_ticket_history": {
-        "columns": ["id", "ticket_id", "action", "operator", "detail",
-                    "created_at"],
-        "indexes": [],
-    },
-    "as_warranty_contracts": {
-        "columns": ["id", "project_id", "warranty_start", "warranty_end",
-                    "service_level", "remaining_tickets", "status",
-                    "created_at"],
-        "indexes": [],
-    },
-    "as_sla_snapshots": {
-        "columns": ["id", "snapshot_date", "sla_level", "total_tickets",
-                    "on_time_response", "on_time_resolve",
-                    "response_breach_rate", "resolve_breach_rate",
-                    "avg_response_hours", "avg_resolve_hours",
-                    "created_at"],
-        "indexes": [],
-    },
-    # === v2.1 变更管理（Full）===
-    "ch_change_requests": {
-        "columns": ["id", "project_id", "change_type", "title",
-                    "description", "reason", "proposed_changes", "status",
-                    "impact_delivery_days", "impact_cost_delta",
-                    "impact_revenue_delta", "submitted_by", "submitted_at",
-                    "approved_by", "approved_at", "executed_at",
-                    "created_at", "updated_at", "deleted_at"],
-        "indexes": ["idx_ch_project", "idx_ch_status", "idx_ch_deleted"],
-    },
-    # === v2.1 数据集成 ===
-    "int_staging": {
-        "columns": ["id", "connector_name", "batch_id", "source_id",
-                    "status", "source_data", "normalized_data",
-                    "target_module", "target_table", "error_msg",
-                    "retry_count", "created_at", "processed_at"],
-        "indexes": ["idx_int_staging_lookup", "idx_int_staging_target"],
-    },
-    "int_sync_log": {
-        "columns": ["id", "connector_name", "batch_id", "mode", "status",
-                    "total_fetched", "new_count", "updated_count",
-                    "unchanged_count", "error_count", "params",
-                    "started_at", "completed_at", "error_msg"],
-        "indexes": ["idx_int_sync_log_connector"],
-    },
-    # === v2.1 知识库（Full）===
-    "kb_item": {
-        "columns": ["id", "kb_id", "knowledge_type", "title", "content",
-                    "summary", "product_code", "service_level",
-                    "applicable_version", "status", "current_version",
-                    "published_version", "author", "last_editor",
-                    "reviewer", "review_comment", "view_count",
-                    "reference_count", "helpful_count", "metadata",
-                    "created_at", "updated_at", "published_at",
-                    "archived_at", "deleted_at"],
-        "indexes": ["idx_kb_item_type", "idx_kb_item_status",
-                    "idx_kb_item_product", "idx_kb_item_deleted"],
-    },
-    "kb_version": {
-        "columns": ["id", "kb_id", "version", "title", "content",
-                    "summary", "product_code", "metadata", "status",
-                    "change_note", "publisher", "created_at",
-                    "published_at"],
-        "indexes": ["idx_kb_version_kb_id"],
-    },
-    "kb_tag": {
-        "columns": ["id", "tag_name", "tag_category", "usage_count",
-                    "created_at"],
-        "indexes": [],
-    },
-    "kb_item_tag": {
-        "columns": ["id", "kb_id", "tag_id", "created_at"],
-        "indexes": ["idx_kb_item_tag_kb", "idx_kb_item_tag_tag"],
-    },
-    "kb_item_embedding": {
-        "columns": ["id", "kb_id", "version", "title_embedding",
-                    "content_embedding", "combined_embedding",
-                    "model_version", "dim", "created_at", "updated_at"],
-        "indexes": ["idx_kb_embed_kb_id"],
-    },
-    "kb_review_log": {
-        "columns": ["id", "kb_id", "version", "action", "operator",
-                    "comment", "created_at"],
-        "indexes": [],
-    },
-    "kb_relation": {
-        "columns": ["id", "from_kb_id", "to_kb_id", "relation_type",
-                    "created_at"],
-        "indexes": ["idx_kb_rel_from", "idx_kb_rel_to"],
-    },
-    "kb_fts": {
-        "columns": ["kb_id", "title", "summary", "content", "tags",
-                    "product_name"],
-        "indexes": [],
-    },
-    # === v2.1 看板 ===
-    "dash_snapshot": {
-        "columns": ["id", "metric_key", "period", "dimension",
-                    "dim_value", "value", "source_module", "computed_at"],
-        "indexes": ["idx_dash_snapshot_lookup"],
-    },
-    "dash_user_config": {
-        "columns": ["id", "user_id", "view_id", "view_name", "config",
-                    "is_default", "created_at", "updated_at"],
-        "indexes": ["idx_dash_user_config_user"],
-    },
-    # === v2.1 领域事件（Full）===
-    "outbox_events": {
-        "columns": ["id", "event_type", "aggregate_type", "aggregate_id",
-                    "payload", "created_at", "published_at", "status"],
-        "indexes": ["idx_outbox_status", "idx_outbox_created"],
-    },
-}
+# 2026-12-18 组件精简：期望表改为「从权威 schema 源码解析」，
+# 单一数据源 = 保留侧源码里的 CREATE TABLE 语句（含模块内 schema 常量），
+# 避免硬编码漂移。
+_SCAN_DIRS = (
+    "core",
+    "modules/cockpit",
+    "modules/revenue",
+    "modules/revenue_analysis",
+    "modules/revenue_forecast",
+    "modules/master_data",
+    "modules/settings",
+    "modules/integration",
+)
 
-# MVP 表清单（MVP 验证时只查这些）
-MVP_TABLES = [
-    "job", "report_month", "md_reference", "sys_settings", "import_log",
-    "dr_sheet_row", "dr_sheet_meta",
-    "rr_sheet_row", "rr_sheet_meta",
-    "cr_contracts", "cr_contract_documents", "cr_contract_clauses",
-    "cr_risk_scan_results", "cr_approval_log", "cr_audit_trail",
-    "cr_templates", "cr_clause_library",
-    "pm_projects", "pm_phases", "pm_team_members", "pm_milestones",
-    "pm_delivery_reports",
-    "ct_timesheets", "ct_staff_rates", "ct_device_usage", "ct_travel_costs",
-    "rk_risks", "rk_risk_history", "rk_risk_actions",
-    "int_staging", "int_sync_log",
-    "dash_snapshot", "dash_user_config",
-]
+
+def _parse_schema_source(pkg_root: Path) -> dict[str, dict[str, list[str]]]:
+    """解析保留侧源码里的 CREATE TABLE / CREATE INDEX，生成期望定义。"""
+    out: dict[str, dict[str, list[str]]] = {}
+    create_re = re.compile(
+        r'CREATE TABLE IF NOT EXISTS\s+([a-z_]+)\s*\((.*?)\);', re.I | re.S)
+    idx_re = re.compile(
+        r'CREATE (?:UNIQUE )?INDEX IF NOT EXISTS\s+([a-z_]+)\s+ON\s+([a-z_]+)',
+        re.I)
+    for rel in _SCAN_DIRS:
+        for f in (pkg_root / "src" / "bdms" / rel).rglob("*.py"):
+            if "__pycache__" in str(f):
+                continue
+            text = f.read_text(encoding="utf-8", errors="ignore")
+            for name, body in create_re.findall(text):
+                cols = []
+                for line in body.splitlines():
+                    line = line.strip()
+                    if not line or line.startswith(
+                            ("--", "PRIMARY", "UNIQUE", "FOREIGN", "CHECK")):
+                        continue
+                    m = re.match(r'([a-z_]+)\s+', line)
+                    if m:
+                        cols.append(m.group(1))
+                out[name] = {"columns": cols, "indexes": []}
+            for idx, tbl in idx_re.findall(text):
+                if tbl in out:
+                    out[tbl]["indexes"].append(idx)
+    return out
+
+
+EXPECTED_TABLES: dict[str, dict[str, list[str]]] = {}  # main() 运行时填充
+MVP_TABLES = ["job", "report_month", "md_reference", "sys_settings", "import_log",
+              "rr_sheet_row", "rr_sheet_meta", "int_staging", "int_sync_log"]
 
 
 def get_all_tables(conn: sqlite3.Connection) -> set[str]:
@@ -487,6 +226,9 @@ def main() -> None:
     args = parser.parse_args()
 
     db_path = Path(args.db) if args.db else DB_PATH
+    global EXPECTED_TABLES
+    if not EXPECTED_TABLES:
+        EXPECTED_TABLES = _parse_schema_source(Path(__file__).resolve().parent.parent)
     passed, _ = verify(db_path, mvp_only=args.mvp, quiet=args.quiet)
     sys.exit(0 if passed else 1)
 

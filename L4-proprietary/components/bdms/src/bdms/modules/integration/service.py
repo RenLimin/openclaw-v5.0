@@ -121,7 +121,7 @@ class IntegrationService:
                         target_module: str, target_table: str) -> Dict:
         """将暂存数据提升到业务表。
 
-        通用提升：写目标表的 JSON 列（如 dr_sheet_row）或返回数据供模块处理。
+        通用提升：写目标表的 JSON 列或返回数据供模块处理。
         """
         conn = get_connection(self.db_path)
         try:

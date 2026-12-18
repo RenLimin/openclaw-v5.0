@@ -4,7 +4,7 @@
 模块编码: integration
 层级: L4 BDMS 横切模块
 框架: BaseConnector + ConnectorRegistry（插件机制）
-连接器: ones / oa / timesheet / wecom_doc / local_import
+连接器: wecom_doc / local_import（v2 包，自动注册）
 服务: IntegrationService（编排 + 暂存 + 频率 + 重试 + 死信）
 
 对齐 DESIGN-DETAIL-INTEGRATION-v2.1.md。
@@ -13,14 +13,14 @@ from .base import BaseConnector, ConnectorRegistry, SyncResult
 from .service import IntegrationService
 from .scheduler import SyncScheduler
 from .error_handler import RetryHandler, DeadLetterQueue, AlertManager
-from .connectors import (
-    LocalImportConnector, OnesConnector, OaConnector, TimesheetConnector, WecomDocConnector,
+from .connectors import (  # noqa: F401  （触发连接器自注册）
+    WecomDocConnector,
+    LocalImportConnector,
 )
 
 __all__ = [
     "BaseConnector", "ConnectorRegistry", "SyncResult",
     "IntegrationService", "SyncScheduler",
     "RetryHandler", "DeadLetterQueue", "AlertManager",
-    "LocalImportConnector", "OnesConnector", "OaConnector",
-    "TimesheetConnector", "WecomDocConnector",
+    "WecomDocConnector", "LocalImportConnector",
 ]

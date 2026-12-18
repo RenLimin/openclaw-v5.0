@@ -20,7 +20,7 @@ import pandas as pd
 from bdms.core import db as _db
 from bdms.modules.integration import (
     BaseConnector, ConnectorRegistry, SyncResult,
-    IntegrationService, LocalImportConnector, OnesConnector,
+    IntegrationService, LocalImportConnector,
 )
 
 
@@ -41,7 +41,7 @@ def svc(db_path):
 class TestRegistry:
 
     def test_builtin_connectors_registered(self):
-        for name in ("ones", "oa", "timesheet", "wecom_doc", "local_import"):
+        for name in ("wecom_doc", "local_import"):
             assert ConnectorRegistry.available(name), name
 
     def test_create_unknown(self):
@@ -94,7 +94,7 @@ class TestLocalImport:
         conn_db.execute(
             "INSERT INTO int_field_mapping "
             "(connector_name, target_module, target_table, source_field, target_field, is_required) "
-            "VALUES ('local_import', 'delivery_report', 'dr', '合同编号', 'contract_no', 1)")
+            "VALUES ('local_import', 'revenue', 'rr', '合同编号', 'contract_no', 1)")
         conn_db.commit()
         conn_db.close()
 
@@ -119,7 +119,7 @@ class TestIntegrationService:
     def test_list_connectors(self, svc):
         connectors = svc.list_connectors()
         names = [c["name"] for c in connectors]
-        assert "ones" in names and "local_import" in names
+        assert "local_import" in names
         assert all("status" in c for c in connectors)
 
     def test_sync_local_import(self, svc, db_path, tmp_path):

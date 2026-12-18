@@ -29,30 +29,6 @@ def _print_json(obj) -> None:
     print(json.dumps(obj, ensure_ascii=False, indent=2, default=str))
 
 
-# ─── report 子命令 ───
-
-def cmd_report(args) -> int:
-    from ..modules.delivery_report.service import DeliveryReportService
-    from ..modules.delivery_report.exporter import DeliveryReportExporter
-
-    svc = DeliveryReportService()
-    if args.action == "generate":
-        r = svc.generate(args.month, args.mode)
-        print(f"✅ {args.month} {r['action']} 完成: {r['total_rows']} 行")
-        for sheet, n in r["sheets"].items():
-            print(f"   {sheet}: {n}")
-        return 0
-    if args.action == "export":
-        out = DeliveryReportExporter().export(args.month, args.out)
-        print(f"✅ 导出: {out}")
-        return 0
-    if args.action == "list":
-        for m in svc.list_months():
-            print(f"   {m['month']}: {m.get('row_counts', '')}")
-        return 0
-    return 1
-
-
 # ─── revenue 子命令 ───
 
 def cmd_revenue(args) -> int:
@@ -214,20 +190,6 @@ def cmd_master_data(args) -> int:
     return 1
 
 
-# ─── dashboard 子命令 ───
-
-def cmd_dashboard(args) -> int:
-    try:
-        from ..modules.dashboard.service import DashboardService
-    except ImportError:
-        print("❌ 模块4（dashboard）尚未完成")
-        return 1
-    svc = DashboardService()
-    data = svc.get_dashboard(args.month)
-    _print_json(data)
-    return 0
-
-
 # ─── settings 子命令 ───
 
 def cmd_settings(args) -> int:
@@ -270,13 +232,6 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("init", help="初始化 DB")
 
-    # report
-    rp = sub.add_parser("report", help="交付月报")
-    rp.add_argument("action", choices=["generate", "export", "list"])
-    rp.add_argument("month", nargs="?", default=None)
-    rp.add_argument("--mode", default="auto", choices=["auto", "read", "regenerate"])
-    rp.add_argument("--out", default=None)
-
     # revenue
     rv = sub.add_parser("revenue", help="确认收入")
     rv.add_argument("action", choices=["import", "generate", "summary", "compare"])
@@ -303,11 +258,6 @@ def build_parser() -> argparse.ArgumentParser:
     md.add_argument("action", choices=["list"])
     md.add_argument("data_type", nargs="?", default=None)
 
-    # dashboard
-    db = sub.add_parser("dashboard", help="统计看板")
-    db.add_argument("action", choices=["show"])
-    db.add_argument("month")
-
     # settings
     st = sub.add_parser("settings", help="系统设定")
     st.add_argument("action", choices=["get", "set"])
@@ -324,11 +274,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 HANDLERS = {
     "init": cmd_init,
-    "report": cmd_report,
     "revenue": cmd_revenue,
     "revenue-analysis": cmd_revenue_analysis,
     "master-data": cmd_master_data,
-    "dashboard": cmd_dashboard,
     "settings": cmd_settings,
     "web": cmd_web,
 }
