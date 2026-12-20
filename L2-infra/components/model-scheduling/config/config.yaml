@@ -97,3 +97,16 @@ manual_override:
   default_protection_seconds: 1800     # 人工 healthy 的默认保护期 30min
   allow_downgrade_to_degraded: true    # 保护期内最多降到 degraded，不直接 unreachable/exhausted
   confirm_after_protection: true       # 保护期结束补一次确认探活再定状态
+
+# v1.6：自动再准入（enabled:false 自愈）+ 状态翻转企微通知
+auto_restore:
+  enabled: true                        # 总开关；关闭退回「人工通知」模式
+  # 目标 = providers.yaml 中 enabled:false 且 auto_restore:true（缺省 true）的 provider
+  # 探活成功 → 自动写回 enabled:true（精准行级替换，保留注释）
+
+notify:
+  enabled: true                        # 状态翻转通知总开关
+  channel: "wecom"                     # 系统既定通道
+  target: "1313"                       # owner 既有会话（2026-12-20 实测纯数字可用）
+  dedup_ttl_seconds: 86400             # 同一事件 24h 内最多 1 条
+  dry_run: false                       # true = 只打日志不发（测试用）

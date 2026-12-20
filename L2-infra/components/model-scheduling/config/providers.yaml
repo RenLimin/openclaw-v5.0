@@ -8,6 +8,7 @@ providers:
     auth_type: "bearer"
     api_key_ref: "coding-plan"
     enabled: true
+    auto_restore: true  # v1.6：配额/订阅类临时禁用，探活成功自动拨回
     health_check:
       endpoint: "/models"
       timeout_ms: 5000
@@ -23,6 +24,7 @@ providers:
     auth_type: "bearer"
     api_key_ref: "coding-plan-2"
     enabled: true  # 2026-12-18 实测恢复(账号 2131644427 额度可用)；2026-12-10 曾因 400 InvalidSubscription 临时禁用
+    auto_restore: true  # v1.6：订阅类临时禁用，探活成功自动拨回
     health_check:
       endpoint: "/models"
       timeout_ms: 5000
@@ -38,6 +40,7 @@ providers:
     auth_type: "bearer"
     api_key_ref: "longcat"
     enabled: true
+    auto_restore: true  # v1.6：配额类临时禁用，探活成功自动拨回
     health_check:
       endpoint: "/models"
       timeout_ms: 5000
@@ -53,6 +56,7 @@ providers:
     auth_type: "bearer"
     api_key_ref: "deepseek"
     enabled: false  # 2026-11-25 owner 授权：余额耗尽(HTTP 402)暂停调用，充值后改回 true
+    auto_restore: true  # v1.6：owner 2026-12-20 拍板——充值后探活成功自动恢复
     health_check:
       endpoint: "/models"
       timeout_ms: 5000

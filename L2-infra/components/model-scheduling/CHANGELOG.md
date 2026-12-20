@@ -16,6 +16,27 @@
 
 ---
 
+## 2026-12-20: v1.6 自动再准入（enabled:false 自愈）+ 状态翻转企微通知
+
+**背景**: 2026-12-18 coding-plan-2 订阅恢复后，必须 owner 人工通知 Jerry 才能拨回 `enabled:true`——暴露两个缺口：
+1. `enabled:false` 的 provider 无再准入机制（proxy 探活 `if not enabled: continue` 跳过；quota-restore 硬编码只探 deepseek/longCat）；
+2. 无主动通知（budget_alert.py 是半成品，从未调度）。
+
+**修复（v1.6）**:
+1. `scripts/notify.py`（新增）：状态翻转企微通知，走 `openclaw message send --channel wecom --target 1313`，24h 去重（quota_state.json notify_log）；
+2. `scripts/check_quota_and_restore.py`：
+   - `discover_targets()` 动态发现目标（providers.yaml auto_restore 语义 + usage.json 健康过滤 + routing 链模型）；
+   - `enable_provider()` 精准行级写回 providers.yaml enabled:false→true（保留注释）；
+   - 恢复/再准入时触发 notify；
+3. `config/providers.yaml`：全部 provider 补 `auto_restore: true`（owner 2026-12-20 拍板：deepseek 充值后也自动恢复）；
+4. `config/config.yaml`：新增 `auto_restore` + `notify` 段。
+
+**业界依据**: LiteLLM（冷却到期自动再准入）、PiRouter（再准入是 failover 闭环第四要素）、OmniRoute（reset-aware re-enable）、hermes-agent 事故（exhausted 不自愈=全链死）。
+
+**测试**: tests/test_auto_restore_notify.py 14 用例（含集成：disabled→探活成功→拨回→通知）；全量 163 通过。
+
+---
+
 ## 2026-12-08: v1.3 per-provider 并发上限与溢出（主次模型，默认 3 并发）
 
 **背景**: Rex 明确商用模型有主次之分——主账号应优先吃流量，但每个账号有真实并发上限（观察值~2-3），超过即 429。要求「主模型最多 3 并发，吃满溢出次模型」。

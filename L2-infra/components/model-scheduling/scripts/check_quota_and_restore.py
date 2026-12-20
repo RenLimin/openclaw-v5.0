@@ -61,11 +61,80 @@ LONGCAT_FALLBACK_POSITIONS = {
     "multimodal": [(4, "longCat/LongCat-2.0", "L5: 超大 ctx 最终兜底 (1M)")],
 }
 
-# 需检查配额的 provider + 模型
-QUOTA_CHECK_TARGETS = [
-    {"provider": "deepseek", "models": ["deepseek/deepseek-chat", "deepseek/deepseek-reasoner"]},
-    {"provider": "longCat", "models": ["longCat/LongCat-2.0"]},
-]
+# 需检查配额的 provider + 模型（v1.6 起动态化：从 providers.yaml 读 auto_restore，
+# 不再硬编码；下方仅作为 deepseek/longCat 的模型映射表保留）。
+PROVIDER_MODEL_MAP = {
+    "deepseek": ["deepseek/deepseek-chat", "deepseek/deepseek-reasoner"],
+    "longcat": ["longCat/LongCat-2.0"],
+    "coding-plan": ["coding-plan/doubao-seed-2-1-turbo", "coding-plan/deepseek-v4-flash-ga-260731"],
+    "coding-plan-2": ["coding-plan-2/doubao-seed-2-1-turbo", "coding-plan-2/deepseek-v4-flash-ga-260731"],
+}
+
+
+def _load_providers_yaml() -> dict:
+    """读 providers.yaml（v1.6：动态目标来源）。"""
+    p = BASE_DIR / "config" / "providers.yaml"
+    try:
+        return load_yaml(p).get("providers", {}) or {}
+    except Exception:
+        return {}
+
+
+def discover_targets(models: list[dict]) -> list[dict]:
+    """v1.6 动态发现需检查的 provider：
+
+    - providers.yaml 中 enabled:false 且 auto_restore:true（缺省 true）的 provider
+      → 探活成功则自动再准入（拨回 enabled:true）；
+    - enabled:true 的 provider 仅在 usage.json 非 healthy（exhausted/unreachable/degraded）
+      时纳入恢复检查（healthy 不重复探，避免无谓请求与误报）。
+    探测候选模型 = routing.yaml 各 fallback chain 中该 provider 的模型（真实支持的），
+    而非 models.yaml 全部 active 模型（后者含 coding plan 不支持的 qwen 等，会 404 误判）。
+    返回 [{provider, models:[model_id...], disabled:bool}]。
+    """
+    providers = _load_providers_yaml()
+    routing = load_yaml(BASE_DIR / "config" / "routing.yaml")
+    # 收集 routing 链上各 provider 的模型（去重，保持链序）
+    chain_models: dict[str, list[str]] = {}
+    tr = routing.get("task_routing", {}) or {}
+    chains = [v.get("fallback_chain", []) for v in tr.values() if isinstance(v, dict)]
+    chains.append((routing.get("compaction_routing", {}) or {}).get("fallback_chain", []))
+    for chain in chains:
+        for mid in chain or []:
+            if "/" not in mid:
+                continue
+            pfx = mid.split("/", 1)[0]
+            chain_models.setdefault(pfx, []).append(mid)
+
+    # usage.json 健康状态
+    usage_status: dict[str, str] = {}
+    up = BASE_DIR / "config" / "usage.json"
+    if up.exists():
+        try:
+            u = json.loads(up.read_text())
+            for pid, pdata in u.get("providers", {}).items():
+                usage_status[pid.lower()] = pdata.get("health", {}).get("status", "")
+        except Exception:
+            pass
+
+    targets = []
+    for pid, pconf in providers.items():
+        enabled = bool(pconf.get("enabled", False))
+        auto_restore = bool(pconf.get("auto_restore", True))  # 缺省 true（owner 2026-12-20 拍板）
+        if not enabled and not auto_restore:
+            continue  # owner 有意长期停用，不探
+        if enabled and usage_status.get(pid.lower(), "healthy") == "healthy":
+            continue  # 已健康，无需恢复检查
+        mids = chain_models.get(pid, [])
+        if not mids:
+            # 不在 routing 链上的 provider（如 deepseek 被移出 chain）用模型映射表兜底
+            mids = PROVIDER_MODEL_MAP.get(pid.lower(), [])
+        if not mids:
+            continue
+        # 每 provider 只探前 2 个代表模型（同 provider 同配额池，探一个即可判；
+        # 取 2 个兼顾主备，避免探全链浪费请求）
+        mids = mids[:2]
+        targets.append({"provider": pid, "models": mids, "disabled": not enabled})
+    return targets
 
 
 def load_yaml(path: Path) -> dict:
@@ -88,6 +157,8 @@ def _get_api_key(provider: str) -> str:
     env_keys = {
         "deepseek": ["DEEPSEEK_API_KEY"],
         "longcat": ["LONGCAT_API_KEY", "LONGCAT_KEY"],
+        "coding-plan": ["ARK_API_KEY", "CODING_PLAN_API_KEY"],
+        "coding-plan-2": ["CODING_PLAN_2_API_KEY", "ARK_API_KEY"],
     }
     for k in env_keys.get(provider.lower(), []):
         v = os.environ.get(k, "")
@@ -140,6 +211,8 @@ def _get_api_key(provider: str) -> str:
 PROVIDER_BASE_URLS = {
     "deepseek": "https://api.deepseek.com/v1",
     "longcat": "https://api.longcat.chat/openai/v1",
+    "coding-plan": "https://ark.cn-beijing.volces.com/api/coding/v3",
+    "coding-plan-2": "https://ark.cn-beijing.volces.com/api/coding/v3",
 }
 
 
@@ -230,6 +303,36 @@ def update_models_status(models: list[dict], model_id: str, status: str):
             m["status"] = status
             return True
     return False
+
+
+def enable_provider(provider_id: str) -> bool:
+    """v1.6：把 providers.yaml 中指定 provider 的 enabled 行拨回 true。
+
+    精准行级替换（正则锚定 `^  <provider>:` 块内的 enabled 行），
+    不做 yaml.dump 全量重写，保留注释/格式。写前读最新文件。
+    返回 True=实际改动。
+    """
+    import re
+    p = BASE_DIR / "config" / "providers.yaml"
+    try:
+        text = p.read_text(encoding="utf-8")
+    except Exception:
+        return False
+    # 定位 provider 块：从 `  <provider>:` 行到下一个 `  <word>:` 顶层键之前
+    m = re.search(rf"^(  {re.escape(provider_id)}:\n)(.*?)(?=^  \S|\Z)",
+                  text, re.DOTALL | re.MULTILINE)
+    if not m:
+        print(f"  ⚠️ providers.yaml 未找到 {provider_id} 块")
+        return False
+    block = m.group(2)
+    new_block, n = re.subn(r"^(\s+enabled:\s*)false\b", r"\1true", block, count=1, flags=re.MULTILINE)
+    if n == 0:
+        # 已是 true 或无 enabled 行（缺省视为 true 语义）
+        return False
+    new_text = text[:m.start(2)] + new_block + text[m.end(2):]
+    p.write_text(new_text, encoding="utf-8")
+    print(f"  ✅ providers.yaml {provider_id} enabled: false → true")
+    return True
 
 
 def restore_in_routing(routing: dict, positions: dict) -> list[str]:
@@ -336,107 +439,117 @@ def main():
 
 
 def _run_checks(args) -> set:
-    """执行检查与恢复，返回当前仍耗尽的模型 id 集合。"""
+    """执行检查与恢复，返回当前仍耗尽的模型 id 集合。
+
+    v1.6：目标从 providers.yaml 动态发现（含 enabled:false + auto_restore:true
+    的再准入候选），不再硬编码 deepseek/longCat。
+    """
     # 1. 加载配置
     models_data = load_yaml(MODELS_YAML)
     routing_data = load_yaml(ROUTING_YAML)
     models = models_data.get("models", [])
 
-    # 2. 找出所有 exhausted 的目标模型（以 usage.json 为准——proxy 的 402 标记只写这里）
-    # 背景: 2026-10-12 — models.yaml 与 usage.json 长期不同步,
-    #       恢复脚本只查 models.yaml 永远找不到 exhausted 目标。
-    usage_path = Path(__file__).parent.parent / "config" / "usage.json"
-    exhausted_providers = set()
-    if usage_path.exists():
-        try:
-            usage = json.loads(usage_path.read_text())
-            for pid, pdata in usage.get("providers", {}).items():
-                if pdata.get("health", {}).get("status") == "exhausted":
-                    exhausted_providers.add(pid.lower())
-        except Exception as e:
-            print(f"⚠️ 读取 usage.json 失败: {e}")
-
-    target_providers = {t["provider"].lower() for t in QUOTA_CHECK_TARGETS}
-    exhausted_models = [
-        m for m in models
-        if m.get("provider", "").lower() in target_providers
-        and (m.get("provider", "").lower() in exhausted_providers
-             or m.get("status") == "exhausted")
-    ]
-
-    if not exhausted_models:
-        print("✅ 没有 exhausted 的 deepseek/longCat 模型，无需恢复")
+    # 2. 动态发现目标 provider（v1.6）
+    targets = discover_targets(models)
+    if not targets:
+        print("✅ 无需检查的 provider（无 enabled:false+auto_restore 且无 exhausted）")
         return set()
 
-    print(f"发现 {len(exhausted_models)} 个 exhausted 的目标模型:")
-    for m in exhausted_models:
-        print(f"  - {m['id']}")
+    print(f"发现 {len(targets)} 个目标 provider:")
+    for t in targets:
+        flag = "（disabled→再准入候选）" if t["disabled"] else ""
+        print(f"  - {t['provider']} {flag}")
 
-    # 3. 逐个检查额度
-    recovered = []
+    # 3. 逐个 provider 检查其模型额度（任一个模型可用即视为 provider 可用）
+    recovered = []        # [{provider, models:[...]}]
     still_exhausted = []
+    reenabled = []        # v1.6：disabled 自动再准入
 
-    for m in exhausted_models:
-        model_id = m["id"]
-        print(f"\n检查 {model_id} ...")
-        is_ok, msg = check_model_quota(model_id, m["provider"])
-        if is_ok:
-            print(f"  ✅ 额度已恢复！({msg})")
-            recovered.append(m)
+    for t in targets:
+        pid = t["provider"]
+        ok_models = []
+        for mid in t["models"]:
+            print(f"\n检查 {mid} ...")
+            is_ok, msg = check_model_quota(mid, pid)
+            if is_ok:
+                print(f"  ✅ 可用！({msg})")
+                ok_models.append(mid)
+            else:
+                print(f"  ❌ 不可用: {msg}")
+
+        if ok_models:
+            if t["disabled"]:
+                # v1.6：disabled 但探活成功 → 自动再准入
+                reenabled.append({"provider": pid, "models": ok_models})
+            else:
+                recovered.append({"provider": pid, "models": ok_models})
         else:
-            print(f"  ❌ 仍不可用: {msg}")
-            still_exhausted.append(m)
+            still_exhausted.append({"provider": pid, "models": t["models"]})
 
     # 4. 恢复逻辑
-    if recovered:
-        print(f"\n--- 恢复 {len(recovered)} 个模型 ---")
+    if recovered or reenabled:
+        print(f"\n--- 恢复 {len(recovered)} 个 + 再准入 {len(reenabled)} 个 ---")
 
-        # 更新 models.yaml
-        for m in recovered:
-            status_msg = f"active (额度恢复 {datetime.now().strftime('%Y-%m-%d %H:%M')})"
+        # 4a. v1.6 disabled 再准入：写回 providers.yaml enabled:true
+        for r in reenabled:
             if args.dry_run:
-                print(f"  [DRY-RUN] 将 {m['id']} status → {status_msg}")
+                print(f"  [DRY-RUN] 将 {r['provider']} enabled → true")
             else:
-                update_models_status(models, m["id"], "active")
-                print(f"  ✅ {m['id']} status → active")
+                if enable_provider(r["provider"]):
+                    from notify import notify as _notify, format_message as _fmt, EVENT_REENABLED
+                    _notify(EVENT_REENABLED,
+                            _fmt(EVENT_REENABLED, r["provider"],
+                                 f"探活成功（{', '.join(r['models'][:2])}），已自动拨回 enabled:true"),
+                            event_key=f"reenabled:{r['provider']}")
+                else:
+                    print(f"  ⚠️ {r['provider']} enabled 写回失败或已为 true")
 
-        # 更新 usage.json（proxy 路由实际读取的健康状态）
-        for m in recovered:
-            if args.dry_run:
-                print(f"  [DRY-RUN] 将 {m['provider']} health → healthy")
-            else:
-                update_usage_health(m["provider"], "healthy", "额度恢复 (check_quota_and_restore)")
-                print(f"  ✅ {m['provider']} health → healthy")
+        # 4b. 既有 recovered：models.yaml status + usage.json health + routing
+        for r in recovered:
+            for m in r["models"]:
+                if args.dry_run:
+                    print(f"  [DRY-RUN] 将 {m} status → active")
+                else:
+                    update_models_status(models, m, "active")
+                    print(f"  ✅ {m} status → active")
+            if not args.dry_run:
+                update_usage_health(r["provider"], "healthy", "额度恢复 (check_quota_and_restore)")
+                print(f"  ✅ {r['provider']} health → healthy")
+                from notify import notify as _notify, format_message as _fmt, EVENT_RESTORED
+                _notify(EVENT_RESTORED,
+                        _fmt(EVENT_RESTORED, r["provider"],
+                             f"额度恢复，已放回 fallback chain（{', '.join(r['models'][:2])}）"),
+                        event_key=f"restored:{r['provider']}")
 
-        # 更新 routing.yaml
+        # 4c. routing.yaml fallback chain 恢复
         restored_positions = []
-        for m in recovered:
-            provider = m.get("provider", "")
-            positions = DEEPSEEK_FALLBACK_POSITIONS if provider.lower() == "deepseek" else LONGCAT_FALLBACK_POSITIONS
+        for r in recovered:
+            positions = DEEPSEEK_FALLBACK_POSITIONS if r["provider"].lower() == "deepseek" else LONGCAT_FALLBACK_POSITIONS
             restored_positions += restore_in_routing(routing_data, positions)
         if restored_positions:
             for pos in restored_positions:
                 print(f"  ✅ 放回 fallback chain: {pos}")
 
-        if not args.dry_run:
+        if not args.dry_run and recovered:
             save_yaml(MODELS_YAML, models_data)
             save_yaml(ROUTING_YAML, routing_data)
             print(f"\n✅ 配置已更新，proxy config_watcher 将在 ≤10s 内热加载")
-        else:
+        elif args.dry_run:
             print(f"\n[DRY-RUN] 未写入文件")
     else:
-        print(f"\n⚠️ 所有目标模型仍不可用，保持 exhausted 状态")
+        print(f"\n⚠️ 所有目标 provider 仍不可用，保持原状")
 
     # 5. 汇总
     print(f"\n=== 检查结果 ===")
     print(f"已恢复: {len(recovered)}")
+    print(f"再准入: {len(reenabled)}")
     print(f"仍耗尽: {len(still_exhausted)}")
     if still_exhausted:
-        print("耗尽模型:")
-        for m in still_exhausted:
-            print(f"  - {m['id']}")
+        print("耗尽 provider:")
+        for t in still_exhausted:
+            print(f"  - {t['provider']}")
 
-    return {m["id"] for m in still_exhausted}
+    return {m for t in still_exhausted for m in t["models"]}
 
 
 if __name__ == "__main__":
