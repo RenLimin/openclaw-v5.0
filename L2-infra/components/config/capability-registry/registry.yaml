@@ -1378,7 +1378,7 @@ capabilities:
 
   - id: run-rules-agent-operation
     lifecycle: stable
-    version: v1.0.0
+    version: v2.1
     name: 运行与应答统一规则 v2.1（P0-P3 体系 + 生命周期反馈 + 分级体量 + 交付质量闭环）
     layer: L2
     domain: run-governance

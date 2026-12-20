@@ -130,6 +130,7 @@ This folder is home. Treat it that way.
 - 现象：launchd `ai.openclaw.system-audit`（PATH 仅 `/usr/bin:/bin`）跑 `gen_asset_inventory.py`，8 处 `openclaw`/`node` 命令全部找不到 → 生成器**静默降级**成「⚠️ 数据源不可用」写入 `01-asset-inventory.md`；而 `--check` 比对的是**降级稿 vs 降级稿**，于是审计日志报「漂移归零」把降级内容当权威固化。
 - 根因：生成器用 `subprocess.run(["openclaw", ...])` 裸命令名，依赖 PATH；定时任务环境 PATH 与交互 shell 不同。
 - Always 定时任务/子进程调外部 CLI 时用**绝对路径兜底**（`shutil.which` + 候选绝对路径），禁止裸命令名依赖 PATH。
+- Always Python 脚本必须兼容**定时任务解释器**：automation/launchd 走 `sh -lc` → `/usr/bin/python3`（macOS 3.9），**不是**交互 shell 的 homebrew 3.14。禁裸 PEP604 `str | None`（需 3.10+）/ 裸 `list[str]`；要写就加 `from __future__ import annotations`，并**用 `/usr/bin/python3 -m pytest` 实跑**验证，不得只用交互 python 测完就交付。（事故 2026-12-20：notify.py `str | None` 交互测试全绿，automation 首跑 3.9.6 直接 TypeError）
 - Always 「数据源不可用」出现即视为**缺陷**，不得当作正常输出提交/登记；`--check` 的「无漂移」结论只在数据源全可用时才有证明力。
 - 修复：`gen_asset_inventory.py` 加 `_resolve_bin()`/`_resolve_cmd()` 兜底（含 `.mjs` 用 node 显式执行）；回归测试 `L2-infra/components/config/tests/test_gen_asset_inventory.py`（最小 PATH 下 0 降级）。
 - Always 会话任务收尾若新增/变更组件或资产，必须**显式**重生成资产清单并确认新能力入册（`python3 L2-infra/components/config/gen_asset_inventory.py`），不依赖 pre-commit 是否触发；`--check` 报「无漂移」前须先确认输出无「数据源不可用」降级行，否则该结论无效。

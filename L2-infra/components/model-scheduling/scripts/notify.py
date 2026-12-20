@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+from __future__ import annotations  # 兼容 automation 的 /usr/bin/python3 3.9（PEP604 str|None）
 """
 notify.py — model-scheduling 状态翻转企微通知（v1.6）
 
