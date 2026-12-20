@@ -309,8 +309,11 @@ async function loadPartB() {
     const d = await r.json();
     const pb = d.part_b || {};
     const name = (pb.name || 'ones').toUpperCase();
+    const st = pb.status || 'unknown';
+    const badge = st === 'ready' ? 'badge-success' : 'badge-warning';
+    const label = st === 'ready' ? `${name}：已接入` : `${name}：${st}`;
     document.getElementById('fc-partb').innerHTML =
-      `<span class="badge badge-warning">${name}：待接入</span>
+      `<span class="badge ${badge}">${label}</span>
        <div style="margin-top:8px;">${pb.message || ''}</div>`;
   } catch (e) {
     document.getElementById('fc-partb').textContent = '状态读取失败：' + e;

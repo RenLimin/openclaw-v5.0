@@ -599,27 +599,6 @@ async def forecast_provider_status():
     return {"part_b": status.to_dict()}
 
 
-@router.post("/forecast/refresh")
-async def forecast_refresh(payload: dict):
-    """手动触发数据源2（ONES）刷新动态口径（增量）。
-
-    body: {"period": "202611"} 可选；缺省取当前账期。
-    源1（财报）未变更时仅增量更新日期/类别；源1 变更走 upload 全量。
-    """
-    from bdms.modules.revenue_forecast.service import (
-        ForecastService, ForecastServiceError,
-    )
-    svc = ForecastService()
-    period = (payload or {}).get("period")
-    try:
-        result = svc.refresh_ones(period) if period else svc.refresh_ones(None)
-    except ForecastServiceError as e:
-        raise HTTPException(400, str(e))
-    except Exception as e:
-        raise HTTPException(500, f"ONES 刷新失败: {e}")
-    return {"ok": True, **result}
-
-
 @router.get("/forecast/export")
 async def forecast_export(period: Optional[str] = None):
     """导出双口径预估 Excel（多 Sheet），文件名含 period。"""
