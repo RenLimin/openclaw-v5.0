@@ -25,14 +25,38 @@ def ones_dir() -> Path:
     return Path.home() / ".openclaw" / "data" / "ones_exports"
 
 
-def team_report_dir() -> Path:
-    """团队报告根目录（按月分目录，含确收对比表）。"""
-    return Path("/Users/bangcle/Bangcle Workspace/01. Management/2026/2026团队报告")
+# 团队报告根目录（按年度 + 按月分目录，含确收对比表）。
+# 2026 目录名为「2026团队报告」，2025 为「2025 团队报告」（含空格），
+# 2024 为「2024 团队报告」。历史财报跨年后仍按原年度目录存放。
+_TEAM_REPORT_DIRS = {
+    2026: "2026/2026团队报告",
+    2025: "2025/2025 团队报告",
+    2024: "2024/2024 团队报告",
+}
 
 
-def month_dir(month: str) -> Path:
-    """指定月份的团队报告目录。"""
-    return team_report_dir() / month
+def team_report_dir(year: int | None = None) -> Path:
+    """团队报告根目录（按月分目录，含确收对比表）。
+
+    year=None 时返回 2026（现役默认，兼容既有调用方）。
+    """
+    if year is None:
+        year = 2026
+    rel = _TEAM_REPORT_DIRS.get(year)
+    if rel is None:
+        # 未知年份：按当年目录名约定推断
+        rel = f"{year}/{year}团队报告"
+    return Path("/Users/bangcle/Bangcle Workspace/01. Management") / rel
+
+
+def month_dir(month: str, year: int | None = None) -> Path:
+    """指定月份的团队报告目录（year=None 时按 month 前 4 位推导）。"""
+    if year is None:
+        try:
+            year = int(str(month)[:4])
+        except (ValueError, TypeError):
+            year = 2026
+    return team_report_dir(year) / str(month)
 
 
 # ─── ONES 数据文件解析 ───
@@ -96,7 +120,7 @@ def find_revenue_source(month: str) -> Path | None:
 
     优先查找当月目录，若不存在则回退到前一月份目录。
     """
-    # 先尝试当月目录
+    # 先尝试当月目录（按 month 年份定位历史目录，2025 财报在「2025 团队报告」）
     d = month_dir(month)
     if d.exists():
         for p in sorted(d.glob("*确收*对比表*.xlsx")):

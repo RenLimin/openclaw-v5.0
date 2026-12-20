@@ -335,7 +335,8 @@ class RevenueAnalysisImporter:
             "zero_semantic_columns": list(ZERO_SEMANTIC_COLUMNS),
         }
 
-    def import_plan_draft(self, excel_path: Path, period: str) -> dict:
+    def import_plan_draft(self, excel_path: Path, period: str,
+                         required: bool = True) -> dict:
         """导入「计划确收底稿」（自动探测 202606 45 列 / 202609 52 列 / 2025 43 列）。
 
         2025 版式 sheet 名逐版演进：202506「计划验收导入-递延」、202507「计划验收导入底稿」、
@@ -353,7 +354,14 @@ class RevenueAnalysisImporter:
                         sheet = cand
                         break
                 else:
-                    raise ImportError_(f"缺少 Sheet: {SHEET_DRAFT}")
+                    if required:
+                        raise ImportError_(f"缺少 Sheet: {SHEET_DRAFT}")
+                    # 2025 早期版式（202503–202505）无底稿 sheet：容错跳过，
+                    # 返回 0 行（不抛异常，避免整条 wide 链路回退 fallback_legacy
+                    # 污染 2026 主表）。2026 版式必须含底稿，仍强校验。
+                    return {"sheet": SHEET_DRAFT, "period": period, "rows": 0,
+                            "missing_columns": [], "layout": "2025",
+                            "skipped_no_sheet": True}
             ws = wb[sheet]
             headers = read_header(ws, HEADER_ROW_DRAFT)
             # 2025 版式判定（底稿无月度列，靠 sheet 名变体 + 表头年度字样）：

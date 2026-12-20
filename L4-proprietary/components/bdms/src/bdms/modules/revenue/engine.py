@@ -118,23 +118,43 @@ class RevenueEngineAdapter:
             return counts
 
     def _import_via_wide(self, month: str, path: Path, wide_db: Path) -> dict:
-        """宽表单一摄取 + 语义表投影（合并链路核心，供 import_source 使用）。"""
-        from bdms.modules.revenue_analysis.importer import RevenueAnalysisImporter
-        from bdms.modules.revenue.projector import RevenueSemanticProjector
+        """宽表单一摄取 + 语义表投影（合并链路核心，供 import_source 使用）。
 
+        年份路由（2026-12-19）：2026 → RevenueSemanticProjector（主表 budget_exec）；
+        2025 → YearSemanticProjector（年度表 budget_exec_2025）。此前无路由导致 2025
+        数据写进 2026 主表（事故 2026-12-19），且缺底稿时整条链路回退 fallback_legacy
+        污染库。2025 早期版式无底稿 sheet，导入时 required=False 容错跳过。
+        """
+        from bdms.modules.revenue_analysis.importer import RevenueAnalysisImporter
+
+        year = int(month[:4])
         imp = RevenueAnalysisImporter(db_path=wide_db)
         imp.import_budget_exec(path, month)
-        imp.import_plan_draft(path, month)
+        # 2026 版式必须含底稿（强校验）；2025 早期版式无底稿 sheet 时容错
+        imp.import_plan_draft(path, month, required=(year == 2026))
         imp.import_ledgers(path, month)
 
-        proj = RevenueSemanticProjector(wide_db=wide_db, semantic_db=self.db_path)
-        res = proj.project_all(month)
-        # 归一化返回结构（兼容旧 counts：plan_draft/budget_exec/monthly_summary/performance_summary）
+        if year == 2026:
+            from bdms.modules.revenue.projector import RevenueSemanticProjector
+            proj = RevenueSemanticProjector(wide_db=wide_db, semantic_db=self.db_path)
+            res = proj.project_all(month)
+            return {
+                "plan_draft": {"rows": res["draft"]["rows"]},
+                "budget_exec": {"rows": res["budget"]["rows"]},
+                "monthly_summary": {"rows": res["monthly"]["rows"]},
+                "performance_summary": {"rows": res["performance"]["rows"]},
+            }
+        # 2025/2024：年度语义表（budget_exec_{year}，2025 另有 plan_draft_2025）
+        from bdms.modules.revenue.projector_year import YearSemanticProjector
+        proj = YearSemanticProjector(wide_db=wide_db, semantic_db=self.db_path)
+        res = proj.project_all(month, year)
+        draft = res.get("draft") or {}
         return {
-            "plan_draft": {"rows": res["draft"]["rows"]},
+            "plan_draft": {"rows": draft.get("rows", 0)},
             "budget_exec": {"rows": res["budget"]["rows"]},
-            "monthly_summary": {"rows": res["monthly"]["rows"]},
-            "performance_summary": {"rows": res["performance"]["rows"]},
+            "monthly_summary": {"rows": 0},
+            "performance_summary": {"rows": 0},
+            "year_table": res["budget"].get("table"),
         }
 
     # ─── 计算 ───
