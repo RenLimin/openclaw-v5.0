@@ -1478,6 +1478,7 @@ capabilities:
     interfaces: [ledger, pdl, validate, delivery, ledger-validate]
     entry:
       - "python3 -m pytest L3-business/skills/project-delivery-ledger/tests -q"
+    health_exempt: "纯文档+纯函数校验器（validate_ledger 零IO），无服务/无稳定入口；由 68 用例测试门禁保障可调用性"
     docs:
       - "docs/architecture/DESIGN-OUTLINE-project-delivery-ledger-v1.0.md"
       - "docs/architecture/DESIGN-DESIGN-project-delivery-ledger-v1.0.md"
@@ -1497,6 +1498,8 @@ capabilities:
     entry:
       - "python3 L4-proprietary/components/customer-project-register/cpr/health.py"
       - "python3 -m pytest L4-proprietary/components/customer-project-register/tests -q"
+    health:
+      - "python3 L4-proprietary/components/customer-project-register/cpr/health.py"
     docs:
       - "docs/architecture/DESIGN-DETAIL-customer-project-register-v1.0.md"
       - "docs/architecture/DESIGN-OUTLINE-customer-project-register-v1.0.md"
