@@ -179,10 +179,10 @@ def test_upload_real_report_full_flow(server):
     ).json()
     assert all(it["dyn_category"] == "DUE_2026" for it in by_cat["items"])
 
-    # provider-status
+    # provider-status（2026-12-20 ONES 接入：有缓存 → ready；无缓存 → not_configured fail-closed）
     pstatus = client.get("/api/forecast/provider-status").json()
     assert pstatus["part_b"]["name"] == "ones"
-    assert pstatus["part_b"]["status"] == "not_configured"
+    assert pstatus["part_b"]["status"] in ("ready", "not_configured")
 
 
 @pytest.mark.skipif(not REAL_REPORT.is_file(), reason="真实财报 fixture 不存在")

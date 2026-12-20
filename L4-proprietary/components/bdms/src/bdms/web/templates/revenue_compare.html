@@ -25,6 +25,18 @@
 <div id="cmp-status" class="mt-3 text-muted"></div>
 {% endcall %}
 
+{% call card(title="环比 / 同比（财报数据本身）") %}
+<div class="form-row">
+  <div>
+    <label class="field-label">月份</label>
+    <select id="trend-month" class="input" style="width:180px;"></select>
+  </div>
+  <button class="btn btn-primary" onclick="runTrend()">计算环比同比</button>
+</div>
+<div id="trend-status" class="mt-3 text-muted"></div>
+<div id="trend-result" class="text-muted mt-3">选择月份后计算</div>
+{% endcall %}
+
 {% call card(title="对比结论") %}
 <div id="cmp-verdict" class="text-muted">尚未执行</div>
 {% endcall %}
@@ -89,6 +101,52 @@ async function runCompare() {
   } catch (e) { st.textContent = `失败: ${e}`; }
 }
 
+async function runTrend() {
+  const month = document.getElementById('trend-month').value;
+  const st = document.getElementById('trend-status');
+  if (!month) { Toast.warning('请先选择月份'); return; }
+  st.textContent = '计算中...';
+  try {
+    const r = await fetch(`/api/revenue/compare-trend/${month}`);
+    const d = await r.json();
+    if (!r.ok) { st.textContent = `⚠️ ${d.error}`; return; }
+    st.textContent = `${month} 环比 ${d.prev_period} / 同比 ${d.yoy_period}`;
+    let h = '<div class="table-wrapper"><table class="table"><thead><tr>' +
+            '<th>维度</th><th>指标</th><th>本期</th><th>基准</th><th>Δ</th><th>变化率</th></tr></thead><tbody>';
+    for (const [kind, base] of [['mom', d.prev_period], ['yoy', d.yoy_period]]) {
+      const data = d[kind];
+      h += `<tr><td colspan="6" style="background:#f5f7fa;font-weight:600;">${kind === 'mom' ? '环比' : '同比'}（vs ${base}）</td></tr>`;
+      for (const [cat, v] of Object.entries(data)) {
+        for (const [metric, label] of [['plan','计划'],['actual','实际']]) {
+          const pct = v[metric + '_pct'];
+          const pctS = pct == null ? '基准为0' : (pct*100).toFixed(1) + '%';
+          const color = pct == null ? 'var(--c-muted,#888)' : (pct > 0 ? '#10b981' : pct < 0 ? '#ef4444' : 'inherit');
+          const cur = v[metric] ?? 0;
+          const delta = v[metric + '_delta'] ?? 0;
+          const base = cur - delta;
+          h += `<tr><td>${cat}</td><td>${label}</td><td>${fmtWan(cur)}</td>` +
+               `<td>${fmtWan(base)}</td>` +
+               `<td style="color:${color};">${fmtWan(delta)}</td>` +
+               `<td style="color:${color};">${pctS}</td></tr>`;
+        }
+      }
+    }
+    h += '</tbody></table></div>';
+    document.getElementById('trend-result').innerHTML = h;
+  } catch (e) { st.textContent = `失败: ${e}`; }
+}
+
+async function loadTrendOptions() {
+  const r = await fetch('/api/revenue/months');
+  const d = await r.json();
+  const months = (d.months || []).filter(mm => /^\d{6}$/.test(mm)).sort((a,b)=>b.localeCompare(a));
+  const sel = document.getElementById('trend-month');
+  sel.innerHTML = months.length
+    ? months.map(m => `<option value="${m}">${m.slice(0,4)}年${m.slice(4)}月</option>`).join('')
+    : '<option value="">无可用月份</option>';
+  if (months.length) { sel.value = months[0]; runTrend(); }
+}
+
 async function loadMonthOptions() {
   // 2026-12-18 精简：改用确收账期（交付月报已下线）
   const r = await fetch('/api/revenue/months');
@@ -119,6 +177,6 @@ async function loadMonthOptions() {
     runCompare();
   }
 }
-document.addEventListener('DOMContentLoaded', () => { loadMonthOptions(); });
+document.addEventListener('DOMContentLoaded', () => { loadMonthOptions(); loadTrendOptions(); });
 </script>
 {% endblock %}

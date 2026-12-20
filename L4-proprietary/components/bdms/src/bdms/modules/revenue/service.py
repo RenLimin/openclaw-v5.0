@@ -1,4 +1,4 @@
-"""确认收入管理 —— 服务层（对齐 MODULE-CONTRACT 的 service 契约）。
+"""收入管理 —— 服务层（对齐 MODULE-CONTRACT 的 service 契约）。
 
 职责：
   1. 统一幂等语义（auto / read / regenerate），与模块1 delivery_report 保持一致

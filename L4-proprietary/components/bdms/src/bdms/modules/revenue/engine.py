@@ -1,4 +1,4 @@
-"""确认收入管理 —— 计算引擎适配层。
+"""收入管理 —— 计算引擎适配层。
 
 复用策略（重要）：
 revenue-recognition 的引擎直接操作强类型 SQLite 表（plan_draft/budget_exec/

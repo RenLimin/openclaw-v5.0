@@ -3,7 +3,7 @@
 基于 L2 web-common 组件库构建，与 delivery-center 保持一致的 UI 规范。
 确收全链路（2026-12-18 组件精简后）：
   1. 经营驾驶舱（POB 九级态 / 风险 / KPI）
-  2. 确认收入管理（汇总 / 对比 / 预估 / 确收分析）
+  2. 收入管理（财报数据展示 / 对比分析 / 收入预估 / 确收分析）
   3. 交付基础数据（图例等）
   4. 交付管理系统设定
 """
@@ -89,7 +89,7 @@ templates.env.globals.update({
             ],
         },
         {
-            "title": "确认收入管理",
+            "title": "收入管理",
             "items": [
                 {"id": "revenue", "label": "确收汇总", "url": "/revenue", "icon": "💰"},
                 {"id": "revenue-compare", "label": "对比分析", "url": "/revenue/compare", "icon": "🔍"},

@@ -22,12 +22,16 @@ from bdms.core import db as _db
 from bdms.core.paths import DB_PATH
 
 from .engine import forecast
+from .ones_reroute import reroute_dyn_category
+from .providers.ones_provider import OnesProvider
 from .report_parser import parse_report
 from .repository import (
     ForecastRepository,
     BASIS_LOCKED,
     BASIS_DYNAMIC_DUE,
     BASIS_PIPELINE,
+    PIPELINE_MONTH_KEY,
+    MONTH_KEYS,
 )
 
 MODULE_NAME = "revenue_forecast"
@@ -136,6 +140,129 @@ class ForecastService:
             repo.close()
 
         self._set_done(job_id, report, result)
+
+    # ─── ONES 刷新（数据源2，增量；全量随 upload 走 save_result）───
+
+    def refresh_ones(
+        self,
+        period: str,
+        *,
+        csv_path=None,
+        year: int = DEFAULT_YEAR,
+    ) -> dict:
+        """用 ONES 签约项目统计日期重算动态口径（增量）。
+
+        - 源1 无变更时调用：只更新 forecast_line 的 dyn_category/dyn_month/due_date，
+          金额（dyn_counted）不变；source 标记为 'ones' 的行；
+        - 重算 forecast_monthly（dynamic_due/pipeline）与 forecast_totals.dynamic_*；
+        - 纯增量：行数不变（DELETE/INSERT 都不做，只 UPDATE）。
+        """
+        period = self._require_period(period)
+        provider = OnesProvider(csv_path=csv_path)
+        st = provider.get_status()
+        if st.status != "ready":
+            raise ForecastServiceError(
+                f"ONES 数据源不可用：{st.message}（请先导出签约项目统计到 ones_exports）"
+            )
+        ones = provider.fetch([], year)
+        if not ones:
+            raise ForecastServiceError("ONES 签约项目统计为空，无法刷新")
+
+        repo = self._repository()
+        try:
+            repo.ensure_schema()
+            conn = repo.conn
+            # 读当前 period 全部行（report 源）
+            rows = conn.execute(
+                "SELECT * FROM forecast_line WHERE period = ?", (period,)
+            ).fetchall()
+            if not rows:
+                raise ForecastServiceError(f"账期 {period} 无 forecast_line 数据，请先上传财报")
+
+            from bdms.modules.revenue_forecast.providers.ones_provider import (
+                normalize_contract_no,
+            )
+
+            updated = 0
+            matched = 0
+            due_by_month: dict[int, float] = {}
+            pipeline_total = 0.0
+            for r in rows:
+                cno = normalize_contract_no(r["contract_no"] or "")
+                info = ones.get(cno)
+                if not info:
+                    continue  # 未匹配：保持原样
+                matched += 1
+                cat, month = reroute_dyn_category(
+                    info["est_accept_date"], info["est_deliver_date"],
+                    info["actual_close_date"], forecast_year=year,
+                )
+                new_due = (
+                    info["est_accept_date"] or info["est_deliver_date"]
+                    or info["actual_close_date"]
+                )
+                # 金额不变：dyn_counted 沿用原值；类别/月重算
+                counted = r["dyn_counted"]
+                if cat in ("DUE_2026", "IN_PIPELINE"):
+                    conn.execute(
+                        """UPDATE forecast_line SET dyn_category=?, due_date=?,
+                           dyn_in_plan=1, source='ones' WHERE id=?""",
+                        (cat, new_due or "", r["id"]),
+                    )
+                    if cat == "DUE_2026" and month:
+                        due_by_month[month] = due_by_month.get(month, 0.0) + counted
+                    elif cat == "IN_PIPELINE":
+                        pipeline_total += counted
+                    updated += 1
+                else:
+                    # 非计入类别（异常/终止等）：dyn_in_plan=0，金额不计动态
+                    conn.execute(
+                        """UPDATE forecast_line SET dyn_category=?, due_date=?,
+                           dyn_in_plan=0, dyn_counted=0, source='ones' WHERE id=?""",
+                        (cat, new_due or "", r["id"]),
+                    )
+                    updated += 1
+
+            if updated == 0:
+                raise ForecastServiceError("ONES 数据与当前账期零匹配，未做任何更新")
+
+            # 重算 forecast_monthly（dynamic_due / pipeline 全量重建）
+            conn.execute(
+                "DELETE FROM forecast_monthly WHERE period=? AND basis IN (?,?)",
+                (period, BASIS_DYNAMIC_DUE, BASIS_PIPELINE),
+            )
+            for mk in MONTH_KEYS:
+                amt = due_by_month.get(int(mk), 0.0)
+                conn.execute(
+                    """INSERT INTO forecast_monthly (period,basis,month,category_group,amount)
+                       VALUES (?,?,?,?,?)""",
+                    (period, BASIS_DYNAMIC_DUE, mk, "all", amt),
+                )
+            conn.execute(
+                """INSERT INTO forecast_monthly (period,basis,month,category_group,amount)
+                   VALUES (?,?,?,?,?)""",
+                (period, BASIS_PIPELINE, PIPELINE_MONTH_KEY, "all", pipeline_total),
+            )
+
+            # 重算 forecast_totals.dynamic_*（保持 locked/actual 不变）
+            dynamic_total = sum(due_by_month.values()) + pipeline_total
+            trow = conn.execute(
+                "SELECT locked_total, actual_ytd FROM forecast_totals WHERE period=?",
+                (period,),
+            ).fetchone()
+            locked_total = trow["locked_total"] if trow else 0.0
+            actual_ytd = trow["actual_ytd"] if trow else 0.0
+            conn.execute(
+                """UPDATE forecast_totals SET dynamic_total=?, dynamic_pipeline=?,
+                   dynamic_by_group_json=?, gap=? WHERE period=?""",
+                (dynamic_total, pipeline_total, "{}",
+                 dynamic_total - locked_total, period),
+            )
+            conn.commit()
+        finally:
+            repo.close()
+        return {"period": period, "matched": matched, "updated": updated,
+                "ones_contracts": len(ones)}
 
     # ─── 读模型（透传 repository）───
 

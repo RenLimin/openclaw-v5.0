@@ -2,12 +2,12 @@
 {% from "layout.html" import page_header with context %}
 {% from "components.html" import card, chart_container with context %}
 
-{% set page_title = '确收汇总' %}
+{% set page_title = '财报数据展示' %}
 
 {% block content %}
 {{ page_header(
-    title='确收汇总',
-    subtitle='按月汇总确认收入，支持合同 / 客户 / 产线维度下钻'
+    title='财报数据展示',
+    subtitle='财报数据唯一导入入口：导入即留存系统，其他功能仅引用落盘数据'
 ) }}
 
 {% call card(title="查询") %}

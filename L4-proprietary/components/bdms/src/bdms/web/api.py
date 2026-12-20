@@ -161,6 +161,23 @@ async def revenue_compare(month: str, manual: Optional[str] = None):
             "all_match": ok == total and total > 0, "scope_month": month}
 
 
+@router.get("/revenue/compare-trend/{month}")
+async def revenue_compare_trend(month: str):
+    """对比分析：财报数据环比（MoM）/同比（YoY）。
+
+    基于 SummaryEngine.compute_summary（28 期落盘财报）跨期计算：
+    - mom: 本期 vs 上期（202611 → 202610）
+    - yoy: 本期 vs 去年同期（202611 → 202511）
+    纯计算，无手工报表参与。
+    """
+    month = normalize_month(month)
+    from bdms.modules.revenue.summary_engine import SummaryEngine
+    from bdms.modules.revenue.trend_compare import compare
+    s = SummaryEngine()
+    out = compare(month, summary_fn=s.compute_summary)
+    return out
+
+
 # ========== 3. 基础数据 ==========
 
 @router.get("/master-data/types")
@@ -577,9 +594,30 @@ async def forecast_lines(
 
 @router.get("/forecast/provider-status")
 async def forecast_provider_status():
-    from bdms.modules.revenue_forecast.providers import NotConfiguredProvider
-    status = NotConfiguredProvider().get_status()
+    from bdms.modules.revenue_forecast.providers.ones_provider import OnesProvider
+    status = OnesProvider().get_status()
     return {"part_b": status.to_dict()}
+
+
+@router.post("/forecast/refresh")
+async def forecast_refresh(payload: dict):
+    """手动触发数据源2（ONES）刷新动态口径（增量）。
+
+    body: {"period": "202611"} 可选；缺省取当前账期。
+    源1（财报）未变更时仅增量更新日期/类别；源1 变更走 upload 全量。
+    """
+    from bdms.modules.revenue_forecast.service import (
+        ForecastService, ForecastServiceError,
+    )
+    svc = ForecastService()
+    period = (payload or {}).get("period")
+    try:
+        result = svc.refresh_ones(period) if period else svc.refresh_ones(None)
+    except ForecastServiceError as e:
+        raise HTTPException(400, str(e))
+    except Exception as e:
+        raise HTTPException(500, f"ONES 刷新失败: {e}")
+    return {"ok": True, **result}
 
 
 @router.get("/forecast/export")
