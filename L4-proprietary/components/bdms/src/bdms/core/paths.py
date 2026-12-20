@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import os
+import re
 
 # ─── 组件根目录 ───
 COMPONENT_DIR = Path(__file__).resolve().parent.parent.parent.parent
@@ -118,9 +119,29 @@ def find_ones_file(month: str, kind: str) -> Path | None:
 def find_revenue_source(month: str) -> Path | None:
     """查找确收对比表（差异分析 xlsx）。
 
+    布局差异：
+    - 2026/2025：月份子目录（2026/2026团队报告/<YYYYMM>/，2025/2025 团队报告/<YYYYMM>/）
+    - 2024：年度目录**根**（无月份子目录），文件为累计表
+      「2024年预计确收&实际确收对比表202401-0731-0808 - 差异分析 v1.1.xlsx」
+      （文件名含覆盖区间 YYYYMM-YYYYMM 或 YYYYMM-DDMM-DDMM）
     优先查找当月目录，若不存在则回退到前一月份目录。
     """
-    # 先尝试当月目录（按 month 年份定位历史目录，2025 财报在「2025 团队报告」）
+    try:
+        year = int(str(month)[:4])
+        month_int = int(str(month))
+    except (ValueError, TypeError):
+        year, month_int = 2026, 0
+
+    # 1. 2024 及更早：年度目录根累计表布局
+    if year <= 2024:
+        d = team_report_dir(year)
+        if d.exists():
+            candidates = [p for p in d.glob("*确收*对比表*.xlsx")
+                          if not p.name.startswith("~$")]
+            if candidates:
+                return _pick_cumulative(candidates, month_int)
+
+    # 2. 当月目录（按 month 年份定位历史目录，2025 财报在「2025 团队报告」）
     d = month_dir(month)
     if d.exists():
         for p in sorted(d.glob("*确收*对比表*.xlsx")):
@@ -132,9 +153,8 @@ def find_revenue_source(month: str) -> Path | None:
                 continue
             return p
 
-    # 回退：按月份降序查找最近的确收源文件
+    # 3. 回退：按月份降序查找最近的确收源文件
     try:
-        month_int = int(month)
         for offset in range(1, 3):
             prev_month = str(month_int - offset).zfill(6)
             prev_dir = month_dir(prev_month)
@@ -152,6 +172,50 @@ def find_revenue_source(month: str) -> Path | None:
         pass
 
     return None
+
+
+def _pick_cumulative(candidates: list, month_int: int) -> Path | None:
+    """从累计表候选中选覆盖 month 且截止最贴近该月末的一张。
+
+    文件名形如「2024年预计确收&实际确收对比表202401-0731-0808 - 差异分析 v1.1.xlsx」、
+    「...202401-1130-1206 - 差异分析v20241231.xlsx」、跨年「...202401-1231-0121 - 差异分析 v1.1.xlsx」。
+    语义：起始 YYYYMM，随后「DDMM」或「MM」+「DDMM」为统计截止日期；第二段月份小于
+    第一段月份即跨年（截止在次年）。另支持文件名内版本号 vYYYYMMDD 区分同截止多版。
+
+    选择规则：绝对截止 >= 目标月末 的候选中，取截止最早者（最贴近当月快照）；
+    同截止取版本最新。
+    """
+    import calendar as _cal
+    target_year, target_month = month_int // 100, month_int % 100
+    target_eom = _cal.monthrange(target_year, target_month)[1]
+    target_abs = (target_year, target_month, target_eom)
+
+    parsed = []  # (end_abs, version, path)
+    for p in candidates:
+        m = re.search(r"(\d{6})-(\d{2,4})(?:-(\d{4}))?", p.name)
+        if not m:
+            continue
+        start_ym = int(m.group(1))
+        start_year, start_month = start_ym // 100, start_ym % 100
+        seg1 = m.group(2)      # MM 或 DDMM
+        seg2 = m.group(3)      # DDMM（截止）
+        first_month = int(seg1[:2])
+        second_month = int(seg2[:2]) if seg2 else first_month
+        second_day = int(seg2[2:4]) if seg2 else 1
+        # 跨年判定：第二段月份 < 第一段月份（如 1231-0121：12 月 -> 次年 1 月）
+        end_year = start_year + (1 if second_month < first_month else 0)
+        end_abs = (end_year, second_month, second_day)
+        # 版本号 vYYYYMMDD（可选）
+        vm = re.search(r"v(\d{8})", p.name)
+        version = int(vm.group(1)) if vm else 0
+        parsed.append((end_abs, version, p))
+
+    covering = [(e, v, p) for (e, v, p) in parsed if e >= target_abs]
+    if not covering:
+        return None
+    # 截止最早 -> 版本最新
+    covering.sort(key=lambda t: (t[0], -t[1]))
+    return covering[0][2]
 
 
 def output_dir() -> Path:

@@ -480,7 +480,7 @@ class RevenueSemanticProjector:
             for i, fld in enumerate(self.MONTHLY_FIELDS[2:], start=2):
                 rec[fld] = _to_float(d.get(str(i)))
             out.append(rec)
-        self._write_snapshot("monthly_summary", self.MONTHLY_FIELDS, out)
+        self._write_snapshot("monthly_summary", self.MONTHLY_FIELDS, out, period)
         return {"table": "monthly_summary", "period": period,
                 "rows": len(out), "skipped": skipped}
 
@@ -508,7 +508,7 @@ class RevenueSemanticProjector:
                    "total_value": _to_float(d.get("4")),
                    "note": _to_str(d.get("5"))}
             out.append(rec)
-        self._write_snapshot("performance_summary", self.PERF_FIELDS, out)
+        self._write_snapshot("performance_summary", self.PERF_FIELDS, out, period)
         return {"table": "performance_summary", "period": period,
                 "rows": len(out), "skipped": skipped}
 
@@ -553,13 +553,21 @@ class RevenueSemanticProjector:
             conn.execute(f"ALTER TABLE {table} ADD COLUMN {fld} {typ}")
 
     def _write_snapshot(self, table: str, fields: list[str],
-                        rows: list[dict]) -> None:
-        """全表快照覆盖（monthly/performance 无 comparison_source，
-        UNIQUE(stat_period, ...)，与现役 importer 的 DELETE 全表 + INSERT OR REPLACE 一致）。"""
+                        rows: list[dict], period: str | None = None) -> None:
+        """快照覆盖（monthly/performance 无 comparison_source，按 stat_period 隔离）。
+
+        修复 2026-12-20：原 DELETE 全表在跨期导入时破坏其他期——2026 补导
+        202605-202609 时，202607-202610 源文件缺「月度汇总记录/履约汇总记录」
+        sheet → 投影 0 行 → 全表清空，把 202605/202606 已有 summary 也删掉
+        （canonical 曾 264/119 行 → 0 行）。现按 stat_period 删除（保留其他期）。
+        """
         conn = sqlite3.connect(self.semantic_db)
         try:
             self._ensure_table(conn, table)
-            conn.execute(f"DELETE FROM {table}")
+            if period is not None and "stat_period" in fields:
+                conn.execute(f"DELETE FROM {table} WHERE stat_period = ?", (period,))
+            else:
+                conn.execute(f"DELETE FROM {table}")
             placeholders = ",".join("?" for _ in fields)
             sql = (f"INSERT OR REPLACE INTO {table} "
                    f"({','.join(fields)}) VALUES ({placeholders})")

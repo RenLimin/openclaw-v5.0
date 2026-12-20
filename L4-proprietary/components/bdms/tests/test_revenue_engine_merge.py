@@ -68,23 +68,34 @@ def test_import_source_wide_merge(tmp_env):
     new = sqlite3.connect(sem_db)
     new.row_factory = sqlite3.Row
 
-    def keyed(conn, t, cols):
+    # 修复 2026-12-20：parity 改为按 period 过滤（原来整表比较，canonical 含
+    # 202605-202611 七期 + 2024/2025 年度表，新库只有 202606，键集合必差，
+    # 造成「假回归」。现只比较目标期 202606 的行。）
+    PERIOD = "202606"
+
+    def keyed(conn, t, cols, period_col):
         return {tuple(r[c] for c in cols[:2]): r
-                for r in conn.execute(f"SELECT {','.join(cols)} FROM {t}")}
+                for r in conn.execute(
+                    f"SELECT {','.join(cols)} FROM {t} WHERE {period_col}=?",
+                    (PERIOD,))}
 
     specs = {
-        "budget_exec": ["contract_no", "perf_id", "perf_amount", "rev_prior",
-                        "rev_future", "archive_month", "category", "rev_method"],
-        "plan_draft": ["contract_no", "perf_id", "perf_amount", "confirm_amount",
-                       "contract_amount", "archive_month", "customer"],
-        "monthly_summary": ["stat_period", "contract_period", "new_amount",
-                            "total_actual_rev", "adj_plan", "adj_actual"],
-        "performance_summary": ["stat_period", "category", "new_value", "total_value"],
+        "budget_exec": (["contract_no", "perf_id", "perf_amount", "rev_prior",
+                         "rev_future", "archive_month", "category", "rev_method"],
+                        "comparison_source"),
+        "plan_draft": (["contract_no", "perf_id", "perf_amount", "confirm_amount",
+                        "contract_amount", "archive_month", "customer"],
+                       "comparison_source"),
+        "monthly_summary": (["stat_period", "contract_period", "new_amount",
+                             "total_actual_rev", "adj_plan", "adj_actual"],
+                            "stat_period"),
+        "performance_summary": (["stat_period", "category", "new_value", "total_value"],
+                                "stat_period"),
     }
-    for t, cols in specs.items():
-        P = keyed(prod, t, cols)
-        N = keyed(new, t, cols)
-        assert set(P) == set(N), f"{t} 键集合差"
+    for t, (cols, pcol) in specs.items():
+        P = keyed(prod, t, cols, pcol)
+        N = keyed(new, t, cols, pcol)
+        assert set(P) == set(N), f"{t} 键集合差（period={PERIOD}）"
         mm = [(k, c2, P[k][c2], N[k][c2])
               for k, nr in N.items() for c2 in cols[2:]
               if not _close(P[k][c2], nr[c2])]
