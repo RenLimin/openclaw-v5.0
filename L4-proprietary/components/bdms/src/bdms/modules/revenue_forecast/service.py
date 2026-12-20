@@ -139,7 +139,18 @@ class ForecastService:
         finally:
             repo.close()
 
-        self._set_done(job_id, report, result)
+        # 源1 变更 → 全量重建后**自动**应用 ONES 日期重算（数据源2）。
+        # ONES 不可用（未导出/无 CSV）时**不阻断**财报落库：金额权威=财报，
+        # ONES 仅提供时间维度，故此处降级为提示，job 仍 done。
+        ones_note = ""
+        try:
+            r = self.refresh_ones(period, year=year)
+            ones_note = f"；ONES 重算 {r.get('updated', 0)} 行"
+        except ForecastServiceError as e:
+            ones_note = f"；ONES 未应用（{e}）"
+        except Exception as e:  # noqa: BLE001 — 不阻断主链
+            ones_note = f"；ONES 未应用（{type(e).__name__}）"
+        self._set_done(job_id, report, result, extra_note=ones_note)
 
     # ─── ONES 刷新（数据源2，增量；全量随 upload 走 save_result）───
 
@@ -424,9 +435,11 @@ class ForecastService:
             conn.close()
 
     @staticmethod
-    def _set_done(job_id: int, report, result) -> None:
+    def _set_done(job_id: int, report, result, extra_note: str = "") -> None:
         issue_n = len(report.issues)
         note = f"完成：{result.line_count} 行；恒等式差异 {issue_n} 处" if issue_n else "完成"
+        if extra_note:
+            note += extra_note
         conn = _db.get_connection()
         try:
             _db.update_job_status(conn, job_id, "done", STEP_DONE[1], note)

@@ -110,3 +110,96 @@ def test_refresh_ones_incremental(tmp_db, tmp_path):
     pipe = repo.get_monthly("202611", BASIS_PIPELINE).get("pipeline", 0.0)
     assert pipe == 0.0
     repo.close()
+
+
+class _FakeRepo:
+    def __init__(self): self.conn = None
+    def ensure_schema(self): pass
+    def save_result(self, *a, **k): pass
+    def close(self): pass
+
+
+def test_upload_full_then_ones_auto_applied(tmp_db, tmp_path, monkeypatch):
+    """源1 变更（上传财报全量重建）→ ONES 日期自动重算（全量链路）。
+
+    断言：save_result 之后自动调用 ONES 刷新；ONES 不可用时**不阻断**财报落库
+    （金额权威=财报），job 仍 done。
+    """
+    import bdms.modules.revenue_forecast.service as svc_mod
+    from bdms.modules.revenue_forecast.repository import ForecastRepository
+
+    ones_csv = _ones_csv(tmp_path)
+
+    class _Row:
+        matched_budget = True
+
+    class _FakeReport:
+        rows = [_Row()]
+        issues = []
+
+    class _FakeResult:
+        forecast_year = 2026
+        locked_total = 0.0
+        dynamic_total = 0.0
+        actual_ytd_total = 0.0
+        line_count = 1
+
+    monkeypatch.setattr(svc_mod, "parse_report", lambda *a, **k: _FakeReport())
+    monkeypatch.setattr(svc_mod, "forecast", lambda rows, **k: _FakeResult())
+    # mock repository：避免真实四表写入，只验证串接
+    monkeypatch.setattr(svc_mod.ForecastService, "_repository",
+                        lambda self: _FakeRepo())
+
+    calls = {"refresh": 0, "args": None, "failed": None}
+
+    def _spy(self, period, **kw):
+        calls["refresh"] += 1
+        calls["args"] = (period, kw.get("csv_path"))
+        return {"period": period, "matched": 1, "updated": 1}
+
+    svc_mod.ForecastService.refresh_ones = _spy
+    try:
+        svc = svc_mod.ForecastService()
+        svc.run_upload_job(1, tmp_path / "f.xlsx", "202611", 2026, "x.xlsx")
+        assert calls["refresh"] == 1, "源1变更后应自动调用 ONES 刷新"
+        assert calls["args"][0] == "202611"
+        assert calls["failed"] is None
+    finally:
+        pass
+
+
+def test_upload_ones_unavailable_not_blocking(tmp_db, tmp_path, monkeypatch):
+    """ONES 不可用时：财报上传仍成功（job=done），ONES 仅降级提示。"""
+    import bdms.modules.revenue_forecast.service as svc_mod
+
+    class _Row:
+        matched_budget = True
+
+    class _FakeReport:
+        rows = [_Row()]
+        issues = []
+
+    class _FakeResult:
+        forecast_year = 2026
+        locked_total = 0.0
+        dynamic_total = 0.0
+        actual_ytd_total = 0.0
+        line_count = 1
+
+    monkeypatch.setattr(svc_mod, "parse_report", lambda *a, **k: _FakeReport())
+    monkeypatch.setattr(svc_mod, "forecast", lambda rows, **k: _FakeResult())
+    monkeypatch.setattr(svc_mod.ForecastService, "_repository",
+                        lambda self: _FakeRepo())
+
+    def _boom(self, period, **kw):
+        raise svc_mod.ForecastServiceError("ONES 数据源不可用")
+
+    notes = []
+    monkeypatch.setattr(svc_mod.ForecastService, "refresh_ones", _boom)
+    monkeypatch.setattr(svc_mod.ForecastService, "_set_done",
+                        lambda self, jid, rep, res, extra_note="": notes.append(extra_note))
+
+    svc = svc_mod.ForecastService()
+    svc.run_upload_job(1, tmp_path / "f.xlsx", "202611", 2026, "x.xlsx")  # 不抛
+    assert notes, "_set_done 应被调用"
+    assert "ONES 未应用" in notes[0], "降级提示应进 job note"
