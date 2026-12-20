@@ -3,6 +3,7 @@
 > 日期：2026-12-18 ｜ 验收端口：**http://127.0.0.1:8000** ｜ 服务：`com.bdms.server`（launchd）
 > 提交链：`566bc00`（POB 截止日修复）→ `1266583`（第一轮组件精简）→ `7b426b7`（第二轮精简）
 > → `4a87bed`（确收导入按年度路由：2025 早期版式不再污染 2026 主表；补 202503、补回 202605–202609）
+> → `0bfdf04`（遗留修复：summary 跨期隔离 + find_revenue_source 2024 布局 + merge parity 按期）
 > **账期更新（2026-12-20）**：22 → **28**。源文件覆盖：2024=202402–202412；2025=202503–202512；2026=202605–202611。2026 年 1–4 月、2025 年 1–2 月**无独立财报**（经 owner 确认忽略，不伪造）。
 > 库：40 张表 / 1,781,170,176 字节 ｜ 全库无 E2E 测试数据
 > **自测状态：全部测试点已由助理自测通过（25/25，2026-12-18 20:30）**
@@ -183,8 +184,14 @@ wide 链路整体失败 → **静默回退 `fallback_legacy`** → 2025 数据�
 现按 period 年份路由到 `YearSemanticProjector`（写 `budget_exec_{year}`），
 `import_plan_draft(required=False)` 对 2025 早期版式容错返回 0 行；2026 仍强校验（fail-closed）。
 
-### 8.3 全量 pytest 说明
-`test_import_source_wide_merge` 的 parity 断言对**整表**（无 period 过滤）比较键集合，
-补导后 canonical `budget_exec` 由 2 期增至 7 期、`plan_draft` 同理，故集合不等；
-但新导入的 202606 键**全部**⊆canonical（新库独有 = 0），导入本身无回归。
-`monthly_summary`/`performance_summary` canonical 为 0 行，属**既有**跨期清空问题（TODO，非本次引入）。
+### 8.3 全量 pytest 说明（2026-12-20 遗留全部修复后）
+- `test_import_source_wide_merge`：parity 已改为**按 period（202606）过滤**比较，
+  与 canonical 键集合 + 数值**全对齐**，2 passed。
+- `monthly_summary`/`performance_summary` **0 行问题已修复**（根因：projector
+  `_write_snapshot` 全表 DELETE，202607 导入（源文件缺月度/履约 sheet→投影 0 行）
+  清空了 202605/202606 已有数据）。修复：按 stat_period 隔离删除；已重导
+  202605/202606 恢复（monthly 252/264 行、perf 119/125 行），他期不受影响。
+- `find_revenue_source` 2024 布局已修复（目录根累计表 + 跨年表解析），
+  新测试 `test_find_revenue_source.py` 5 用例。
+- 回归：year_routing + find_revenue_source + summary_isolation +
+  projector_year_golden + engine_merge + projector → **27 passed**。
