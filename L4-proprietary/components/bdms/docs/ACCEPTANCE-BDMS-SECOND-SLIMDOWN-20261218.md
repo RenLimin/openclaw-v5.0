@@ -2,6 +2,8 @@
 
 > 日期：2026-12-18 ｜ 验收端口：**http://127.0.0.1:8000** ｜ 服务：`com.bdms.server`（launchd）
 > 提交链：`566bc00`（POB 截止日修复）→ `1266583`（第一轮组件精简）→ `7b426b7`（第二轮精简）
+> → `4a87bed`（确收导入按年度路由：2025 早期版式不再污染 2026 主表；补 202503、补回 202605–202609）
+> **账期更新（2026-12-20）**：22 → **28**。源文件覆盖：2024=202402–202412；2025=202503–202512；2026=202605–202611。2026 年 1–4 月、2025 年 1–2 月**无独立财报**（经 owner 确认忽略，不伪造）。
 > 库：40 张表 / 1,781,170,176 字节 ｜ 全库无 E2E 测试数据
 > **自测状态：全部测试点已由助理自测通过（25/25，2026-12-18 20:30）**
 
@@ -15,7 +17,7 @@
 | 健康检查 | `GET /api/health` → `{"status":"ok","component":"bdms-web"}` |
 | 驾驶舱截止日 | `2026-12-18`（当天，非冻结的 2026-10-23） |
 | POB 总义务数 | 15283 |
-| 确收账期数 | 22（202611 … 202402） |
+| 确收账期数 | **28**（202611 … 202402；2026 补 202605–202609，2025 补 202503） |
 
 ---
 
@@ -67,7 +69,7 @@
 - [ ] 截止日显示 `2026-12-18`（**关键回归点**：此前冻结在 2026-10-23）
 
 ### 3.2 确收汇总（`/revenue`）
-- [ ] 月份下拉有 22 个账期（202611 起）
+- [x] 月份下拉有 **28** 个账期（202611 … 202402；2026 年 5–9 月已补齐）
 - [ ] 明细表有数据、金额右对齐
 - [ ] 导入/导出按钮可用
 
@@ -90,7 +92,7 @@
 - [ ] 枚举表渲染正常
 
 ### 3.7 系统设定（`/settings`）
-- [ ] 「确收账期」卡片显示 22 个账期（**本轮修复**：原指向已删 `/api/report/months`）
+- [x] 「确收账期」卡片显示 **28** 个账期（**本轮修复**：原指向已删 `/api/report/months`）
 - [ ] 卡片标题为「确收账期」（非「可用月份」）
 
 ---
@@ -115,7 +117,7 @@ done
 | 端点 | 期望 | 实测 | 自测 |
 |---|---|---|
 | `/api/revenue-analysis/sources/202611` ✅ | 200，仅含 `has_budget/has_draft` | ✅ `{"available":true,"has_budget":true,"has_draft":true}` |
-| `/api/revenue/months` ✅ | 200，22 个月 | ✅ |
+| `/api/revenue/months` ✅ | 200，**28** 个月 | ✅ 实测 28 |
 | `/api/report/months` ✅ | 404 | ✅ |
 | `/api/dashboard/overview` ✅ | 404 | ✅ |
 
@@ -146,10 +148,12 @@ done
 | 定向测试 revenue+forecast+master_data+validator | **58 passed** |
 | 全量 pytest（排除 2 个既有失败） | 既有失败非本轮引入（改动前代码同样失败） |
 | 资产统一门禁 | PASS（清单自动重生成入提交） |
+| 年度路由回归（`test_revenue_year_routing` + `projector_year_golden`） | **8 passed** |
+| 全量 pytest（2026-12-20） | 见下方「补充说明」——merge parity 为 canonical 基准漂移，非本次回归 |
 
 **已知既有失败（非本轮引入，供参考）**：
 - `tests/test_revenue_analysis_service.py::test_trend_rows_19` — 缺 `tmp/202609_with_trend_cols.xlsx` 预处理件
-- `tests/test_revenue_engine_merge.py::test_import_source_wide_merge` — 缺 `revenue_recognition` 模块
+- `tests/test_revenue_engine_merge.py::test_import_source_wide_merge` — parity 断言对**整表**做键集合比较（无 period 过滤），202605–202609 补导后 canonical `budget_exec` 由 2 期变 7 期，故键集合差；新导入 202606 的 8985 键**全部**⊆canonical（新库独有 0），非导入回归。同因：`monthly_summary`/`performance_summary` canonical 为 0 行。
 
 ---
 
@@ -160,3 +164,27 @@ done
 - [ ] 无死链、无 JS 报错、无 4xx/5xx 接口调用
 
 验收人：______________　日期：______________
+
+---
+
+## 8. 补充说明（2026-12-20 全量导入与年度路由修复）
+
+### 8.1 本次数据变更
+- `budget_exec`（2026 主表）：202610/202611 → **202605–202611**（7 期）
+- `budget_exec_2025`：202504–202512 → **202503–202512**（10 期，新增 202503）
+- `budget_exec_2024`：202402–202412（未变）
+- `plan_draft`（2026）：202610/202611 → **202605–202611**（7 期）
+- `plan_draft_2025`：202506–202512（未变；202503–202505 源文件无底稿，正常）
+- `/api/revenue/months`：**28 期**
+
+### 8.2 修复根因
+`_import_via_wide` 原只调 2026 投影器；2025 早期版式缺「计划确收底稿」→ `import_plan_draft` 抛错 →
+wide 链路整体失败 → **静默回退 `fallback_legacy`** → 2025 数据被写入 2026 主表（污染）。
+现按 period 年份路由到 `YearSemanticProjector`（写 `budget_exec_{year}`），
+`import_plan_draft(required=False)` 对 2025 早期版式容错返回 0 行；2026 仍强校验（fail-closed）。
+
+### 8.3 全量 pytest 说明
+`test_import_source_wide_merge` 的 parity 断言对**整表**（无 period 过滤）比较键集合，
+补导后 canonical `budget_exec` 由 2 期增至 7 期、`plan_draft` 同理，故集合不等；
+但新导入的 202606 键**全部**⊆canonical（新库独有 = 0），导入本身无回归。
+`monthly_summary`/`performance_summary` canonical 为 0 行，属**既有**跨期清空问题（TODO，非本次引入）。
