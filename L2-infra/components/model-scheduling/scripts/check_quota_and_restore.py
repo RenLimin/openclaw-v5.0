@@ -415,7 +415,7 @@ def _save_sig(exhausted_ids: set):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="检查 deepseek/longCat 额度并恢复 fallback chain")
+    parser = argparse.ArgumentParser(description="检查 provider 额度并恢复 fallback chain（v1.6：自动再准入 + 通知）")
     parser.add_argument("--dry-run", action="store_true", help="只检查不修改文件")
     parser.add_argument("--detail", action="store_true",
                         help="详细输出（每日巡检用）：状态无变化也打印")
@@ -429,6 +429,16 @@ def main():
     with contextlib.redirect_stdout(buf):
         new_sig = _run_checks(args)
     _save_sig(new_sig)
+
+    # v1.6：新增耗尽通知（proxy 运行时也会隔离，但无通知；由本巡检补齐）
+    newly_exhausted = new_sig - prev_sig
+    if newly_exhausted:
+        from notify import notify as _notify, format_message as _fmt, EVENT_EXHAUSTED
+        for mid in sorted(newly_exhausted):
+            prov = mid.split("/", 1)[0] if "/" in mid else mid
+            _notify(EVENT_EXHAUSTED,
+                    _fmt(EVENT_EXHAUSTED, prov, f"模型 {mid} 额度/订阅不可用，已隔离跳过路由"),
+                    event_key=f"exhausted:{mid}")
 
     changed = new_sig != prev_sig
     text = buf.getvalue().strip()
