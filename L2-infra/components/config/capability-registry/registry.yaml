@@ -133,22 +133,25 @@ capabilities:
 
   - id: browser-automation
     lifecycle: stable
-    version: v1.0.0
-    name: 浏览器自动化基础设施（隔离 Chrome 幂等管理）
+    version: v1.1.0
+    name: 浏览器自动化基础设施（隔离 Chrome 幂等管理 + 批处理会话复用）
     layer: L2
     domain: browser
     authority: overlap
-    interfaces: [browser, chrome, cdp, automation]
+    interfaces: [browser, chrome, cdp, automation, batch, session]
     entry:
       - "python3 L2-infra/components/browser-automation/scripts/ensure_chrome.py ensure"
       - "python3 L2-infra/components/browser-automation/scripts/ensure_chrome.py status"
       - "python3 L2-infra/components/browser-automation/scripts/ensure_chrome.py stop"
+      - "python3 L2-infra/components/browser-automation/scripts/browser_session.py status"
     tests:
       - "python3 -m pytest L2-infra/components/browser-automation/tests/"
     health:
       - "python3 L2-infra/components/browser-automation/scripts/ensure_chrome.py status --probe"
     notes: "隔离 Chrome 幂等启动器（ensure/status/stop）：专用 profile ~/.openclaw/data/chrome-profiles/oa-live + CDP 9333；
       幂等复用已运行实例；文件锁串行化；stop 只杀「本 profile+本端口」进程，绝不误伤用户 Chrome（缺口 2026-11-23）。
+      v1.1 新增 browser_session.py：批处理会话（引用计数 + 单飞 + 页面重置），
+      N 个采集任务共享同一 CDP 会话，登录次数 ≤ 1（DESIGN-v1.1，避免频繁登录触发系统限制）。
       health 探针 status --probe 只读校验可调用性前置（Chrome/profile/可写），不启动也不关闭实例。"
     supersedes: []
 

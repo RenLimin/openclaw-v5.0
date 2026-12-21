@@ -389,7 +389,17 @@ class BrowserAdapter:
                 )
 
             inject_cookies_to_context(self._context)
-            self._page = self._context.new_page()
+            # CDP 连接已有实例时：优先复用第一个非空白的业务页（保留其登录态/路由），
+            # 避免每次新建 page 重新经历 ONES/OA 路由导航的坑（2026-12-20 批处理修复）
+            if cdp_url:
+                existing = [p for p in self._context.pages
+                            if p.url and p.url != "about:blank"]
+                if existing:
+                    self._page = existing[0]
+                else:
+                    self._page = self._context.new_page()
+            else:
+                self._page = self._context.new_page()
         except Exception:
             # 捕获同步 API 在异步循环使用异常：It looks like you are using Playwright Sync API inside the asyncio loop.
             # 不影响后续流程，直接抛出给上层处理，让外层降级

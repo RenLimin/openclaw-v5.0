@@ -74,8 +74,33 @@ def _is_ones_authenticated(page) -> bool:
     return "工作台" in body or "交付中心" in body
 
 
-def _ensure_ones_logged_in(context, page):
-    """确保 ONES 已登录"""
+def _ensure_ones_logged_in(context, page, batch_mode: bool = False):
+    """确保 ONES 已登录
+
+    Args:
+        batch_mode: 批处理模式（CDP 连接专用实例，登录态已在 profile）。
+                    此时只验证登录态，不注入 cookie（避免覆盖 profile 更全会话）。
+    """
+    if batch_mode:
+        # 批处理：登录态由专用 Chrome profile 持久化，直接验证
+        try:
+            page.goto(f"{ONES_BASE}/project/", timeout=30000)
+            time.sleep(15)
+            if _is_ones_authenticated(page):
+                print("[ONES] ✅ 批处理会话登录态有效（profile 持久化）")
+                return True
+            print("[ONES] ⚠️ 批处理会话登录态失效，尝试重新登录...")
+        except Exception as e:
+            print(f"[ONES] ⚠️ 批处理会话验证异常: {e}")
+        # 失效：走邮箱密码登录（独立浏览器，登录后 cookie 回写池）
+        print("[ONES] 邮箱密码登录（批处理失效重登）...")
+        _ones_email, _ones_pass = ones_credentials()
+        if login_ones(_ones_email, _ones_pass):
+            cookies = _load_ones_cookies()
+            _inject_cookies(context, cookies)
+            return True
+        return False
+
     # 尝试用保存的 cookie
     cookies = _load_ones_cookies()
     if cookies:
@@ -105,6 +130,10 @@ def _navigate_to_filter(page, filter_name: str) -> bool:
     1. 点击左侧菜单 '我的工作台'
     2. 点击右侧 '筛选器' tab
     3. 点击对应筛选器子 tab（如 '2026周报-签约项目'）
+
+    幂等优化（2026-12-20 批处理修复）：
+      若当前页面已在筛选器视图（URL 含 /filter/），直接返回 True，
+      避免 UI 点击链被残留弹窗/宽泛文本匹配干扰。
     """
     # 筛选器名称 → tab 显示名称映射
     filter_tab_map = {
@@ -113,6 +142,25 @@ def _navigate_to_filter(page, filter_name: str) -> bool:
         "2026-签约项目异常处置": "2026-签约项目异常处置",
     }
     tab_name = filter_tab_map.get(filter_name, filter_name)
+
+    # Step 0: 幂等短路——已在筛选器视图/列表页则直接返回
+    try:
+        current = page.url
+        if "/filter" in current and "task/" not in current:
+            print(f"  [导航] 已在筛选器视图（{current[-40:]}），跳过导航")
+            return True
+    except Exception:
+        pass
+
+    # Step 0.5: 直接导航到筛选器列表页（root 路由，避开残留任务详情页）
+    # 2026-12-20 修复：复用 page 时 ONES SPA 会保留上次任务详情 hash，
+    # UI 点击链会被任务详情页的 div 拦截；直接导航到干净列表页更可靠。
+    try:
+        page.goto(f"{ONES_BASE}/project/#/workspace/team/RZxvwUZ8/filter",
+                  wait_until="domcontentloaded", timeout=30000)
+        time.sleep(5)
+    except Exception as e:
+        print(f"  [警告] 直接导航筛选器列表失败: {e}")
 
     # Step 1: 点击左侧 '我的工作台'
     print(f"  [导航] 点击 '我的工作台'...")
@@ -158,21 +206,65 @@ def _navigate_to_filter(page, filter_name: str) -> bool:
     except Exception as e:
         print(f"  [警告] 点击子 tab 失败: {e}")
 
+    # Step 3.5: 关闭可能弹出的任务详情弹窗（ONES 打开筛选器时默认弹第一个任务）
+    try:
+        page.evaluate("""() => {
+            var modals = document.querySelectorAll('.ones-modal-wrap');
+            for (var i = 0; i < modals.length; i++) {
+                var m = modals[i];
+                if (m.className.indexOf('task-detail-dialog') !== -1
+                        || m.className.indexOf('table-setting-dialog') !== -1) {
+                    m.remove();
+                }
+            }
+            var masks = document.querySelectorAll('.ones-modal-mask');
+            for (var i = 0; i < masks.length; i++) {
+                masks[i].remove();
+            }
+        }""")
+        time.sleep(2)
+    except Exception:
+        pass
+
     return True
 
 
-def _click_export(page, timeout: int = 30) -> Optional[str]:
+def _click_export(page, timeout: int = 30, filename_prefix: str = "") -> Optional[str]:
     """点击导出按钮并等待下载
 
     操作步骤：
-    1. 点击 ONES 功能菜单中的 '导出原始数据'
-    2. 等待弹窗出现
-    3. 点击 '确认' 按钮
-    4. 等待下载完成
+    1. 关闭残留的任务详情弹窗（modal，复用 page 时常见）
+    2. 点击 ONES 功能菜单中的 '导出原始数据'
+    3. 等待弹窗出现
+    4. 点击 '确认' 按钮
+    5. 等待下载完成
+
+    Args:
+        filename_prefix: 文件名前缀（区分不同筛选器的导出）
 
     Returns:
         下载文件路径或 None
     """
+    print("  [导出] 关闭残留弹窗...")
+    try:
+        page.evaluate("""() => {
+            var modals = document.querySelectorAll('.ones-modal-wrap');
+            for (var i = 0; i < modals.length; i++) {
+                var m = modals[i];
+                if (m.className.indexOf('task-detail-dialog') !== -1
+                        || m.className.indexOf('table-setting-dialog') !== -1) {
+                    m.remove();
+                }
+            }
+            var masks = document.querySelectorAll('.ones-modal-mask');
+            for (var i = 0; i < masks.length; i++) {
+                masks[i].remove();
+            }
+        }""")
+        time.sleep(1)
+    except Exception:
+        pass
+
     print("  [导出] 点击 '导出原始数据'...")
 
     # 尝试多种方式找到导出按钮
@@ -195,7 +287,11 @@ def _click_export(page, timeout: int = 30) -> Optional[str]:
                     btn.click()
                 download = download_info.value
                 suggested = download.suggested_filename
-                download_path = EXPORT_DIR / suggested
+                if filename_prefix:
+                    # 用筛选器前缀区分（ONES 默认同名的 "项目交付管理.csv"）
+                    download_path = EXPORT_DIR / f"{filename_prefix}_{suggested}"
+                else:
+                    download_path = EXPORT_DIR / suggested
                 download.save_as(str(download_path))
                 print(f"  [导出] 下载完成: {download_path}")
                 return str(download_path)
@@ -205,26 +301,43 @@ def _click_export(page, timeout: int = 30) -> Optional[str]:
     # 如果上面的选择器都没找到，尝试通过功能菜单
     print("  [导出] 尝试通过功能菜单导出...")
     try:
-        # 点击更多/功能菜单
-        menu_btn = page.locator('[class*=more], [class*=menu], [class*=action]').first
+        # 点击更多菜单图标（精确选择器，避免匹配到顶栏 tabs-more）
+        menu_btn = page.locator('.more-menu-icon').first
         if menu_btn.count() > 0:
             menu_btn.click()
             time.sleep(1)
-            # 再次查找导出按钮
-            export_btn = page.locator('text=导出原始数据, text=导出').first
+            # 再次查找导出按钮（优先"导出工作项"菜单项，回退"导出原始数据"/"导出"）
+            export_btn = page.locator('.ones-dropdown-menu-item-content').filter(has_text='导出').first
+            if export_btn.count() == 0:
+                export_btn = page.locator('text=导出原始数据, text=导出').first
             if export_btn.count() > 0:
                 with page.expect_download(timeout=timeout * 1000) as download_info:
                     export_btn.click()
+                    time.sleep(1)
+                    # ONES 导出弹确认框：点"确认"/"确定"才开始下载
+                    try:
+                        confirm = page.locator('button').filter(has_text='确认').first
+                        if confirm.count() == 0:
+                            confirm = page.locator('button').filter(has_text='确定').first
+                        if confirm.count() > 0:
+                            confirm.click()
+                    except Exception:
+                        pass
                 download = download_info.value
-                download.save_as(str(EXPORT_DIR / download.suggested_filename))
-                return str(EXPORT_DIR / download.suggested_filename)
+                if filename_prefix:
+                    save_path = EXPORT_DIR / f"{filename_prefix}_{download.suggested_filename}"
+                else:
+                    save_path = EXPORT_DIR / download.suggested_filename
+                download.save_as(str(save_path))
+                return str(save_path)
     except Exception as e:
         print(f"  [导出] 导出失败: {e}")
 
     return None
 
 
-def collect(filter_name: str, export_dir: Optional[str] = None) -> Optional[str]:
+def collect(filter_name: str, export_dir: Optional[str] = None,
+           adapter=None) -> Optional[str]:
     """导出指定筛选器的数据（通过 ONES 自带导出功能）
 
     操作流程（基于人工操作截图）：
@@ -239,6 +352,11 @@ def collect(filter_name: str, export_dir: Optional[str] = None) -> Optional[str]
     Args:
         filter_name: 筛选器名称
         export_dir: 导出目录
+        adapter: 可选的浏览器适配器。传入时复用其 context/page（批处理模式），
+                 不传则新建浏览器（兼容旧调用）。adapter 需提供：
+                 - adapter.context / adapter.page（Playwright context/page）
+                 - adapter.navigate(url, wait_network_idle, timeout)
+                 - adapter.close()
 
     Returns:
         导出的 CSV 文件路径
@@ -246,6 +364,52 @@ def collect(filter_name: str, export_dir: Optional[str] = None) -> Optional[str]
     _ensure_setup()
     output_dir = Path(export_dir) if export_dir else EXPORT_DIR
     output_dir.mkdir(parents=True, exist_ok=True)
+
+    if adapter is not None:
+        # 批处理模式：复用已有 context/page，不新建浏览器
+        context = getattr(adapter, "context", None)
+        page = getattr(adapter, "page", None)
+        if context is None or page is None:
+            # 兼容 BrowserAdapter（私有属性 _context/_page）
+            context = getattr(adapter, "_context", None)
+            page = getattr(adapter, "_page", None)
+        # 清理任务残留的新 tab（防残留堆积）
+        try:
+            for pg in list(context.pages):
+                if pg is not page and pg.url != "about:blank":
+                    pg.close()
+        except Exception:
+            pass
+
+        try:
+            # Step 1: 登录（复用已有会话，仅失效时重登）
+            print(f"[ONES] Step 1: 确认登录态...")
+            if not _ensure_ones_logged_in(context, page, batch_mode=True):
+                print("❌ ONES 登录失败")
+                return None
+
+            # Step 2-4: 导航到筛选器
+            print(f"[ONES] Step 2-4: 导航到筛选器...")
+            if not _navigate_to_filter(page, filter_name):
+                return None
+
+            # Step 5-7: 点击导出并等待下载
+            print(f"[ONES] Step 5-7: 导出数据...")
+            download_path = _click_export(page, timeout=60, filename_prefix=filter_name)
+            if download_path:
+                print(f"✅ ONES 采集完成: {download_path}")
+                return download_path
+            else:
+                print("❌ 导出失败")
+                return None
+
+        except Exception as e:
+            print(f"❌ ONES 采集异常: {e}")
+            import traceback
+            traceback.print_exc()
+            return None
+        # 不 close：会话由批处理统一管理
+        return None
 
     try:
         from playwright.sync_api import sync_playwright
@@ -272,7 +436,7 @@ def collect(filter_name: str, export_dir: Optional[str] = None) -> Optional[str]
 
             # Step 5-7: 点击导出并等待下载
             print(f"[ONES] Step 5-7: 导出数据...")
-            download_path = _click_export(page, timeout=60)
+            download_path = _click_export(page, timeout=60, filename_prefix=filter_name)
             if download_path:
                 print(f"✅ ONES 采集完成: {download_path}")
                 return download_path
@@ -290,7 +454,7 @@ def collect(filter_name: str, export_dir: Optional[str] = None) -> Optional[str]
 
 
 def collect_all(export_dir: Optional[str] = None) -> list[str]:
-    """导出所有筛选器的数据
+    """导出所有筛选器的数据（每次任务新建浏览器，兼容旧行为）
 
     Returns:
         导出的文件路径列表
@@ -300,6 +464,50 @@ def collect_all(export_dir: Optional[str] = None) -> list[str]:
         path = collect(f["name"], export_dir)
         if path:
             results.append(path)
+    return results
+
+
+def collect_all_batch(export_dir: Optional[str] = None) -> list[str]:
+    """批处理导出所有筛选器——**同一浏览器会话循环复用，登录次数 ≤ 1**。
+
+    核心目标（DESIGN-v1.1）：避免频繁登录触发系统限制。
+    实现：复用 L2 BrowserBatch（引用计数 + 单飞），CDP 连接专用 Chrome 实例
+    （profile 持久化登录态）；批内任务共享同一 context/page，仅在登录态失效时
+    重新登录；全部任务完成后才关闭会话。
+
+    Returns:
+        导出的文件路径列表
+    """
+    try:
+        from browser_session import BrowserBatch
+    except ImportError:
+        # 回退：同仓 L2 脚本（相对导入）
+        import sys
+        from pathlib import Path as _P
+        sys.path.insert(0, str(_P(__file__).resolve().parents[7] / "L2-infra" / "components" / "browser-automation" / "scripts"))
+        from browser_session import BrowserBatch
+    # 确保 bdms（BrowserAdapter）在 path（browser_session.acquire 内部 import）
+    import sys
+    from pathlib import Path as _P
+    _bdms_src = _P(__file__).resolve().parents[7] / "L4-proprietary" / "components" / "bdms" / "src"
+    if str(_bdms_src) not in sys.path:
+        sys.path.insert(0, str(_bdms_src))
+
+    results: list[str] = []
+    batch = BrowserBatch()
+    adapter = batch.acquire()
+    try:
+        for i, f in enumerate(FILTERS):
+            print(f"\n[批处理] 任务 {i+1}/{len(FILTERS)}: {f['name']}")
+            # 每个任务前重置页面状态（清上一任务 SPA 残留）
+            batch.page_reset()
+            path = collect(f["name"], export_dir, adapter=adapter)
+            if path:
+                results.append(path)
+            else:
+                print(f"[批处理] ⚠ 任务失败（继续下一个）: {f['name']}")
+    finally:
+        batch.release()
     return results
 
 

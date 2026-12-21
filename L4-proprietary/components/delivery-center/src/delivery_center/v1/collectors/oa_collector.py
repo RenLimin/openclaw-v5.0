@@ -447,6 +447,7 @@ def collect_contract_ledger_xlsx(
     export_dir: Optional[str] = None,
     headless: bool = False,
     timeout: int = 600,
+    adapter=None,
 ) -> Optional[dict]:
     """采集销售合同台账 — 通过 OA 自带导出功能生成 XLSX。
 
@@ -455,6 +456,8 @@ def collect_contract_ledger_xlsx(
         export_dir: 导出目录（默认 ~/.openclaw/data/oa_exports）
         headless:   是否无头模式（本版本已修复 headless 下载问题）
         timeout:    导出超时秒数（默认 600s）
+        adapter:    可选的浏览器适配器。传入时复用其 context/page（批处理模式），
+                    不传则新建浏览器（兼容旧调用）。
 
     Returns:
         {"file": "path", "size": N, "month": "YYYYMM", ...} 或 None
@@ -462,6 +465,124 @@ def collect_contract_ledger_xlsx(
     _ensure_setup()
     output_dir = Path(export_dir) if export_dir else DOWNLOAD_DIR
     output_dir.mkdir(parents=True, exist_ok=True)
+
+    if adapter is not None:
+        # 批处理模式：复用已有 context/page，不新建浏览器
+        context = getattr(adapter, "context", None) or getattr(adapter, "_context", None)
+        page = getattr(adapter, "page", None) or getattr(adapter, "_page", None)
+        if context is None or page is None:
+            print("ERROR: adapter 未提供 context/page")
+            return None
+        # 若存在任务残留的新 tab（OA 流程 _click_oa_card 会开新页），
+        # 关闭多余 tab，确保复用主 page（防残留堆积）
+        try:
+            for pg in list(context.pages):
+                if pg is not page and pg.url != "about:blank":
+                    pg.close()
+        except Exception:
+            pass
+
+        try:
+            # Step 1: 登录（批处理会话，登录态由 profile 持久化）
+            print(f"[OA] Step 1: 确认登录态 (batch, headless={headless})...")
+            _inject_cookies(context)
+            if not _login_iam(page, context, headless):
+                print("  ❌ IAM 登录失败")
+                return None
+            print("  ✅ 登录成功")
+
+            # Step 2: 进入 OA
+            print("[OA] Step 2: 进入 OA 系统...")
+            oa_page = _click_oa_card(page, context)
+            if not oa_page:
+                print("  ❌ 无法进入 OA")
+                return None
+            page = oa_page
+            print(f"  ✅ OA: {page.url[:100]}")
+
+            # Step 3: 关闭弹窗
+            print("[OA] Step 3: 关闭弹窗...")
+            _dismiss_dialogs(page)
+            time.sleep(2)
+            print("  ✅ 弹窗已关闭")
+
+            # Step 4: 导航到合同台账
+            print("[OA] Step 4: 导航到合同台账...")
+            if not _click_menu_item(page, "销售合同管理系统"):
+                print("  ⚠️  未点到「销售合同管理系统」")
+            if not _click_menu_item(page, "合同基本信息管理"):
+                print("  ⚠️  未点到「合同基本信息管理」")
+            if not _click_menu_item(page, "合同台账"):
+                print("  ⚠️  未点到「合同台账」")
+            time.sleep(5)
+            print(f"  当前 URL: {page.url[:100]}")
+
+            # Step 5: 查找 Cube frame
+            print("[OA] Step 5: 查找 Cube frame...")
+            cube_frame = _find_cube_frame(page, timeout_s=90)
+            if not cube_frame:
+                print("  ❌ 未找到 Cube frame")
+                print("  当前所有 frames:")
+                for i, f in enumerate(page.frames):
+                    print(f"    frame[{i}]: {f.url[:100]}")
+                return None
+            print(f"  ✅ Cube frame: {cube_frame.url[:100]}")
+            try:
+                cube_frame.wait_for_load_state("networkidle", timeout=15000)
+            except Exception:
+                pass
+            time.sleep(3)
+
+            # Step 6: 点击导出按钮
+            print("[OA] Step 6: 点击导出按钮...")
+            if not _click_export_in_frame(page, cube_frame):
+                print("  ❌ 未找到导出按钮")
+                return None
+            print("  ✅ 已点击导出")
+
+            # Step 7: 等导出进度完成 + 用 expect_download 捕获下载
+            print("[OA] Step 7: 等待导出完成并捕获下载...")
+            output_file = output_dir / f"contract_ledger_{month}.xlsx"
+
+            try:
+                with page.expect_download(timeout=timeout * 1000) as download_info:
+                    if not _wait_for_export_ready(cube_frame, timeout=timeout):
+                        print("  ⚠️  导出进度等待超时，仍尝试点下载链接...")
+                    if not _click_download_link(cube_frame):
+                        print("  ❌ 未找到下载链接")
+                        return None
+                download = download_info.value
+                download.save_as(str(output_file))
+            except Exception as e:
+                print(f"  ⚠️  expect_download 流程异常: {e}")
+                print("  ℹ️  尝试兜底：重新挂 expect_download 后再点一次导出")
+                try:
+                    with page.expect_download(timeout=120_000) as download_info:
+                        _click_export_in_frame(page, cube_frame)
+                    download = download_info.value
+                    download.save_as(str(output_file))
+                except Exception as e2:
+                    print(f"  ❌ 兜底下载也失败: {e2}")
+                    return None
+
+            size = output_file.stat().st_size
+            print(f"  ✅ 已保存: {output_file} ({size} bytes)")
+
+            return {
+                "file": str(output_file),
+                "size": size,
+                "month": month,
+                "source": "oa_export",
+                "filename": output_file.name,
+            }
+
+        except Exception as e:
+            print(f"ERROR: OA 采集失败: {e}")
+            import traceback
+            traceback.print_exc()
+            return None
+        # 不 close：会话由批处理统一管理
+        return None
 
     try:
         from playwright.sync_api import sync_playwright
@@ -726,6 +847,56 @@ if __name__ == "__main__":
     else:
         print("\n=== 采集失败 ===")
 
+
+def collect_months_batch(months: list[str], export_dir: Optional[str] = None,
+                         timeout: int = 600) -> list[dict]:
+    """批处理采集多个月份合同台账——**同一浏览器会话循环复用，登录次数 ≤ 1**。
+
+    核心目标（DESIGN-v1.1）：避免频繁登录触发系统限制。
+    实现：复用 L2 BrowserBatch（引用计数 + 单飞），CDP 连接专用 Chrome 实例
+    （profile 持久化登录态）；批内任务共享同一 context/page，仅在登录态失效时
+    重新登录；全部任务完成后才关闭会话。
+
+    Args:
+        months: 月份列表（YYYYMM）
+        export_dir: 导出目录
+        timeout: 导出超时秒数
+
+    Returns:
+        成功的采集结果列表
+    """
+    try:
+        from browser_session import BrowserBatch
+    except ImportError:
+        # 回退：同仓 L2 脚本（相对导入）
+        import sys
+        from pathlib import Path as _P
+        sys.path.insert(0, str(_P(__file__).resolve().parents[7] / "L2-infra" / "components" / "browser-automation" / "scripts"))
+        from browser_session import BrowserBatch
+    # 确保 bdms（BrowserAdapter）在 path（browser_session.acquire 内部 import）
+    import sys
+    from pathlib import Path as _P
+    _bdms_src = _P(__file__).resolve().parents[7] / "L4-proprietary" / "components" / "bdms" / "src"
+    if str(_bdms_src) not in sys.path:
+        sys.path.insert(0, str(_bdms_src))
+
+    results: list[dict] = []
+    batch = BrowserBatch()
+    adapter = batch.acquire()
+    try:
+        for i, month in enumerate(months):
+            print(f"\n[批处理] 任务 {i+1}/{len(months)}: {month}")
+            # 每个任务前重置页面状态（清上一任务 SPA 残留）
+            batch.page_reset()
+            result = collect_contract_ledger_xlsx(month, export_dir=export_dir,
+                                                  timeout=timeout, adapter=adapter)
+            if result:
+                results.append(result)
+            else:
+                print(f"[批处理] ⚠ 任务失败（继续下一个）: {month}")
+    finally:
+        batch.release()
+    return results
 
 
 

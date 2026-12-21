@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-20 21:20 UTC+08:00
+最后生成：2026-12-21 13:27 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -329,8 +329,8 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `a4daedb` |
-| Commit 数 | 1115 |
+| HEAD | `dbf70bc` |
+| Commit 数 | 1117 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -345,7 +345,7 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | `.deprecated` | 0 | 0 | 0 | `L2-infra/components/.deprecated` |
 | `ai-knowledge-base` | 119 | 38 | 28 | `L2-infra/components/ai-knowledge-base` |
 | `backup` | 0 | 0 | 0 | `L2-infra/components/backup` |
-| `browser-automation` | 2 | 0 | 1 | `L2-infra/components/browser-automation` |
+| `browser-automation` | 5 | 0 | 3 | `L2-infra/components/browser-automation` |
 | `capability-router` | 15 | 0 | 7 | `L2-infra/components/capability-router` |
 | `config` | 29 | 0 | 12 | `L2-infra/components/config` |
 | `context-guardian` | 0 | 0 | 0 | `L2-infra/components/context-guardian` |
@@ -417,7 +417,7 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 |---|---|---|---|
 | AI Knowledge Base (ai-knowledge-base) | [ADR-202612-039](../../../docs/architecture/adr/ADR-20261... | `L2-infra/components/ai-knowledge-base` | `OPERATIONS-v1.0.md`, `VERIFICATION-HOTFIX-ingest-update-semantics-v1.0.md`, `VERIFICATION-HOTFIX-serve-import-v1.0.md` |
 | backup | — | `L2-infra/components/backup` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
-| browser-automation | — | `L2-infra/components/browser-automation` | `VERIFICATION-v1.0.md`, `VERIFICATION-v2.0.md` |
+| browser-automation | — | `L2-infra/components/browser-automation` | `VERIFICATION-v1.0.md`, `VERIFICATION-v2.0.md`, `VERIFICATION-v3.0.md` |
 | capability-router — 能力路由与编排层 | L2 基础设施组件：从「有能力目录/注册表/执行引擎」走到「知道该用哪个、怎么串起来」。 | `L2-infra/components/capability-router` | `VERIFICATION-v1.0.md` |
 | config | — | `L2-infra/components/config` | `OPERATIONS-v1.0.md`, `VERIFICATION-HOTFIX-safe-commit-robustness-v1.0.md`, `VERIFICATION-asset-gate-enforcement-v1.0.md` |
 | context-guardian（修复版） | 文档：PRD-v1.0 / DESIGN-OUTLINE-v1.0 / DESIGN-DETAIL-v1.0 / ... | `L2-infra/components/context-guardian` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
@@ -502,7 +502,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 |---|---|---|---|---|
 | `ai-knowledge-base` | AI 知识库（多 agent 实例 + 导入 + 业务本体 + 反馈回流） | service | L2 | `python3 L2-infra/components/ai-knowledge-base/cli/main.py` |
 | `backup` | 备份（SQLite 加密 / 官方全量） | — | L2 | `bash L2-infra/components/backup/backup.sh --daily` |
-| `browser-automation` | 浏览器自动化基础设施（隔离 Chrome 幂等管理） | — | L2 | `python3 L2-infra/components/browser-automation/scripts/ensure_chrome.py ensure` |
+| `browser-automation` | 浏览器自动化基础设施（隔离 Chrome 幂等管理 + 批处理会话复用） | — | L2 | `python3 L2-infra/components/browser-automation/scripts/ensure_chrome.py ensure` |
 | `config` | 配置管理（快照/审计/hook 安装/版本变更门禁） | — | L2 | `bash L2-infra/components/config/config.sh apply` |
 | `context-guardian` | 上下文守护（插件） | — | L2 | `node --test L2-infra/components/context-guardian/tests/test_core.js` |
 | `feedback-guard` | 反馈规范守护（插件，RUN-RULES v2.1 §一·b 落地） | — | L2 | `node --test L2-infra/plugins/feedback-guard/tests/` |
