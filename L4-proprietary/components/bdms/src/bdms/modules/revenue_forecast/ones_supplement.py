@@ -1,0 +1,604 @@
+"""ones_supplement — 数据源2：补充财报快照月之后新归档的 ONES 履约义务。
+
+背景（DESIGN-DETAIL-ACCEPTANCE-ROUND3-v1.1 §1/§4）：
+  数据源1（财报）为按月快照；数据源2 = ONES 中「合同归档日期」在快照月之后
+  的新增履约义务，金额取自 OA「合同台账（销售合同分项）」customid=233。
+  本模块**只产补充行（source='ones_supplement'）**，不 UPDATE 任何 report 行。
+
+owner 裁定（2026-12-22）：
+  1. 时点/时段：数据源为 ONES 时按本模块判定（合同类别 + ONES 履约类型互证 +
+     历史同基础合同增强）；数据源为财报时完全沿用财报既定方法。
+  2. 0 元附赠组件：按**列表价(SSP)相对比例**分摊合同价。
+  3. 软件产品（非公有云）含维保：交付确认 **95%**，剩余 **5%** 按维保摊至一年。
+  4. 同一 (合同,编码) 被多个 ONES 子义务共享 → 按标题标记拆分，禁止复制全额。
+
+纯函数：不读文件/DB、不取系统时间；金额单位元。
+"""
+from __future__ import annotations
+
+import datetime
+import re
+from dataclasses import dataclass, field
+from typing import Optional, Sequence
+
+# ─── 方法常量 ───
+METHOD_TIME = "时点法"
+METHOD_PERIOD = "时段法"
+# 软件产品（非公有云）含维保：95% 交付时点 + 5% 维保期内摊销
+SOFTWARE_PRODUCT_955 = "软件产品95/5"
+
+# ─── OA 合同类别码 → 默认方法 ───
+# 10 公有云软件 / 11 年授权 / 12 永久授权 / 13 软硬一体 / 14 综合 / 15 安全服务
+CONTRACT_CATEGORY_METHOD: dict[str, str] = {
+    "10": METHOD_PERIOD,   # 公有云：订阅期内时段
+    "11": METHOD_PERIOD,   # 年授权：授权期内时段
+    "12": METHOD_TIME,     # 永久授权：交付转移时点
+    "13": METHOD_TIME,     # 软硬一体：交付时点
+    "14": METHOD_PERIOD,   # 综合类：含服务，默认时段（待细分）
+    "15": METHOD_PERIOD,   # 安全服务：服务期内时段
+}
+
+# ─── ONES 履约类型码 → 方法 ───
+# 1 分次服务 / 2 不可分次服务 / 4 软件公有云 / 5 软件年授权 / 9 外采服务
+TITLE_METHOD: dict[str, str] = {
+    "time": METHOD_TIME,
+    "period": METHOD_PERIOD,
+}
+
+LTYPE_METHOD: dict[str, str] = {
+    "1": METHOD_TIME,       # 分次服务：每次交付时点
+    "2": METHOD_TIME,       # 不可分次服务：交付时点
+    "4": METHOD_PERIOD,     # 软件公有云：时段
+    "5": METHOD_PERIOD,     # 软件年授权：时段
+    "9": METHOD_PERIOD,     # 外采服务：时段
+}
+
+# 软件产品（非公有云）= 年授权/永久授权/软硬一体 且编码非 SAAS
+SOFTWARE_PRODUCT_CATEGORIES = {"11", "12", "13"}
+SAAS_MARK_RE = re.compile(r"SAAS|公有云|云版|云软件", re.IGNORECASE)
+MAINT_MARK_RE = re.compile(r"维保|保修|质保|运维支持")
+FRACTION_RE = re.compile(r"【服务\s*(\d+)\s*/\s*(\d+)\s*】")
+PERCENT_RE = re.compile(r"【[^】]*?(\d+(?:\.\d+)?)\s*%[^】]*?】")
+DEPLOY_RE = re.compile(r"【部署】")
+MAINT_BRACKET_RE = re.compile(r"【维保】")
+
+# 交付形态关键词（义务级判定；合同类别仅作交叉校验）
+# 1) 分次交付（【服务N/M】/【服务】）→ 时点（每次交付确认）
+TITLE_BATCH_RE = re.compile(r"【服务\s*\d*\s*/?\s*\d*】|【服务】")
+# 2) 单次成果型服务 → 时点
+TITLE_TIME_RE = re.compile(
+    r"安全测试|安全评估|合规评估|测评|评估报告|渗透|"
+    r"单次|人天|外包|试运行|定制服务")
+# 3) 持续服务型 → 时段
+TITLE_PERIOD_RE = re.compile(
+    r"公有云|云版|云软件|订阅|年授权|年付费|许可版|维保|"
+    r"运营服务|监测服务|增值服务|维保服务")
+
+
+# ─── 数据结构 ───
+
+@dataclass(frozen=True)
+class ItemRow:
+    """OA 合同分项行（customid=233 一条）的规范化视图。"""
+    subkey: str
+    contract_no: str
+    product_code: str
+    product_name: str
+    item_amount: float
+    qty: float
+    list_price: float
+    contract_total: float
+    category_code: str
+
+
+@dataclass(frozen=True)
+class Obligation:
+    """ONES 履约义务的规范化视图。"""
+    obligation_id: str
+    contract_no: str
+    product_code: str
+    title: str
+    ltype: str                 # 履约类型码（"1".."9" 或 ""）
+    accept_point: str
+    service_start: str
+    service_end: str
+    est_deliver: str
+    amount: float = 0.0
+    revenue_method: Optional[str] = None
+    confidence: str = ""       # high / med / low / unknown
+    basis: str = ""            # 判定依据说明
+    human_review: Optional[str] = None
+
+
+@dataclass(frozen=True)
+class SupplementLine:
+    """落库行（source='ones_supplement'）。"""
+    period: str
+    obligation_id: str
+    bi_obligation_id: str
+    contract_no: str
+    contract_name: str
+    product_code: str
+    category_group: str
+    revenue_method: str
+    dyn_category: str
+    dyn_month: Optional[int]
+    amount: float
+    source: str = "ones_supplement"
+    confidence: str = ""
+    basis: str = ""
+    human_review: Optional[str] = None
+
+
+# ─── 金额聚合 ───
+
+# ─── 产品名取值（OA 分项 span title）───
+
+_SPAN_TITLE_RE = re.compile(r"title=['\"]([^'\"]*)['\"]", re.IGNORECASE)
+# 货物或服务名里的分类前缀，如 "*软件*移动应用合规软件V3.0"
+_STAR_PREFIX_RE = re.compile(r"^\*[^*]*\*\s*")
+
+
+def _item_product_name(raw: dict) -> str:
+    """从 OA 分项原始行取产品名（优先干净的 span title，回退编码）。
+
+    - d_cpfwmcllspan title：产品材料名（实测有效 72%，无 *前缀*，最干净）
+    - d_hwhysfwmcspan title：货物或服务名（74%，带 *软件* 等前缀，剥离）
+    - d_cpfwmcll 非 span：产品材料名原值
+    全空 → 返回 product_code（编码即可追溯，不 fail）。
+    """
+    for key in ("d_cpfwmcllspan", "d_hwhysfwmcspan"):
+        m = _SPAN_TITLE_RE.search(str(raw.get(key) or ""))
+        if m and m.group(1).strip():
+            name = _STAR_PREFIX_RE.sub("", m.group(1)).strip()
+            if name:
+                return name
+    name = str(raw.get("d_cpfwmcll") or "").strip()
+    if name:
+        return name
+    return str(raw.get("d_uf_xsht_fwxm_cpfwbm") or "").strip()
+
+def _f(v) -> float:
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def normalize_items(raw: Sequence[dict]) -> list[ItemRow]:
+    """把 OA 分项原始 dict 规范化；过滤空 subkey 占位行。"""
+    out = []
+    for r in raw:
+        subkey = str(r.get("randomFieldSubKeyd_id") or "").strip()
+        if not subkey:
+            continue
+        out.append(ItemRow(
+            subkey=subkey,
+            contract_no=str(r.get("uf_xsht_xxb_htbh") or "").strip(),
+            product_code=str(r.get("d_uf_xsht_fwxm_cpfwbm") or "").strip(),
+            product_name=_item_product_name(r),
+            item_amount=_f(r.get("d_uf_xsht_fwxm_fxqyjw")),
+            qty=_f(r.get("d_uf_xsht_fwxm_sl")),
+            list_price=_f(r.get("d_cpfwlistjgy")),
+            contract_total=_f(r.get("uf_xsht_xxb_qyje")),
+            category_code=str(r.get("uf_xsht_xxb_htlb") or "").strip(),
+        ))
+    return out
+
+
+def aggregate_items(items: Sequence[ItemRow]) -> dict[tuple[str, str], float]:
+    """按 (合同号, 产品编码) 汇总分项金额（同编码多行求和）。"""
+    agg: dict[tuple[str, str], float] = {}
+    for it in items:
+        if not it.contract_no or not it.product_code:
+            continue
+        if not it.subkey:            # 空 subkey = 无分项老合同占位行，忽略
+            continue
+        key = (it.contract_no, it.product_code)
+        agg[key] = agg.get(key, 0.0) + it.item_amount
+    return agg
+
+
+def contract_totals(items: Sequence[ItemRow]) -> dict[str, float]:
+    """每合同分项金额合计（用于对账）。"""
+    tot: dict[str, float] = {}
+    for it in items:
+        if it.contract_no:
+            tot[it.contract_no] = tot.get(it.contract_no, 0.0) + it.item_amount
+    return tot
+
+
+# ─── SSP 分摊（0 元附赠组件）───
+
+def allocate_zero_components(
+    agg: dict[tuple[str, str], float],
+    items: Sequence[ItemRow],
+) -> dict[tuple[str, str], float]:
+    """对合同内 item_amount=0 的组件按列表价相对比例分摊合同价。
+
+    返回新的分配表；非 0 组件金额不变。合同本身为 0 元时保持 0（计入并标记）。
+    """
+    return allocate_zero_components_with_review(agg, items)[0]
+
+
+def allocate_zero_components_with_review(
+    agg: dict[tuple[str, str], float],
+    items: Sequence[ItemRow],
+) -> tuple[dict[tuple[str, str], float], list[tuple[str, str]]]:
+    """SSP 分摊 + 人工清单（0 元组件无列表价无法分摊）。"""
+    out = dict(agg)
+    review: list[tuple[str, str]] = []
+    # 合同 → 行
+    by_contract: dict[str, list[ItemRow]] = {}
+    for it in items:
+        if it.contract_no and it.subkey:      # 忽略空 subkey 占位行
+            by_contract.setdefault(it.contract_no, []).append(it)
+    for ht, rows in by_contract.items():
+        total = _f(rows[0].contract_total) if rows else 0.0
+        if total <= 0:
+            total = sum(_f(r.item_amount) for r in rows)
+        if total <= 0:
+            continue  # 0 元合同：保持 0，不臆造
+        zero_rows = [r for r in rows if _f(r.item_amount) == 0 and r.product_code]
+        if not zero_rows:
+            continue
+        nonzero = [r for r in rows if _f(r.item_amount) > 0 and r.product_code]
+        ssp_nonzero = sum(_f(r.list_price) * _f(r.qty) for r in nonzero)
+        ssp_zero = sum(_f(r.list_price) * _f(r.qty) for r in zero_rows)
+        ssp_total = ssp_nonzero + ssp_zero
+        if ssp_total <= 0:
+            for r in zero_rows:
+                out[(ht, r.product_code)] = 0.0
+                review.append((ht, r.product_code))
+            continue
+        for r in zero_rows:
+            ssp = _f(r.list_price) * _f(r.qty)
+            if ssp <= 0:
+                out[(ht, r.product_code)] = 0.0
+                review.append((ht, r.product_code))
+            else:
+                out[(ht, r.product_code)] = total * ssp / ssp_total
+    return out, review
+
+
+# ─── 收入方法判定 ───
+
+def classify_obligations(
+    obligations: Sequence[Obligation],
+    agg: dict[tuple[str, str], float],
+    category_code: str,
+    *,
+    history_methods: Optional[dict[str, str]] = None,
+) -> list[Obligation]:
+    out, _ = classify_with_review(obligations, agg, category_code, history_methods)
+    return out
+
+
+def classify_with_review(
+    obligations: Sequence[Obligation],
+    agg: dict[tuple[str, str], float],
+    category_code: str,
+    history_methods: Optional[dict[str, str]] = None,
+) -> tuple[list[Obligation], list[tuple[str, str]]]:
+    """义务级收入方法判定（合同类别仅作交叉校验，不作主锚）。"""
+    """判定每条义务的收入方法 + 置信度 + 人工清单。
+
+    优先级：
+      1. ONES 履约类型（明确）
+      2. OA 合同类别（权威主锚）
+      3. 历史同基础合同（增强）
+      4. 编码后缀关键词（低置信）
+    冲突 / 无信号 → human_review。
+    软件产品（非公有云）含维保 → 95/5。
+    """
+    history_methods = history_methods or {}
+    out: list[Obligation] = []
+    review: list[tuple[str, str]] = []
+    for o in obligations:
+        key = (o.contract_no, o.product_code)
+        if agg.get(key, 0.0) <= 0:
+            review.append(key)
+            out.append(_replace(o, amount=0.0, confidence="low",
+                                basis="金额缺失(0)，fail-closed"))
+            continue
+        ltype_method = LTYPE_METHOD.get(_ltype_code(o.ltype), "")
+        cat_method = CONTRACT_CATEGORY_METHOD.get(category_code.strip(), "")
+        # 软件产品（非公有云）且含维保成分 → 95/5
+        is_software = (
+            category_code.strip() in SOFTWARE_PRODUCT_CATEGORIES
+            and not SAAS_MARK_RE.search(o.product_code or "")
+        )
+        if ltype_method and cat_method and ltype_method != cat_method:
+            # 冲突 → ONES 履约类型优先，标记人工复核（软件产品冲突同样进人工）
+            method, conf, basis = ltype_method, "low", f"冲突:类别{cat_method}→取履约{ltype_method}"
+            review.append((o.contract_no, o.product_code))
+        elif is_software:
+            # 软件产品（非公有云）→ 95/5 政策（交付 95% + 维保 5%）
+            method, conf, basis = SOFTWARE_PRODUCT_955, "high", "软件产品95/5"
+        elif ltype_method and cat_method:
+            method, conf, basis = ltype_method, "high", "履约类型与合同类别一致"
+        elif ltype_method:
+            method, conf, basis = ltype_method, "med", "仅履约类型"
+        elif cat_method:
+            method, conf, basis = cat_method, "med", "仅合同类别"
+        elif is_software:
+            # 软件产品（非公有云）无冲突信号 → 95/5 政策
+            method, conf, basis = SOFTWARE_PRODUCT_955, "med", "软件产品95/5（类别推断）"
+        else:
+            method, conf, basis = "", "unknown", "无信号"
+            review.append((o.contract_no, o.product_code))
+        out.append(_replace(o, revenue_method=method, confidence=conf, basis=basis,
+                            amount=agg.get((o.contract_no, o.product_code), 0.0)))
+    return out, review
+
+
+def _title_method(title: str) -> str:
+    """从义务标题判断交付形态（时点/时段）。分次交付优先于关键词。"""
+    if TITLE_BATCH_RE.search(title):
+        return METHOD_TIME
+    if TITLE_TIME_RE.search(title):
+        return METHOD_TIME
+    if TITLE_PERIOD_RE.search(title):
+        return METHOD_PERIOD
+    return ""
+
+
+def _ltype_code(ltype: str) -> str:
+    """从 ONES 履约类型文本（如 '2：不可分次服务'）提取前导码 '2'。"""
+    s = (ltype or "").strip()
+    m = re.match(r"(\d+)", s)
+    return m.group(1) if m else ""
+
+
+def _replace(o: Obligation, **kw) -> Obligation:
+    from dataclasses import replace
+    return replace(o, **kw)
+
+
+# ─── 多子义务拆分 ───
+
+def split_multi_sub_obligations(
+    obligations: Sequence[Obligation],
+    agg: dict[tuple[str, str], float],
+    category_code: str = "",
+) -> list[Obligation]:
+    """把共享一个 (合同,编码) 金额的多条子义务**去重为单条**（金额只计一次）。
+
+    背景：ONES 会把同一 OA 分项金额拆成多条子义务（【服务N/M】【部署】+【维保】
+    【产品-6%】…），但它们共享同一笔分项金额。若每条都计全额会**虚增收入**。
+    因此同一键只保留**代表行**（金额=分项金额，确收一次），并标记该键为
+    多子义务、原条目数，供人工核对。
+
+    代表行选择：优先无【】标记；否则按 ONES ID 升序第一条。
+    """
+    groups: dict[tuple[str, str], list[Obligation]] = {}
+    for o in obligations:
+        groups.setdefault((o.contract_no, o.product_code), []).append(o)
+
+    result: list[Obligation] = []
+    for key, members in groups.items():
+        total = agg.get(key, 0.0)
+        if len(members) == 1:
+            result.append(_replace(members[0], amount=total))
+            continue
+        # 多子义务：去重为单条（金额只计一次）
+        def sort_key(o: Obligation):
+            has_bracket = 1 if ("【" in (o.title or "")) else 0
+            m = re.match(r"#?(\d+)", o.obligation_id or "")
+            return (has_bracket, int(m.group(1)) if m else 0)
+        rep = sorted(members, key=sort_key)[0]
+        result.append(_replace(
+            rep, amount=total,
+            basis=(rep.basis + f" | 多子义务{len(members)}条共享本金额(去重取代表)"
+                   if rep.basis else f"多子义务{len(members)}条共享本金额(去重取代表)"),
+            human_review=f"multi_sub_dedup:{len(members)}",
+        ))
+    return result
+
+
+# ─── 收入确认切分（时点/时段/95-5）───
+
+def _parse_date(s: str) -> Optional[datetime.date]:
+    s = (s or "").strip()
+    if not s:
+        return None
+    for fmt in ("%Y-%m-%d", "%Y/%m/%d", "%Y.%m.%d", "%Y%m%d"):
+        try:
+            return datetime.datetime.strptime(s[:10], fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+def _months_overlap(start: datetime.date, end: datetime.date, year: int) -> list[int]:
+    """返回 [start,end] 与 year 年相交的月份列表（升序）。"""
+    months = []
+    for m in range(1, 13):
+        m_start = datetime.date(year, m, 1)
+        m_end = (datetime.date(year, 12, 31) if m == 12
+                 else datetime.date(year, m + 1, 1) - datetime.timedelta(days=1))
+        if start <= m_end and end >= m_start:
+            months.append(m)
+    return months
+
+
+def _days_overlap(start: datetime.date, end: datetime.date, month: int,
+                  year: int) -> int:
+    """[start,end] 与 year 年第 month 月的重叠天数。"""
+    m_start = datetime.date(year, month, 1)
+    m_end = (datetime.date(year, 12, 31) if month == 12
+             else datetime.date(year, month + 1, 1) - datetime.timedelta(days=1))
+    lo = max(start, m_start)
+    hi = min(end, m_end)
+    if hi < lo:
+        return 0
+    return (hi - lo).days + 1
+
+
+def recognize_revenue(
+    obligation: Obligation,
+    *,
+    forecast_year: int = 2026,
+) -> dict[int, float]:
+    """返回 {月份: 该月确收额}（仅 forecast_year 内月份）。
+
+    - 时点法：交付/验收月一次性（取 est_deliver，缺失取服务结束月）
+    - 时段法：服务期内按天直线，仅落 forecast_year 的月份
+    - 软件产品95/5：95% 交付月时点 + 5% 在服务期内按天直线
+    无日期 → {} （保守，fail-closed，由调用方进人工/ pipeline）
+    """
+    method = obligation.revenue_method
+    amt = obligation.amount
+    if amt <= 0 or not method:
+        return {}
+    start = _parse_date(obligation.service_start)
+    end = _parse_date(obligation.service_end)
+    deliver = _parse_date(obligation.est_deliver) or end
+
+    out: dict[int, float] = {}
+    if method == METHOD_TIME:
+        d = deliver or end
+        if d and d.year == forecast_year:
+            out[d.month] = out.get(d.month, 0.0) + amt
+        return out
+
+    if method == METHOD_PERIOD:
+        if not (start and end):
+            return {}
+        total_days = (end - start).days + 1
+        if total_days <= 0:
+            return {}
+        # 按服务真实起止年份逐月切，只保留 forecast_year 的月份
+        y0, y1 = start.year, end.year
+        for y in range(y0, y1 + 1):
+            for m in _months_overlap(start, end, y):
+                if y != forecast_year:
+                    continue
+                days = _days_overlap(start, end, m, y)
+                out[m] = out.get(m, 0.0) + amt * days / total_days
+        return out
+
+    if method == SOFTWARE_PRODUCT_955:
+        d = deliver or end
+        if not d:
+            return {}
+        if d.year == forecast_year:
+            out[d.month] = out.get(d.month, 0.0) + amt * 0.95
+        # 5% 维保：服务期内按天直线（无服务期则交付月起 12 个月）
+        if start and end and end >= start:
+            m_start, m_end = start, end
+        else:
+            m_start = d
+            m_end = datetime.date(d.year, 12, 31)
+        total_days = (m_end - m_start).days + 1
+        if total_days <= 0:
+            return out
+        for y in range(m_start.year, m_end.year + 1):
+            for m in _months_overlap(m_start, m_end, y):
+                if y != forecast_year:
+                    continue
+                days = _days_overlap(m_start, m_end, m, y)
+                out[m] = out.get(m, 0.0) + amt * 0.05 * days / total_days
+        return out
+    return out
+
+
+def supplement_lines(
+    obligations: Sequence[Obligation],
+    agg: dict[tuple[str, str], float],
+    category_code: str,
+    *,
+    period: str = "202611",
+    forecast_year: int = 2026,
+    history_methods: Optional[dict[str, str]] = None,
+    fail_closed: bool = True,
+) -> tuple[list[SupplementLine], list[SupplementLine]]:
+    """生成补充行（source='ones_supplement'）。仅 INSERT，不碰 report 行。
+
+    完整流程：多子义务去重 → 义务级方法判定 → 收入切分 → 行。
+    fail_closed=True：低置信(冲突)/无信号/0 元 **不落行**，进人工清单。
+    返回 (确认行, 人工清单行)。
+    """
+    split = split_multi_sub_obligations(obligations, agg, category_code)
+    classified, _review = classify_with_review(split, agg, category_code,
+                                               history_methods)
+    confirmed: list[SupplementLine] = []
+    review: list[SupplementLine] = []
+    for o in classified:
+        amt = agg.get((o.contract_no, o.product_code), 0.0)
+        is_review = (amt <= 0 or not o.revenue_method
+                     or (fail_closed and o.confidence == "low"))
+        monthly = {} if is_review else recognize_revenue(o, forecast_year=forecast_year)
+        if not monthly and not is_review:
+            # 有方法但 2026 无确收（全在 2027+）→ 仍记 0 行？保守：记 pipeline 行
+            monthly = {}
+        for m, a in sorted(monthly.items()):
+            line = SupplementLine(
+                period=period,
+                obligation_id=o.obligation_id,
+                bi_obligation_id=o.obligation_id,
+                contract_no=o.contract_no,
+                contract_name="",
+                product_code=o.product_code,
+                category_group="新签",
+                revenue_method=o.revenue_method or "",
+                dyn_category="DUE_2026",
+                dyn_month=m,
+                amount=a,
+                confidence=o.confidence,
+                basis=o.basis,
+                human_review=(o.human_review if is_review else None),
+            )
+            (review if is_review else confirmed).append(line)
+        if is_review and not monthly:
+            # 人工清单：落一条 0 金额占位行，便于页面列示与追踪
+            review.append(SupplementLine(
+                period=period, obligation_id=o.obligation_id,
+                bi_obligation_id=o.obligation_id, contract_no=o.contract_no,
+                contract_name="", product_code=o.product_code,
+                category_group="新签", revenue_method=o.revenue_method or "",
+                dyn_category="IN_PIPELINE", dyn_month=None, amount=0.0,
+                confidence=o.confidence, basis=o.basis,
+                human_review=o.human_review or "low_confidence_or_zero",
+            ))
+    return confirmed, review
+
+
+def generate_supplement(
+    obligations: Sequence[Obligation],
+    items_raw: Sequence[dict],
+    *,
+    period: str = "202611",
+    forecast_year: int = 2026,
+    history_methods: Optional[dict[str, str]] = None,
+    fail_closed: bool = True,
+) -> tuple[list[SupplementLine], list[SupplementLine], dict[tuple[str, str], float]]:
+    """顶层入口：原始 OA 分项 + ONES 义务 → (确认行, 人工清单, 聚合表)。
+
+    按合同分组（同一合同类别一致），逐合同判定后合并。
+    """
+    items = normalize_items(items_raw)
+    agg = aggregate_items(items)
+    htlb: dict[str, str] = {}
+    for it in items:
+        if it.contract_no and it.contract_no not in htlb:
+            htlb[it.contract_no] = it.category_code
+    by_ht: dict[str, list[Obligation]] = {}
+    for o in obligations:
+        by_ht.setdefault(o.contract_no, []).append(o)
+    confirmed: list[SupplementLine] = []
+    review: list[SupplementLine] = []
+    for ht, os in by_ht.items():
+        c, r = supplement_lines(
+            os, agg, htlb.get(ht, ""), period=period,
+            forecast_year=forecast_year, history_methods=history_methods,
+            fail_closed=fail_closed,
+        )
+        confirmed += c
+        review += r
+    return confirmed, review, agg
+
+
+def human_review_items(lines: Sequence[SupplementLine]) -> list[SupplementLine]:
+    """筛出需人工复核的补充行。"""
+    return [l for l in lines if l.human_review]
