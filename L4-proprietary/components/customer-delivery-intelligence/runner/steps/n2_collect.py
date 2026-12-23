@@ -14,24 +14,32 @@ from .. import existing_collectors as ex
 
 ONES_FETCH = ex.fetch_ones_filter
 OA_FETCH = ex.fetch_oa_contract_ledger
+ITEMS_FETCH = ex.fetch_contract_items
 
 # 既有自动化的标准落盘位置（直接来自 OA/ONES）
 EXISTING_OA_LEDGER = Path.home()/".openclaw/data/oa_exports/contract_ledger_202610.xlsx"
 EXISTING_ONES_SIGN = Path.home()/".openclaw/data/ones_exports/2026周报-签约项目统计.csv"
+# 合同分项明细（customid=233）——月份命名与 collector 一致
+EXISTING_ITEMS = Path.home()/".openclaw/data/oa_exports/contract_items_{month}_api_raw.json"
 
 
-def set_fetchers(ones=None, oa=None):
-    global ONES_FETCH, OA_FETCH
+def set_fetchers(ones=None, oa=None, items=None):
+    global ONES_FETCH, OA_FETCH, ITEMS_FETCH
     if ones is not None: ONES_FETCH = ones
     if oa is not None: OA_FETCH = oa
+    if items is not None: ITEMS_FETCH = items
 
 
-def _existing_files():
+def _existing_files(month: str):
     out = []
     for p, typ in ((EXISTING_ONES_SIGN, "csv"), (EXISTING_OA_LEDGER, "xlsx")):
         if p.exists() and p.stat().st_size > 0:
             out.append({"path": p, "type": typ, "source": ("ones" if typ=="csv" else "oa"),
                         "size": p.stat().st_size})
+    items_p = Path(str(EXISTING_ITEMS).format(month=month))
+    if items_p.exists() and items_p.stat().st_size > 0:
+        out.append({"path": items_p, "type": "json", "source": "items",
+                    "size": items_p.stat().st_size})
     return out
 
 
@@ -44,7 +52,7 @@ def run(state: dict) -> dict:
     proof: dict = {}
     errors: list[str] = []
 
-    have = _existing_files()
+    have = _existing_files(month)
     sources = {f["source"] for f in have}
 
     if reuse and {"ones", "oa"} <= sources:
@@ -76,9 +84,21 @@ def run(state: dict) -> dict:
                 errors.append("oa: no file")
         except Exception as e:
             errors.append(f"oa: {e!r}")
+        # 合同分项明细（customid=233）——缺失时现场导出（既有 collector）
+        try:
+            items_res = ITEMS_FETCH(month, export_dir=str(raw_dir))
+            items_file = (items_res or {}).get("file")
+            if items_res and items_file and os.path.exists(items_file):
+                files_meta.append({"uri": Path(items_file).resolve().as_uri(), "type": "json",
+                                   "source": "items", "size": os.path.getsize(items_file)})
+                proof["items"] = {"file": items_file}
+            else:
+                errors.append("items: no file")
+        except Exception as e:
+            errors.append(f"items: {e!r}")
 
     state["raw"] = {"ones": proof.get("ones", {}), "oa": proof.get("oa", {}),
-                    "fetchedAt": now_iso()}
+                    "items": proof.get("items", {}), "fetchedAt": now_iso()}
     state["file_manifest"] = files_meta
     state["completeness"] = proof
     if errors:

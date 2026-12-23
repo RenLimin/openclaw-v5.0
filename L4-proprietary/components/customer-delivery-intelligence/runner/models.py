@@ -147,7 +147,31 @@ class ClauseExtract(BaseModel):
     page: Optional[int] = None
 
 
-class ContractRegister(BaseModel):
+
+# ---------- 合同产品/服务分项（P1/P2 lineItems）----------
+class LineItem(BaseModel):
+    """OA 合同分项一行（customid=233 → bdms normalize_items → 分组映射）。
+
+    sourceUri 可回溯到 contract_items raw 文件 + subkey。
+    """
+    productCode: str
+    productName: str = ""
+    qty: float = 0.0
+    unit: str = ""                       # d_uf_xsht_fwxm_fwfw（/套/年 等）
+    listPrice: float = 0.0               # d_cpfwlistjgy
+    discountRate: Optional[float] = None # d_zkl（%）
+    amount: float = Field(...)           # d_uf_xsht_fwxm_fxqyjw（终止/冲销可为负）
+    sourceUri: str
+
+
+class LineItemsMixin:
+    """分项金额字段（P1/P2 共用；默认空 = v1.0 行为不变）。"""
+    lineItems: list[LineItem] = Field(default_factory=list)
+    lineItemsSum: float = 0.0
+    lineItemsReconciled: bool = False
+
+
+class ContractRegister(LineItemsMixin, BaseModel):
     """P2 签约项目汇总 —— 下游唯一事实源。"""
     contractNo: str = Field(..., min_length=1)
     officialName: Optional[str] = None
@@ -176,7 +200,7 @@ class ContractRegister(BaseModel):
 
 
 # ---------- P1 项目汇总 ----------
-class ProjectRegister(BaseModel):
+class ProjectRegister(LineItemsMixin, BaseModel):
     projectId: str
     customer: str
     projectName: str

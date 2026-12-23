@@ -38,6 +38,21 @@ def render(art: ArtifactSet, out_dir: str, customer: str, audience: str) -> list
         for n in c.payment.schedule:
             L.append(f"- {n.node}：{n.ratio:.0%} / {n.amount:,.0f}（触发：{n.triggerCondition}）")
         L += [f"- 发票：{c.payment.invoiceRequirements or '—'}", ""]
+        # 产品分项（DESIGN-DETAIL-contract-lineitems-v1.0）
+        if c.lineItems:
+            L += ["**产品分项：**",
+                  "| 产品编码 | 产品名称 | 数量 | 列表价 | 分项金额 |",
+                  "|---|---|---|---|---|"]
+            for it in c.lineItems:
+                if audience == "internal":
+                    L.append(f"| {it.productCode} | {it.productName} | {it.qty:g} "
+                             f"| {it.listPrice:,.0f} | {it.amount:,.2f} |")
+                else:
+                    L.append(f"| {it.productCode} | {it.productName} | {it.qty:g} | — | — |")
+            flag = "✓ 对账一致" if c.lineItemsReconciled else "⚠️ 对账不一致（需人工）"
+            L += [f"分项合计：{c.lineItemsSum:,.2f}（{flag}）", ""]
+        elif c.lineItemsReconciled is False:
+            L += ["（台账无分项行）", ""]
     paths.append(_write(out/"02-签约项目汇总-含合同条款.md", L))
 
     # 履约义务
