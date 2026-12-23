@@ -602,3 +602,56 @@ def generate_supplement(
 def human_review_items(lines: Sequence[SupplementLine]) -> list[SupplementLine]:
     """筛出需人工复核的补充行。"""
     return [l for l in lines if l.human_review]
+
+
+# ─── CDI P3 适配（2026-12-23；复用 classify/recognize，不复制规则）───
+
+def obligations_from_items(
+    items: Sequence[ItemRow],
+    *,
+    category_code: str = "11",
+    service_start: str = "",
+    service_end: str = "",
+    est_deliver: str = "",
+) -> list[Obligation]:
+    """按 OA 分项行（ItemRow）生成 ONES 形态的履约义务清单（供 CDI P3 使用）。
+
+    - 复用 aggregate_items 汇总金额，避免同编码多行重复计数；
+    - title 用产品名（无则编码）；ltype 留空（CDI 无 ONES 履约类型 → classify 走
+      合同类别/软件95-5 判定）；日期可传空（缺省 → recognize 保守 {}）。
+    - 返回的 Obligation.amount 已填汇总金额。
+    """
+    agg = aggregate_items(items)
+    out: list[Obligation] = []
+    for (contract_no, product_code), amount in sorted(agg.items()):
+        if not contract_no or not product_code:
+            continue
+        # 产品名从首个同键行取
+        name = next((i.product_name for i in items
+                     if i.contract_no == contract_no and i.product_code == product_code), "")
+        out.append(Obligation(
+            obligation_id=f"PO-{contract_no}-{product_code}",
+            contract_no=contract_no,
+            product_code=product_code,
+            title=name or product_code,
+            ltype="",
+            accept_point="",
+            service_start=service_start,
+            service_end=service_end,
+            est_deliver=est_deliver,
+            amount=amount,
+        ))
+    return out
+
+
+def classify_cdi_obligations(
+    obligations: Sequence[Obligation],
+    *,
+    category_code: str = "11",
+    history_methods: Optional[dict[str, str]] = None,
+) -> list[Obligation]:
+    """义务级收入方法判定（CDI P3 用）；纯复用 classify_with_review。"""
+    agg = { (o.contract_no, o.product_code): o.amount for o in obligations }
+    classified, _review = classify_with_review(obligations, agg, category_code,
+                                               history_methods)
+    return classified

@@ -8,11 +8,23 @@ from __future__ import annotations
 from pathlib import Path
 from ..ledger_source import load_customer_rows
 from ..build_artifacts import build
+from ..models import (Milestone, WarrantyClause, IpAndDataClause, BreachClause,
+                      ClauseExtract, PerformanceObligation)
 from ..items_source import (
     load_items_raw,
     group_items_by_contract,
     reconcile_items,
     items_for_contract,
+    line_items_to_item_rows,
+)
+from ..clause_source import parse_contract_text
+from ..items_source import COMPONENTS as _COMPONENTS, BDMS_SRC as _BDMS_SRC
+import sys as _sys
+if str(_BDMS_SRC) not in _sys.path:
+    _sys.path.insert(0, str(_BDMS_SRC))
+from bdms.modules.revenue_forecast.ones_supplement import (  # noqa: E402
+    obligations_from_items,
+    classify_cdi_obligations,
 )
 
 
@@ -56,6 +68,73 @@ def run(state: dict) -> dict:
         else:
             c.lineItemsReconciled = False
             warns.append(f"{c.contractNo}: 台账无分项行（老合同/课题/服务类，留空）")
+
+        # ---- F6：合同条款增强（复用 L3 parse_contract；无原文 → 回退现状+warning）----
+        accept_text = c.acceptance.initialAcceptance.criteria if c.acceptance.initialAcceptance else None
+        if accept_text and str(accept_text).strip():
+            try:
+                cl = parse_contract_text(str(accept_text))
+                if cl:
+                    if cl.get("scope") and cl["scope"]["deliverables"]:
+                        c.scope.deliverables = cl["scope"]["deliverables"]
+                    if cl.get("milestones"):
+                        for m in cl["milestones"]:
+                            c.milestones.append(Milestone(**m, sourceUri=c.sourceFileUri,
+                                                         clauseRefs=[m["name"]]))
+                    if cl.get("acceptance"):
+                        acc = cl["acceptance"]
+                        if acc.get("criteria") and c.acceptance.initialAcceptance:
+                            c.acceptance.initialAcceptance.criteria = acc["criteria"]
+                            c.acceptance.initialAcceptance.process = acc.get("process")
+                            c.acceptance.initialAcceptance.disputeResolution = acc.get("disputeResolution")
+                    if cl.get("payment"):
+                        pm = cl["payment"]
+                        if pm.get("invoiceRequirements") and c.payment.invoiceRequirements is None:
+                            c.payment.invoiceRequirements = pm["invoiceRequirements"]
+                        if pm.get("overdueClause") and c.payment.overdueClause is None:
+                            c.payment.overdueClause = pm["overdueClause"]
+                    if cl.get("warranty") and c.warranty is None:
+                        c.warranty = WarrantyClause(**cl["warranty"], sourceUri=c.sourceFileUri)
+                    if cl.get("ipAndData") and c.ipAndData is None:
+                        c.ipAndData = IpAndDataClause(**cl["ipAndData"], sourceUri=c.sourceFileUri)
+                    if cl.get("breach") and c.breach is None:
+                        c.breach = BreachClause(**cl["breach"], sourceUri=c.sourceFileUri)
+                    if cl.get("clauseExtracts"):
+                        c.clauseExtracts = [ClauseExtract(**x, sourceFile=c.sourceFileUri)
+                                            for x in cl["clauseExtracts"]]
+            except Exception as e:
+                warns.append(f"{c.contractNo}: 条款增强失败 {e!r}（回退台账字段）")
+        else:
+            warns.append(f"{c.contractNo}: 无验收条件原文，条款保持台账字段（需人工）")
+
+        # ---- F7：履约义务增强（复用 bdms obligations_from_items + classify_cdi_obligations）----
+        if items:
+            try:
+                obs = obligations_from_items(line_items_to_item_rows(items, c.contractNo), category_code="11")
+                if obs:
+                    classified = classify_cdi_obligations(obs, category_code="11")
+                    # 替换 P3 占位：按 (合同,编码) 生成真实义务
+                    new_po = []
+                    for o in classified:
+                        method = "point_in_time" if (o.revenue_method or "").startswith("时点") else "over_time"
+                        new_po.append(PerformanceObligation(
+                            obligationId=o.obligation_id,
+                            contractNo=c.contractNo,
+                            description=o.title,
+                            isDistinct=True,
+                            allocatedPrice=o.amount,
+                            recognitionMethod=method,
+                            recognizedAmount=0.0,
+                            remainingAmount=o.amount,
+                            sourceUri=c.sourceFileUri,
+                            clauseRefs=[o.basis] if o.basis else [],
+                        ))
+                    if new_po:
+                        art.performanceObligation = [
+                            po for po in art.performanceObligation if po.contractNo != c.contractNo
+                        ] + new_po
+            except Exception as e:
+                warns.append(f"{c.contractNo}: 履约义务增强失败 {e!r}（保留台账占位）")
     # P1 与 P2 同合同号同步分项
     for pr in art.projectRegister:
         if pr.contractNo:

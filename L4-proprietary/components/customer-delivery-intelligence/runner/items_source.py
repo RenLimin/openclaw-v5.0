@@ -105,3 +105,26 @@ def items_for_contract(
 ) -> list["LineItem"]:
     """按合同号取分项（无则空 list）。"""
     return grouped.get(contract_no, [])
+
+
+def line_items_to_item_rows(
+    items: list["LineItem"], contract_no: str
+) -> list[ItemRow]:
+    """CDI LineItem → bdms ItemRow 适配（供 obligations_from_items 复用）。
+
+    LineItem 不携带合同号（分组 key 持有），由调用方传入。
+    """
+    return [
+        ItemRow(
+            subkey=f"{contract_no}-{i.productCode}",  # 稳定占位键（aggregate_items 要求非空）
+            contract_no=contract_no,
+            product_code=i.productCode,
+            product_name=i.productName or i.productCode,
+            item_amount=i.amount,
+            qty=i.qty,
+            list_price=i.listPrice,
+            contract_total=i.amount,
+            category_code="11",
+        )
+        for i in items
+    ]

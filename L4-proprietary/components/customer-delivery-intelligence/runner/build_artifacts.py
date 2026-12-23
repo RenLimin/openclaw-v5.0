@@ -38,6 +38,24 @@ def _money(v):
         return 0.0
 
 
+# 客户主体 → 项目编号短码（跨客户稳定、确定性；不再硬编码 CCB）
+def _customer_code(customer: str) -> str:
+    import re as _re
+    # 取公司字号核心：去公司类型后缀/地名/银行通用词，留辨识度部分；兜底哈希
+    name = str(customer or "").strip()
+    for suf in ("股份有限公司", "有限责任公司", "有限公司", "集团"):
+        name = name.replace(suf, "")
+    # 去除常见地名前缀（省/市/银行等通用词保留与字号组合，过长截断）
+    name = _re.sub(r"[\s/\\()（）]", "", name)
+    if not name:
+        name = "CUST"
+    # 生成大写字母数字短码；汉字名无 ASCII 时用稳定哈希（hashlib，非内置 hash 随机盐）
+    readable = _re.sub(r"[^0-9A-Za-z]", "", name).upper()[:6]
+    import hashlib as _hl
+    h = int(_hl.md5(str(customer).encode("utf-8")).hexdigest(), 16) % 100000
+    return f"{readable or 'CUST'}{h:05d}"
+
+
 def build(rows: list[dict], customer: str) -> tuple[ArtifactSet, list[str]]:
     warnings: list[str] = []
     art = ArtifactSet()
@@ -54,7 +72,7 @@ def build(rows: list[dict], customer: str) -> tuple[ArtifactSet, list[str]]:
         cls_type = r.get("合同分类") or "正式合同"
         is_termination = "终止" in str(cls_type)
 
-        proj_id = f"PROJ-2026-CCB-{seq:03d}"
+        proj_id = f"PROJ-{_customer_code(customer)}-{seq:03d}"
 
         # ---------- P2 ContractRegister（核心）----------
         needs_human = accept_cond is None or is_termination
