@@ -17,7 +17,9 @@ OA_FETCH = ex.fetch_oa_contract_ledger
 ITEMS_FETCH = ex.fetch_contract_items
 
 # 既有自动化的标准落盘位置（直接来自 OA/ONES）
-EXISTING_OA_LEDGER = Path.home()/".openclaw/data/oa_exports/contract_ledger_202610.xlsx"
+# 台账复用检测与 ledger_source.DEFAULT_LEDGER 同源（不散落写死月份）
+from ..ledger_source import DEFAULT_LEDGER as _DEFAULT_LEDGER
+EXISTING_OA_LEDGER = _DEFAULT_LEDGER
 EXISTING_ONES_SIGN = Path.home()/".openclaw/data/ones_exports/2026周报-签约项目统计.csv"
 # 合同分项明细（customid=233）——月份命名与 collector 一致
 EXISTING_ITEMS = Path.home()/".openclaw/data/oa_exports/contract_items_{month}_api_raw.json"

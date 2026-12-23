@@ -19,8 +19,10 @@ from .models import (
     FinalConclusion, PhaseStatus, Health, AcceptanceStatus, PaymentNodeStatus,
 )
 from .state import now_iso
+from .ledger_source import DEFAULT_LEDGER
 
-LEDGER_URI = (Path.home()/".openclaw/data/oa_exports/contract_ledger_202610.xlsx").as_uri()
+# 血缘 URI 与实际读取台账严格同源（防「读新文件、血缘标旧快照」）
+LEDGER_URI = DEFAULT_LEDGER.resolve().as_uri()
 
 
 def _d(v):
