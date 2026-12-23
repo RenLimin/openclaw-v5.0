@@ -21,15 +21,16 @@
 | 1 | **F6 条款接线** | L3 `contract-management.parse_contract`（29 维，v1.4） | `runner/clause_source.py`：合同全文 → CDI 九维薄映射；无原文 → None 不臆造 |
 | 2 | **F7 义务接线** | bdms `ones_supplement`（obligations_from_items/classify_cdi_obligations 新增适配，复用 classify/recognize 规则） | N5 对每合同按 SKU 生成义务 + 收入方法判定（软件 95/5、时段/时点） |
 | 3 | **P1 编号去 CCB** | — | `_customer_code()`：客户派生稳定码（hashlib，非内置 hash 随机盐） |
-| 4 | **golden 回归固化** | 既有 `golden/ccb-2026/v1.0/` | `tests/test_golden_backward.py`：旧 IR 兼容加载/round-trip/渲染 |
+| 4 | **回归基线 + 人工审核闭环**（owner 2026-12-23 20:30 明确：**暂无 golden 基准**，v1 先落地、靠人工审核迭代） | 引擎既有 N3/N6 等待态 + decide() | ① 取消冻结 golden，回归改为纯内存 fixture（`tests/test_backward_compat.py`：旧形态 IR 兼容加载/round-trip/渲染）；② 新增 `runner/hitl.py` 两道闸审核包（gate1 齐套/gate2 签发），N2/N5 自动挂 `state["review"]`；③ `engine.decide` 记录 reviewer/comment/at 留痕 |
 
 ## 3. 验证结果（真实数据，仅验证能力、不落盘）
 
 - 目标合同 `XSZS2307110526`：F7 生成 **10 条义务**（按 SKU 分摊），合计 8,180,000 对账平；软件产品 95/5 判定正确；全量 22 合同 → 49 条义务
 - F6：合同全文文本 → 九维条款映射（scope/acceptance/payment/ip/breach/clauseExtracts 原文摘录带血缘）；无原文（台账只有「验收条件」单字段）→ 回退台账字段 + warning，不臆造
 - P1 编号：交行→CUST27075（确定性、跨客户唯一）
-- golden：旧建行 IR 兼容加载/round-trip/渲染 3/3 通过
-- 测试：CDI 22/22（17 旧+5 新）、bdms 17/17，零回归
+- 向后兼容：纯内存「旧形态 IR」（无 lineItems 新字段）兼容加载/round-trip/渲染 3/3
+- HITL：gate1 齐套判定（缺必需源阻断）、gate2 签发包（BLOCK/needs_human/义务数）、engine 决策留痕、非法决策拒绝 = 6/6
+- 测试：CDI 31/31、bdms 17/17，零回归；全程不冻结大体积基准（符合 owner「能力不落盘数据」）
 
 ## 4. 已知边界（能力如此设计，非缺陷）
 
@@ -38,6 +39,16 @@
 3. **P3 recognizedAmount**：保持台账归档口径，月度确收在 bdms `recognize_revenue` 侧（不混入 CDI 汇总）。
 4. **无分项老合同**：lineItems=[]、P3 保留台账占位 + warning，不阻塞。
 5. **交行 22 份中 XSZS200603217 分项不平（14.8 万≠106 万）**：needs_human 待人工核 OA 卡片，能力正确 fail-closed。
+
+## 4a. v1 质量路径（owner 2026-12-23 拍板）
+
+**不冻结 golden 基准**。第一版按既定设计落地，质量通过两道人工闸闭环逐渐优化：
+
+1. **gate1 齐套闸**（N3）：N2 取数后自动产出齐套包（ones/oa 必需源 + items 可选源 + 文件清单），人工 `approve/reject/skip`。
+2. **gate2 签发闸**（N6）：N5 成文后产出签发包（audit BLOCK、分项对账、needs_human 合同、义务数、受众），人工 `approve/revise`。
+3. 所有决策记录 reviewer/comment/时间，可审计；reject→重取数、revise→回成文，已在状态机闭环。
+
+> 注：IMPLEMENTATION-PLAN Phase 4「4.2 黄金基准冻结」按 owner 决策取消，以 HITL 迭代替代。
 
 ## 5. 后续建议（未列入本期，按 owner 优先级）
 

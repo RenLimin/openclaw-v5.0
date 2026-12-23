@@ -69,7 +69,13 @@ class Engine:
             self.store.save(state)
         return state
 
-    def decide(self, task_id: str, gate: str, decision: str) -> dict:
+    def decide(self, task_id: str, gate: str, decision: str,
+               reviewer: Optional[str] = None, comment: Optional[str] = None) -> dict:
+        """注入人工闸决策并留痕（审核人/意见/时间）。
+
+        reviewer/comment 可选：不传时与旧行为一致（仅记决策值），向后兼容。
+        """
+        from .state import now_iso
         state = self.store.load(task_id)
         if not state:
             raise KeyError(task_id)
@@ -80,7 +86,13 @@ class Engine:
         valid = set(TRANSITIONS[cur].keys())
         if decision not in valid:
             raise ValueError(f"invalid decision {decision!r}, want one of {sorted(valid)}")
-        state["hitl_decisions"][gate] = decision
+        # 留痕：决策 + 审核人 + 意见 + 时间（可审计）
+        state["hitl_decisions"][gate] = {
+            "decision": decision,
+            "reviewer": reviewer,
+            "comment": comment,
+            "at": now_iso(),
+        }
         nxt = TRANSITIONS[cur][decision]
         state["current_state"] = nxt
         self.store.save(state)

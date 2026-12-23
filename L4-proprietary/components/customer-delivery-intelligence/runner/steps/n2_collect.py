@@ -108,4 +108,7 @@ def run(state: dict) -> dict:
         state["_event"] = "fail"
     else:
         state["_event"] = "pass"
+    # 齐套闸审核包（无论 pass/fail 都挂，供人工排查）
+    from ..hitl import build_gate1_packet
+    state["review"] = {**state.get("review", {}), "gate1": build_gate1_packet(state)}
     return state

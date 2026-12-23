@@ -157,4 +157,7 @@ def run(state: dict) -> dict:
     state["audit"]["warnings"].extend(warns)
     state["audit"]["status"] = "PASS" if not state["audit"]["checks"] else "BLOCK"
     state["_event"] = "pass" if state["audit"]["status"] == "PASS" else "fail"
+    # 签发闸审核包（成文质量/对账/needs_human/脱敏就绪）
+    from ..hitl import build_gate2_packet
+    state["review"] = {**state.get("review", {}), "gate2": build_gate2_packet(state)}
     return state
