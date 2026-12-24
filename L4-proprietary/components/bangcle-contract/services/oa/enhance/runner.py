@@ -15,6 +15,7 @@ from .estimate import R2Result, check_estimate
 from .history_delivery import HistoryDeliveryError, check_history_delivery
 from .lineage import LineageError, check_lineage, cross_agent_check
 from .ones_channel import ensure_ones_channel
+from .oa_session import ensure_oa_session
 from .verdict import render_enhance
 
 
@@ -48,6 +49,7 @@ def run_enhance(
     # v1.25 H4：ONES 核查前幂等拉起专用实例（9333），失败显式降级（不静默）
     channel = ensure_ones_channel()
     ones_channel = {"status": channel.get("status"), "detail": channel.get("detail", "")}
+    oa_session = {"status": "reused", "detail": "R2 未触发（无 billid）", "cooldown_remaining": 0}
 
     # R1：ONES 实时履约义务
     try:
@@ -76,7 +78,20 @@ def run_enhance(
     else:
         r2 = check_estimate(billid=form.estimate_billid, items=form.items,
                             storage_state=storage_state)
-        if r2.skipped:
+        # v1.25 收口：OA 会话过期 → 节流自愈一次（完整 IAM 登录，防风控带冷却窗口）→ 重试一次
+        oa_session = {"status": "reused", "detail": "OA 会话有效", "cooldown_remaining": 0}
+        if r2.skipped == "session_expired":
+            heal = ensure_oa_session()
+            oa_session = heal
+            if heal.get("status") == "healed":
+                r2 = check_estimate(billid=form.estimate_billid, items=form.items,
+                                    storage_state=storage_state)
+            # 自愈成功但仍过期 / 冷却未登录 / 自愈失败 → 显式降级
+            if r2.skipped:
+                degraded.append("R2")
+                if heal.get("status") in ("cooldown", "failed"):
+                    degraded.append("OA_SESSION")
+        elif r2.skipped:
             degraded.append("R2")
 
     # body 渲染表单（R1b 合同号抽取 / R4 性质分类共用，提前读取）
@@ -129,6 +144,7 @@ def run_enhance(
         "lineage": rl,
         "markdown": md,
         "ones_channel": ones_channel,
+        "oa_session": oa_session,
         "degraded": degraded,
     }
 
