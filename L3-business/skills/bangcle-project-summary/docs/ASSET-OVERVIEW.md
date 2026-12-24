@@ -12,7 +12,7 @@
 | 层级/域 | L3 `project-management`；registry domain `project`；authority `overlap` |
 | 路由 | 经 L4 `bangcle-project-manager-expert` 调用；`user-invocable: true` |
 | 契约链 | P1 `answer-spec-base v1.2` + `format-spec-base v1.0` + P2 `project-answer-spec v1.2`（ADR-035） |
-| 入仓 | 3 提交（1e66fc9 / c56343f / 65929fd），15 文件，1112 行 |
+| 入仓 | 建设提交 `1e66fc9`（feat）+ `c56343f`（fix），本全貌文档随收尾提交；15 文件，1112 行 |
 
 ## 二、文件地图（git ls-files 权威口径）
 
