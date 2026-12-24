@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-20 17:57 UTC+08:00
+最后生成：2026-12-24 15:27 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -70,50 +70,7 @@
 
 ## L2 — 技能资产 (Skills)
 
-**总计** 128 个（可用 116）
-
-| 来源 | 数量 | 说明 |
-|---|---|---|
-| `openclaw-bundled` | 52 | OpenClaw 内置（随版本升级） |
-| `openclaw-custodian` | 4 | — |
-| `openclaw-extra` | 46 | 插件附带技能 |
-| `openclaw-managed` | 26 | 已安装的托管技能 |
-
-### 自建技能（按层分布）
-
-| 层级 | 名称 | 描述 | 路径 |
-|---|---|---|---|
-| L4 专有业务 | `bangcle-ppt` | Bangcle PPT 模板系统，提供梆梆安全官方 VI 规范的 PPT 生成能力 | `L4-proprietary/skills/bangcle-ppt` |
-| L4 专有业务 | `bangcle-project-manager-expert` | Bangcle 项目管理专家 — L4 层 Bangcle 项目管理相关的统一入口。识别项目管理意图并路由协调：交付实施台账、履约义务... | `L4-proprietary/skills/bangcle-project-manager-expert` |
-| L4 专有业务 | `bdms-revenue-forecast` | BDMS 确收预算预测（Revenue Forecast）— 基于已提供财报（上一账期收入预算执行对比表）实时/动态确认收入预估的 L... | `L4-proprietary/skills/bdms-revenue-forecast` |
-| L4 专有业务 | `bdms-web-ui-design` | BDMS 交付月报 Web UI 前端设计开发最佳实践沉淀（L4 专有业务层）。含核心设计原则、UX/UI 设计规范与 BDMS 已对... | `L4-proprietary/skills/bdms-web-ui-design` |
-| L4 专有业务 | `contract-manager-expert` | Bangcle 合同管理专家 — L4 层 Bangcle 合同管理相关的统一入口。合同智能审查（全文扫描/数字化/22 条风险规则）... | `L4-proprietary/skills/contract-manager-expert` |
-| L4 专有业务 | `customer-delivery-intelligence` | Bangcle 客户交付智能工作流（L4）统一入口：输入客户官方名/周期/受众，工作流确定性地经已建成的 OA、ONES 自动化直接取... | `L4-proprietary/skills/customer-delivery-intelligence` |
-| L4 专有业务 | `fin-l4` | 家庭及个人理财管理系统 FIN-L4：记账、预算、贷款、保险、投资、报表、导出。数据全本地 SQLite，Web UI + CLI +... | `L4-proprietary/skills/fin-l4` |
-| L4 专有业务 | `ones-browser-export` | ONES 数据获取：浏览器自动化导出 CSV + GraphQL API 查询。支持签约项目统计/POC统计/异常处置等视图导出，以及... | `L4-proprietary/skills/ones-browser-export` |
-| L4 专有业务 | `product-kb` | Bangcle 产品知识库 — 产品信息查询、合同标的匹配、文档知识检索；OA 产品中心文档自动增量同步（水位过滤/一键编排） | `L4-proprietary/skills/product-kb` |
-| L4 专有业务 | `product-manager-expert` | Bangcle 产品管理专家 — L4 层 Bangcle 产品相关的统一入口。产品咨询解答、跨产品组合方案、产品知识库检准与维护、O... | `L4-proprietary/skills/product-manager-expert` |
-| L4 专有业务 | `wecomcli-contact` | 企业微信通讯录查询：按姓名/关键词检索成员及其所属部门（QueryUserOpenUserInfo.departments），用于判定... | `L4-proprietary/skills/wecomcli-contact` |
-| L3 通用业务 | `bangcle-customer-profile` | Bangcle 客户画像分析：业务目标是制定客户画像，基于项目工作项/评论/附件与知识库，输出客户画像，重点为客户环境（云/OS/CP... | `L3-business/skills/bangcle-customer-profile` |
-| L3 通用业务 | `bangcle-obligation-summary` | Bangcle 项目履约义务汇总：业务目标是为指定的项目经理服务，参考历史项目的交付情况，按最终用户/客户检索全部项目履约义务工作项，... | `L3-business/skills/bangcle-obligation-summary` |
-| L3 通用业务 | `bangcle-project-report` | Bangcle 项目汇报材料生成：输入「客户 + 周期 + 受众」，从 ONES/合同台账取数，经完整取数→口径清洗→多维汇总→目标闭... | `L3-business/skills/bangcle-project-report` |
-| L3 通用业务 | `bangcle-project-retrospective` | Bangcle 项目复盘建议：业务目标是对项目或项目集（Program）做复盘，输出产品差异/优化空间与项目管理复盘（含责任方建议），... | `L3-business/skills/bangcle-project-retrospective` |
-| L3 通用业务 | `bangcle-project-summary` | Bangcle 项目信息汇总：业务目标是汇总项目交付实施情况，从 ONES 等系统汇总客户名下全部项目/产品/工作项/交付物/责任人，... | `L3-business/skills/bangcle-project-summary` |
-| L3 通用业务 | `contract-approval` | 销售合同审批工作流：起草、分级审批、风险扫描、合同生成、归档。基于《民法典》合同编 + CLM 7 阶段方法论。L3 纯逻辑核心，L4... | `L3-business/skills/contract-approval` |
-| L3 通用业务 | `customer-rectification-report` | 客户《项目复盘与整改报告》正式 Word 交付物编制：把客户现场反馈的 N 条问题，编制成固定六章四附件、逐条含整改措施/责任方/时限... | `L3-business/skills/customer-rectification-report` |
-| L2 基础设施 | `dag-orchestrator` | DAG 工作流编排器。将复杂任务分解为有向无环图（DAG），支持并行执行和变量传递。 | `L2-infra/skills/dag-orchestrator` |
-| L2 基础设施 | `git-index-misalignment-diagnosis` | Git 跟踪状态三连证诊断。在输出「未跟踪/未提交/丢失/需补提交」强结论或执行 git add/commit 写操作前，强制在仓库根... | `L2-infra/skills/git-index-misalignment-diagnosis` |
-| L2 基础设施 | `meeting-minutes` | 把会议录音转写/速记提炼为结构化、可溯源、术语统一的正式纪要，支持会后材料合并与多格式交付。触发：整理会议纪要、会议记录、校订智能纪要... | `L2-infra/skills/meeting-minutes` |
-| L2 基础设施 | `model-scheduling` | 模型调度与额度恢复技能（L2 基础设施层）。管理 model-scheduling 路由代理、exhausted 额度恢复（deeps... | `L2-infra/skills/model-scheduling` |
-| L2 基础设施 | `ocr-digitalization` | L2 OCR 文档数字化组件 — 扫描件/图片 → 高精度文本 + 签名/印章自动检测 | `L2-infra/skills/ocr-digitalization` |
-| L2 基础设施 | `ontology-identity-gate` | 为 Agent 运营本体（Proposal Gate）提供 run-scoped 身份令牌（HMAC-SHA256，零第三方依赖）+ ... | `L2-infra/skills/ontology-identity-gate` |
-| L2 基础设施 | `pdf-toolkit` | Page-level PDF operations: merge multiple PDFs into one, split into... | `L2-infra/skills/pdf-toolkit` |
-| L2 基础设施 | `role-library` | 标准化 Agent 角色库。支持按角色执行任务，覆盖数据分析、报告生成、系统运维、文档管理等场景。 | `L2-infra/skills/role-library` |
-| L2 基础设施 | `system-governor` | 系统治理工作流技能入口（L2 基础设施层，薄编排层）。把既有 scan_errors / full_audit / tempclean... | `L2-infra/skills/system-governor` |
-| L2 基础设施 | `system-health-check` | 系统全量检测技能（L2 基础设施层）。一键运行健康检查并输出结构化报告：含系统全量检查（配置完整性 / 组件健康，8 大类约 30 项... | `L2-infra/skills/system-health-check` |
-| L2 基础设施 | `web-ui-design` | Web UI 设计开发系统级最佳实践沉淀（L2 基础设施层）。覆盖内容分层、视觉层次、一致性、简化任务等通用现代 Web UI 设计原... | `L2-infra/skills/web-ui-design` |
-
-_自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
+⚠️ 数据源不可用
 
 ## L2 — Agent 资产
 
@@ -329,8 +286,8 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `32b1d78` |
-| Commit 数 | 1108 |
+| HEAD | `61f26c3` |
+| Commit 数 | 1112 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -392,7 +349,7 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | 组件 | Python 模块 | 文档 | 测试 | 路径 |
 |---|---|---|---|---|
 | `.deprecated` | 24 | 0 | 0 | `L4-proprietary/components/.deprecated` |
-| `bangcle-contract` | 152 | 73 | 3 | `L4-proprietary/components/bangcle-contract` |
+| `bangcle-contract` | 154 | 75 | 3 | `L4-proprietary/components/bangcle-contract` |
 | `bangcle-ppt` | 32 | 0 | 6 | `L4-proprietary/components/bangcle-ppt` |
 | `bdms` | 157 | 23 | 33 | `L4-proprietary/components/bdms` |
 | `cissp-trainer` | 24 | 0 | 9 | `L4-proprietary/components/cissp-trainer` |

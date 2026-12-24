@@ -153,6 +153,41 @@ def _external_emails(window: str) -> List[str]:
     return [e for e in _EMAIL_RE.findall(window)
             if not e.lower().endswith(_BANGGLE_DOMAIN)]
 
+
+# ---- v1.25 H2：验收邮箱占位/裸域名归并 ----
+_BARE_DOMAIN_RE = re.compile(r"@([a-zA-Z0-9][a-zA-Z0-9\-]*\.[a-zA-Z]{2,})")
+
+
+def _bare_domains(window: str) -> List[str]:
+    """窗口内**真前缀占位**的裸域名。
+
+    仅认「@」前无邮箱前缀字符的形态（如「向甲方 @qiyuan-robot.com」），
+    排除「zhangyu33@xiaomi.com」这类完整邮箱被正则误当裸域名。
+    """
+    out = []
+    _LOCAL = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._%+-")
+    for m in _BARE_DOMAIN_RE.finditer(window):
+        i = m.start()
+        # 回溯 @ 前的「邮箱本地部分」字符数：>0 属完整邮箱；=0 属前缀占位裸域名
+        j = i - 1
+        while j >= 0 and window[j] in _LOCAL:
+            j -= 1
+        if i - 1 - j >= 1:
+            continue  # 完整邮箱本地部分
+        out.append(m.group(1))
+    return out
+
+
+def _domain_of(email: str) -> str:
+    return email.lower().split("@")[-1] if "@" in email else ""
+
+
+def _full_emails_with_domain(text: str, domain: str) -> List[str]:
+    """全文检索某域名的完整邮箱（前缀非空）。"""
+    d = domain.lower()
+    return [e for e in _EMAIL_RE.findall(text or "")
+            if e.lower().endswith("@" + d)]
+
 # ---- 2026-12-01 校准新增：专名一致性 / 技术服务验收 ----
 _REGION_PREFIX = ("北京", "上海", "广东", "浙江", "江苏", "山东", "四川", "湖北",
                   "湖南", "河南", "河北", "福建", "安徽", "陕西", "天津", "重庆",
@@ -174,9 +209,22 @@ def _name_core(name: str) -> str:
 
 
 def _extract_party_a(text: str) -> str:
-    """合同甲方名称（甲方：X 行首提取）。"""
-    m = re.search(r"甲方[：:]\s*([^\n]{2,40})", text or "")
-    return m.group(1).strip() if m else ""
+    """合同甲方名称。
+
+    兼容三种形态（实测 894564/894543）：
+      ①「甲方： 上海网腾信息科技有限公司」（冒号后空格）
+      ②「甲    方：上纬新材料科技股份有限公司」（甲方两字间空白，落款）
+      ③「（盖章）甲方：…」
+    公司名以地域/组织词收尾，取首段非空。
+    """
+    t = text or ""
+    m = re.search(r"甲\s*方\s*[：:]\s*([^\n]{2,40})", t)
+    if not m:
+        return ""
+    name = m.group(1).strip()
+    # 截到组织词（公司/研究院/中心…）收尾，去掉后续无关
+    core = _name_core(name)
+    return core or name
 
 
 def _lev1(a: str, b: str) -> bool:
@@ -323,7 +371,37 @@ def run_fixed_checks(
     #   · 全文无邮箱痕迹 → manual（不臆断）
     wins = _party_a_email_windows(text)
     ext = sorted({e for w in wins for e in _external_emails(w)})
-    if ext:
+    # v1.25 H2：裸域名归并——「@域名」占位 + 全文同域完整邮箱 → 合并前缀，判 warn
+    bare = sorted({d for w in wins for d in _bare_domains(w)
+                   if _domain_of("@" + d) != _BANGGLE_DOMAIN.lstrip("@")})
+    merged = []   # (domain, [full emails])
+    for d in bare:
+        fulls = _full_emails_with_domain(text, d)
+        if fulls:
+            merged.append((d, sorted(set(fulls))))
+    # v1.25 判定顺序（按「交付/验收条款实际指向的邮箱形态」优先）：
+    #   ① 条款指向裸域名占位：
+    #       全文无同域完整邮箱 → block；有同域完整邮箱 → warn（请补全前缀）
+    #   ② 条款指向完整外部邮箱 → pass
+    #   ③ 仅乙方域名/占位 → block
+    _ext_nobare = [e for e in ext if _domain_of(e) not in bare]
+    if bare and not merged and not _ext_nobare:
+        d0 = bare[0]
+        results.append(CheckResult(
+            "party_a_email", "block",
+            "合同交付/验收条款甲方邮箱仅为裸域名占位（@%s），全文无同域完整邮箱，"
+            "无法作为验收回执通道" % d0,
+            evidence="占位 @%s；全文未检索到该域完整邮箱" % d0,
+            source="contract_text"))
+    elif bare and merged and not _ext_nobare:
+        d0, f0 = merged[0]
+        results.append(CheckResult(
+            "party_a_email", "warn",
+            "验收条款甲方邮箱为占位形态（@%s），同合同另有同域邮箱 %s；请补全为完整邮箱"
+            % (d0, "、".join(f0[:2])),
+            evidence="占位 @%s + 同域完整 %s" % (d0, f0[0]),
+            source="contract_text"))
+    elif ext:
         # evidence 取命中邮箱的局部上下文（±窗口），避免拿无关句充证据
         e0 = ext[0]
         i = text.find(e0)
@@ -413,6 +491,76 @@ def run_fixed_checks(
         results.append(CheckResult(
             "version_desc", "pass", "版本描述未见冲突",
             evidence="分项/正文版本档位一致（含复合词「许可增强版」不再自碰撞）",
+            source="contract_text"))
+
+
+    # L2-e v1.25 H5：验收时点 / 验收凭证形式（894589 人工关注点）
+    # 人工（任立民）：「请明确验收时点，以及验收方式（如，是否提供签字+盖章版验收文件等）。」
+    _acc_text = " ".join(
+        text[m.start():m.start() + 400] for m in re.finditer(r"验收", text))
+    _has_time = bool(re.search(
+        r"(验收(?:时间|时点|期限)|验收合格(?:之日|之日起)|\d+\s*(?:个工作日|日|天)[^。\n]{0,12}验收"
+        r"|验收[^。\n]{0,12}(?:完成|截止))", _acc_text))
+    _has_voucher = bool(re.search(
+        r"(签字[^。\n]{0,6}盖章|盖章[^。\n]{0,6}签字|验收(?:确认)?(?:单|书|报告|文件)"
+        r"|验收确认单|签章)", _acc_text))
+    if _has_time and _has_voucher:
+        results.append(CheckResult(
+            "acceptance_terms", "pass", "验收时点与验收凭证形式已明确",
+            evidence="含验收时点 + 验收凭证形式表述", source="contract_text"))
+    else:
+        miss = []
+        if not _has_time:
+            miss.append("验收时点")
+        if not _has_voucher:
+            miss.append("验收凭证形式（签字+盖章验收文件）")
+        results.append(CheckResult(
+            "acceptance_terms", "warn",
+            "未明确%s，请补充（对齐人工口径：明确验收时点及验收方式，如签字+盖章版验收文件）"
+            % "、".join(miss),
+            evidence="验收条款命中缺失维度：%s" % "、".join(miss),
+            source="contract_text"))
+
+
+    # L2-f v1.25 H1：流程「合同甲方（浏览框）」 vs 合同签约甲方一致性
+    # 894564 人工首要退回点（张火平/王仙仙）：流程甲方填成最终用户，合同签约方为另一主体。
+    pa_browse = (getattr(form, "contract_party_a_browse", "") or "").strip()
+    pa_text = (getattr(form, "contract_party_a", "") or "").strip()
+    contract_pa = _extract_party_a(text)
+    flow_pa = pa_browse or pa_text
+    if flow_pa and contract_pa:
+        c_flow, c_contract = _name_core(flow_pa), _name_core(contract_pa)
+        if c_flow and c_contract and c_flow != c_contract:
+            # 归一核不同 → 主体不一致；区分「填成最终用户」与「填成第三方」两种形态
+            end_user = (getattr(form, "end_user", "") or "").strip()
+            same_as_end_user = bool(end_user) and _name_core(end_user) == c_flow
+            if same_as_end_user and getattr(form, "party_type", "") == "2":
+                results.append(CheckResult(
+                    "party_a_consistency", "warn",
+                    "流程甲方（浏览框）=最终用户「%s」，合同签约甲方=「%s」；"
+                    "代理商单请确认流程甲方应填签约主体（代理商）" % (flow_pa, contract_pa),
+                    evidence="流程甲方浏览框=%s / 合同甲方=%s / 最终用户=%s"
+                             % (flow_pa, contract_pa, end_user),
+                    source="form+contract_text"))
+            else:
+                results.append(CheckResult(
+                    "party_a_consistency", "block",
+                    "流程甲方（浏览框）「%s」与合同签约甲方「%s」不一致；"
+                    "开票/回款/验收主体须统一（请修改流程甲方或合同）"
+                    % (flow_pa, contract_pa),
+                    evidence="流程甲方浏览框=%s / 合同签约甲方=%s"
+                             % (flow_pa, contract_pa),
+                    source="form+contract_text"))
+        else:
+            results.append(CheckResult(
+                "party_a_consistency", "pass", "流程甲方与合同签约甲方一致",
+                evidence="流程=%s / 合同=%s" % (flow_pa, contract_pa),
+                source="form+contract_text"))
+    elif flow_pa and not contract_pa:
+        results.append(CheckResult(
+            "party_a_consistency", "manual",
+            "合同原文未抽到签约甲方，无法比对流程甲方（转人工）",
+            evidence="流程甲方=%s；合同原文无「甲方：X」" % flow_pa,
             source="contract_text"))
 
     # L2-c2 流程分项 vs 合同标的服务名一致性（v1.7，G4：Rex 2026-12-04 890793 实批
@@ -530,6 +678,7 @@ def run_fixed_checks(
             "需明确客户确认验收（外部验收应取得客户确认，邮件需双方公司邮箱并抄送证据邮箱/纸质签字盖章）"
             % m_acc.group(1),
             evidence=m_acc.group(0)[:120], source="contract_text"))
+
 
     # L2-f 公有云交付形态（v1.7，G1：Rex 2026-12-04 890790 实批
     # 「公有云软件交付，不涉及安装部署，请按照我司标准合同模版条款编写」）

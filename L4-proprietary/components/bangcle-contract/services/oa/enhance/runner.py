@@ -14,6 +14,7 @@ from .ones_obigation import R1Result, ObligationError, check_obligations
 from .estimate import R2Result, check_estimate
 from .history_delivery import HistoryDeliveryError, check_history_delivery
 from .lineage import LineageError, check_lineage, cross_agent_check
+from .ones_channel import ensure_ones_channel
 from .verdict import render_enhance
 
 
@@ -44,6 +45,10 @@ def run_enhance(
 
     form = parse_order_form(raw_dir, request_id)
 
+    # v1.25 H4：ONES 核查前幂等拉起专用实例（9333），失败显式降级（不静默）
+    channel = ensure_ones_channel()
+    ones_channel = {"status": channel.get("status"), "detail": channel.get("detail", "")}
+
     # R1：ONES 实时履约义务
     try:
         r1 = check_obligations(
@@ -58,6 +63,8 @@ def run_enhance(
         r1.verdict = "未知"
     if _r1_degraded(r1):
         degraded.append("R1")
+        if channel.get("status") == "failed":
+            degraded.append("ONES_CHANNEL")
 
     # R2：概算一致性
     r2 = R2Result(billid=form.estimate_billid)
@@ -121,6 +128,7 @@ def run_enhance(
         "history_delivery": hd,
         "lineage": rl,
         "markdown": md,
+        "ones_channel": ones_channel,
         "degraded": degraded,
     }
 

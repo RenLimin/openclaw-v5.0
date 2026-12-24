@@ -89,6 +89,21 @@ def _opinions_from_note_hits(note_hits):
     return lines
 
 
+def _advance_from_r1(r1: Dict[str, Any]) -> Optional[Dict[str, str]]:
+    """从 R1 项目列表提取「提前实施」候选（v1.25 H3）。
+
+    894543 人工口径：「无异议。注：已通过提前实施项目 SSXM-2026-1028-2892 交付。」
+    R1 已能实时列出该项目，但淹没在项目列表中；此函数把它提到人工意见层。
+    返回 {code, name, status} 或 None。
+    """
+    for p in (r1 or {}).get("projects") or []:
+        name = str(p.get("project_name") or "")
+        if "提前实施" in name:
+            code = str(p.get("project_code") or "")
+            return {"code": code, "name": name, "status": str(p.get("project_status") or "")}
+    return None
+
+
 def human_opinion(form, checks, r1=None, r2=None, *, history_delivery=None,
                   clauses=None, risk_points=None, lineage=None,
                   contract_text=False, attachment_kind=None,
@@ -186,6 +201,17 @@ def _human_opinion_legacy(form, checks, r1=None, r2=None, *, history_delivery=No
                     break
             if not opinions:
                 opinions.append("请人工复核（存在未闭环核查项，见下方明细）")
+            return opinions
+        # 0.5) v1.25 H3：R1 命中提前实施项目 → 追认短句（对齐 894543 人工口径）
+        _adv_r1 = _advance_from_r1(r1)
+        if _adv_r1 and not adv:
+            _c = _adv_r1.get("code") or "SSXM-?"
+            _st = _adv_r1.get("status") or ""
+            _seg = "无异议。另，本单最终用户已有提前实施项目 %s" % _c
+            if _seg and _st:
+                _seg += "（%s）" % _st
+            _seg += "；请确认交付内容是否追认计入本单。"
+            opinions.append(_seg)
             return opinions
         # 1) 追认（890717：提前实施起始 < 新合同起期 → 追认句；890747：不追认）
         if adv:
