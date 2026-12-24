@@ -1,9 +1,12 @@
 # 交付台账（列定义 + 契约信封骨架）
 
+
 > 生成时间：YYYY-MM-DDTHH:MM+08:00 ｜ 契约版本：answer-spec-base v1 ｜ 归属：Bangcle 交付中心
 > 数据基准：YYYY-MM-DD ｜ 客户：【客户全称】 ｜ 统计周期：YYYY-MM-DD ~ YYYY-MM-DD
 >
 > 【已验证 YYYY-MM-DD|项目管理系统签约视图+逐项目工作项】
+
+**定位**：工作项级交付台账（Ledger，13 列流水），作为报告附件/明细底稿；项目级汇总用 `project-summary-report-template.md`（Report）。
 
 > 用法：本模板既是台账**列定义**，也是过 `check_answer_contract.py` 闸门的**报告信封骨架**。
 > 每次产出必须保留并填实上方元信息块与下方「溯源链」「质量信号」两章；取数时间未知不得用生成时间冒充，标【缺失】并重取。

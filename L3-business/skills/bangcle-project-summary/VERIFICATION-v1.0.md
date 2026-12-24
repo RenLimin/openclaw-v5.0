@@ -63,3 +63,20 @@
 ## 修复记录（2026-11-20）
 
 - D-03 已修：`assets/delivery-ledger-template.md` 补契约信封骨架（元信息块 F2/F3、`## 0. 溯源链` F4、`## 质量信号` F5、降级标注约定）。模板样例实测过 `check_answer_contract.py`：2 处时间戳、全部硬性项通过、PASS exit=0。
+
+---
+
+## 建设记录（2026-12-24，DESIGN-OUTLINE v1.1 落地）
+
+owner 拍板 Q1–Q5 后的能力补强，范围严格限本技能目录：
+
+| 项 | 交付 | 测试 |
+|---|---|---|
+| G-FMT 双产物标准化 | 新增 `assets/project-summary-report-template.md`（项目级 Report，对齐 P2 §4.1 六章+§1.1 七维度，项目清单固定 8 列，RAG 固定 6 列）；修订 `delivery-ledger-template.md`（明确为工作项级 13 列 Ledger，报告附件定位） | test_summary_format_contract.py（必需章节子集/8 列/6 列/七维度/实例化 PASS/删节即红） |
+| G-GATE 域格式机器校验 | 通用 checker 维持只校 F1–F5；域章节/列校验落技能内 pytest（format-spec §5 分层，未改通用层） | 同上 + ledger 13 列断言 |
+| G-OWN owner 还原（Hard Rule 3） | 新增纯函数 `scripts/summary_lib.py::resolve_owner`（字段真人=已验证；占位+工时唯一人=已验证；评论多数=推断；无=【缺失】） | test_owner_resolution.py 12 用例 |
+| G-E2E 离线端到端（Q5 重做） | `tests/factories.py` 合成数据工厂，零真实客户数据落盘；`build_ledger_rows/aggregate_progress` 纯函数 | test_offline_e2e.py（行数守恒/去重/状态分布/owner/无日期不臆造/Report 过 checker） |
+| G1 沙箱路径 | `tests/conftest.py` 检测 L2-infra 缺失则 skipif 优雅降级，真实仓库全绿 | — |
+
+- 最终：`python3 -m pytest tests -q` → **32 passed**（真实仓库）；兄弟技能 obligation-summary 抽查 3 passed 未受影响。
+- Q5 合规：技能本体（SKILL/模板/scripts/tests/docs）入仓；运行期客户产物（Report/Ledger/Excel/原始 JSON）一律临时文件，定期清除，未入仓；grep 确认技能目录零真实客户数据。
