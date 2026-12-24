@@ -73,11 +73,15 @@ def test_force_bypasses_cooldown(tmp_path, monkeypatch):
 def test_runner_r2_heals_once_and_retries(monkeypatch, tmp_path):
     """runner：R2 首次 session_expired → ensure_oa_session 自愈一次 → 重试 R2。"""
     from services.oa.enhance import runner
+    from services.oa.enhance.oa_form import OrderForm
     from services.oa.enhance.estimate import R2Result
     from services.oa.enhance.ones_obigation import R1Result
 
-    # 用真实 894564 capture（有 billid）
-    raw = Path(__file__).resolve().parents[2] / "tmp" / "oa-pif" / "raw"
+    # 构造内存表单（含 billid），不依赖本机 tmp/oa-pif/raw 捕获
+    _form = OrderForm(request_id="894564", end_user="兴业经济研究咨询股份有限公司",
+                      contract_party_a_browse="兴业经济研究咨询股份有限公司",
+                      party_type="2", contract_name="测试合同", estimate_billid="9955")
+    monkeypatch.setattr(runner, "parse_order_form", lambda *a, **k: _form)
     monkeypatch.setattr(runner, "ensure_ones_channel",
                         lambda: {"status": "ready", "detail": ""})
     monkeypatch.setattr(runner, "check_obligations",
@@ -115,7 +119,7 @@ def test_runner_r2_heals_once_and_retries(monkeypatch, tmp_path):
         return {"status": "healed", "detail": "ok", "cooldown_remaining": 0}
     monkeypatch.setattr(runner, "ensure_oa_session", _fake_heal)
 
-    out = runner.run_enhance(request_id="894564", raw_dir=raw)
+    out = runner.run_enhance(request_id="894564", raw_dir=Path("/nonexistent"))
     assert calls["heal"] == 1, calls
     assert calls["est"] == 2, calls          # 重试恰好一次
     assert "R2" not in out["degraded"], out["degraded"]
@@ -125,10 +129,14 @@ def test_runner_r2_heals_once_and_retries(monkeypatch, tmp_path):
 def test_runner_r2_cooldown_degrades_without_retry(monkeypatch):
     """冷却中（不登录）→ R2 维持降级，且不重试 check_estimate。"""
     from services.oa.enhance import runner
+    from services.oa.enhance.oa_form import OrderForm
     from services.oa.enhance.estimate import R2Result
     from services.oa.enhance.ones_obigation import R1Result
 
-    raw = Path(__file__).resolve().parents[2] / "tmp" / "oa-pif" / "raw"
+    _form = OrderForm(request_id="894564", end_user="兴业经济研究咨询股份有限公司",
+                      contract_party_a_browse="兴业经济研究咨询股份有限公司",
+                      party_type="2", contract_name="测试合同", estimate_billid="9955")
+    monkeypatch.setattr(runner, "parse_order_form", lambda *a, **k: _form)
     monkeypatch.setattr(runner, "ensure_ones_channel",
                         lambda: {"status": "ready", "detail": ""})
     monkeypatch.setattr(runner, "check_obligations", lambda **kw: R1Result(verdict="正常"))
@@ -159,7 +167,7 @@ def test_runner_r2_cooldown_degrades_without_retry(monkeypatch):
     monkeypatch.setattr(runner, "ensure_oa_session",
                         lambda: {"status": "cooldown", "detail": "x", "cooldown_remaining": 300})
 
-    out = runner.run_enhance(request_id="894564", raw_dir=raw)
+    out = runner.run_enhance(request_id="894564", raw_dir=Path("/nonexistent"))
     assert calls["est"] == 1                 # 冷却不重试
     assert "R2" in out["degraded"]
     assert "OA_SESSION" in out["degraded"]
