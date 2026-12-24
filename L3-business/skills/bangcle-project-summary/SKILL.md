@@ -35,7 +35,7 @@ metadata:
 ## Workflow（按序执行）
 
 ### Step 1 — 锁定客户与项目全景
-- 数据源 ONES（参考 `../ones-browser-export/SKILL.md`）；GraphQL 端点与鉴权见 `references/ones-query.md`。
+- 数据源 ONES（参考 `../../../L4-proprietary/skills/ones-browser-export/SKILL.md`）；GraphQL 端点与鉴权见 `references/ones-query.md`。
 - 用客户名 `name_match` 拉全部任务，按 `project` 分组，得出"客户 → N 个项目 → 各项目工作项数"。
 - **完成判据**：输出项目清单（项目编号/立项时间/产品线/标准产品），并确认无非 POC 项目遗漏。
 
@@ -68,11 +68,11 @@ metadata:
 
 ## 相关技能
 
-- 数据获取：`ones-browser-export`
-- 标准产品基线：`product-kb`
-- 履约义务汇总（以本台账为历史参照）：`bangcle-obligation-summary`
-- 进一步分析复盘：`bangcle-project-retrospective`
-- 客户环境与需求画像：`bangcle-customer-profile`
+- 数据获取：`ones-browser-export`（`../../../L4-proprietary/skills/ones-browser-export/`）
+- 标准产品基线：`product-kb`（`../../../L4-proprietary/skills/product-kb/`，L4）
+- 履约义务汇总（以本台账为历史参照）：`bangcle-obligation-summary`（同级）
+- 进一步分析复盘：`bangcle-project-retrospective`（同级）
+- 客户环境与需求画像：`bangcle-customer-profile`（同级）
 
 ## 验证
 
@@ -98,3 +98,7 @@ metadata:
 >    **fail-closed 机器校验（强制）**：报告落盘后运行
 >    `python3 ../../../L2-infra/prompts/tools/check_answer_contract.py <报告路径>`
 >    exit≠0（BLOCK）→ 修正后重跑，禁止交付；校验通过（PASS）才算完成。
+>
+> 4. **域格式闸门（强制，v1.1 新增）**：通用 checker 只校信封 F1–F5；Report 章节/固定列、Ledger 13 列、owner 还原因果由技能内 pytest 强制。交付前另须
+>    `python3 -m pytest L3-business/skills/bangcle-project-summary/tests -q`
+>    全绿（32 例）方可交付；删任一必需章节/列即红（fail-closed）。

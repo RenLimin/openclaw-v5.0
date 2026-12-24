@@ -80,3 +80,9 @@ owner 拍板 Q1–Q5 后的能力补强，范围严格限本技能目录：
 
 - 最终：`python3 -m pytest tests -q` → **32 passed**（真实仓库）；兄弟技能 obligation-summary 抽查 3 passed 未受影响。
 - Q5 合规：技能本体（SKILL/模板/scripts/tests/docs）入仓；运行期客户产物（Report/Ledger/Excel/原始 JSON）一律临时文件，定期清除，未入仓；grep 确认技能目录零真实客户数据。
+
+## 收尾修复（2026-12-24，提交前遗留清零）
+
+- L1 悬空引用：SKILL.md 中 `ones-browser-export` / `product-kb` 实为 L4（`../../../L4-proprietary/skills/`），原 `../` 同级路径会落空 → 已改准；新增 test_skill_references.py 固化"兄弟技能路径不得悬空"。
+- L2 域格式闸门未接流程：SKILL「应答规范」补第 4 条强制域 pytest 闸门（32→34 例全绿），并由 test_skill_declares_domain_pytest_gate 断言其存在。
+- 结果：`pytest tests -q` → **34 passed**。
