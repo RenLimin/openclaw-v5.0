@@ -86,3 +86,8 @@ owner 拍板 Q1–Q5 后的能力补强，范围严格限本技能目录：
 - L1 悬空引用：SKILL.md 中 `ones-browser-export` / `product-kb` 实为 L4（`../../../L4-proprietary/skills/`），原 `../` 同级路径会落空 → 已改准；新增 test_skill_references.py 固化"兄弟技能路径不得悬空"。
 - L2 域格式闸门未接流程：SKILL「应答规范」补第 4 条强制域 pytest 闸门（32→34 例全绿），并由 test_skill_declares_domain_pytest_gate 断言其存在。
 - 结果：`pytest tests -q` → **34 passed**。
+
+## 资产全貌落地（2026-12-24，owner 指令"全部落地"）
+
+- 新增 `docs/ASSET-OVERVIEW.md`：资产定位/文件地图/核心 API/双产物路由/4 道闸门/34 例测试分布/契约对齐/边界与质量信号，实测口径。
+- 状态：本轮任务全部落地，遗留清零，34 passed。
