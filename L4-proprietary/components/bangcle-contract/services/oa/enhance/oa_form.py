@@ -18,8 +18,9 @@ from typing import Any, Dict, List, Optional
 
 # ---- 字段映射（实测 886377；见 DESIGN-DETAIL §3.1）----
 F_END_USER = "field10433"          # 最终用户名称（文本）
-F_END_USER_OBJ = "field10873"      # 最终用户（浏览框）
-F_CONTRACT_PARTY_A = "field10430"  # 合同甲方
+F_END_USER_OBJ = "field28137"      # 最终用户名称（浏览）——v1.25 纠错：原误用 field10873
+F_CONTRACT_PARTY_A = "field10430"  # 合同甲方（文本，757 表单默认空）
+F_CONTRACT_PARTY_A_BROWSE = "field10873"  # 合同甲方（浏览框）——v1.25 新增：流程选择的客户名称
 F_PARTY_TYPE = "field27999"      # 甲方类型（jflx，选择框；value "0"=直签 "2"=代理商）
 F_CONTRACT_NAME = "field10431"     # 合同名称
 F_ESTIMATE_NAME = "field26675"     # 销售合同概算名称（billid）
@@ -140,6 +141,7 @@ class OrderForm:
     request_title: str = ""
     end_user: str = ""
     contract_party_a: str = ""
+    contract_party_a_browse: str = ""   # 流程「合同甲方（浏览框）」显示名（v1.25）
     party_type: str = ""
     contract_name: str = ""
     estimate_billid: str = ""
@@ -157,6 +159,7 @@ class OrderForm:
             "request_title": self.request_title,
             "end_user": self.end_user,
             "contract_party_a": self.contract_party_a,
+            "contract_party_a_browse": self.contract_party_a_browse,
             "party_type": self.party_type,
             "contract_name": self.contract_name,
             "estimate_billid": self.estimate_billid,
@@ -171,6 +174,8 @@ def _parse_main_fields(obj: Any) -> Dict[str, str]:
     return {
         "end_user": _value(main.get(F_END_USER)) or _value(main.get(F_END_USER_OBJ)),
         "contract_party_a": _value(main.get(F_CONTRACT_PARTY_A)),
+        # v1.25：流程「合同甲方（浏览框）」= 选择的客户名称（显示名），用于 H1 一致性比对
+        "contract_party_a_browse": _value(main.get(F_CONTRACT_PARTY_A_BROWSE)),
         # 甲方类型取选择框**原始 value**（0=直签/2=代理商）；不取 specialobj 显示名，避免映射漂移
         "party_type": str((main.get(F_PARTY_TYPE) or {}).get("value") or "").strip()
                        if isinstance(main.get(F_PARTY_TYPE), dict) else "",
