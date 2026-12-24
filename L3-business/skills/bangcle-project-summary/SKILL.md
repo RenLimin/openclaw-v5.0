@@ -44,14 +44,22 @@ metadata:
 - 评论与附件单独拉取（commonComments / attachments）。
 - **完成判据**：字段缺失率已知，附件/评论数量与字段计数一致。
 
-### Step 3 — 构建统一交付台账
-- 按 `assets/delivery-ledger-template.md` 的列组织，已完成/在途/未开始用**状态列**区分。
-- 已完成交付按交付日期正序；在途与未开始排在后或标注，不混入历史。
-- **完成判据**：每个工作项恰出现一次，状态与 ONES 一致。
+### Step 3 — 选择产物并构建（双产物，按意图路由）
+本技能有两类**不同粒度**产物，模板不可混用：
 
-### Step 4 — 导出与交付
-- 导出 Excel（pandas + openpyxl）到 `analysis_output/`，文件名含客户与主题；按需 `open` 打开。
-- 同时保留 Markdown 版与原始 JSON（`analysis_output/ones_raw/`）。
+| 产物 | 粒度/用途 | 模板 | 何时出 |
+|---|---|---|---|
+| **Report 项目汇总报告** | 项目级聚合，回答"整体交付得怎么样" | `assets/project-summary-report-template.md`（对齐 P2 §4.1 六章 + §1.1 七维度） | 汇总/现状/总览类意图**必出** |
+| **Ledger 交付台账** | 工作项级 13 列流水，报告附件/明细底稿 | `assets/delivery-ledger-template.md` | "导出明细/台账"类出；复杂客户两件套必出 |
+
+- 路由规则（owner 2026-12-24 Q1 拍板）：汇总/现状/总览 → **必出 Report**；仅要明细/台账 → Ledger；复杂客户 → **Report + Ledger.xlsx 两件套**。
+- Ledger 按 13 列组织，已完成/在途/未开始用**状态列**区分，已完成按交付日期正序；映射/去重/owner 还原用 `scripts/summary_lib.py` 纯函数。
+- **完成判据**：每个工作项恰出现一次、状态与 ONES 一致；Report 章节列与 P2 §4.1 逐一对应。
+
+### Step 4 — 导出与交付（临时文件，默认不落盘长期保存）
+- ⚠️ **运行期产出（Report/Ledger/Excel/原始 JSON）一律为临时文件**，写到 `analysis_output/`（或指定临时目录），按系统既定规则**定期清除**；未经 owner 明确指示不落盘长期保存（owner 2026-12-24 Q5）。技能本体（SKILL/模板/scripts/tests/docs）属建设成果，正常入仓。
+- 导出 Excel（pandas + openpyxl）；同时保留 Markdown 版与原始 JSON 于临时目录。
+- 文件命名：`<客户>-项目汇总报告-YYYYMMDD.md` ／ `<客户>-交付台账-YYYYMMDD.{md,xlsx}`。
 - **完成判据**：Excel 可打开、行数=工作项数、无凭据泄漏。
 
 ## 标准列（台账 Schema）
