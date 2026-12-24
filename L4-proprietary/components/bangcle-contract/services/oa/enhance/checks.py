@@ -522,46 +522,74 @@ def run_fixed_checks(
             source="contract_text"))
 
 
-    # L2-f v1.25 H1：流程「合同甲方（浏览框）」 vs 合同签约甲方一致性
-    # 894564 人工首要退回点（张火平/王仙仙）：流程甲方填成最终用户，合同签约方为另一主体。
+    # L2-f v1.25 H1（2026-12-24 收口，29 单离线统计数据驱动，纯表单口径不依赖 .doc 抽取）：
+    # 流程「合同甲方（浏览框）」填写口径正确性。
+    # 实测分布（tmp/oa-pif/raw 29 单）：
+    #   type=0 直签(15)：浏览框=最终用户 14/15 → 直签甲方即最终用户，应相同；
+    #   type=1 直销客户商务公司(3) + type=2 代理商(11)：转售结构，浏览框应=中间商（≠最终用户），
+    #                    14 单中仅 894564/892442 两单把浏览框填成最终用户（894564 即人工退回点）。
     pa_browse = (getattr(form, "contract_party_a_browse", "") or "").strip()
     pa_text = (getattr(form, "contract_party_a", "") or "").strip()
-    contract_pa = _extract_party_a(text)
+    end_user = (getattr(form, "end_user", "") or "").strip()
+    party_type = str(getattr(form, "party_type", "") or "").strip()
     flow_pa = pa_browse or pa_text
-    if flow_pa and contract_pa:
-        c_flow, c_contract = _name_core(flow_pa), _name_core(contract_pa)
-        if c_flow and c_contract and c_flow != c_contract:
-            # 归一核不同 → 主体不一致；区分「填成最终用户」与「填成第三方」两种形态
-            end_user = (getattr(form, "end_user", "") or "").strip()
-            same_as_end_user = bool(end_user) and _name_core(end_user) == c_flow
-            if same_as_end_user and getattr(form, "party_type", "") == "2":
+    _RESELL_TYPES = {"1", "2"}  # 1=直销客户商务公司，2=代理商，均为转售
+    if flow_pa and end_user:
+        c_flow, c_end = _name_core(flow_pa), _name_core(end_user)
+        same_as_end_user = bool(c_flow and c_end and c_flow == c_end)
+        if party_type == "0":
+            # 直签：流程甲方应=最终用户
+            if same_as_end_user:
                 results.append(CheckResult(
-                    "party_a_consistency", "warn",
-                    "流程甲方（浏览框）=最终用户「%s」，合同签约甲方=「%s」；"
-                    "代理商单请确认流程甲方应填签约主体（代理商）" % (flow_pa, contract_pa),
-                    evidence="流程甲方浏览框=%s / 合同甲方=%s / 最终用户=%s"
-                             % (flow_pa, contract_pa, end_user),
-                    source="form+contract_text"))
+                    "party_a_consistency", "pass", "直签单流程甲方与最终用户一致",
+                    evidence="甲方类型=直签；流程甲方=%s＝最终用户" % flow_pa,
+                    source="form"))
             else:
                 results.append(CheckResult(
-                    "party_a_consistency", "block",
-                    "流程甲方（浏览框）「%s」与合同签约甲方「%s」不一致；"
-                    "开票/回款/验收主体须统一（请修改流程甲方或合同）"
-                    % (flow_pa, contract_pa),
-                    evidence="流程甲方浏览框=%s / 合同签约甲方=%s"
-                             % (flow_pa, contract_pa),
-                    source="form+contract_text"))
+                    "party_a_consistency", "warn",
+                    "直签单流程甲方（浏览框）=「%s」，与最终用户「%s」不一致；"
+                    "直签甲方通常即最终用户，请确认是否填错主体" % (flow_pa, end_user),
+                    evidence="甲方类型=直签；流程甲方=%s / 最终用户=%s" % (flow_pa, end_user),
+                    source="form"))
+        elif party_type in _RESELL_TYPES:
+            _type_label = "代理商" if party_type == "2" else "直销客户商务公司"
+            if same_as_end_user:
+                results.append(CheckResult(
+                    "party_a_consistency", "warn",
+                    "甲方类型=%s（转售），但流程甲方（浏览框）填成最终用户「%s」；"
+                    "应填合同签约主体（%s/中间商），请确认后修改（开票/回款/验收主体须一致）"
+                    % (_type_label, flow_pa, _type_label),
+                    evidence="甲方类型=%s；流程甲方=%s＝最终用户（转售单应为签约中间商）"
+                             % (_type_label, flow_pa),
+                    source="form"))
+            else:
+                # 纯表单口径正常（中间商≠最终用户）；再与合同抽取甲方弱交叉，能抽到且三方都不同才提示
+                contract_pa = _extract_party_a(text)
+                c_contract = _name_core(contract_pa)
+                if c_contract and c_contract not in (c_flow, c_end):
+                    results.append(CheckResult(
+                        "party_a_consistency", "warn",
+                        "流程甲方（浏览框）=「%s」、最终用户=「%s」，合同正文签约甲方=「%s」"
+                        "三者互不一致；请核对开票/回款/验收主体及授权链路"
+                        % (flow_pa, end_user, contract_pa),
+                        evidence="流程甲方=%s / 最终用户=%s / 合同甲方=%s"
+                                 % (flow_pa, end_user, contract_pa),
+                        source="form+contract_text"))
+                else:
+                    results.append(CheckResult(
+                        "party_a_consistency", "pass",
+                        "转售单流程甲方=签约中间商（≠最终用户），口径正常",
+                        evidence="甲方类型=%s；流程甲方=%s / 最终用户=%s"
+                                 % (_type_label, flow_pa, end_user),
+                        source="form"))
         else:
+            # 甲方类型缺失/未知：不臆测，转人工
             results.append(CheckResult(
-                "party_a_consistency", "pass", "流程甲方与合同签约甲方一致",
-                evidence="流程=%s / 合同=%s" % (flow_pa, contract_pa),
-                source="form+contract_text"))
-    elif flow_pa and not contract_pa:
-        results.append(CheckResult(
-            "party_a_consistency", "manual",
-            "合同原文未抽到签约甲方，无法比对流程甲方（转人工）",
-            evidence="流程甲方=%s；合同原文无「甲方：X」" % flow_pa,
-            source="contract_text"))
+                "party_a_consistency", "manual",
+                "甲方类型缺失，无法判定流程甲方（浏览框）=「%s」相对最终用户「%s」的填写口径（转人工）"
+                % (flow_pa, end_user),
+                evidence="流程甲方=%s / 最终用户=%s / 甲方类型=空" % (flow_pa, end_user),
+                source="form"))
 
     # L2-c2 流程分项 vs 合同标的服务名一致性（v1.7，G4：Rex 2026-12-04 890793 实批
     # 「如下服务未在概算/流程中，请补充」）。流程分项产品名（如「合规评估服务」）

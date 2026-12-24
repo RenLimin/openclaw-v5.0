@@ -21,7 +21,7 @@ F_END_USER = "field10433"          # 最终用户名称（文本）
 F_END_USER_OBJ = "field28137"      # 最终用户名称（浏览）——v1.25 纠错：原误用 field10873
 F_CONTRACT_PARTY_A = "field10430"  # 合同甲方（文本，757 表单默认空）
 F_CONTRACT_PARTY_A_BROWSE = "field10873"  # 合同甲方（浏览框）——v1.25 新增：流程选择的客户名称
-F_PARTY_TYPE = "field27999"      # 甲方类型（jflx，选择框；value "0"=直签 "2"=代理商）
+F_PARTY_TYPE = "field27999"      # 甲方类型（jflx，选择框；2026-12-24 实测 29 单：value "0"=直签 "1"=直销客户商务公司（转售） "2"=代理商）
 F_CONTRACT_NAME = "field10431"     # 合同名称
 F_ESTIMATE_NAME = "field26675"     # 销售合同概算名称（billid）
 F_ESTIMATE_FLOW = "field29422"     # 概算流程（requestid）

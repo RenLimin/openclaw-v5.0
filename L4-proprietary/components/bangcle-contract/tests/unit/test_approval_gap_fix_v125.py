@@ -24,34 +24,68 @@ def _form(rid, name, end_user, party_a, party_a_browse, party_type="2"):
     return f
 
 
-# ---------------- H1 流程甲方 vs 合同签约甲方（894564） ----------------
-def test_h1_party_a_mismatch_warn_for_agent():
-    """流程甲方浏览框=最终用户、合同签约方=另一主体、代理商 → warn。"""
-    f = _form("894564", "兴业研究加固合同", "兴业经济研究咨询股份有限公司",
-              "", "兴业经济研究咨询股份有限公司", "2")
-    text = "甲方： 上海网腾信息科技有限公司\n乙方：北京梆梆安全科技有限公司\n"
-    checks = run_fixed_checks(f, "body", text)
-    c = next(c for c in checks if c.check_id == "party_a_consistency")
-    assert c.level == "warn", c.message
-    assert "流程甲方" in c.message and "网腾" in c.message
-
-
-def test_h1_party_a_mismatch_block_for_direct():
-    """直签（party_type=0）流程甲方≠合同甲方 → block。"""
-    f = _form("X", "合同", "某最终用户有限公司", "",
-              "某其他公司有限公司", "0")
-    text = "甲方：某签约主体有限公司\n乙方：北京梆梆安全科技有限公司\n"
-    checks = run_fixed_checks(f, "body", text)
-    c = next(c for c in checks if c.check_id == "party_a_consistency")
-    assert c.level == "block", c.message
-
-
-def test_h1_party_a_consistent_pass():
-    f = _form("X", "合同", "某客户有限公司", "", "某客户有限公司", "2")
-    text = "甲方：某客户有限公司\n乙方：北京梆梆安全科技有限公司\n"
-    checks = run_fixed_checks(f, "body", text)
+# ---------------- H1 流程甲方填写口径（29 单统计数据驱动） ----------------
+def test_h1_direct_party_equals_end_user_pass():
+    """type=0 直签：流程甲方=最终用户 → pass（14/15 历史单正常形态）。"""
+    f = _form("894543", "上纬合同", "上纬新材料科技股份有限公司",
+              "", "上纬新材料科技股份有限公司", "0")
+    checks = run_fixed_checks(f, "body", "甲方：上纬新材料科技股份有限公司")
     c = next(c for c in checks if c.check_id == "party_a_consistency")
     assert c.level == "pass", c.message
+
+
+def test_h1_direct_party_differs_end_user_warn():
+    """type=0 直签但流程甲方≠最终用户 → warn。"""
+    f = _form("X", "合同", "某最终用户有限公司", "", "某其他公司有限公司", "0")
+    checks = run_fixed_checks(f, "body", "甲方：某签约主体有限公司")
+    c = next(c for c in checks if c.check_id == "party_a_consistency")
+    assert c.level == "warn", c.message
+
+
+def test_h1_agent_filled_end_user_warn():
+    """type=2 代理商却把流程甲方填成最终用户 → warn（894564 人工退回点）。"""
+    f = _form("894564", "兴业研究加固合同", "兴业经济研究咨询股份有限公司",
+              "", "兴业经济研究咨询股份有限公司", "2")
+    checks = run_fixed_checks(f, "body", "甲方： 上海网腾信息科技有限公司")
+    c = next(c for c in checks if c.check_id == "party_a_consistency")
+    assert c.level == "warn", c.message
+    assert "兴业经济研究咨询股份有限公司" in c.message and "代理商" in c.message
+
+
+def test_h1_reseller_business_company_type1_warn():
+    """type=1 直销客户商务公司（转售）填成最终用户 → warn（892442 形态，原代码漏判）。"""
+    f = _form("892442", "合同", "国能互通内蒙古网络科技有限公司",
+              "", "国能互通内蒙古网络科技有限公司", "1")
+    checks = run_fixed_checks(f, "body", "甲方：国能互通内蒙古网络科技有限公司")
+    c = next(c for c in checks if c.check_id == "party_a_consistency")
+    assert c.level == "warn", c.message
+    assert "商务公司" in c.message
+
+
+def test_h1_reseller_normal_pass():
+    """type=2 代理商、流程甲方=中间商≠最终用户，合同甲方与之一致 → pass（10/11 正常形态）。"""
+    f = _form("894589", "安恒加固", "华数传媒网络有限公司",
+              "", "杭州安恒信息技术股份有限公司", "2")
+    checks = run_fixed_checks(f, "body", "甲方：杭州安恒信息技术股份有限公司")
+    c = next(c for c in checks if c.check_id == "party_a_consistency")
+    assert c.level == "pass", c.message
+
+
+def test_h1_reseller_three_way_mismatch_warn():
+    """转售单流程甲方/最终用户/合同甲方三方互异 → warn（授权链路核对）。"""
+    f = _form("X", "合同", "某最终用户有限公司", "", "某代理商有限公司", "2")
+    checks = run_fixed_checks(f, "body", "甲方：某第三方签约有限公司")
+    c = next(c for c in checks if c.check_id == "party_a_consistency")
+    assert c.level == "warn", c.message
+    assert "三者互不一致" in c.message
+
+
+def test_h1_party_type_missing_manual():
+    """甲方类型缺失 → manual，不臆测。"""
+    f = _form("X", "合同", "某最终用户有限公司", "", "某主体有限公司", "")
+    checks = run_fixed_checks(f, "body", "甲方：某主体有限公司")
+    c = next(c for c in checks if c.check_id == "party_a_consistency")
+    assert c.level == "manual", c.message
 
 
 # ---------------- H2 验收邮箱裸域名占位（894543） ----------------
