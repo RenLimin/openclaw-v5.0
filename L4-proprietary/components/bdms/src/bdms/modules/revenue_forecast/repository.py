@@ -55,14 +55,52 @@ CREATE TABLE IF NOT EXISTS forecast_line (
     raw_due TEXT, due_date TEXT, dyn_category TEXT NOT NULL,
     amount_future REAL NOT NULL, dyn_in_plan INTEGER NOT NULL, dyn_counted REAL NOT NULL,
     source TEXT NOT NULL DEFAULT 'report',
-    UNIQUE(period, obligation_id)
+    bi_obligation_id TEXT, product_code TEXT, archive_month TEXT,
+    match_key TEXT, match_status TEXT, dyn_month INTEGER,
+    confidence TEXT, basis TEXT, human_review TEXT,
+    -- source 隔离 + 一条义务拆多月（时段法）不撞约束
+    UNIQUE(period, source, obligation_id, dyn_month)
 );
 CREATE INDEX IF NOT EXISTS idx_fl_cat ON forecast_line(period, dyn_category);
+CREATE INDEX IF NOT EXISTS idx_fl_source ON forecast_line(period, source);
+CREATE INDEX IF NOT EXISTS idx_fl_contract ON forecast_line(period, contract_no);
 CREATE TABLE IF NOT EXISTS forecast_monthly (
     period TEXT NOT NULL, basis TEXT NOT NULL,
     month TEXT NOT NULL, category_group TEXT NOT NULL DEFAULT 'all',
     amount REAL NOT NULL,
     PRIMARY KEY(period, basis, month, category_group)
+);
+CREATE TABLE IF NOT EXISTS forecast_line_note (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    period TEXT NOT NULL,
+    source TEXT NOT NULL,
+    obligation_id TEXT NOT NULL,
+    note TEXT,
+    created_by TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE(period, source, obligation_id)
+);
+CREATE TABLE IF NOT EXISTS forecast_suggestion (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    period TEXT NOT NULL,
+    source TEXT NOT NULL,
+    obligation_id TEXT NOT NULL,
+    suggestion TEXT,
+    reason TEXT,
+    action TEXT,
+    status TEXT NOT NULL DEFAULT 'suggested',
+    created_at TEXT NOT NULL,
+    UNIQUE(period, source, obligation_id)
+);
+CREATE TABLE IF NOT EXISTS forecast_summary_expect (
+    period TEXT PRIMARY KEY,
+    expect_new REAL NOT NULL DEFAULT 0,
+    expect_defer REAL NOT NULL DEFAULT 0,
+    expect_total REAL NOT NULL DEFAULT 0,
+    source_row_count INTEGER NOT NULL DEFAULT 0,
+    source_sheet TEXT NOT NULL DEFAULT '汇总',
+    created_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS forecast_totals (
     period TEXT PRIMARY KEY, forecast_year INTEGER,
@@ -109,9 +147,27 @@ class ForecastRepository:
 
     # ─── Schema ───
 
+    # supplement 扩展列（老库 ALTER 增量升级；新库已在 CREATE 内）
+    _SUPPLEMENT_COLS = (
+        ("bi_obligation_id", "TEXT"), ("product_code", "TEXT"),
+        ("archive_month", "TEXT"), ("match_key", "TEXT"),
+        ("match_status", "TEXT"), ("dyn_month", "INTEGER"),
+        ("confidence", "TEXT"), ("basis", "TEXT"),
+        ("human_review", "TEXT"),
+    )
+
     def ensure_schema(self) -> None:
-        """建四张表 + 索引。CREATE IF NOT EXISTS，连调幂等不报错。"""
+        """建四张表 + 索引 + supplement 扩展列幂等迁移。"""
         self._conn.executescript(_SCHEMA_SQL)
+        existing = {r[1] for r in self._conn.execute(
+            "PRAGMA table_info(forecast_line)")}
+        for col, decl in self._SUPPLEMENT_COLS:
+            if col not in existing:
+                self._conn.execute(
+                    f"ALTER TABLE forecast_line ADD COLUMN {col} {decl}")
+        # 老库 UNIQUE(period,obligation_id) 与 supplement 拆多月冲突；生产库已为
+        # 新约束（period,source,obligation_id,dyn_month），此处仅对缺失索引的库补
+        # 一个 source 范围索引，不重建表（重建风险大且生产已是目标态）。
         self._conn.commit()
 
     # ─── 写入 ───
@@ -159,8 +215,11 @@ class ForecastRepository:
                 ),
             )
 
-            # 3) 同期重算：清理旧明细三表后重插
-            conn.execute("DELETE FROM forecast_line WHERE period = ?", (period,))
+            # 3) 同期重算：只清理 report 明细（收窄 source，绝不误删 supplement）；
+            #    monthly/totals 为 report 汇总口径，合并视图实时从 line 聚合 supplement。
+            conn.execute(
+                "DELETE FROM forecast_line WHERE period = ? AND source = 'report'",
+                (period,))
             conn.execute("DELETE FROM forecast_monthly WHERE period = ?", (period,))
             conn.execute("DELETE FROM forecast_totals WHERE period = ?", (period,))
 
@@ -228,7 +287,343 @@ class ForecastRepository:
                 ),
             )
 
+    SUPPLEMENT_SOURCE = "ones_supplement"
+    ADJUST_SOURCE = "ones_adjust"
+
+    def save_supplement_result(
+        self,
+        period: str,
+        lines: Sequence,
+    ) -> dict:
+        """只写 source='ones_supplement' 明细，单事务 source 隔离，幂等。
+
+        见 save_source_result(period, lines, self.SUPPLEMENT_SOURCE)。
+        """
+        return self.save_source_result(period, lines, self.SUPPLEMENT_SOURCE)
+
+    def save_adjust_result(
+        self,
+        period: str,
+        lines: Sequence,
+    ) -> dict:
+        """只写 source='ones_adjust' 明细，单事务 source 隔离，幂等。
+
+        见 save_source_result(period, lines, self.ADJUST_SOURCE)。
+        """
+        return self.save_source_result(period, lines, self.ADJUST_SOURCE)
+
+    def save_source_result(
+        self,
+        period: str,
+        lines: Sequence,
+        source: str,
+    ) -> dict:
+        """通用 source 隔离持久化（supplement/adjust 共用），幂等。
+
+        - 只 DELETE period + 指定 source，绝不碰 report 行；
+        - 一条义务拆多月（dyn_month 不同）共存，依赖
+          UNIQUE(period, source, obligation_id, dyn_month)；
+        - 不写 forecast_monthly/totals（那两张表为 report 汇总口径），
+          合并预算由 get_combined_* 实时从 forecast_line 聚合。
+        lines: 鸭子类型行（只读属性），字段见 INSERT。
+        返回 {deleted, inserted, due_total, placeholder_total}。
+        """
+        if not period:
+            raise ValueError("period 不能为空")
+        records = []
+        for l in lines:
+            amt = float(getattr(l, "amount", 0.0))
+            # adjust 行 amount_future 存「被覆盖的财报原金额」，供调整后口径扣除
+            orig = getattr(l, "original_amount", None)
+            amt_future = float(orig) if orig is not None else amt
+            records.append((
+                period, getattr(l, "obligation_id", ""),
+                getattr(l, "bi_obligation_id", None) or getattr(l, "obligation_id", ""),
+                getattr(l, "contract_no", ""), getattr(l, "contract_name", ""),
+                None, None, getattr(l, "category_group", "新签"),
+                getattr(l, "revenue_method", ""), 0.0, 0.0, None, None,
+                getattr(l, "dyn_category", ""), amt_future,
+                1, amt, source,
+                getattr(l, "product_code", ""), period, None, None,
+                getattr(l, "dyn_month", None),
+                getattr(l, "confidence", ""), getattr(l, "basis", ""),
+                getattr(l, "human_review", None),
+            ))
+        conn = self._conn
+        with conn:
+            cur = conn.execute(
+                "DELETE FROM forecast_line WHERE period=? AND source=?",
+                (period, source))
+            deleted = cur.rowcount
+            conn.executemany(
+                """
+                INSERT INTO forecast_line
+                  (period, obligation_id, bi_obligation_id, contract_no, contract_name,
+                   customer, end_user, category_group, revenue_method,
+                   locked_year, actual_ytd, raw_due, due_date, dyn_category,
+                   amount_future, dyn_in_plan, dyn_counted, source,
+                   product_code, archive_month, match_key, match_status,
+                   dyn_month, confidence, basis, human_review)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                """,
+                records,
+            )
+        agg = self._supplement_aggregates(period, source)
+        return {"deleted": deleted, "inserted": len(records), **agg}
+
+    def _supplement_aggregates(self, period: str, source: Optional[str] = None) -> dict:
+        src = source or self.SUPPLEMENT_SOURCE
+        row = self._conn.execute(
+            """
+            SELECT
+              COALESCE(SUM(CASE WHEN dyn_category='DUE_2026'
+                                THEN dyn_counted ELSE 0 END),0) AS due,
+              COALESCE(SUM(CASE WHEN dyn_category='DUE_2026' AND dyn_month IS NOT NULL
+                                THEN dyn_counted ELSE 0 END),0) AS due_monthly,
+              COALESCE(SUM(CASE WHEN dyn_category<>'DUE_2026'
+                                THEN dyn_counted ELSE 0 END),0) AS placeholder,
+              COUNT(*) AS n
+            FROM forecast_line
+            WHERE period=? AND source=?
+            """,
+            (period, src),
+        ).fetchone()
+        return {
+            "supplement_due_total": row["due"],
+            "supplement_placeholder_total": row["placeholder"],
+            "line_count": row["n"],
+        }
+
+    # ─── 合并预算（report + ones_supplement），实时聚合，零写入 ───
+
+    def contract_revenue_methods(self, period: str) -> dict:
+        """B 组优先级1：从 report 行按合同聚合「收入确认方法」。
+
+        - 每行方法串可能含多个「时段法/时点法」（顿号拼接）；
+        - 合同内所有行方法**统一**（且单行不含混合）→ 返回该方法；
+        - 合同内混合 / 单行自相矛盾 / 缺失 → 不入 dict（不覆盖 ONES 判定）。
+        report 无 product_code，只能合同级匹配。
+        """
+        rows = self._conn.execute(
+            """
+            SELECT contract_no, revenue_method
+            FROM forecast_line
+            WHERE period=? AND source='report' AND contract_no IS NOT NULL
+            """,
+            (period,),
+        ).fetchall()
+        by_contract: dict[str, set] = {}
+        for r in rows:
+            text = r["revenue_method"] or ""
+            has_period = "时段法" in text
+            has_point = "时点法" in text
+            if has_period and has_point:
+                by_contract.setdefault(r["contract_no"], set()).update(
+                    {"时段法", "时点法"})  # 单行混合 → 强制不一致
+            elif has_period:
+                by_contract.setdefault(r["contract_no"], set()).add("时段法")
+            elif has_point:
+                by_contract.setdefault(r["contract_no"], set()).add("时点法")
+        return {ht: next(iter(v)) for ht, v in by_contract.items() if len(v) == 1}
+
+    def supplement_monthly(self, period: str) -> dict:
+        """supplement DUE_2026 按 dyn_month 聚合，返回 {"01".."12": amt}。"""
+        out = {mk: 0.0 for mk in MONTH_KEYS}
+        rows = self._conn.execute(
+            """
+            SELECT dyn_month, SUM(dyn_counted) AS amt
+            FROM forecast_line
+            WHERE period=? AND source=? AND dyn_category='DUE_2026'
+              AND dyn_month BETWEEN 1 AND 12
+            GROUP BY dyn_month
+            """,
+            (period, self.SUPPLEMENT_SOURCE),
+        ).fetchall()
+        for r in rows:
+            out[f"{int(r['dyn_month']):02d}"] = float(r["amt"] or 0.0)
+        return out
+
+    def supplement_pipeline(self, period: str) -> float:
+        """supplement 占位（IN_PIPELINE/PENDING_REVERSE 等非 DUE）合计。"""
+        row = self._conn.execute(
+            """
+            SELECT COALESCE(SUM(dyn_counted),0) AS p
+            FROM forecast_line
+            WHERE period=? AND source=? AND dyn_category<>'DUE_2026'
+            """,
+            (period, self.SUPPLEMENT_SOURCE),
+        ).fetchone()
+        return float(row["p"] or 0.0)
+
+    def get_combined_dynamic_monthly(self, period: str) -> dict:
+        """合并动态逐月 = report dynamic_due + supplement DUE_2026；
+        pipeline = report pipeline + supplement 占位。零写入。
+        """
+        report_m = self.get_monthly(period, BASIS_DYNAMIC_DUE)
+        sup_m = self.supplement_monthly(period)
+        months = {mk: report_m.get(mk, 0.0) + sup_m.get(mk, 0.0)
+                  for mk in MONTH_KEYS}
+        report_pipe = self.get_monthly(period, BASIS_PIPELINE)["pipeline"]
+        sup_pipe = self.supplement_pipeline(period)
+
+        # ─── 调整后合并逐月（v1.7 覆盖层 source='ones_adjust'）───
+        # 被覆盖原额按「对应 report 行的原 dyn_month」归集（adjust 行只存金额不存原月，
+        # 用 obligation_id join report 反查）。
+        # report 引擎按 due_date 归月（report 行 dyn_month 可能为 NULL），
+        # 故被覆盖原额按 report 行 due_date（兜底 raw_due）的月份归集。
+        orig_rows = self._conn.execute(
+            """
+            SELECT
+              CAST(COALESCE(SUBSTR(rp.due_date,6,2), SUBSTR(rp.raw_due,6,2)) AS INT) AS om,
+              COALESCE(SUM(a.amount_future),0) AS amt
+            FROM forecast_line a
+            JOIN forecast_line rp
+              ON rp.period=a.period AND rp.source='report'
+             AND rp.obligation_id=a.obligation_id
+            WHERE a.period=? AND a.source='ones_adjust'
+              AND CAST(COALESCE(SUBSTR(rp.due_date,6,2), SUBSTR(rp.raw_due,6,2)) AS INT)
+                  BETWEEN 1 AND 12
+            GROUP BY om
+            """,
+            (period,),
+        ).fetchall()
+        orig_by_month = {f"{int(r['om']):02d}": float(r["amt"] or 0.0) for r in orig_rows}
+        # 调整行调整后 DUE 按「新 dyn_month」归集
+        adj_rows = self._conn.execute(
+            """
+            SELECT dyn_month AS nm, COALESCE(SUM(dyn_counted),0) AS amt
+            FROM forecast_line
+            WHERE period=? AND source='ones_adjust' AND dyn_category='DUE_2026'
+              AND dyn_month BETWEEN 1 AND 12
+            GROUP BY dyn_month
+            """,
+            (period,),
+        ).fetchall()
+        adj_due_by_month = {f"{int(r['nm']):02d}": float(r["amt"] or 0.0) for r in adj_rows}
+        # 调整行移出/红冲（非 DUE）的金额
+        adj_nondue = self._conn.execute(
+            """
+            SELECT
+              COALESCE(SUM(CASE WHEN dyn_category='IN_PIPELINE' THEN dyn_counted ELSE 0 END),0) AS moved,
+              COALESCE(SUM(CASE WHEN dyn_category='PENDING_REVERSE' THEN dyn_counted ELSE 0 END),0) AS rev
+            FROM forecast_line WHERE period=? AND source='ones_adjust'
+            """,
+            (period,),
+        ).fetchone()
+        adjusted_months = {
+            mk: months.get(mk, 0.0) - orig_by_month.get(mk, 0.0)
+            + adj_due_by_month.get(mk, 0.0)
+            for mk in MONTH_KEYS
+        }
+        adjusted_pipeline = (
+            report_pipe + sup_pipe
+            + float(adj_nondue["moved"] or 0.0)
+            + float(adj_nondue["rev"] or 0.0)
+        )
+        return {
+            "period": period,
+            "months": months,
+            "pipeline": report_pipe + sup_pipe,
+            "report_pipeline": report_pipe,
+            "supplement_pipeline": sup_pipe,
+            "supplement_due_total": sum(sup_m.values()),
+            "combined_due_total": sum(months.values()),
+            # 调整后合并（财报为基 + ONES 补充 + ONES 调整覆盖层）
+            "adjusted_months": adjusted_months,
+            "adjusted_pipeline": adjusted_pipeline,
+            "adjusted_due_total": sum(adjusted_months.values()),
+            "adjusted_moved_pipeline": float(adj_nondue["moved"] or 0.0),
+            "adjusted_reverse": float(adj_nondue["rev"] or 0.0),
+        }
+
+    def get_combined_overview(self, period: str) -> dict:
+        """report / supplement / 合并 / 调整后 四口径总览（动态确收 DUE + pipeline）。
+
+        report 口径取自 forecast_totals（财报原始）；supplement 与合并实时聚合；
+        adjust（source='ones_adjust'，v1.7）为财报覆盖层：按 ONES 预估交付日期与
+        异常备注调整预计可确收金额，不改任何 report 行。
+        """
+        totals = self.get_totals(period)
+        if totals is None:
+            return None
+        sup = self._supplement_aggregates(period)
+        adj = self._supplement_aggregates(period, self.ADJUST_SOURCE)
+        comb_m = self.get_combined_dynamic_monthly(period)
+        report_due_total = (totals["dynamic_total"] or 0.0) - (
+            totals["dynamic_pipeline"] or 0.0)
+        # 调整后财报 DUE = 财报 DUE + 调整行净额（调整行 amount 已含取消归0/移桶）
+        # 调整行 DUE 部分（dyn_category=DUE_2026 且金额>0）并入；PENDING_REVERSE 为红冲。
+        adj_due = self._conn.execute(
+            """
+            SELECT
+              COALESCE(SUM(CASE WHEN dyn_category='DUE_2026'
+                                THEN dyn_counted ELSE 0 END),0),
+              COALESCE(SUM(CASE WHEN dyn_category='PENDING_REVERSE'
+                                THEN dyn_counted ELSE 0 END),0),
+              COALESCE(SUM(CASE WHEN dyn_category='IN_PIPELINE'
+                                THEN dyn_counted ELSE 0 END),0)
+            FROM forecast_line
+            WHERE period=? AND source=?
+            """,
+            (period, self.ADJUST_SOURCE),
+        ).fetchone()
+        adj_due_amt, adj_rev, adj_pipe = adj_due[0], adj_due[1], adj_due[2]
+        # 被覆盖的财报原金额（adjust 行 amount_future）
+        adj_original = self._conn.execute(
+            "SELECT COALESCE(SUM(amount_future),0) FROM forecast_line "
+            "WHERE period=? AND source=?",
+            (period, self.ADJUST_SOURCE),
+        ).fetchone()[0]
+        # 调整后 DUE = 财报 DUE − 被覆盖原金额 + 调整行 DUE 部分
+        # （跨年/取消行的原金额从 DUE 移出；重排行的 DUE 金额保留）
+        report_due_adjusted = report_due_total - adj_original + adj_due_amt
+        # 调整后 pipeline = 财报 pipeline + 移出(IN_PIPELINE) + 红冲(PENDING_REVERSE)
+        pipeline_adjusted = (totals["dynamic_pipeline"] or 0.0) + adj_pipe + adj_rev
+        return {
+            "period": period,
+            "forecast_year": totals.get("forecast_year"),
+            "report": {
+                "locked": totals["locked_total"],
+                "dynamic_total": totals["dynamic_total"],
+                "dynamic_due": report_due_total,
+                "pipeline": totals["dynamic_pipeline"],
+                "actual": totals["actual_ytd"],
+            },
+            "supplement": {
+                "due": sup["supplement_due_total"],
+                "placeholder": sup["supplement_placeholder_total"],
+                "line_count": sup["line_count"],
+            },
+            "adjust": {
+                "due": adj["supplement_due_total"],
+                "placeholder": adj["supplement_placeholder_total"],
+                "line_count": adj["line_count"],
+                "canceled": adj_rev,       # 取消/红冲金额（PENDING_REVERSE）
+                "moved_pipeline": adj_pipe,  # 跨年移出金额（IN_PIPELINE）
+            },
+            "combined": {
+                "dynamic_due": comb_m["combined_due_total"],
+                "pipeline": comb_m["pipeline"],
+                "dynamic_total": comb_m["combined_due_total"] + comb_m["pipeline"],
+            },
+            "combined_adjusted": {
+                "dynamic_due": report_due_adjusted + sup["supplement_due_total"],
+                "pipeline": pipeline_adjusted + sup["supplement_placeholder_total"],
+                "dynamic_total": (
+                    report_due_adjusted + sup["supplement_due_total"]
+                    + pipeline_adjusted + sup["supplement_placeholder_total"]
+                ),
+            },
+        }
+
     # ─── 查询：period ───
+
+    def get_period(self, period: str) -> Optional[dict]:
+        """返回指定 period 行（forecast_period，含 actual_ytd 权威值）。"""
+        row = self._conn.execute(
+            "SELECT * FROM forecast_period WHERE period = ?", (period,)
+        ).fetchone()
+        return dict(row) if row else None
 
     def get_current_period(self) -> Optional[dict]:
         """返回当前 period 行；无 current 返回 None。"""
@@ -286,17 +681,23 @@ class ForecastRepository:
         in_plan: Optional[bool] = None,
         page: int = 1,
         page_size: int = 20,
+        source: Optional[str] = DEFAULT_SOURCE,
     ) -> dict:
         """明细分页查询，返回 {"total": int, "items": [dict, ...]}。
 
         - category：按 dyn_category 精确过滤（十类标签）；
         - in_plan：True/False 按 dyn_in_plan 过滤；
+        - source：默认 'report'（财报口径，避免 supplement 污染旧导出）；
+          传 None 取全部来源、传 'ones_supplement' 取补充行；
         - page 从 1 起；按 obligation_id 稳定排序。
         """
         page = max(int(page), 1)
         page_size = max(int(page_size), 1)
         where = ["period = ?"]
         params: list = [period]
+        if source is not None:
+            where.append("source = ?")
+            params.append(source)
         if category is not None:
             where.append("dyn_category = ?")
             params.append(category)
@@ -317,6 +718,71 @@ class ForecastRepository:
         ).fetchall()
         items = [self._line_to_dict(r) for r in rows]
         return {"total": total, "items": items}
+
+    # ─── 明细备注 + AI 建议（owner 2026-12-24：人机互动，备注不改金额） ───
+
+    def upsert_note(self, period: str, source: str, obligation_id: str,
+                    note: str, created_by: str = "local") -> dict:
+        """备注幂等 upsert（按 period+source+obligation_id）。"""
+        self._conn.execute(
+            """INSERT INTO forecast_line_note
+               (period, source, obligation_id, note, created_by, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, datetime('now','localtime'), datetime('now','localtime'))
+               ON CONFLICT(period, source, obligation_id) DO UPDATE SET
+               note=excluded.note, updated_at=datetime('now','localtime')""",
+            (period, source, obligation_id, note, created_by),
+        )
+        self._conn.commit()
+        return {"period": period, "source": source, "obligation_id": obligation_id, "note": note}
+
+    def list_notes(self, period: str, source: Optional[str] = None) -> list[dict]:
+        """该账期全部备注（可筛选 source）。"""
+        if source:
+            rows = self._conn.execute(
+                "SELECT * FROM forecast_line_note WHERE period=? AND source=? ORDER BY updated_at DESC",
+                (period, source),
+            ).fetchall()
+        else:
+            rows = self._conn.execute(
+                "SELECT * FROM forecast_line_note WHERE period=? ORDER BY updated_at DESC", (period,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def save_suggestion(self, period: str, source: str, obligation_id: str,
+                        suggestion: str, reason: str, action: str) -> dict:
+        """AI 建议落库（status=suggested，默认不自动应用）。"""
+        self._conn.execute(
+            """INSERT INTO forecast_suggestion
+               (period, source, obligation_id, suggestion, reason, action, status, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, 'suggested', datetime('now','localtime'))
+               ON CONFLICT(period, source, obligation_id) DO UPDATE SET
+               suggestion=excluded.suggestion, reason=excluded.reason,
+               action=excluded.action, status='suggested', created_at=datetime('now','localtime')""",
+            (period, source, obligation_id, suggestion, reason, action),
+        )
+        self._conn.commit()
+        return {"period": period, "source": source, "obligation_id": obligation_id,
+                "suggestion": suggestion, "action": action, "status": "suggested"}
+
+    def apply_suggestion(self, period: str, source: str, obligation_id: str,
+                         accept: bool) -> dict:
+        """采纳/忽略 AI 建议（只更新状态，不自动改 forecast_line 金额）。"""
+        status = "applied" if accept else "rejected"
+        self._conn.execute(
+            "UPDATE forecast_suggestion SET status=? WHERE period=? AND source=? AND obligation_id=?",
+            (status, period, source, obligation_id),
+        )
+        self._conn.commit()
+        return {"period": period, "source": source, "obligation_id": obligation_id, "status": status}
+
+    def all_lines_for_fivepart(self, period: str) -> list[dict]:
+        """五段式聚合取数：取该账期全部 forecast_line 行（含 report/supplement/adjust）。"""
+        rows = self._conn.execute(
+            "SELECT category_group, actual_ytd, locked_year, dyn_counted, "
+            "amount_future, source, human_review FROM forecast_line WHERE period = ?",
+            (period,),
+        ).fetchall()
+        return [dict(r) for r in rows]
 
     @staticmethod
     def _line_to_dict(row: sqlite3.Row) -> dict:

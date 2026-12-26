@@ -11,7 +11,7 @@
 from pathlib import Path
 from typing import Any, Optional
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
@@ -590,6 +590,217 @@ async def forecast_lines(
         )
     except ForecastServiceError as e:
         raise HTTPException(400, str(e))
+
+
+@router.post("/forecast/repredict")
+async def forecast_repredict(request: Request, payload: dict = None):
+    """预测 / 重新预测：用已落盘财报 + 最新 ONES 全量重跑补充与调整覆盖层。
+
+    本机限制：写操作仅允许 127.0.0.1（owner 2026-12-24：变更仅本机）。
+    """
+    client = request.client.host if request.client else None
+    if client not in ("127.0.0.1", "::1", "localhost"):
+        raise HTTPException(403, "变更仅允许本机（127.0.0.1）操作")
+    from bdms.modules.revenue_forecast.service import (
+        ForecastService, ForecastServiceError,
+    )
+    period = (payload or {}).get("period")
+    try:
+        return ForecastService().repredict(period)
+    except ForecastServiceError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.get("/forecast/notes")
+async def forecast_notes(period: Optional[str] = None, source: Optional[str] = None):
+    """读明细备注（只读，不限本机）。"""
+    from bdms.modules.revenue_forecast.service import ForecastService, ForecastServiceError
+    try:
+        return ForecastService().list_notes(period, source)
+    except ForecastServiceError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.post("/forecast/notes")
+async def forecast_note_save(request: Request, payload: dict):
+    """保存明细备注（写操作，仅本机）。payload: {period, source, obligation_id, note}"""
+    client = request.client.host if request.client else None
+    if client not in ("127.0.0.1", "::1", "localhost"):
+        raise HTTPException(403, "变更仅允许本机（127.0.0.1）操作")
+    from bdms.modules.revenue_forecast.service import ForecastService, ForecastServiceError
+    try:
+        return ForecastService().upsert_note(
+            payload.get("period"), payload.get("source", "report"),
+            payload.get("obligation_id"), payload.get("note", ""))
+    except ForecastServiceError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.post("/forecast/ai-suggest")
+async def forecast_ai_suggest(request: Request, payload: dict):
+    """AI 建议（写操作，仅本机）：对单行明细生成重排/移出/终止建议，只建议不自动应用。"""
+    client = request.client.host if request.client else None
+    if client not in ("127.0.0.1", "::1", "localhost"):
+        raise HTTPException(403, "变更仅允许本机（127.0.0.1）操作")
+    from bdms.modules.revenue_forecast.service import ForecastService, ForecastServiceError
+    try:
+        return ForecastService().ai_suggest(
+            payload.get("period"), payload.get("source", "report"),
+            payload.get("obligation_id"), payload.get("question", ""))
+    except ForecastServiceError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.post("/forecast/ai-apply")
+async def forecast_ai_apply(request: Request, payload: dict):
+    """采纳/忽略 AI 建议（写操作，仅本机）。payload: {period, source, obligation_id, accept}"""
+    client = request.client.host if request.client else None
+    if client not in ("127.0.0.1", "::1", "localhost"):
+        raise HTTPException(403, "变更仅允许本机（127.0.0.1）操作")
+    from bdms.modules.revenue_forecast.service import ForecastService, ForecastServiceError
+    try:
+        return ForecastService().apply_suggestion(
+            payload.get("period"), payload.get("source", "report"),
+            payload.get("obligation_id"), bool(payload.get("accept")))
+    except ForecastServiceError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.post("/forecast/ai-chat")
+async def forecast_ai_chat(request: Request, payload: dict):
+    """BDMS 内置 AI 对话（答疑，只读；变更类操作仅本机）。
+
+    规则引擎答疑：基于该账期已落盘数据回答口径/调整/明细类问题。
+    如需模型推理可在此接入 model-scheduling（当前先规则引擎，可审计）。
+    """
+    from bdms.modules.revenue_forecast.service import ForecastService, ForecastServiceError
+    try:
+        return ForecastService().ai_chat(
+            payload.get("period"), payload.get("question", ""))
+    except ForecastServiceError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.get("/forecast/fivepart")
+async def forecast_fivepart(period: Optional[str] = None):
+    """五段式确认收入预算总览（①财报已确收 ②财报预计确收 ③已确收调整 ④预计确收调整 ⑤ONES预计确收）。"""
+    from bdms.modules.revenue_forecast.service import (
+        ForecastService, ForecastServiceError,
+    )
+    try:
+        return ForecastService().get_fivepart_overview(period)
+    except ForecastServiceError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.get("/forecast/expect-detail")
+async def forecast_expect_detail(period: Optional[str] = None):
+    """②财报预计确收穿透明细（预算执行表合同级原始行，同源可查）。"""
+    from bdms.modules.revenue_forecast.service import (
+        ForecastService, ForecastServiceError,
+    )
+    try:
+        return ForecastService().get_expect_detail(period)
+    except ForecastServiceError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.get("/forecast/actual-adj-detail")
+async def forecast_actual_adj_detail(period: Optional[str] = None):
+    """③ONES调整-已确收 穿透（财报 AR 终止/消失明细为主，全自动）。"""
+    from bdms.modules.revenue_forecast.service import (
+        ForecastService, ForecastServiceError,
+    )
+    try:
+        return ForecastService().get_actual_adj_detail(period)
+    except ForecastServiceError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.get("/forecast/combined-overview")
+async def forecast_combined_overview(period: Optional[str] = None):
+    """合并预算总览（财报 report + ONES ones_supplement）。"""
+    from bdms.modules.revenue_forecast.service import (
+        ForecastService, ForecastServiceError,
+    )
+    try:
+        return ForecastService().get_combined_overview(period)
+    except ForecastServiceError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.get("/forecast/combined-monthly")
+async def forecast_combined_monthly(period: Optional[str] = None):
+    """合并动态逐月（财报 DUE + ONES 补充 DUE + 合并 pipeline）。"""
+    from bdms.modules.revenue_forecast.service import (
+        ForecastService, ForecastServiceError,
+    )
+    try:
+        return ForecastService().get_combined_monthly(period)
+    except ForecastServiceError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.get("/forecast/supplement-lines")
+async def forecast_supplement_lines(
+    period: Optional[str] = None,
+    source: str = "ones_supplement",
+    page: int = 1,
+    page_size: int = 100,
+):
+    """ONES 补充/调整明细（source 过滤：ones_supplement / ones_adjust，分页）。"""
+    from bdms.modules.revenue_forecast.service import (
+        ForecastService, ForecastServiceError,
+    )
+    if source not in ("ones_supplement", "ones_adjust"):
+        raise HTTPException(400, "source 仅支持 ones_supplement / ones_adjust")
+    try:
+        period_resolved = ForecastService()._require_period(period)
+        return ForecastService().get_lines(
+            period_resolved, source=source,
+            page=page, page_size=page_size)
+    except ForecastServiceError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.get("/forecast/combined-export")
+async def forecast_combined_export(period: Optional[str] = None):
+    """导出合并确认收入预算 Excel（4 sheet：汇总/逐月/ONES明细/人工红冲）。"""
+    from bdms.modules.revenue_forecast.service import (
+        ForecastService, ForecastServiceError,
+    )
+    from bdms.modules.revenue_forecast.combined_exporter import CombinedBudgetExporter
+    from bdms.core.paths import DB_PATH
+    from bdms.modules.revenue_forecast.repository import ForecastRepository
+    try:
+        if period:
+            resolved = _db.normalize_month(period)
+        else:
+            repo = ForecastRepository(DB_PATH)
+            try:
+                repo.ensure_schema()
+                current = repo.get_current_period()
+            finally:
+                repo.close()
+            if current is None:
+                raise ForecastServiceError("未指定 period 且当前无生效账期")
+            resolved = current["period"]
+        repo = ForecastRepository(DB_PATH)
+        try:
+            repo.ensure_schema()
+            if repo.get_totals(resolved) is None:
+                raise ForecastServiceError(
+                    f"账期 {resolved} 不存在，请先上传财报")
+        finally:
+            repo.close()
+        path = CombinedBudgetExporter(DB_PATH).export(resolved)
+    except ForecastServiceError as e:
+        raise HTTPException(400, str(e))
+    except Exception as e:
+        raise HTTPException(500, f"合并导出失败: {e}")
+    return FileResponse(
+        path, filename=f"确认收入预算_{resolved}_财报+ONES.xlsx",
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
 
 @router.get("/forecast/provider-status")

@@ -46,8 +46,9 @@ TITLE_METHOD: dict[str, str] = {
 }
 
 LTYPE_METHOD: dict[str, str] = {
-    "1": METHOD_TIME,       # 分次服务：每次交付时点
-    "2": METHOD_TIME,       # 不可分次服务：交付时点
+    "1": METHOD_TIME,       # 分次服务：很短时间内完成并按次交付/计算 → 时点
+    "2": METHOD_PERIOD,     # 不可分次服务：服务在一段时间内持续进行 → 时段
+                           # （owner 2026-12-23 B 组规则：不可分次=持续=时段法）
     "4": METHOD_PERIOD,     # 软件公有云：时段
     "5": METHOD_PERIOD,     # 软件年授权：时段
     "9": METHOD_PERIOD,     # 外采服务：时段
@@ -56,6 +57,25 @@ LTYPE_METHOD: dict[str, str] = {
 # 软件产品（非公有云）= 年授权/永久授权/软硬一体 且编码非 SAAS
 SOFTWARE_PRODUCT_CATEGORIES = {"11", "12", "13"}
 SAAS_MARK_RE = re.compile(r"SAAS|公有云|云版|云软件", re.IGNORECASE)
+
+# B 组第三层：财报与 ONES 均无信号时，按产品/服务描述关键词推断（low，必进人工）。
+# 仅当前瞻兜底；真实数据无键触发。命中也只 low 置信，财务复核后才作数。
+_DESC_PERIOD_KW = ("维保", "运维", "运营", "订阅", "评估", "测评", "检测",
+                   "咨询", "实施", "服务", "支持", "驻场", "培训", "续费")
+_DESC_TIME_KW = ("软件", "许可", "授权", "部署", "买断", "永久", "交付物", "硬件", "设备")
+
+
+def _description_method(title: str, product_code: str = "") -> str:
+    """从产品/服务描述推断收入方法；无明确关键词返回空串。
+
+    优先识别持续服务关键词（时段法），其次识别软件/许可/硬件交付（时点法）。
+    """
+    text = f"{title or ''} {product_code or ''}"
+    if any(k in text for k in _DESC_PERIOD_KW):
+        return METHOD_PERIOD
+    if any(k in text for k in _DESC_TIME_KW):
+        return METHOD_TIME
+    return ""
 MAINT_MARK_RE = re.compile(r"维保|保修|质保|运维支持")
 FRACTION_RE = re.compile(r"【服务\s*(\d+)\s*/\s*(\d+)\s*】")
 PERCENT_RE = re.compile(r"【[^】]*?(\d+(?:\.\d+)?)\s*%[^】]*?】")
@@ -103,6 +123,7 @@ class Obligation:
     service_start: str
     service_end: str
     est_deliver: str
+    est_deliver_reported: str = ""   # 原「预估交付完成日期」字段，缺失提示用
     amount: float = 0.0
     revenue_method: Optional[str] = None
     confidence: str = ""       # high / med / low / unknown
@@ -261,6 +282,55 @@ def allocate_zero_components_with_review(
     return out, review
 
 
+# ─── 合同级 SSP 重分（owner 2026-12-23 确认，对齐财报口径）───
+#
+# 规则（owner Limin Ren 2026-12-23）：
+#   - 合同分项存在 0 金额分项 → 按 SSP 相对比例把「签约金额」全合同重排，
+#     合计与「签约金额」一致；
+#   - 合同分项无 0 金额分项 → 按「分项签约总金额」为准（不重排）；
+#   - 合同编号含 ZZ = 终止协议（金额为负，无 0 分项）→ 按分项负金额红冲；
+#   - 合同编号含 BC = 补充协议，可能 0 金额 → 按上述规则处理；框架合同同理。
+# 说明：SSP=0 的可观察项（如「其他（非梆梆服务）」）保留其合同价、不参与
+#   SSP 池；剩余对价在有 SSP 的组件间按比例分配。
+
+def reallocate_by_ssp(
+    agg: dict[tuple[str, str], float],
+    items: Sequence[ItemRow],
+) -> dict[tuple[str, str], float]:
+    """合同级 SSP 重分：含 0 元分项的正数合同按 SSP 重排，合计对齐签约金额。
+
+    返回新的 (合同,产品编码) → 金额 表；未触发重分的合同金额保持不变。
+    """
+    by_contract: dict[str, list[ItemRow]] = {}
+    for it in items:
+        if it.contract_no and it.subkey:          # 忽略空 subkey 占位行
+            by_contract.setdefault(it.contract_no, []).append(it)
+    out = dict(agg)
+    for ht, rows in by_contract.items():
+        total = _f(rows[0].contract_total) if rows else 0.0
+        if total <= 0:
+            continue                              # 0 元/负额合同：不重分
+        zero_rows = [r for r in rows if _f(r.item_amount) == 0 and r.product_code]
+        if not zero_rows:
+            continue                              # 无 0 元分项：按分项金额为准
+        ssp_pool = sum(_f(r.list_price) * _f(r.qty) for r in rows
+                       if _f(r.list_price) * _f(r.qty) > 0)
+        fixed = sum(_f(r.item_amount) for r in rows
+                    if _f(r.list_price) * _f(r.qty) <= 0)   # SSP=0 项保留原价
+        pool = total - fixed                       # 参与 SSP 重分的对价
+        if ssp_pool <= 0:
+            continue                              # 无 SSP 无法分摊
+        for r in rows:
+            if not r.product_code:
+                continue
+            ssp = _f(r.list_price) * _f(r.qty)
+            new_amt = _f(r.item_amount) if ssp <= 0 else pool * ssp / ssp_pool
+            key = (ht, r.product_code)
+            # 同编码多行：在既有汇总值上按行替换，保持与 aggregate_items 口径一致
+            out[key] = out.get(key, 0.0) - _f(r.item_amount) + new_amt
+    return out
+
+
 # ─── 收入方法判定 ───
 
 def classify_obligations(
@@ -296,22 +366,35 @@ def classify_with_review(
     review: list[tuple[str, str]] = []
     for o in obligations:
         key = (o.contract_no, o.product_code)
-        if agg.get(key, 0.0) <= 0:
+        if agg.get(key, 0.0) == 0:          # 负金额（ZZ 终止协议）视为有金额，放行
             review.append(key)
             out.append(_replace(o, amount=0.0, confidence="low",
                                 basis="金额缺失(0)，fail-closed"))
             continue
         ltype_method = LTYPE_METHOD.get(_ltype_code(o.ltype), "")
         cat_method = CONTRACT_CATEGORY_METHOD.get(category_code.strip(), "")
+        hist_method = (history_methods.get(o.contract_no) or "").strip()
         # 软件产品（非公有云）且含维保成分 → 95/5
         is_software = (
             category_code.strip() in SOFTWARE_PRODUCT_CATEGORIES
             and not SAAS_MARK_RE.search(o.product_code or "")
         )
-        if ltype_method and cat_method and ltype_method != cat_method:
-            # 冲突 → ONES 履约类型优先，标记人工复核（软件产品冲突同样进人工）
-            method, conf, basis = ltype_method, "low", f"冲突:类别{cat_method}→取履约{ltype_method}"
-            review.append((o.contract_no, o.product_code))
+        # B 组优先级（owner 2026-12-23）：
+        #   1. 财报已存在 → 用财报收入确认方法（合同级，report 无产品编码）
+        #   2. 财报无 → ONES 履约类型（1 分次=时点 / 2 不可分次=时段）
+        #   3. 仍无 → 合同类别 / 产品服务描述推断（会计原则兜底）
+        if hist_method:
+            # 财报方法为最高权威（可能是「时段法、时点法」组合 → 取首个明确词）
+            m0 = "时段法" if "时段法" in hist_method else ("时点法" if "时点法" in hist_method else "")
+            if m0:
+                method, conf, basis = m0, "high", f"财报已存在:方法={hist_method}"
+            else:
+                method, conf, basis = ltype_method or cat_method, "low", f"财报方法异常:{hist_method}"
+                review.append((o.contract_no, o.product_code))
+        elif ltype_method and cat_method and ltype_method != cat_method:
+            # 冲突 → ONES 履约类型优先（owner B 组规则2：ONES 履约类型是明确信号，
+            # 财报无时才落到类别/产品推断；此处 ltype 明确即采用，不再降级进人工）
+            method, conf, basis = ltype_method, "high", f"ONES履约类型:{_ltype_code(o.ltype)}→{ltype_method}(类别{cat_method}冲突,取履约)"
         elif is_software:
             # 软件产品（非公有云）→ 95/5 政策（交付 95% + 维保 5%）
             method, conf, basis = SOFTWARE_PRODUCT_955, "high", "软件产品95/5"
@@ -325,10 +408,17 @@ def classify_with_review(
             # 软件产品（非公有云）无冲突信号 → 95/5 政策
             method, conf, basis = SOFTWARE_PRODUCT_955, "med", "软件产品95/5（类别推断）"
         else:
-            method, conf, basis = "", "unknown", "无信号"
+            # 第三层：财报/ONES/类别均无信号 → 产品服务描述关键词推断（low，进人工）
+            desc_m = _description_method(o.title, o.product_code)
+            if desc_m:
+                method, conf, basis = desc_m, "low", f"产品描述推断:{desc_m}(财报/ONES无信号,需人工复核)"
+            else:
+                method, conf, basis = "", "unknown", "无信号"
             review.append((o.contract_no, o.product_code))
+        # amount 优先保留义务自身值（C 组分摊后子义务=1/N）；仅金额缺失(0)时兜底取 agg
+        amt = o.amount if o.amount else agg.get((o.contract_no, o.product_code), 0.0)
         out.append(_replace(o, revenue_method=method, confidence=conf, basis=basis,
-                            amount=agg.get((o.contract_no, o.product_code), 0.0)))
+                            amount=amt))
     return out, review
 
 
@@ -362,14 +452,19 @@ def split_multi_sub_obligations(
     agg: dict[tuple[str, str], float],
     category_code: str = "",
 ) -> list[Obligation]:
-    """把共享一个 (合同,编码) 金额的多条子义务**去重为单条**（金额只计一次）。
+    """把共享一个 (合同,编码) 金额的多条子义务按 C 组规则拆分。
 
-    背景：ONES 会把同一 OA 分项金额拆成多条子义务（【服务N/M】【部署】+【维保】
-    【产品-6%】…），但它们共享同一笔分项金额。若每条都计全额会**虚增收入**。
-    因此同一键只保留**代表行**（金额=分项金额，确收一次），并标记该键为
-    多子义务、原条目数，供人工核对。
+    C 组优先级（owner 2026-12-23）：
+      1. 财报已存在 → 按财报拆分金额确收（本模块无 report 产品编码，无法下钻；
+         财报合同级存在时金额已由 report 行覆盖，supplement 只补盲区，此处不重复确收）。
+      2. 财报无 → 按 ONES 拆分方法：
+         - 拆分为多条**分次交付子义务**（【服务1/N】…【服务N/N】）→ 金额 **N 次分摊**
+           （每次交付确认 1/N；若在 forecast_year 内则落相应月份）。
+         - 未拆分（1 条）→ 确认一次（全额）。
+         - 拆分但为**组成部分**（【产品】+【维保】/【部署】+【维保】/【产品-6%】+【维保-6%】
+           等 95/5 组合、或同标题重复行）→ 仍只确认一次（全额），标记供人工核对。
 
-    代表行选择：优先无【】标记；否则按 ONES ID 升序第一条。
+    判定「分次交付」：标题含 【服务N/M】 且 N/M 匹配（N>=2）。
     """
     groups: dict[tuple[str, str], list[Obligation]] = {}
     for o in obligations:
@@ -381,7 +476,30 @@ def split_multi_sub_obligations(
         if len(members) == 1:
             result.append(_replace(members[0], amount=total))
             continue
-        # 多子义务：去重为单条（金额只计一次）
+        # 是否分次交付（【服务N/M】）
+        frac = None
+        for o in members:
+            m = FRACTION_RE.search(o.title or "")
+            if m:
+                n, m_ = int(m.group(1)), int(m.group(2))
+                if n >= 2 and m_ == len(members) and m_ >= n:
+                    frac = (n, m_)
+                    break
+        if frac:
+            # C 组规则2：分次交付 → 金额 M 次分摊（M=分母），每次交付确收 1/M。
+            n, m_ = frac
+            each = total / m_
+            out_members = []
+            for o in sorted(members, key=lambda x: (x.obligation_id or "")):
+                out_members.append(_replace(
+                    o, amount=each,
+                    basis=(o.basis + f" | 多子义务{m_}条按分次交付均摊(每次1/{m_})"
+                           if o.basis else f"多子义务{m_}条按分次交付均摊(每次1/{m_})"),
+                    human_review=f"multi_sub_split:{m_}",
+                ))
+            result.extend(out_members)
+            continue
+        # 非分次（组成部分/重复行）→ 去重为单条（金额只计一次）
         def sort_key(o: Obligation):
             has_bracket = 1 if ("【" in (o.title or "")) else 0
             m = re.match(r"#?(\d+)", o.obligation_id or "")
@@ -449,8 +567,8 @@ def recognize_revenue(
     """
     method = obligation.revenue_method
     amt = obligation.amount
-    if amt <= 0 or not method:
-        return {}
+    if amt == 0 or not method:
+        return {}   # 负金额（ZZ 终止协议）放行，按方法出负行红冲
     start = _parse_date(obligation.service_start)
     end = _parse_date(obligation.service_end)
     deliver = _parse_date(obligation.est_deliver) or end
@@ -525,8 +643,10 @@ def supplement_lines(
     confirmed: list[SupplementLine] = []
     review: list[SupplementLine] = []
     for o in classified:
-        amt = agg.get((o.contract_no, o.product_code), 0.0)
-        is_review = (amt <= 0 or not o.revenue_method
+        # 用义务自身金额（C 组分摊后子义务为 1/N；父键全额由 split 处理）
+        amt = o.amount if o.amount else agg.get((o.contract_no, o.product_code), 0.0)
+        has_reported = bool(_parse_date(o.est_deliver_reported))
+        is_review = (amt == 0 or not o.revenue_method     # 负金额放行（ZZ 终止协议红冲）
                      or (fail_closed and o.confidence == "low"))
         monthly = {} if is_review else recognize_revenue(o, forecast_year=forecast_year)
         if not monthly and not is_review:
@@ -547,19 +667,52 @@ def supplement_lines(
                 amount=a,
                 confidence=o.confidence,
                 basis=o.basis,
-                human_review=(o.human_review if is_review else None),
+                human_review=(o.human_review if is_review
+                              else ("missing_deliver_date" if not has_reported else None)),
             )
             (review if is_review else confirmed).append(line)
-        if is_review and not monthly:
-            # 人工清单：落一条 0 金额占位行，便于页面列示与追踪
+        if (not is_review) and amt < 0 and not monthly:
+            # ZZ 终止协议负额、但服务期/交付全在 forecast_year 之外 → 2026 无
+            # 可冲减月份。仍落一条占位行（金额=负额），标记待红冲，避免静默消失。
             review.append(SupplementLine(
                 period=period, obligation_id=o.obligation_id,
                 bi_obligation_id=o.obligation_id, contract_no=o.contract_no,
                 contract_name="", product_code=o.product_code,
                 category_group="新签", revenue_method=o.revenue_method or "",
-                dyn_category="IN_PIPELINE", dyn_month=None, amount=0.0,
+                dyn_category="PENDING_REVERSE", dyn_month=None, amount=amt,
                 confidence=o.confidence, basis=o.basis,
-                human_review=o.human_review or "low_confidence_or_zero",
+                human_review="zz_negative_outside_forecast_year",
+            ))
+        if not monthly:
+            # 占位行：覆盖三类——
+            #   ① is_review（低置信/0元/无信号）→ human_review 保留原标记；
+            #   ② 有方法但服务期在 2026 之外（2027 起）→ future_period（非缺陷，
+            #      金额=0，避免人工清单虚高）；
+            #   ③ C 组分次义务时点交付在 2027 → multi_sub_split:N（金额=分摊额，
+            #      供后续月份跟踪）。
+            # 均落 IN_PIPELINE，避免键从人工清单静默消失（fail-closed 可审计）。
+            if is_review:
+                hr = o.human_review or "low_confidence_or_zero"
+                amt_ph = 0.0
+            elif o.human_review and o.human_review.startswith("multi_sub_split"):
+                hr = o.human_review
+                amt_ph = amt
+            elif not has_reported:
+                # 无原「预估交付完成日期」（owner 点3：即便预算列/服务期可回退推，也须提示补录）。
+                # 落占位并单独标记，区别于 future_period / 缺服务期。
+                hr = "missing_deliver_date"
+                amt_ph = 0.0
+            else:
+                hr = "future_period"
+                amt_ph = 0.0
+            review.append(SupplementLine(
+                period=period, obligation_id=o.obligation_id,
+                bi_obligation_id=o.obligation_id, contract_no=o.contract_no,
+                contract_name="", product_code=o.product_code,
+                category_group="新签", revenue_method=o.revenue_method or "",
+                dyn_category="IN_PIPELINE", dyn_month=None, amount=amt_ph,
+                confidence=o.confidence, basis=o.basis,
+                human_review=hr,
             ))
     return confirmed, review
 
@@ -579,6 +732,11 @@ def generate_supplement(
     """
     items = normalize_items(items_raw)
     agg = aggregate_items(items)
+    # 合同级 SSP 重分（owner 2026-12-23 确认）：含 0 元分项的正数合同，全合同按
+    # 列表价(SSP)相对比例重排，合计对齐「签约金额」，与财报口径一致（对照合同
+    # XSZS2611040865）。ZZ 终止协议为负金额、无 0 分项 → 不触发，按分项负额红冲；
+    # 签约金额=0 的合同重分后仍为 0（严格按规则）。
+    agg = reallocate_by_ssp(agg, items)
     htlb: dict[str, str] = {}
     for it in items:
         if it.contract_no and it.contract_no not in htlb:

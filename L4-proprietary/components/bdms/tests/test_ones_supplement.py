@@ -26,6 +26,7 @@ from bdms.modules.revenue_forecast.ones_supplement import (
     classify_obligations,
     classify_with_review,
     allocate_zero_components_with_review,
+    reallocate_by_ssp,
     split_multi_sub_obligations,
     recognize_revenue,
     supplement_lines,
@@ -44,11 +45,12 @@ def item(subkey, ht, code, amt, *, list_price=0.0, qty=1.0, ht_total=0.0, htlb="
 
 
 def obl(oid, ht, code, title, *, ltype="", accept="", start="", end="",
-        deliver="", amount=0.0):
+        deliver="", deliver_reported="", amount=0.0):
     return Obligation(
         obligation_id=oid, contract_no=ht, product_code=code, title=title,
         ltype=ltype, accept_point=accept, service_start=start,
-        service_end=end, est_deliver=deliver, amount=amount,
+        service_end=end, est_deliver=deliver, est_deliver_reported=deliver_reported,
+        amount=amount,
     )
 
 
@@ -78,13 +80,16 @@ def test_aggregate_total_reconciles_contract():
 # ─────────────────────── SSP 分摊（0 元组件）───────────────────────
 
 def test_ssp_allocate_zero_component():
-    # 合同 15 万，C1 5 万、C2 0 元（列表价 10 万）→ C2 分摊 15*10/(5+10)=10 万
+    # 合同 15 万，C1 5 万、C2 0 元（列表价 5 万/10 万）
+    # 旧口径只给 C2 分 10 万；新规则（owner 2026-12-23）全合同按 SSP 重排：
+    #   C1 = 15万*5/(5+10) = 5 万，C2 = 15万*10/(5+10) = 10 万，合计 15 万。
     rows = [
         item("1", "H1", "C1", 50000.0, list_price=50000.0, ht_total=150000.0),
         item("2", "H1", "C2", 0.0, list_price=100000.0, ht_total=150000.0),
     ]
     alloc = allocate_zero_components(aggregate_items(rows), rows)
     assert alloc[("H1", "C2")] == pytest.approx(100000.0)
+    assert alloc[("H1", "C1")] == pytest.approx(50000.0)
 
 
 def test_ssp_zero_component_no_list_price_stays_zero_and_review():
@@ -105,8 +110,8 @@ def test_zero_contract_kept_and_flagged():
 
 # ─────────────────────── 子义务拆分 ───────────────────────
 
-def test_split_multi_dedup_to_single():
-    """共享同一金额的多子义务 → 去重为单条，金额只计一次（不虚增）。"""
+def test_split_multi_installments():
+    """owner C 组规则：拆分为分次交付子义务（【服务N/M】）→ 金额 M 次分摊。"""
     obls = [
         obl("1", "H1", "C1", "【服务1/4】X", amount=50000.0),
         obl("2", "H1", "C1", "【服务2/4】X", amount=50000.0),
@@ -114,8 +119,10 @@ def test_split_multi_dedup_to_single():
         obl("4", "H1", "C1", "【服务4/4】X", amount=50000.0),
     ]
     out = split_multi_sub_obligations(obls, {("H1", "C1"): 50000.0}, "15")
-    assert len(out) == 1
-    assert out[0].amount == 50000.0
+    assert len(out) == 4
+    assert sum(o.amount for o in out) == pytest.approx(50000.0)
+    assert all(o.amount == pytest.approx(12500.0) for o in out)
+    assert out[0].human_review == "multi_sub_split:4"
 
 
 def test_split_percent_dedup():
@@ -153,12 +160,39 @@ def test_method_software_product_955():
     assert c.revenue_method == SOFTWARE_PRODUCT_955
 
 
-def test_method_conflict_goes_review():
-    # 类别=公有云（时段）但 ONES 履约类型=不可分次（时点）→ 冲突人工
+def test_method_conflict_uses_ones_ltype():
+    # owner B 组规则：ONES 履约类型明确即采用（不可分次=时段法），
+    # 不与合同类别冲突降级进人工（非软件合同）
     o = obl("1", "H1", "C1", "X", ltype="2：不可分次服务", amount=1000.0)
+    out, review = classify_with_review([o], {("H1", "C1"): 1000.0}, "15")
+    assert not review
+    assert out[0].revenue_method == METHOD_PERIOD
+    assert out[0].confidence == "high"
+
+
+def test_software_product_955_beats_ltype_conflict():
+    # 软件产品（年授权非SAAS）含维保 → 95/5 政策优先（即使 ltype 冲突）
+    o = obl("1", "H1", "C1", "【产品】X", ltype="2：不可分次服务", amount=1000.0)
     out, review = classify_with_review([o], {("H1", "C1"): 1000.0}, "11")
-    assert review
+    assert not review
+    assert out[0].revenue_method == SOFTWARE_PRODUCT_955
+
+
+def test_ones_ltype_split_time():
+    # ONES 履约类型=分次服务 → 时点法（每次交付确认）
+    o = obl("1", "H1", "C1", "X", ltype="1：分次服务", amount=1000.0)
+    out, _ = classify_with_review([o], {("H1", "C1"): 1000.0}, "10")
     assert out[0].revenue_method == METHOD_TIME
+
+
+def test_history_method_takes_priority():
+    # B 组规则1：财报已存在 → 用财报方法（最高优先级）
+    o = obl("1", "H1", "C1", "X", ltype="2：不可分次服务", amount=1000.0)
+    out, review = classify_with_review([o], {("H1", "C1"): 1000.0}, "10",
+                                       history_methods={"H1": "时点法"})
+    assert not review
+    assert out[0].revenue_method == METHOD_TIME
+    assert out[0].confidence == "high"
 
 
 # ─────────────────────── fail-closed ───────────────────────
@@ -225,3 +259,144 @@ def test_normalize_items_product_name_real():
     rows = normalize_items(raw)
     assert rows[0].product_name == "移动应用合规软件V3.0"
     assert rows[0].item_amount == 1300000.0
+
+# ─────────────────── 合同级 SSP 重分（owner 2026-12-23 确认）───────────────────
+
+def test_reallocate_reallocates_all_components_and_reconciles():
+    """含 0 元分项 → 全合同按 SSP 重排，合计对齐签约金额（非只补 0 元项）。"""
+    rows = [
+        item("1", "H1", "C1", 50000.0, list_price=50000.0, ht_total=150000.0),
+        item("2", "H1", "C2", 0.0, list_price=100000.0, ht_total=150000.0),
+    ]
+    alloc = reallocate_by_ssp(aggregate_items(rows), rows)
+    assert alloc[("H1", "C1")] == pytest.approx(50000.0)
+    assert alloc[("H1", "C2")] == pytest.approx(100000.0)
+    assert sum(v for k, v in alloc.items() if k[0] == "H1") == pytest.approx(150000.0)
+
+
+def test_reallocate_skips_contract_without_zero_component():
+    """无 0 元分项 → 按分项金额为准，不重排。"""
+    rows = [
+        item("1", "H1", "C1", 60000.0, list_price=60000.0, ht_total=100000.0),
+        item("2", "H1", "C2", 40000.0, list_price=999000.0, ht_total=100000.0),
+    ]
+    alloc = reallocate_by_ssp(aggregate_items(rows), rows)
+    assert alloc[("H1", "C1")] == pytest.approx(60000.0)
+    assert alloc[("H1", "C2")] == pytest.approx(40000.0)
+
+
+def test_reallocate_keeps_zero_ssp_item_fixed():
+    """SSP=0 项（其他非梆梆服务）保留合同价，不参与 SSP 池。"""
+    rows = [
+        item("1", "H1", "C1", 55000.0, list_price=0.0, ht_total=150000.0),
+        item("2", "H1", "C2", 95000.0, list_price=95000.0, ht_total=150000.0),
+        item("3", "H1", "C3", 0.0, list_price=95000.0, ht_total=150000.0),
+    ]
+    alloc = reallocate_by_ssp(aggregate_items(rows), rows)
+    assert alloc[("H1", "C1")] == pytest.approx(55000.0)          # SSP=0 保留
+    assert alloc[("H1", "C2")] == pytest.approx(47500.0)          # (150k-55k)/2
+    assert alloc[("H1", "C3")] == pytest.approx(47500.0)          # (150k-55k)/2
+    assert sum(v for k, v in alloc.items() if k[0] == "H1") == pytest.approx(150000.0)
+
+
+def test_reallocate_zero_amount_contract_stays_zero():
+    """签约金额=0 的补充协议（BC）→ 重分后仍为 0（严格按规则）。"""
+    rows = [
+        item("1", "HBC", "C1", 0.0, list_price=63000.0, ht_total=0.0),
+        item("2", "HBC", "C2", 0.0, list_price=70000.0, ht_total=0.0),
+    ]
+    alloc = reallocate_by_ssp(aggregate_items(rows), rows)
+    assert alloc[("HBC", "C1")] == 0.0
+    assert alloc[("HBC", "C2")] == 0.0
+
+
+def test_reallocate_zz_negative_contract_not_reallocated():
+    """ZZ 终止协议（负金额、无 0 分项）→ 不重排，保留负额红冲。"""
+    rows = [
+        item("1", "HZZ", "C1", -35000.0, list_price=25000.0, ht_total=-35000.0),
+    ]
+    alloc = reallocate_by_ssp(aggregate_items(rows), rows)
+    assert alloc[("HZZ", "C1")] == pytest.approx(-35000.0)
+
+
+def test_negative_amount_reaches_recognize():
+    """负金额（ZZ）有方法时应出负行，不再被 fail-closed 拦截。
+
+    真实 ZZ 义务 ONES 履约类型为空，方法由合同类别判定；安全服务(15)=时段。
+    """
+    o = obl("1", "HZZ", "C1", "X", ltype="", start="2026-01-01", end="2026-12-31")
+    c = classify_obligations([o], {("HZZ", "C1"): -35000.0}, "15")[0]
+    assert c.revenue_method == METHOD_PERIOD
+    assert c.amount == pytest.approx(-35000.0)
+    m = recognize_revenue(c, forecast_year=2026)
+    assert sum(m.values()) == pytest.approx(-35000.0)
+
+
+def test_negative_amount_supplement_line_emitted():
+    o = obl("1", "HZZ", "C1", "X", ltype="", start="2026-01-01", end="2026-12-31")
+    lines, review = supplement_lines([o], {("HZZ", "C1"): -35000.0}, "15")
+    assert lines and not review
+    assert sum(l.amount for l in lines) == pytest.approx(-35000.0)
+
+
+# ───── B 组第三层：产品/服务描述推断（财报与 ONES 均无信号时，low 进人工）─────
+
+def test_description_fallback_period_for_service():
+    # 类别空 + ltype 空（财报/ONES 均无信号），标题含维保服务 → 时段法 low
+    agg = {("HT", "SVC"): 1000.0}
+    o = obl("#1", "HT", "SVC", "年度安全维保服务（12个月）")
+    out, review = classify_with_review([o], agg, category_code="")
+    assert out[0].revenue_method == METHOD_PERIOD
+    assert out[0].confidence == "low"
+    assert "产品描述" in out[0].basis
+    assert ("HT", "SVC") in review
+
+def test_description_fallback_point_for_license():
+    agg = {("HT", "LIC"): 1000.0}
+    o = obl("#2", "HT", "LIC", "私有化软件使用许可（永久授权）")
+    out, review = classify_with_review([o], agg, category_code="")
+    assert out[0].revenue_method == METHOD_TIME
+    assert out[0].confidence == "low"
+    assert ("HT", "LIC") in review
+
+def test_no_signal_still_unknown_review():
+    agg = {("HT", "X"): 1000.0}
+    o = obl("#3", "HT", "X", "某某事项")
+    out, review = classify_with_review([o], agg, category_code="")
+    assert out[0].revenue_method == ""
+    assert out[0].confidence == "unknown"
+    assert ("HT", "X") in review
+
+
+# ─────────────────────── 点3：缺失交付日期标记 ───────────────────────
+
+def _cat(ht):
+    """合同类别：10=软件产品（走分次交付时点法）。"""
+    return "10"
+
+
+def test_confirmed_line_without_reported_deliver_flagged():
+    """有交付日期(2026-12)、可确收，但原「预估交付完成日期」字段缺失 →
+    确认行带 missing_deliver_date，提示补录该字段。"""
+    o = obl("MD1", "HMD", "SP-A", "安全评估", ltype="1：分次交付",
+            deliver="2026-12-20", deliver_reported="", amount=5000.0)
+    lines, review = supplement_lines([o], {("HMD", "SP-A"): 5000.0}, _cat("HMD"))
+    assert lines and lines[0].human_review == "missing_deliver_date"
+    assert not review
+
+
+def test_confirmed_line_with_reported_deliver_not_flagged():
+    o = obl("MD3", "HMD3", "SP-C", "安全评估", ltype="1：分次交付",
+            deliver="2026-12-20", deliver_reported="2026-12-20", amount=5000.0)
+    lines, review = supplement_lines([o], {("HMD3", "SP-C"): 5000.0}, _cat("HMD3"))
+    assert lines and lines[0].human_review is None
+
+
+def test_no_reported_deliver_but_budget_fallback_placeholder_flagged():
+    """原字段空、预算列兜底使服务期落在次年 → 占位行标 missing_deliver_date。"""
+    o = obl("MD2", "HMD2", "SP-B", "安全评估", ltype="1：分次交付",
+            deliver="2027-03-31", deliver_reported="", start="", end="2027-03-31",
+            amount=5000.0)
+    lines, review = supplement_lines([o], {("HMD2", "SP-B"): 5000.0}, _cat("HMD2"))
+    assert not lines
+    assert any(r.human_review == "missing_deliver_date" for r in review)

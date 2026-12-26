@@ -245,3 +245,100 @@ def test_invalid_basis_400(server):
     client, _ = server
     resp = client.get("/api/forecast/monthly", params={"basis": "bogus"})
     assert resp.status_code == 400
+
+
+# ───────── 合并口径 API（DESIGN §11.6 v1.5，2026-12-24）─────────
+
+@pytest.mark.skipif(not REAL_REPORT.is_file(), reason="真实财报 fixture 不存在")
+def test_combined_api_endpoints(server):
+    client, db_path = server
+    content = REAL_REPORT.read_bytes()
+    resp = client.post(
+        "/api/forecast/upload",
+        files={"file": (REAL_REPORT.name, content,
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")},
+        data={"period": "202609", "year": "2026"},
+    )
+    assert resp.status_code == 200
+    job_id = resp.json()["job_id"]
+    assert _poll_done(client, job_id)["status"] == "done"
+
+    # 注入 supplement 行（走 repository 生产路径，模拟已落库）
+    from bdms.modules.revenue_forecast.repository import ForecastRepository
+    from bdms.modules.revenue_forecast.ones_supplement import SupplementLine
+    repo = ForecastRepository(db_path)
+    try:
+        repo.ensure_schema()
+        lines = [
+            SupplementLine(period="202609", obligation_id="#S1",
+                           bi_obligation_id="#S1", contract_no="SUP1",
+                           contract_name="补充", product_code="P1",
+                           category_group="新签", revenue_method="时段法",
+                           dyn_category="DUE_2026", dyn_month=12,
+                           amount=88888.0, confidence="high", basis="test",
+                           human_review=None),
+            SupplementLine(period="202609", obligation_id="#S2",
+                           bi_obligation_id="#S2", contract_no="SUP2",
+                           contract_name="补充2", product_code="P2",
+                           category_group="新签", revenue_method="时段法",
+                           dyn_category="IN_PIPELINE", dyn_month=None,
+                           amount=12345.0, confidence="high", basis="test",
+                           human_review="future_period"),
+        ]
+        repo.save_supplement_result("202609", lines)
+    finally:
+        repo.close()
+
+    # 合并总览
+    ov = client.get("/api/forecast/combined-overview",
+                    params={"period": "202609"}).json()
+    assert ov["supplement"]["due"] == pytest.approx(88888.0)
+    assert ov["supplement"]["placeholder"] == pytest.approx(12345.0)
+    base_due = ov["report"]["dynamic_due"]
+    assert ov["combined"]["dynamic_due"] == pytest.approx(base_due + 88888.0)
+    assert ov["combined"]["pipeline"] == pytest.approx(
+        ov["report"]["pipeline"] + 12345.0)
+    # adjust 口径（v1.7）：无调整行时为 0
+    assert ov["adjust"]["line_count"] == 0
+    assert ov["adjust"]["due"] == 0.0
+    assert ov["adjust"]["canceled"] == 0.0
+    assert ov["combined_adjusted"]["dynamic_due"] == pytest.approx(
+        ov["combined"]["dynamic_due"])
+
+    # 合并逐月：12 月 = 财报12月 + 88888
+    m = client.get("/api/forecast/combined-monthly",
+                   params={"period": "202609"}).json()
+    r12 = client.get("/api/forecast/monthly",
+                     params={"period": "202609", "basis": "dynamic"}).json()
+    assert m["months"]["12"] == pytest.approx(r12["months"]["12"] + 88888.0)
+    assert m["pipeline"] == pytest.approx(r12["pipeline"] + 12345.0)
+
+    # supplement 明细（source 过滤）
+    sup = client.get("/api/forecast/supplement-lines",
+                     params={"period": "202609"}).json()
+    assert sup["total"] == 2
+    codes = {it["product_code"] for it in sup["items"]}
+    assert codes == {"P1", "P2"}
+
+    # 财报明细不受 supplement 污染（默认 source=report）
+    rep = client.get("/api/forecast/lines",
+                     params={"period": "202609", "page_size": 50}).json()
+    assert all(it["obligation_id"] not in ("#S1", "#S2")
+               for it in rep["items"])
+
+    # supplement-lines 拒绝非法 source
+    bad = client.get("/api/forecast/supplement-lines",
+                     params={"period": "202609", "source": "bogus"})
+    assert bad.status_code == 400
+
+    # ones_adjust 查询（当前 0 行 → 空列表，契约可用）
+    adj = client.get("/api/forecast/supplement-lines",
+                     params={"period": "202609", "source": "ones_adjust"})
+    assert adj.status_code == 200
+    assert adj.json()["total"] == 0
+
+    # 合并导出
+    ex = client.get("/api/forecast/combined-export",
+                    params={"period": "202609"})
+    assert ex.status_code == 200
+    assert len(ex.content) > 5000

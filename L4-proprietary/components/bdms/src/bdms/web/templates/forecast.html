@@ -5,29 +5,29 @@
 {% block content %}
 <div class="card-header" style="border:none;padding:0;margin-bottom:12px;">
   <h2 style="margin:0;font-size:1.25rem;">📈 收入预估</h2>
-  <div class="text-muted" style="margin-top:4px;">上传财报生成双口径（锁定预算 / 动态预估）确认收入预估，支持账期切换、月度分布与履约明细</div>
+  <div class="text-muted" style="margin-top:4px;">上传财报生成双口径（锁定预算 / 动态预估）确认收入预估，支持账期切换、月度分布与履约明细；ONES 补充确收（当前 ONES 系统数据）自动并入「合并口径」</div>
 </div>
 
-<!-- 1. 上传 + 账期切换 -->
+<!-- 1. 预测状态 + 账期切换（owner 2026-12-24：移除财报上传，仅留预测/重新预测） -->
 <div class="card">
-  <div class="card-title">上传财报</div>
+  <div class="card-title">确认收入预估</div>
   <div class="form-row" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;">
     <div>
-      <label class="field-label">财报文件（.xlsx）</label>
-      <input type="file" id="fc-file" class="input" accept=".xlsx">
+      <label class="field-label">当前最新财报月度</label>
+      <div class="text-muted" id="fc-report-month" style="font-size:1rem;font-weight:600;">-</div>
     </div>
     <div>
-      <label class="field-label">账期（YYYYMM，可空→取文件名）</label>
-      <input type="text" id="fc-period" class="input" placeholder="如 202609" maxlength="6" style="width:160px;">
+      <label class="field-label">上次预测日期</label>
+      <div class="text-muted" id="fc-last-predicted" style="font-size:1rem;font-weight:600;">-</div>
     </div>
-    <div>
-      <label class="field-label">预估年份</label>
-      <input type="number" id="fc-year" class="input" value="2026" style="width:100px;">
-    </div>
-    <button class="btn btn-primary" id="fc-upload-btn" onclick="uploadReport()">上传并生成</button>
     <div>
       <label class="field-label">查看账期</label>
       <select id="fc-view-period" class="input" onchange="loadAll()" style="min-width:160px;"></select>
+    </div>
+    <div style="display:flex;gap:8px;align-items:flex-end;">
+      <button class="btn btn-primary" id="fc-repredict-btn" onclick="repredict()">预测 / 重新预测</button>
+      <button class="btn" onclick="exportReport()">导出财报口径</button>
+      <button class="btn btn-primary" onclick="exportCombined()">下载确认收入预算 Excel（含 ONES 调整后口径）</button>
     </div>
   </div>
 
@@ -44,28 +44,41 @@
   </div>
 </div>
 
-<!-- 2. 概览四卡 -->
-<div class="dashboard-grid" id="fc-overview">
-  <div class="stat-card">
-    <div class="stat-label">锁定预算</div>
-    <div class="stat-value" id="ov-locked-total">-</div>
-    <div class="text-muted" id="ov-locked-split" style="font-size:.85rem;margin-top:6px;"></div>
+<!-- 2.5 五段式确认收入预算汇总主表（owner 2026-12-24 确认） -->
+<div class="card" id="fc-fivepart-card">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+    <div class="card-title" style="margin:0;">确认收入预算 · 五段式汇总</div>
+    <div class="text-muted" id="fc-fivepart-meta" style="font-size:.85rem;"></div>
   </div>
-  <div class="stat-card">
-    <div class="stat-label">动态预估</div>
-    <div class="stat-value" id="ov-dynamic-total" style="color:var(--c-primary,#2d74bb);">-</div>
-    <div class="text-muted" id="ov-dynamic-split" style="font-size:.85rem;margin-top:6px;"></div>
+  <div class="text-muted" style="font-size:.8rem;margin-top:6px;">
+    金额基准一律「元」，下表按「万元」展示；各列源系统原始单位见表内标注。最右「确认收入预算」= ①+②+③+④+⑤。
+    <span id="fc-ones-coverage" style="font-weight:600;"></span>
   </div>
-  <div class="stat-card">
-    <div class="stat-label">实际发生（YTD）</div>
-    <div class="stat-value" id="ov-actual-total" style="color:var(--c-success,#16a34a);">-</div>
-    <div class="text-muted" style="font-size:.85rem;margin-top:6px;">截至财报账期的累计实际确收</div>
+  <div style="overflow-x:auto;margin-top:10px;">
+    <table class="table" style="min-width:920px;">
+      <thead>
+        <tr>
+          <th style="text-align:left;">段（光标悬停看口径，点击穿透）</th>
+          <th style="text-align:right;">新签(万元)</th>
+          <th style="text-align:right;">递延(万元)</th>
+          <th style="text-align:right;">合计(万元)</th>
+          <th style="text-align:center;">原始单位</th>
+          <th style="text-align:left;">数据来源 / 逻辑</th>
+        </tr>
+      </thead>
+      <tbody id="fc-fivepart-body"></tbody>
+      <tfoot id="fc-fivepart-foot"></tfoot>
+    </table>
   </div>
-  <div class="stat-card">
-    <div class="stat-label">差异（动态 − 锁定）</div>
-    <div class="stat-value" id="ov-gap-total">-</div>
-    <div class="text-muted" style="font-size:.85rem;margin-top:6px;">正数 = 提前确收；负数 = 延后</div>
+</div>
+
+<!-- 2.6 截止统计当天·全口径桥接（owner 2026-12-26 点4） -->
+<div class="card" id="fc-bridge-card" style="background:var(--c-bg-soft,#f6f8fa);">
+  <div class="card-title" style="margin:0;font-size:1rem;">截止统计当天 · 预计确收全口径</div>
+  <div class="text-muted" style="font-size:.8rem;margin-top:4px;">
+    五段合计＝本年「确认」口径；已签约但未排定确收月的 Pipeline 单列；跨年金额仅备注、不重复计入本年。
   </div>
+  <div id="fc-bridge-body" style="margin-top:10px;font-size:.9rem;"></div>
 </div>
 
 <!-- 3. 月度图 -->
@@ -73,8 +86,8 @@
   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
     <div class="card-title" style="margin:0;">月度确收分布</div>
     <div>
-      <button class="btn" id="fc-basis-locked" onclick="switchBasis('locked')">锁定口径（12月）</button>
-      <button class="btn" id="fc-basis-dynamic" onclick="switchBasis('dynamic')">动态口径（12月 + Pipeline）</button>
+      <button class="btn" id="fc-basis-locked" onclick="switchBasis('locked')">锁定口径（财报12月）</button>
+      <button class="btn" id="fc-basis-combined" onclick="switchBasis('combined')">动态口径（财报 + ONES补充/调整）</button>
     </div>
   </div>
   <div style="height:340px;margin-top:12px;">
@@ -83,9 +96,18 @@
 </div>
 
 <!-- 4. 明细表 -->
-<div class="card">
+<div class="card" id="fc-lines-card">
   <div class="card-title">履约明细</div>
   <div class="form-row" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:12px;">
+    <div>
+      <label class="field-label">数据来源</label>
+      <select id="fl-source" class="input" onchange="loadLines(1)">
+        <option value="report">财报（report）</option>
+        <option value="ones_supplement">ONES 补充（ones_supplement）</option>
+        <option value="ones_adjust">ONES 调整（ones_adjust）</option>
+        <option value="all">合并（全部）</option>
+      </select>
+    </div>
     <div>
       <label class="field-label">动态分类</label>
       <select id="fl-category" class="input" onchange="loadLines(1)">
@@ -111,9 +133,9 @@
     <table class="table" id="fl-table" style="font-size:.86rem;min-width:1200px;">
       <thead>
         <tr>
-          <th></th><th>履约ID</th><th>合同编号</th><th>合同名称</th><th>客户</th>
-          <th>新签/递延</th><th>方法</th><th>动态分类</th><th>col42（未来额）</th>
-          <th>是否计入</th><th>计入额</th>
+          <th></th><th>履约ID</th><th>合同编号</th><th>产品/服务编码</th><th>合同名称</th>
+          <th>新签/递延</th><th>方法</th><th>动态分类</th><th>确认月份</th>
+          <th>计入额</th><th>置信度</th><th>人工标记</th><th>备注</th><th>AI 优化</th>
         </tr>
       </thead>
       <tbody id="fl-body">
@@ -131,11 +153,25 @@
   </div>
 </div>
 
-<!-- 5. PartB 状态 -->
-<div class="card">
-  <div class="card-title">Part B 外部动态数据源</div>
-  <div id="fc-partb" class="text-muted">读取中…</div>
+<!-- AI Agent 对话窗（owner 2026-12-24：BDMS 内置答疑，变更仅本机） -->
+<div id="fc-ai-chat" style="position:fixed;right:16px;bottom:16px;width:340px;max-height:60vh;
+     display:flex;flex-direction:column;background:var(--c-bg,#fff);border:1px solid rgba(127,127,127,.25);
+     border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.12);z-index:999;overflow:hidden;">
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;
+       background:var(--c-primary,#2d74bb);color:#fff;">
+    <strong>🤖 BDMS AI 助手</strong>
+    <button onclick="toggleAiChat()" style="background:none;border:none;color:#fff;font-size:1.1rem;cursor:pointer;">—</button>
+  </div>
+  <div id="fc-ai-msgs" style="flex:1;overflow-y:auto;padding:8px 12px;font-size:.85rem;min-height:120px;">
+    <div class="text-muted">我是 BDMS 收入预估助手。可问：某合同为何调整？预计确收怎么算？五段口径是什么？<br>⚠ 变更操作仅本机可用。</div>
+  </div>
+  <div style="display:flex;gap:6px;padding:8px 12px;border-top:1px solid rgba(127,127,127,.15);">
+    <input id="fc-ai-input" class="input" placeholder="问 BDMS 数据问题…" style="flex:1;"
+           onkeydown="if(event.key==='Enter')aiChatSend()">
+    <button class="btn btn-primary btn-sm" onclick="aiChatSend()">发送</button>
+  </div>
 </div>
+
 {% endblock %}
 
 {% block extra_scripts %}
@@ -173,10 +209,40 @@ async function loadPeriods(selectPeriod) {
     : '<option value="">（暂无账期，请先上传）</option>';
   curPeriod = selectPeriod || d.current || periods[0] || null;
   if (curPeriod) sel.value = curPeriod;
+  // 财报月度 = 当前账期；上次预测日期 = 当前账期 created_at（动态生成时间戳）
+  const cur = (d.periods || []).find(p => (typeof p === 'object' ? p.period : p) === curPeriod);
+  document.getElementById('fc-report-month').textContent =
+    curPeriod ? `${curPeriod.slice(0,4)}年${curPeriod.slice(4)}月` : '-';
+  document.getElementById('fc-last-predicted').textContent =
+    (cur && typeof cur === 'object' && cur.created_at) ? cur.created_at : '-';
+}
+
+// ── 预测 / 重新预测（owner 2026-12-24：仅此操作按钮，财报数据取自已落盘确收汇总） ──
+async function repredict() {
+  if (!curPeriod) { alert('无可用账期'); return; }
+  const btn = document.getElementById('fc-repredict-btn');
+  btn.disabled = true; btn.textContent = '预测中…';
+  try {
+    const r = await fetch('/api/forecast/repredict', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({period: curPeriod}),
+    });
+    if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.detail || '预测失败'); }
+    const d = await r.json();
+    alert('预测完成：ONES 补充 ' + (d.supplement_count || 0) + ' 行 / 调整 ' + (d.adjust_count || 0) + ' 行');
+    await loadPeriods(curPeriod);
+    await loadAll();
+  } catch (e) {
+    alert('⚠ ' + e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = '预测 / 重新预测';
+  }
 }
 
 // ── 概览 ──
 async function loadOverview() {
+  return; // v3.3 概览卡已移除（数字并入五段主表）
   if (!curPeriod) return;
   const r = await fetch('/api/forecast/overview?period=' + encodeURIComponent(curPeriod));
   if (!r.ok) return;
@@ -192,15 +258,251 @@ async function loadOverview() {
   const gapEl = document.getElementById('ov-gap-total');
   gapEl.textContent = (gap > 0 ? '+' : '') + fmtMoney(gap);
   gapEl.style.color = gap >= 0 ? 'var(--c-success,#16a34a)' : 'var(--c-danger,#dc2626)';
+  // 合并口径（财报 + ONES 补充）
+  try {
+    const cr = await fetch('/api/forecast/combined-overview?period=' + encodeURIComponent(curPeriod));
+    if (cr.ok) {
+      const cd = await cr.json();
+      const sup = cd.supplement || {}, comb = cd.combined || {};
+      document.getElementById('ov-supplement-due').textContent = fmtMoney(sup.due || 0);
+      const supNote = document.getElementById('ov-supplement-due-note');
+      supNote.textContent = `${sup.line_count || 0} 行（占位/红冲 ${fmtMoney(sup.placeholder || 0)}）`;
+      document.getElementById('ov-combined-dynamic').textContent = fmtMoney(comb.dynamic_due || 0);
+      document.getElementById('ov-combined-dynamic-note').textContent =
+        `动态总额 ${fmtMoney(comb.dynamic_total || 0)}｜Pipeline ${fmtMoney(comb.pipeline || 0)}`;
+      // 调整层（ONES 覆盖财报，v1.7）
+      const adj = cd.adjust || {};
+      const adjTotal = (adj.due || 0) + (adj.canceled || 0) + (adj.moved_pipeline || 0);
+      document.getElementById('ov-adjust-total').textContent =
+        adj.line_count ? `${fmtMoney(adjTotal)}` : '无调整';
+      document.getElementById('ov-adjust-note').textContent =
+        adj.line_count
+          ? `${adj.line_count} 行｜取消/红冲 ${fmtMoney(adj.canceled || 0)}｜移出跨年 ${fmtMoney(adj.moved_pipeline || 0)}｜调整后合并 ${fmtMoney((cd.combined_adjusted || {}).dynamic_due || 0)}`
+          : '当前无调整（命中行交付日期/备注无差异）';
+    }
+  } catch (e) { /* 合并端点不可用时保持财报口径展示 */ }
+}
+
+// ── AI 对话窗（owner 2026-12-24：BDMS 内置答疑，变更仅本机） ──
+let aiChatMin = false;
+function toggleAiChat() {
+  aiChatMin = !aiChatMin;
+  const el = document.getElementById('fc-ai-chat');
+  const msgs = document.getElementById('fc-ai-msgs');
+  el.style.height = aiChatMin ? '36px' : '';
+  msgs.style.display = aiChatMin ? 'none' : '';
+}
+async function aiChatSend() {
+  const input = document.getElementById('fc-ai-input');
+  const q = input.value.trim();
+  if (!q) return;
+  input.value = '';
+  const msgs = document.getElementById('fc-ai-msgs');
+  msgs.innerHTML += `<div style="text-align:right;margin:4px 0;"><span style="background:var(--c-primary,#2d74bb);color:#fff;padding:4px 8px;border-radius:8px;">${escapeHtml(q)}</span></div>`;
+  msgs.innerHTML += '<div class="text-muted" id="fc-ai-thinking">思考中…</div>';
+  msgs.scrollTop = msgs.scrollHeight;
+  try {
+    const r = await fetch('/api/forecast/ai-chat', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({period: curPeriod, question: q}),
+    });
+    if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.detail || 'AI 服务失败'); }
+    const d = await r.json();
+    document.getElementById('fc-ai-thinking').remove();
+    msgs.innerHTML += `<div style="text-align:left;margin:4px 0;"><span style="background:rgba(127,127,127,.1);padding:4px 8px;border-radius:8px;white-space:pre-wrap;">${escapeHtml(d.answer)}</span></div>`;
+  } catch (e) {
+    document.getElementById('fc-ai-thinking').remove();
+    msgs.innerHTML += `<div class="text-muted">⚠ ${escapeHtml(e.message)}</div>`;
+  }
+  msgs.scrollTop = msgs.scrollHeight;
+}
+function escapeHtml(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── 五段式汇总（owner 2026-12-24 确认） ──
+
+const FIVEPART_TIP = {
+  actual:     '点击穿透：财报已确收（report 明细）',
+  expect:     '点击穿透：财报·预算执行表 净预计确收明细（剩余义务法）',
+  actual_adj: '点击穿透：财报AR终止消失 + ONES异常取消',
+  expect_adj: '点击穿透：ONES 按交付日期重排/跨年移出明细',
+  ones:       '点击穿透：ONES 新归档履约义务新增明细',
+};
+const esc = s => (s == null ? '' : String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])));
+
+async function loadFivepart() {
+  if (!curPeriod) return;
+  const r = await fetch('/api/forecast/fivepart?period=' + encodeURIComponent(curPeriod));
+  if (!r.ok) return;
+  const d = await r.json();
+  document.getElementById('fc-fivepart-meta').textContent =
+    '最近预估生成：' + (d.generated_at || '-');
+  const tb = document.getElementById('fc-fivepart-body');
+  tb.innerHTML = '';
+  d.segments.forEach((seg, i) => {
+    const tip = FIVEPART_TIP[seg.key] || '点击穿透查看同源明细';
+    const isOnes = seg.key === 'ones';
+    const tr = document.createElement('tr');
+    const srcLogic = esc(seg.source_name || '') + '｜' + esc(seg.logic || '');
+    tr.innerHTML = `
+      <td style="text-align:left;cursor:pointer;color:var(--c-primary,#2d74bb);text-decoration:underline dotted;"
+          title="${tip}" onclick="drillFivepart('${seg.key}')">${i + 1}. ${esc(seg.name)}</td>
+      <td style="text-align:right;cursor:pointer;" title="${tip}" onclick="drillFivepart('${seg.key}')">${fmtMoney((seg.by_group['新签'] || 0) / 1e4)}</td>
+      <td style="text-align:right;cursor:pointer;" title="${tip}" onclick="drillFivepart('${seg.key}')">${fmtMoney((seg.by_group['递延'] || 0) / 1e4)}</td>
+      <td style="text-align:right;font-weight:600;cursor:pointer;" title="${tip}" onclick="drillFivepart('${seg.key}')">${fmtMoney(seg.total / 1e4)}</td>
+      <td style="text-align:center;font-size:.8rem;">${esc(seg.source_unit || '元')}</td>
+      <td style="text-align:left;font-size:.8rem;color:#555;">${srcLogic}${isOnes ? ' <span id="fc-ones-cnt-note"></span>' : ''}</td>`;
+    tb.appendChild(tr);
+  });
+  // 第⑥列：确认收入预算合计（tfoot）
+  const foot = document.getElementById('fc-fivepart-foot');
+  const newSum = d.segments.reduce((a, s) => a + (s.by_group['新签'] || 0), 0);
+  const defSum = d.segments.reduce((a, s) => a + (s.by_group['递延'] || 0), 0);
+  foot.innerHTML = `
+    <tr style="background:var(--c-bg-soft,#f6f8fa);font-weight:bold;">
+      <td style="text-align:left;">确认收入预算 = ①+②+③+④+⑤</td>
+      <td style="text-align:right;">${fmtMoney(newSum / 1e4)}</td>
+      <td style="text-align:right;">${fmtMoney(defSum / 1e4)}</td>
+      <td style="text-align:right;">${fmtMoney(d.total / 1e4)}</td>
+      <td></td>
+      <td style="text-align:left;font-size:.8rem;font-weight:normal;">元基准相加后折万元，守恒</td>
+    </tr>`;
+  // ⑤ ONES 覆盖条数 + 全量警示（应为 522）
+  const cov = document.getElementById('fc-ones-coverage');
+  const n = d.ones_supplement_count || 0;
+  if (cov) {
+    const ob = d.ones_obligation_count || 0;
+    cov.innerHTML = ` ｜ ⑤ ONES 源义务 <b>${ob}</b> 条（合同归档≥2026-12-01，重导于 2026-12-25）｜ 落盘预测行 ${n}`;
+  }
+  renderBridge(d.bridge);
+}
+
+function renderBridge(b) {
+  const el = document.getElementById('fc-bridge-body');
+  if (!el || !b) { if (el) el.innerHTML = ''; return; }
+  const miss = b.missing_deliver_date_count || 0;
+  el.innerHTML = `
+    <table class="table" style="min-width:760px;margin:0;">
+      <tbody>
+        <tr>
+          <td style="text-align:left;">①+②+③+④+⑤ 五段合计（本年确认口径）</td>
+          <td style="text-align:right;font-weight:600;">${fmtMoney(b.fivepart_total)}</td>
+          <td style="text-align:left;font-size:.8rem;color:#666;">已确收＋本年净预计＋调整＋ONES新增</td>
+        </tr>
+        <tr>
+          <td style="text-align:left;">＋ 已签约未排定 Pipeline（本年）</td>
+          <td style="text-align:right;">${fmtMoney(b.report_pipeline_unsigned)}</td>
+          <td style="text-align:left;font-size:.8rem;color:#666;">IN_PIPELINE，尚未排定确收月</td>
+        </tr>
+        <tr style="background:#eef4ff;font-weight:bold;">
+          <td style="text-align:left;">＝ 截止统计当天·本年预计确收总额（全口径）</td>
+          <td style="text-align:right;color:#1d4ed8;">${fmtMoney(b.full_year_forecast_total)}</td>
+          <td></td>
+        </tr>
+        <tr>
+          <td style="text-align:left;" colspan="3" class="text-muted" style="font-size:.8rem;padding-top:8px;">
+            备注（不计入本年，仅列示）：④ 跨年移出 ${fmtMoney(b.memo_cross_year_moved_out)}；
+            财报原排次年 ${fmtMoney(b.memo_future_year_scheduled)}，其中 ONES 提前调入本年
+            <b>${fmtMoney(b.memo_early_brought_in)}</b>（已计入④，不重复加）。
+            ② 桥接：全年锁定预算 ${fmtMoney(b.locked_year_total)} － 已确收 ${fmtMoney(b.actual_ytd)} → 剩余净预计由②③④⑤承接。
+            ${miss > 0 ? `｜ <span style="color:#b91c1c;font-weight:600;">⚠ ${miss} 行 ONES 义务缺「预估交付完成日期」，需补充后方能预估</span>` : ''}
+          </td>
+        </tr>
+      </tbody>
+    </table>`;
+}
+
+function drillFivepart(key) {
+  // ②财报预计确收：穿透到同源「预算执行表」合同级明细（modal，财报原始行）
+  if (key === 'expect') {
+    fetch('/api/forecast/expect-detail?period=' + encodeURIComponent(curPeriod))
+      .then(r => r.ok ? r.json() : Promise.reject(r.status))
+      .then(d => {
+        const rows = (d.rows || []).slice(0, 300);
+        const money = v => Number(v || 0).toLocaleString(undefined, {maximumFractionDigits: 2});
+        let html = '<div style="margin-bottom:8px;font-size:.86rem;">'
+          + '毛预算 <b>' + money(d.gross_total) + '</b> 元 － 已提前确收 <b style="color:#b91c1c;">'
+          + money(d.already_total) + '</b> ＝ <b>净预计确收 ' + money(d.expect_total) + '</b> 元（剩余义务法，单位：元）</div>';
+        html += '<table class="table table-sm table-striped"><thead><tr>'
+          + '<th>分类</th><th>合同编号</th><th>履约ID</th><th>方法</th><th style="text-align:right;">12月毛预算</th>'
+          + '<th style="text-align:right;">已提前确收</th><th style="text-align:right;">净预计确收</th></tr></thead><tbody>';
+        for (const x of rows) {
+          html += '<tr><td>' + x.category + '</td><td>' + (x.contract_no||'') + '</td><td>'
+            + (x.perf_id||'') + '</td><td>' + (x.method||'') + '</td>'
+            + '<td style="text-align:right;">' + money(x.future_gross) + '</td>'
+            + '<td style="text-align:right;color:#b91c1c;">' + money(x.already_recognized) + '</td>'
+            + '<td style="text-align:right;font-weight:600;">' + money(x.net_amount) + '</td></tr>';
+        }
+        html += '</tbody></table>';
+        const head = '② 财报预计确收 · 同源净口径明细（' + d.source_sheet + '，' + d.source_coord
+          + '）共 ' + d.row_count + ' 行净额非零';
+        showExpectDrill(head, html, d);
+      })
+      .catch(() => { showExpectDrill('② 穿透明细加载失败', '<p>请确认账期财报已落盘（预算执行表）。</p>', null); });
+    return;
+  }
+  // ③ ONES调整-已确收：主为财报 AR 终止/消失明细（同源 modal）
+  if (key === 'actual_adj') {
+    fetch('/api/forecast/actual-adj-detail?period=' + encodeURIComponent(curPeriod))
+      .then(r => r.ok ? r.json() : Promise.reject(r.status))
+      .then(d => {
+        const money = v => Number(v || 0).toLocaleString(undefined, {maximumFractionDigits: 2});
+        let html = '<div style="margin-bottom:8px;font-size:.86rem;">财报 AR「2026消失金额」合计 <b>'
+          + money(d.total) + '</b> 元（冲减，' + d.row_count + ' 行，全自动）；ONES 异常取消补充 '
+          + (d.ones_cancel_count || 0) + ' 行。</div>';
+        html += '<table class="table table-sm table-striped"><thead><tr>'
+          + '<th>分类</th><th>合同编号</th><th>履约ID</th><th>方法</th><th>消失备注</th>'
+          + '<th style="text-align:right;">消失金额(元)</th></tr></thead><tbody>';
+        for (const x of (d.rows||[]).slice(0,300)) {
+          html += '<tr><td>'+x.category+'</td><td>'+(x.contract_no||'')+'</td><td>'+(x.perf_id||'')+'</td>'
+            + '<td>'+(x.method||'')+'</td><td>'+(x.note||'')+'</td>'
+            + '<td style="text-align:right;color:#b91c1c;">'+money(x.disappeared)+'</td></tr>';
+        }
+        html += '</tbody></table>';
+        showExpectDrill('③ ONES调整-已确收 · 财报终止消失明细（'+(d.source_sheet||'')+' '+(d.source_col||'')+'）', html, d);
+      })
+      .catch(() => showExpectDrill('③ 穿透明细加载失败','<p>请确认账期财报已落盘。</p>', null));
+    return;
+  }
+  // 其余段：穿透到明细表按来源过滤
+  const srcMap = {actual: 'report', actual_adj: 'ones_adjust', expect_adj: 'ones_adjust', ones: 'ones_supplement'};
+  const src = srcMap[key] || 'report';
+  const sel = document.getElementById('fl-source');
+  if (sel) { sel.value = src; loadLines(1); }
+  const linesCard = document.getElementById('fc-lines-card');
+  if (linesCard) linesCard.scrollIntoView({behavior: 'smooth'});
+}
+
+function showExpectDrill(title, bodyHtml, d) {
+  let old = document.getElementById('fc-expect-drill');
+  if (old) old.remove();
+  const div = document.createElement('div');
+  div.id = 'fc-expect-drill';
+  div.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:2000;display:flex;align-items:center;justify-content:center;';
+  const panel = document.createElement('div');
+  panel.style.cssText = 'background:#fff;border-radius:12px;max-width:1000px;width:94%;max-height:86vh;display:flex;flex-direction:column;';
+  panel.innerHTML = '<div style="padding:12px 16px;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center;">'
+    + '<strong>' + title + '</strong>'
+    + '<button class="btn btn-sm btn-outline-secondary" onclick="this.closest(\'#fc-expect-drill\').remove()">关闭</button></div>'
+    + '<div style="padding:12px 16px;overflow:auto;">' + bodyHtml + '</div>';
+  div.appendChild(panel);
+  document.body.appendChild(div);
 }
 
 // ── 月度图 ──
 async function loadMonthly() {
   if (!curPeriod) return;
-  const r = await fetch(`/api/forecast/monthly?period=${encodeURIComponent(curPeriod)}&basis=${basis}`);
+  const isCombinedLike = (basis === 'combined' || basis === 'adjusted');
+  const url = isCombinedLike
+    ? `/api/forecast/combined-monthly?period=${encodeURIComponent(curPeriod)}`
+    : `/api/forecast/monthly?period=${encodeURIComponent(curPeriod)}&basis=${basis}`;
+  const r = await fetch(url);
   if (!r.ok) return;
   const d = await r.json();
-  const months = d.months || {};
+  // adjusted 用调整后逐月/桶；其余用合并逐月
+  const months = basis === 'adjusted' ? (d.adjusted_months || d.months || {}) : (d.months || {});
+  const pipeAmt = basis === 'adjusted' ? (d.adjusted_pipeline || 0) : (d.pipeline || 0);
   const labels = [];
   const data = [];
   for (let m = 1; m <= 12; m++) {
@@ -208,18 +510,23 @@ async function loadMonthly() {
     labels.push(m + '月');
     data.push((months[key] || 0) / 1e4);
   }
-  if (basis === 'dynamic') {
+  if (basis === 'dynamic' || isCombinedLike) {
     labels.push('Pipeline');
-    data.push((d.pipeline || 0) / 1e4);
+    data.push(pipeAmt / 1e4);
   }
   if (chart) chart.destroy();
+  const label = basis === 'locked' ? '锁定口径（万元）'
+    : basis === 'combined' ? '合并动态口径（万元）'
+    : basis === 'adjusted' ? '调整后合并口径（万元）' : '动态口径（万元）';
+  const barColor = basis === 'adjusted' ? '#d97706' : '#2d74bb';
+  const pipeColor = basis === 'adjusted' ? '#b45309' : '#f59e0b';
   chart = new Chart(document.getElementById('fc-chart').getContext('2d'), {
     type: 'bar',
     data: {labels, datasets: [{
-      label: basis === 'locked' ? '锁定口径（万元）' : '动态口径（万元）',
+      label,
       data,
       backgroundColor: labels.map((_, i) =>
-        i === labels.length - 1 && basis === 'dynamic' ? '#f59e0b' : '#2d74bb'),
+        i === labels.length - 1 && basis !== 'locked' ? pipeColor : barColor),
       borderRadius: 4,
     }]},
     options: {responsive: true, maintainAspectRatio: false,
@@ -229,10 +536,64 @@ async function loadMonthly() {
 }
 
 function switchBasis(b) {
-  basis = b;
-  document.getElementById('fc-basis-locked').className = b === 'locked' ? 'btn btn-primary' : 'btn';
-  document.getElementById('fc-basis-dynamic').className = b === 'dynamic' ? 'btn btn-primary' : 'btn';
+  // v3.3：仅保留 锁定(locked) / 动态(combined，含 ONES 补充与调整) 两个口径
+  basis = (b === 'locked') ? 'locked' : 'combined';
+  const setBtn = (id, on) => { const el = document.getElementById(id); if (el) el.className = on ? 'btn btn-primary' : 'btn'; };
+  setBtn('fc-basis-locked', basis === 'locked');
+  setBtn('fc-basis-combined', basis === 'combined');
   loadMonthly();
+}
+
+// ── 明细备注 + AI 人机互动（owner 2026-12-24） ──
+let noteMap = {};
+
+async function loadNotes() {
+  if (!curPeriod) return;
+  try {
+    const r = await fetch('/api/forecast/notes?period=' + encodeURIComponent(curPeriod));
+    if (!r.ok) return;
+    const d = await r.json();
+    noteMap = {};
+    (d || []).forEach(n => { noteMap[n.obligation_id] = n.note; });
+    loadLines(1);
+  } catch (e) { /* 备注不可用时忽略 */ }
+}
+
+async function saveNote(obligationId, note, source) {
+  try {
+    const r = await fetch('/api/forecast/notes', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({period: curPeriod, source, obligation_id: obligationId, note}),
+    });
+    if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.detail || '保存失败'); }
+  } catch (e) { alert('⚠ 备注保存失败：' + e.message); }
+}
+
+async function aiSuggest(obligationId, source, ev) {
+  if (ev) ev.stopPropagation();
+  const el = document.getElementById('sug-' + obligationId);
+  el.textContent = '分析中…';
+  try {
+    const r = await fetch('/api/forecast/ai-suggest', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({period: curPeriod, source, obligation_id: obligationId}),
+    });
+    if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.detail || '分析失败'); }
+    const d = await r.json();
+    el.innerHTML = `🤖 ${d.suggestion} <button class="btn btn-sm" onclick="aiApply('${obligationId}','${source}',true,event)">采纳</button> <button class="btn btn-sm" onclick="aiApply('${obligationId}','${source}',false,event)">忽略</button>`;
+  } catch (e) { el.textContent = '⚠ ' + e.message; }
+}
+
+async function aiApply(obligationId, source, accept, ev) {
+  if (ev) ev.stopPropagation();
+  try {
+    const r = await fetch('/api/forecast/ai-apply', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({period: curPeriod, source, obligation_id: obligationId, accept}),
+    });
+    if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.detail || '操作失败'); }
+    document.getElementById('sug-' + obligationId).textContent = accept ? '✅ 已采纳（未改金额）' : '已忽略';
+  } catch (e) { alert('⚠ ' + e.message); }
 }
 
 // ── 明细表 ──
@@ -245,45 +606,89 @@ function initCategoryFilter() {
   }
 }
 
+// ONES 调整标记 → 可读中文
+function adjustReasonText(it) {
+  const hr = it.human_review || '';
+  if (hr.startsWith('adjust_cancel')) return '取消/终止，金额归0';
+  if (hr.startsWith('adjust_cross_year')) return '跨年移出2026';
+  const m = hr.match(/^adjust_month:(\d+)/);
+  if (m) return `按ONES交付日期重排${m[1]}月` + (hr.includes('delay') ? '（延期）' : '');
+  const e = hr.match(/^adjust_early:(.+)$/);
+  if (e) return `ONES提前到本年交付(${e[1]})，调增`;
+  return hr || '-';
+}
+
+function supplementReasonText(hr) {
+  if (hr === 'missing_deliver_date')
+    return '<span style="color:#b91c1c;font-weight:600;">⚠ 缺「预估交付完成日期」，需补充后方能预估</span>';
+  if (hr === 'future_period') return '服务期在次年及以后（管线，非缺陷）';
+  if (hr === 'low_confidence_or_zero') return '低置信/金额为0，需人工确认';
+  if (hr === 'zz_negative_outside_forecast_year') return '终止协议红冲，无本年可冲月份';
+  if (hr && hr.startsWith('multi_sub_split')) return '多子义务分次分摊';
+  if (hr && hr.startsWith('multi_sub_dedup')) return '多子义务去重';
+  return hr || '';
+}
+
 async function loadLines(page) {
   if (!curPeriod) return;
   flPage = page || 1;
   const cat = document.getElementById('fl-category').value;
   const inPlan = document.getElementById('fl-inplan').value;
   const pageSize = document.getElementById('fl-pagesize').value;
+  const source = document.getElementById('fl-source').value;
   const params = new URLSearchParams({period: curPeriod, page: flPage, page_size: pageSize});
   if (cat) params.set('category', cat);
   if (inPlan) params.set('in_plan', inPlan);
-  const r = await fetch('/api/forecast/lines?' + params);
+  const api = (source === 'ones_supplement' || source === 'ones_adjust')
+    ? '/api/forecast/supplement-lines' : '/api/forecast/lines';
+  if (source === 'ones_adjust') params.set('source', 'ones_adjust');
+  const r = await fetch(api + '?' + params);
   if (!r.ok) return;
   const d = await r.json();
   const body = document.getElementById('fl-body');
   if (!d.items || !d.items.length) {
     body.innerHTML = '<tr><td colspan="11" class="text-muted" style="text-align:center;padding:20px;">无符合条件的明细</td></tr>';
   } else {
+    const isAdjust = source === 'ones_adjust';
     body.innerHTML = d.items.map(it => {
-      const isPipe = it.dyn_category === 'IN_PIPELINE';
+      const isPipe = it.dyn_category === 'IN_PIPELINE' || it.dyn_category === 'PENDING_REVERSE';
+      const mth = it.dyn_month != null ? String(it.dyn_month) + '月' : '';
+      // ones_adjust：计入额列展示「原额 → 调整后」对照
+      const amtCell = isAdjust
+        ? `${fmtMoney(it.amount_future)} <span class="text-muted">→</span> <b>${fmtMoney(it.dyn_counted)}</b>`
+        : fmtMoney(it.dyn_counted);
+      // 可读调整原因（由 human_review 标记翻译）
+      const reason = isAdjust ? adjustReasonText(it) : supplementReasonText(it.human_review || '');
       return `
-      <tr${isPipe ? ' style="cursor:pointer;"' : ''} onclick="${isPipe ? `toggleDetail('${it.obligation_id}')` : ''}">
-        <td>${isPipe ? '▸' : ''}</td>
+      <tr${isPipe || isAdjust ? ' style="cursor:pointer;"' : ''} onclick="${(isPipe || isAdjust) ? `toggleDetail('${it.obligation_id}')` : ''}">
+        <td>${(isPipe || isAdjust) ? '▸' : ''}</td>
         <td>${it.obligation_id ?? ''}</td>
         <td>${it.contract_no ?? ''}</td>
+        <td>${it.product_code ?? ''}</td>
         <td>${it.contract_name ?? ''}</td>
-        <td>${it.customer ?? ''}</td>
         <td>${it.category_group ?? ''}</td>
         <td>${it.revenue_method ?? ''}</td>
         <td><span class="badge ${isPipe ? 'badge-warning' : 'badge-primary'}">${it.dyn_category}</span></td>
-        <td>${fmtMoney(it.amount_future)}</td>
-        <td>${it.dyn_in_plan ? '<span class="badge badge-success">计入</span>' : '不计入'}</td>
-        <td>${fmtMoney(it.dyn_counted)}</td>
+        <td>${mth}</td>
+        <td>${amtCell}</td>
+        <td>${it.confidence || ''}</td>
+        <td>${reason}</td>
+        <td>
+          <input class="input" style="width:120px;padding:2px 6px;font-size:.8rem;"
+                 value="${noteMap[it.obligation_id] || ''}"
+                 placeholder="备注…"
+                 onchange="saveNote('${it.obligation_id}', this.value, '${source}')" />
+        </td>
+        <td>
+          <button class="btn btn-sm" onclick="aiSuggest('${it.obligation_id}', '${source}', event)">🤖 AI</button>
+          <span id="sug-${it.obligation_id}" style="font-size:.75rem;"></span>
+        </td>
       </tr>
       <tr id="detail-${it.obligation_id}" style="display:none;">
         <td></td>
-        <td colspan="10" class="text-muted" style="font-size:.85rem;background:rgba(127,127,127,.06);">
-          IN_PIPELINE 说明：该行底稿标注「已提交资料」，金额 ${fmtMoney(it.amount_future)}
-          计入动态口径 Pipeline 桶，预计/要求交付时间原文：${it.raw_due ? String(it.raw_due).replace(/</g,'&lt;') : '（空）'}。
-          该行锁定口径全年额 ${fmtMoney(it.locked_year)}、本年已实际确认 ${fmtMoney(it.actual_ytd)}。
-          注意：逐月分布仅在账期整体口径（月度图）提供，无单行月份数据。
+        <td colspan="11" class="text-muted" style="font-size:.85rem;background:rgba(127,127,125,.06);">
+          ${isAdjust ? (`财报原额 ${fmtMoney(it.amount_future)} → 调整后 ${fmtMoney(it.dyn_counted)}；调整标记：${it.human_review || '-'}；${it.contract_no ?? ''} ${it.obligation_id}`)
+            : ((it.human_review ? ('人工标记：' + it.human_review + '；') : '') + (it.basis || '') + '；金额 ' + fmtMoney(it.dyn_counted) + '。')}
         </td>
       </tr>`;
     }).join('');
@@ -302,8 +707,19 @@ function toggleDetail(id) {
 function flPrev() { if (flPage > 1) loadLines(flPage - 1); }
 function flNext() { if (flPage < flTotalPages) loadLines(flPage + 1); }
 
+// ── 导出 ──
+function exportReport() {
+  if (!curPeriod) { alert('请先选择账期'); return; }
+  window.open('/api/forecast/export?period=' + encodeURIComponent(curPeriod), '_blank');
+}
+function exportCombined() {
+  if (!curPeriod) { alert('请先选择账期'); return; }
+  window.open('/api/forecast/combined-export?period=' + encodeURIComponent(curPeriod), '_blank');
+}
+
 // ── PartB ──
 async function loadPartB() {
+  return; // v3.3 PartB 技术卡已移除
   try {
     const r = await fetch('/api/forecast/provider-status');
     const d = await r.json();
@@ -385,7 +801,7 @@ function pollProgress(jobId, newPeriod) {
 
 async function loadAll() {
   curPeriod = document.getElementById('fc-view-period').value || curPeriod;
-  await Promise.all([loadOverview(), loadMonthly(), loadLines(1)]);
+  await Promise.all([loadMonthly(), loadFivepart(), loadNotes()]);
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -393,7 +809,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   switchBasis('locked');
   await loadPeriods();
   await loadAll();
-  loadPartB();
 });
 </script>
 {% endblock %}

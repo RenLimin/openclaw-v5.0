@@ -31,6 +31,16 @@ from .repository import (
     PIPELINE_MONTH_KEY,
     MONTH_KEYS,
 )
+from .fivepart import (
+    FIVEPART_ORDER, FIVEPART_KEYS, FIVEPART_META, SEG_ACTUAL, SEG_EXPECT,
+    SEG_ACTUAL_ADJ, SEG_EXPECT_ADJ, SEG_ONES, aggregate_fivepart,
+    apply_financial_calibration,
+)
+from .summary_expect import (
+    get_expect_detail as _expect_detail,
+    get_disappeared_detail as _disappear_detail,
+)
+
 
 MODULE_NAME = "revenue_forecast"
 DEFAULT_YEAR = 2026
@@ -44,6 +54,51 @@ STEP_SAVE = ("结果落库并切换账期", 95)
 STEP_DONE = ("完成", 100)
 
 _PERIOD_RE = re.compile(r"(20\d{4})")
+
+
+def _count_source_obligations() -> int:
+    """⑤ 源 ONES 履约义务条数（ones_202612_obligations.json，合同归档≥账期次月）。
+
+    与 owner 的「应为 522」同一口径；文件缺失返回 0（不阻断预测）。
+    """
+    import json as _json
+    f = Path("/Users/bangcle/.openclaw/data/oa_exports/ones_202612_obligations.json")
+    try:
+        return len(_json.loads(f.read_text(encoding="utf-8")))
+    except Exception:
+        return 0
+
+
+def _latest_ones_items_csv() -> Path:
+    """④调整层输入：取 ones_exports 下最新的「签约项目统计_*.csv」工作项全量导出。
+
+    回退到历史固定文件，保证旧资产可复现；忽略 manual_ 临时前缀文件。
+    """
+    base = Path("/Users/bangcle/.openclaw/data/ones_exports")
+    cands = sorted(
+        (p for p in base.glob("签约项目统计_*.csv") if p.is_file()),
+        key=lambda p: p.stat().st_mtime, reverse=True,
+    )
+    if cands:
+        return cands[0]
+    legacy = base / "签约项目统计_1791429914.csv"
+
+def _latest_contract_items_raw() -> Path:
+    """⑤补充层输入：取 oa_exports 下最新的「contract_items_*.json」合同分项金额表。
+
+    回退到历史固定文件，保证旧资产可复现。
+    """
+    base = Path("/Users/bangcle/.openclaw/data/oa_exports")
+    cands = sorted(
+        (p for p in base.glob("contract_items_*.json") if p.is_file()),
+        key=lambda p: p.stat().st_mtime, reverse=True,
+    )
+    if cands:
+        return cands[0]
+    legacy = base / "contract_items_202612_api_raw.json"
+    if legacy.exists():
+        return legacy
+    raise ForecastServiceError("OA 合同分项金额表缺失")
 
 
 class ForecastServiceError(ValueError):
@@ -212,15 +267,423 @@ class ForecastService:
         in_plan: Optional[bool] = None,
         page: int = 1,
         page_size: int = 20,
+        source: Optional[str] = "report",
     ) -> dict:
-        """明细分页，透传 repository.query_lines。"""
+        """明细分页，透传 repository.query_lines（默认 report 口径）。
+
+        source='ones_supplement' 取 ONES 补充行；source=None 取全部。
+        """
         period = self._require_period(period)
         repo = self._repository()
         try:
             return repo.query_lines(
                 period, category=category, in_plan=in_plan,
-                page=page, page_size=page_size,
+                page=page, page_size=page_size, source=source,
             )
+        finally:
+            repo.close()
+
+    # ─── 数据源2（ONES supplement）+ 合并预算 ───
+
+    def save_supplement(self, period: str, lines) -> dict:
+        """持久化 ONES 补充行（source 隔离、幂等）。透传 repository。"""
+        period = _db.normalize_month(period)
+        repo = self._repository()
+        try:
+            repo.ensure_schema()
+            return repo.save_supplement_result(period, lines)
+        finally:
+            repo.close()
+
+    def contract_revenue_methods(self, period: str) -> dict:
+        """财报合同级收入确认方法（B 组优先级1，供 supplement 引擎接入）。"""
+        period = _db.normalize_month(period)
+        repo = self._repository()
+        try:
+            repo.ensure_schema()
+            return repo.contract_revenue_methods(period)
+        finally:
+            repo.close()
+
+    def get_combined_overview(self, period: Optional[str] = None) -> dict:
+        """合并预算总览（report + ones_supplement）。"""
+        period = self._require_period(period)
+        repo = self._repository()
+        try:
+            ov = repo.get_combined_overview(period)
+        finally:
+            repo.close()
+        if ov is None:
+            raise ForecastServiceError(f"账期 {period} 不存在，请先上传财报")
+        return ov
+
+    def get_combined_monthly(self, period: Optional[str] = None) -> dict:
+        """合并动态逐月（report dynamic_due + supplement DUE + 合并 pipeline）。"""
+        period = self._require_period(period)
+        repo = self._repository()
+        try:
+            return repo.get_combined_dynamic_monthly(period)
+        finally:
+            repo.close()
+
+    def get_fivepart_overview(self, period: Optional[str] = None) -> dict:
+        """五段式确认收入预算总览（owner 2026-12-24 确认口径）。
+
+        返回 {period, generated_at, segments:[{key,name,total,by_group}...], total}。
+        金额单位：元；segments 顺序即五段顺序。
+        """
+        period = self._require_period(period)
+        repo = self._repository()
+        try:
+            rows = repo.all_lines_for_fivepart(period)
+            segs = aggregate_fivepart(rows)
+            period_row = repo.get_period(period)
+            # ①②③ 财报权威校准（①缩放 / ②净额剩余义务法 / ③叠加财报AR终止消失），金额元
+            apply_financial_calibration(
+                repo.conn, segs, period,
+                actual_ytd=period_row.get("actual_ytd") if period_row else None,
+            )
+            # ⑤ ONES 新增明细落盘预测行数
+            crow = repo.conn.execute(
+                "SELECT COUNT(*) n FROM forecast_line "
+                "WHERE period=? AND source='ones_supplement'",
+                (period,)).fetchone()
+            ones_count = crow[0] if crow else 0
+            # 源义务条数（owner 的 522 口径=合同归档≥账期次月的 ONES 履约义务）
+            ones_obligation_count = _count_source_obligations()
+
+            # 点4 全口径桥接标量（须在 close 前查询）
+            def _scalar(sql, *a):
+                return float(repo.conn.execute(sql, a).fetchone()[0] or 0.0)
+            report_pipeline = _scalar(
+                "SELECT COALESCE(SUM(dyn_counted),0) FROM forecast_line "
+                "WHERE period=? AND source='report' AND dyn_category='IN_PIPELINE'", period)
+            future_year_amt = _scalar(
+                "SELECT COALESCE(SUM(amount_future),0) FROM forecast_line "
+                "WHERE period=? AND source='report' AND dyn_category='FUTURE_YEAR'", period)
+            cross_year_out = _scalar(
+                "SELECT COALESCE(SUM(amount_future),0) FROM forecast_line "
+                "WHERE period=? AND source='ones_adjust' "
+                "AND human_review LIKE 'adjust_cross_year%'", period)
+            early_in = _scalar(
+                "SELECT COALESCE(SUM(dyn_counted),0) FROM forecast_line "
+                "WHERE period=? AND source='ones_adjust' "
+                "AND human_review LIKE 'adjust_early%'", period)
+            missing_date_n = int(_scalar(
+                "SELECT COUNT(*) FROM forecast_line WHERE period=? "
+                "AND source='ones_supplement' AND human_review='missing_deliver_date'", period))
+        finally:
+            repo.close()
+        locked_total = float((period_row or {}).get("locked_total") or 0.0)
+        actual_ytd_v = float((period_row or {}).get("actual_ytd") or 0.0)
+        segments = []
+        for key in FIVEPART_KEYS:
+            meta = FIVEPART_META.get(key, {})
+            segments.append({
+                "key": key,
+                "name": FIVEPART_ORDER[FIVEPART_KEYS.index(key)],
+                "total": segs[key]["total"],
+                "by_group": segs[key]["by_group"],
+                "unit": "元",
+                "source_unit": meta.get("source_unit"),
+                "source_name": meta.get("source_name"),
+                "logic": meta.get("logic"),
+            })
+        total = sum(seg["total"] for seg in segments)
+        bridge = {
+            "unit": "元",
+            "fivepart_total": total,
+            "report_pipeline_unsigned": report_pipeline,
+            "full_year_forecast_total": total + report_pipeline,
+            "memo_cross_year_moved_out": cross_year_out,
+            "memo_future_year_scheduled": future_year_amt,
+            "memo_early_brought_in": early_in,
+            "missing_deliver_date_count": missing_date_n,
+            "locked_year_total": locked_total,
+            "actual_ytd": actual_ytd_v,
+        }
+        return {
+            "period": period,
+            "generated_at": period_row["created_at"] if period_row else None,
+            "segments": segments,
+            "total": total,
+            "bridge": bridge,
+            "ones_supplement_count": ones_count,
+            "ones_obligation_count": ones_obligation_count,
+            "unit": "元",
+        }
+
+    def get_expect_detail(self, period: Optional[str] = None) -> dict:
+        """②财报预计确收穿透明细：回到财报「预算执行表」合同级原始行（同源可查）。"""
+        period = self._require_period(period)
+        repo = self._repository()
+        try:
+            from .summary_expect import get_summary_expect
+            summary = get_summary_expect(repo.conn, period)
+            rows = _expect_detail(repo.conn, period)
+        finally:
+            repo.close()
+        return {
+            "period": period,
+            "unit": "元",
+            "caliber": "remaining_obligation_net",
+            "source_sheet": "预算执行表",
+            "source_coord": "预算执行表!列AA(202612毛) − 已提前确收（I−J−AD 封顶）",
+            "expect_new": summary["expect_new"] if summary else 0.0,
+            "expect_defer": summary["expect_defer"] if summary else 0.0,
+            "expect_total": summary["expect_total"] if summary else 0.0,
+            "gross_total": (summary or {}).get("gross_total", 0.0),
+            "already_total": (summary or {}).get("already_total", 0.0),
+            "row_count": len(rows),
+            "rows": rows,
+        }
+
+    def get_actual_adj_detail(self, period: Optional[str] = None) -> dict:
+        """③ ONES调整-已确收 穿透：主=财报 AR 终止/消失明细（全自动）；ONES 取消为补充例外。"""
+        from .summary_expect import get_disappeared
+        period = self._require_period(period)
+        repo = self._repository()
+        try:
+            disp = get_disappeared(repo.conn, period)
+            rows = _disappear_detail(repo.conn, period)
+            try:
+                oc = repo.conn.execute(
+                    "SELECT COUNT(*) n FROM forecast_line WHERE period=? "
+                    "AND source='ones_adjust' AND human_review LIKE 'adjust_cancel%'",
+                    (period,)).fetchone()
+                ones_cancel_n = oc[0] if oc else 0
+            except Exception:
+                ones_cancel_n = 0
+        finally:
+            repo.close()
+        return {
+            "period": period, "unit": "元", "source_sheet": "预算执行表",
+            "source_col": "AR(2026消失金额)",
+            "total": (disp or {}).get("disappear_total", 0.0),
+            "row_count": len(rows), "ones_cancel_count": ones_cancel_n, "rows": rows,
+        }
+
+    def repredict(self, period: Optional[str] = None) -> dict:
+        """预测 / 重新预测：用已落盘财报 + 最新 ONES 全量重跑补充与调整覆盖层。
+
+        owner 2026-12-24：财报数据取自已落盘确收汇总（不做导入）；
+        本操作只重生成 ONES 补充（ones_supplement）与调整（ones_adjust）两层，
+        幂等（source 隔离重写），绝不碰 report 行。
+        """
+        import json
+        from pathlib import Path
+
+        from .ones_supplement import Obligation, generate_supplement
+        from .ones_adjust import OnesRow, ReportLine, adjust_report
+
+        period = self._require_period(period)
+        ones_csv = _latest_ones_items_csv()
+        ones_json = Path("/Users/bangcle/.openclaw/data/oa_exports/ones_202612_obligations.json")
+        raw_json = _latest_contract_items_raw()
+        missing = [p for p in (ones_csv, ones_json, raw_json) if not p.exists()]
+        if missing:
+            raise ForecastServiceError(f"ONES 数据源缺失: {[str(p) for p in missing]}")
+
+        repo = self._repository()
+        try:
+            repo.ensure_schema()
+            history_methods = repo.contract_revenue_methods(period)
+
+            # ── 1) ONES 调整覆盖层（全量 CSV，BI-履约ID 匹配）──
+            report_rows = repo.conn.execute(
+                "SELECT obligation_id, contract_no, contract_name, product_code, "
+                "category_group, revenue_method, dyn_category, dyn_month, "
+                "dyn_counted, raw_due, due_date, amount_future, dyn_in_plan "
+                "FROM forecast_line WHERE source='report' AND period=?",
+                (period,),
+            ).fetchall()
+            report_lines = [
+                ReportLine(
+                    obligation_id=r[0], contract_no=r[1] or "", contract_name=r[2] or "",
+                    product_code=r[3] or "", category_group=r[4] or "",
+                    revenue_method=r[5] or "", dyn_category=r[6] or "",
+                    dyn_month=r[7], dyn_counted=float(r[8] or 0.0),
+                    raw_due=r[9] or "", due_date=r[10],
+                    amount_future=float(r[11] or 0.0), dyn_in_plan=bool(r[12]),
+                )
+                for r in report_rows
+            ]
+            import csv as _csv
+            with open(ones_csv, newline="", encoding="utf-8-sig") as f:
+                ones_data = list(_csv.DictReader(f))
+            ones_rows = [
+                OnesRow(
+                    id=r.get("ID") or "", bi_obligation_id=r.get("BI-履约ID") or "",
+                    contract_no=r.get("销售合同编号") or "", title=r.get("标题") or "",
+                    product_code=r.get("标准产品/服务序号") or "",
+                    est_deliver=r.get("预估交付完成日期") or "",
+                    est_deliver_budget=r.get("预算-预估交付完成日期") or "",
+                    est_accept=r.get("预估验收完成日期") or "",
+                    exception_note=r.get("履约项异常/变更备注") or "",
+                    status=r.get("状态") or "", ltype=r.get("履约类型") or "",
+                    amount=0.0,
+                )
+                for r in ones_data
+            ]
+            adj_lines = adjust_report(report_lines, ones_rows, period, 2026)
+            adj_stats = repo.save_adjust_result(period, adj_lines) if adj_lines else {
+                "deleted": repo.conn.execute(
+                    "DELETE FROM forecast_line WHERE period=? AND source='ones_adjust'",
+                    (period,),
+                ).rowcount, "inserted": 0, "supplement_due_total": 0.0,
+                "supplement_placeholder_total": 0.0,
+            }
+            if not adj_lines:
+                repo.conn.commit()
+
+            # ── 2) ONES 补充确收（OA 原始分项 + 义务）──
+            obs_data = json.loads(ones_json.read_text(encoding="utf-8"))
+            raw = json.loads(raw_json.read_text(encoding="utf-8"))
+            obs = [
+                Obligation(
+                    obligation_id=str(o.get("BI-履约ID") or o.get("ID") or "").strip(),
+                    contract_no=(o.get("销售合同编号") or "").strip(),
+                    product_code=(o.get("标准产品/服务序号") or "").strip(),
+                    title=(o.get("标题") or "").strip(),
+                    ltype=(o.get("履约类型") or "").strip(),
+                    accept_point=(o.get("验收时点") or "").strip(),
+                    service_start=(o.get("实际服务/授权开始日期")
+                                   or o.get("交付服务开始日期") or "").strip(),
+                    service_end=(o.get("实际服务/授权结束日期")
+                                 or o.get("交付服务结束日期") or "").strip(),
+                    est_deliver=(o.get("预估交付完成日期")
+                                 or o.get("预算-预估交付完成日期") or "").strip(),
+                    est_deliver_reported=(o.get("预估交付完成日期") or "").strip(),
+                )
+                for o in obs_data
+            ]
+            confirmed, review, _agg = generate_supplement(
+                obs, raw, period=period, forecast_year=2026,
+                history_methods=history_methods)
+            sup_stats = repo.save_supplement_result(period, confirmed + review)
+        finally:
+            repo.close()
+
+        return {
+            "period": period,
+            "supplement_count": sup_stats["inserted"],
+            "supplement_due_total": sup_stats["supplement_due_total"],
+            "adjust_count": adj_stats["inserted"],
+            "adjust_due_total": adj_stats.get("supplement_due_total", 0.0),
+        }
+
+    # ─── 明细备注 + AI 人机互动（owner 2026-12-24） ───
+
+    def list_notes(self, period: Optional[str] = None, source: Optional[str] = None) -> list:
+        period = self._require_period(period)
+        repo = self._repository()
+        try:
+            repo.ensure_schema()
+            return repo.list_notes(period, source)
+        finally:
+            repo.close()
+
+    def upsert_note(self, period: str, source: str, obligation_id: str, note: str) -> dict:
+        period = self._require_period(period)
+        repo = self._repository()
+        try:
+            repo.ensure_schema()
+            return repo.upsert_note(period, source, obligation_id, note)
+        finally:
+            repo.close()
+
+    def ai_suggest(self, period: str, source: str, obligation_id: str, question: str = "") -> dict:
+        """AI 建议：基于该行数据 + 用户问题，生成建议（只建议、不自动应用）。
+
+        规则引擎（本地可审计，不依赖外部模型）：
+          - 该行 ONES 预估交付日期 < 账期月 → 建议保持（已交付历史不回填）
+          - 该行有异常/变更备注（终止/取消）→ 建议终止（③已确收调整）
+          - 该行预估交付日期跨年 → 建议移出 2026（④跨年移出）
+          - 其余 → 建议按预估交付日期重排月份（④重排）
+        """
+        period = self._require_period(period)
+        repo = self._repository()
+        try:
+            repo.ensure_schema()
+            line = repo.conn.execute(
+                "SELECT * FROM forecast_line WHERE period=? AND source=? AND obligation_id=?",
+                (period, source, obligation_id),
+            ).fetchone()
+            if line is None:
+                raise ForecastServiceError(f"明细不存在: {obligation_id}")
+            d = dict(line)
+            human = d.get("human_review") or ""
+            due = d.get("raw_due") or d.get("due_date") or ""
+            if human.startswith("adjust_cross_year"):
+                action, suggestion, reason = "move_out",                     "建议移出 2026（跨年）", f"ONES 交付日期 {due} 已跨年，DUE→IN_PIPELINE，金额保留"
+            elif human.startswith("adjust_cancel"):
+                action, suggestion, reason = "cancel",                     "建议终止冲减已确收", f"ONES 异常/变更备注标记终止，冲减原额 {d.get('amount_future')}"
+            elif human.startswith("adjust_month"):
+                action, suggestion, reason = "remonth",                     f"建议重排到 {human.split(':')[-1]} 月", f"ONES 预估交付日期 {due}，重排月份"
+            else:
+                action, suggestion, reason = "keep",                     "建议保持当前口径", f"无 ONES 异常/跨年标记，维持 {d.get('dyn_category')}"
+            return repo.save_suggestion(period, source, obligation_id, suggestion, reason, action)
+        finally:
+            repo.close()
+
+    def ai_chat(self, period: Optional[str], question: str) -> dict:
+        """BDMS 内置 AI 答疑（规则引擎，基于已落盘数据，可审计）。
+
+        支持问题：五段口径/某账期概况/调整逻辑/ONES 覆盖/明细备注。
+        """
+        period = self._require_period(period)
+        question = (question or "").strip()
+        repo = self._repository()
+        try:
+            repo.ensure_schema()
+            ov = repo.get_period(period)
+            totals = repo.get_totals(period)
+            segs = aggregate_fivepart(repo.all_lines_for_fivepart(period))
+            apply_financial_calibration(
+                repo.conn, segs, period,
+                actual_ytd=ov.get("actual_ytd") if ov else None,
+            )
+            q = question.lower()
+            y = lambda v: f"{v/1e8:.4f} 亿"
+            if "五段" in question or "口径" in question:
+                ans = "五段式确认收入预算：①财报已确收 %.4f 亿｜②财报预计确收(净) %.4f 亿｜③ONES调整-已确收 %.4f 亿｜④ONES调整-预计确收 %.4f 亿｜⑤预计确收新增(ONES) %.4f 亿｜合计 %.4f 亿。" % (
+                    segs[SEG_ACTUAL]["total"]/1e8, segs[SEG_EXPECT]["total"]/1e8,
+                    segs[SEG_ACTUAL_ADJ]["total"]/1e8, segs[SEG_EXPECT_ADJ]["total"]/1e8,
+                    segs[SEG_ONES]["total"]/1e8,
+                    sum(segs[k]["total"] for k in FIVEPART_KEYS)/1e8)
+            elif "预计确收" in question or "0.27" in question or "1.30" in question:
+                ans = (f"财报已确收（①）={y(segs[SEG_ACTUAL]['total'])}（新签 {y(segs[SEG_ACTUAL]['by_group']['新签'])} / 递延 {y(segs[SEG_ACTUAL]['by_group']['递延'])}）；"
+                       f"财报预计确收（②，账期月后未来月·预算执行表明细聚合，汇总行15同源）={y(segs[SEG_EXPECT]['total'])}（新签 {y(segs[SEG_EXPECT]['by_group']['新签'])} / 递延 {y(segs[SEG_EXPECT]['by_group']['递延'])}）。"
+                       "注：0.27 亿口径若来自财务确收汇总表，需该数据源接入后对齐。")
+            elif "调整" in question or "跨年" in question or "移出" in question:
+                ans = (f"已确收调整（③）={y(segs[SEG_ACTUAL_ADJ]['total'])}（终止冲减）；"
+                       f"预计确收调整（④）={y(segs[SEG_EXPECT_ADJ]['total'])}（重排净额+跨年移出，当前含跨年移出 -{y(-segs[SEG_EXPECT_ADJ]['total']) if segs[SEG_EXPECT_ADJ]['total']<0 else '0'}）。"
+                       "跨年移出=DUE→IN_PIPELINE 金额保留但移出 2026；仅明确终止才冲减已确收。")
+            elif "ones" in question.lower() or "补充" in question or "覆盖" in question:
+                sup = repo.conn.execute(
+                    "SELECT COUNT(*) n, SUM(dyn_counted) v FROM forecast_line WHERE period=? AND source='ones_supplement'",
+                    (period,)).fetchone()
+                ans = (f"ONES 补充确收（⑤）={y(segs[SEG_ONES]['total'])}（{sup['n']} 行）；"
+                       "ONES 调整覆盖层不写 report 行，只生成 ones_adjust 覆盖层，幂等可重跑。")
+            elif "备注" in question:
+                notes = repo.list_notes(period)
+                ans = f"当前账期已保存 {len(notes)} 条备注。备注仅记录、不改金额。"
+            elif "合同" in question or "为什么" in question or "?" in question or "？" in question:
+                ans = "请提供履约ID（如 XSZS..._03_01_001），我可查该行的调整原因、ONES 交付日期与备注。"
+            else:
+                ans = (f"BDMS 收入预估助手（账期 {period}）：①已确收 {y(segs[SEG_ACTUAL]['total'])}｜②预计确收 {y(segs[SEG_EXPECT]['total'])}｜"
+                       f"③调整 {y(segs[SEG_ACTUAL_ADJ]['total'])}｜④调整 {y(segs[SEG_EXPECT_ADJ]['total'])}｜⑤ONES {y(segs[SEG_ONES]['total'])}｜"
+                       f"合计 {y(sum(segs[k]['total'] for k in FIVEPART_KEYS))}。可问：五段口径 / 预计确收 / 调整逻辑 / 某合同原因。")
+        finally:
+            repo.close()
+        return {"period": period, "question": question, "answer": ans}
+
+    def apply_suggestion(self, period: str, source: str, obligation_id: str, accept: bool) -> dict:
+        period = self._require_period(period)
+        repo = self._repository()
+        try:
+            repo.ensure_schema()
+            return repo.apply_suggestion(period, source, obligation_id, accept)
         finally:
             repo.close()
 
