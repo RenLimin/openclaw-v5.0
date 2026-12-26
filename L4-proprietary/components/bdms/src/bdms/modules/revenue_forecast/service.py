@@ -463,6 +463,51 @@ class ForecastService:
             "row_count": len(rows), "ones_cancel_count": ones_cancel_n, "rows": rows,
         }
 
+    def get_expect_adj_detail(self, period: Optional[str] = None) -> dict:
+        """④ ONES调整-预计确收 穿透明细（镜像 /forecast/expect-adj-detail）。
+
+        ④段 = 跨年移出（负） + 年内重排净额 + 提前调入（正，adjust_early）。
+        此处返回逐行明细：source=ones_adjust 的行，附 dyn_category 与调整标记，
+        供页面穿透查看、人工核对。
+        """
+        period = self._require_period(period)
+        repo = self._repository()
+        try:
+            rows = [dict(r) for r in repo.conn.execute(
+                """SELECT contract_no, contract_name, category_group, revenue_method,
+                          dyn_category, dyn_month, amount_future, dyn_counted,
+                          human_review, basis, confidence, archive_month
+                   FROM forecast_line
+                   WHERE period=? AND source='ones_adjust'
+                   ORDER BY human_review, dyn_month, contract_no, obligation_id""",
+                (period,))]
+            # ④段净效应口径（与 fivepart 聚合一致，单位元）：
+            #   cross_year 行：dyn_counted==amount_future → 净=0，其移出额由 −cross_year_out 计入
+            #   early / month 行：净 = dyn_counted − amount_future
+            cross_year_out = sum(float(r["amount_future"] or 0) for r in rows
+                                 if (r["human_review"] or "").startswith("adjust_cross_year"))
+            early = sum(float(r["dyn_counted"] or 0) for r in rows
+                        if (r["human_review"] or "").startswith("adjust_early"))
+            month_net = sum((float(r["dyn_counted"] or 0) - float(r["amount_future"] or 0))
+                            for r in rows
+                            if not (r["human_review"] or "").startswith("adjust_cross_year")
+                            and not (r["human_review"] or "").startswith("adjust_early"))
+            total = -cross_year_out + month_net + early
+        finally:
+            repo.close()
+        return {
+            "period": period, "unit": "元",
+            "source": "ones_adjust",
+            "source_desc": "ONES·预计交付日期｜按 ONES 交付日期重排；跨年移出，提前调入",
+            "total": total,
+            "row_count": len(rows),
+            "cross_year_moved_out": cross_year_out,
+            "early_brought_in": early,
+            "month_rearrange_net": month_net,
+            "caliber": "net_adjustment = −cross_year_out + month_net + early_brought_in",
+            "rows": rows,
+        }
+
     def repredict(self, period: Optional[str] = None) -> dict:
         """预测 / 重新预测：用已落盘财报 + 最新 ONES 全量重跑补充与调整覆盖层。
 

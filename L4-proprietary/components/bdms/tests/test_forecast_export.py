@@ -34,7 +34,7 @@ REAL_REPORT = Path(
 )
 YI = 1e8
 
-SHEETS = ["汇总", "锁定逐月", "动态逐月", "履约明细", "风险与排除"]
+SHEETS = ["全口径桥接", "汇总", "锁定逐月", "动态逐月", "履约明细", "风险与排除"]
 RISK_CATEGORIES = ["FUTURE_YEAR", "EXCEPTION", "TERMINATED",
                    "NOT_STARTED", "MISSING_DATE"]
 
@@ -128,6 +128,21 @@ def test_forecast_export_xlsx(server, tmp_path):
     from openpyxl import load_workbook
     wb = load_workbook(out, read_only=True, data_only=True)
     assert wb.sheetnames == SHEETS
+
+    # ── 全口径桥接：五段合计 + Pipeline = 全口径；备注仅列示 ──
+    ws = wb["全口径桥接"]
+    bridge = {ws.cell(row=r, column=1).value: ws.cell(row=r, column=2).value
+              for r in range(4, 13)}
+    # 五段合计 = 已确收 + 净预计（动态−锁定已含在口径内），做正负号与量级 sanity
+    assert bridge["①+②+③+④+⑤ 五段合计（本年确认口径）"] > 0
+    assert bridge["＝ 截止统计当天·本年预计确收总额（全口径）"] == pytest.approx(
+        bridge["①+②+③+④+⑤ 五段合计（本年确认口径）"]
+        + bridge["＋ 已签约未排定 Pipeline（本年）"], rel=1e-9)
+    assert bridge["② 桥接：全年锁定预算"] == pytest.approx(
+        overview["locked"]["total"], rel=1e-9)
+    assert bridge["② 桥接：已确收（YTD）"] == pytest.approx(
+        overview["actual"], rel=1e-9)
+    assert bridge["⚠ 缺「预估交付完成日期」"] >= 0
 
     # ── 汇总 Sheet：金额与 overview 一致 ──
     ws = wb["汇总"]

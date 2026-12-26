@@ -342,3 +342,58 @@ def test_combined_api_endpoints(server):
                     params={"period": "202609"})
     assert ex.status_code == 200
     assert len(ex.content) > 5000
+
+
+# ───────── ④ 穿透明细端点（#4 补交，2026-12-26）─────────
+
+@pytest.mark.skipif(not REAL_REPORT.is_file(), reason="真实财报 fixture 不存在")
+def test_expect_adj_detail_endpoint(server):
+    """GET /api/forecast/expect-adj-detail 可用，且净效应口径 = −跨年移出 + 年内重排 + 提前调入。"""
+    client, db_path = server
+    content = REAL_REPORT.read_bytes()
+    resp = client.post(
+        "/api/forecast/upload",
+        files={"file": (REAL_REPORT.name, content,
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")},
+        data={"period": "202609", "year": "2026"},
+    )
+    assert resp.status_code == 200
+    assert _poll_done(client, resp.json()["job_id"])["status"] == "done"
+
+    # 注入 ones_adjust 行（生产路径）：跨年移出 + 提前调入
+    from bdms.modules.revenue_forecast.repository import ForecastRepository
+    repo = ForecastRepository(db_path)
+    try:
+        repo.ensure_schema()
+        repo.conn.executemany(
+            """INSERT INTO forecast_line
+               (period, obligation_id, contract_no, category_group, revenue_method,
+                locked_year, actual_ytd, dyn_category, amount_future, dyn_in_plan,
+                dyn_counted, source, dyn_month, human_review, confidence, archive_month)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            [
+                ("202609", "#A1", "C1", "新签", "时点法", 0.0, 0.0,
+                 "IN_PIPELINE", 50000.0, 1, 50000.0, "ones_adjust", None,
+                 "adjust_cross_year:2027-01-01", "med", "202609"),
+                ("202609", "#A2", "C2", "新签", "时点法", 0.0, 0.0,
+                 "DUE_2026", 0.0, 1, 30000.0, "ones_adjust", 12,
+                 "adjust_early:2026-12-31", "med", "202609"),
+            ])
+        repo.conn.commit()
+    finally:
+        repo.close()
+
+    r = client.get("/api/forecast/expect-adj-detail", params={"period": "202609"})
+    assert r.status_code == 200
+    d = r.json()
+    assert d["row_count"] == 2
+    assert d["cross_year_moved_out"] == pytest.approx(50000.0)
+    assert d["early_brought_in"] == pytest.approx(30000.0)
+    assert d["total"] == pytest.approx(-50000.0 + 0.0 + 30000.0)
+    assert d["month_rearrange_net"] == pytest.approx(0.0)
+    # 契约与 ②③ 一致：显式 period 直接归一化（不校验存在性），返回空明细
+    empty = client.get("/api/forecast/expect-adj-detail",
+                       params={"period": "199901"})
+    assert empty.status_code == 200
+    assert empty.json()["row_count"] == 0
+    assert empty.json()["total"] == 0.0

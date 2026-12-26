@@ -345,8 +345,11 @@ async function loadFivepart() {
     const isOnes = seg.key === 'ones';
     const tr = document.createElement('tr');
     const srcLogic = esc(seg.source_name || '') + '｜' + esc(seg.logic || '');
+    tr.style.cursor = 'pointer';
+    tr.title = tip;
+    tr.onclick = () => drillFivepart(seg.key);
     tr.innerHTML = `
-      <td style="text-align:left;cursor:pointer;color:var(--c-primary,#2d74bb);text-decoration:underline dotted;"
+      <td style="text-align:left;color:var(--c-primary,#2d74bb);text-decoration:underline dotted;"
           title="${tip}" onclick="drillFivepart('${seg.key}')">${i + 1}. ${esc(seg.name)}</td>
       <td style="text-align:right;cursor:pointer;" title="${tip}" onclick="drillFivepart('${seg.key}')">${fmtMoney((seg.by_group['新签'] || 0) / 1e4)}</td>
       <td style="text-align:right;cursor:pointer;" title="${tip}" onclick="drillFivepart('${seg.key}')">${fmtMoney((seg.by_group['递延'] || 0) / 1e4)}</td>
@@ -465,8 +468,43 @@ function drillFivepart(key) {
       .catch(() => showExpectDrill('③ 穿透明细加载失败','<p>请确认账期财报已落盘。</p>', null));
     return;
   }
+  // ④ ONES调整-预计确收：专用穿透明细（跨年移出/年内重排/提前调入，镜像 /expect-adj-detail）
+  if (key === 'expect_adj') {
+    fetch('/api/forecast/expect-adj-detail?period=' + encodeURIComponent(curPeriod))
+      .then(r => r.ok ? r.json() : Promise.reject(r.status))
+      .then(d => {
+        const money = v => Number(v || 0).toLocaleString(undefined, {maximumFractionDigits: 2});
+        let html = '<div style="margin-bottom:8px;font-size:.86rem;">净效应 <b style="color:#b91c1c;">'
+          + money(d.total) + '</b> 元 ＝ −跨年移出 ' + money(d.cross_year_moved_out)
+          + ' ＋ 年内重排 ' + money(d.month_rearrange_net)
+          + ' ＋ 提前调入 ' + money(d.early_brought_in) + '（' + d.row_count + ' 行，单位：元）</div>';
+        html += '<table class="table table-sm table-striped"><thead><tr>'
+          + '<th>调整类型</th><th>合同编号</th><th>分类</th><th>方法</th><th>动态分类</th><th>动态月份</th>'
+          + '<th style="text-align:right;">原排金额</th><th style="text-align:right;">动态计入</th>'
+          + '<th style="text-align:right;">净效应</th></tr></thead><tbody>';
+        const label = h => (h||'').startsWith('adjust_early') ? '提前调入'
+          : (h||'').startsWith('adjust_cross_year') ? '跨年移出'
+          : (h||'').startsWith('adjust_cancel') ? '终止/取消'
+          : (h||'').startsWith('adjust_month') ? '年内重排' : (h||'');
+        for (const x of (d.rows||[]).slice(0,300)) {
+          const net = (Number(x.dyn_counted||0) - Number(x.amount_future||0));
+          const isCross = (x.human_review||'').startsWith('adjust_cross_year');
+          html += '<tr><td>'+label(x.human_review)+'</td><td>'+(x.contract_no||'')+'</td>'
+            + '<td>'+(x.category_group||'')+'</td><td>'+(x.revenue_method||'')+'</td>'
+            + '<td>'+(x.dyn_category||'')+'</td><td>'+(x.dyn_month||'')+'</td>'
+            + '<td style="text-align:right;">'+money(x.amount_future)+'</td>'
+            + '<td style="text-align:right;">'+money(x.dyn_counted)+'</td>'
+            + '<td style="text-align:right;font-weight:600;'+(net<0?'color:#b91c1c;':'')+'">'
+            + (isCross ? '移出 '+money(-x.amount_future) : money(net)) + '</td></tr>';
+        }
+        html += '</tbody></table>';
+        showExpectDrill('④ ONES调整-预计确收 · 交付日期重排明细（'+ (d.source_desc||'') +'）共 '+d.row_count+' 行', html, d);
+      })
+      .catch(() => showExpectDrill('④ 穿透明细加载失败','<p>请确认已重新预测（repredict）生成本期 ONES 调整层。</p>', null));
+    return;
+  }
   // 其余段：穿透到明细表按来源过滤
-  const srcMap = {actual: 'report', actual_adj: 'ones_adjust', expect_adj: 'ones_adjust', ones: 'ones_supplement'};
+  const srcMap = {actual: 'report', actual_adj: 'ones_adjust', ones: 'ones_supplement'};
   const src = srcMap[key] || 'report';
   const sel = document.getElementById('fl-source');
   if (sel) { sel.value = src; loadLines(1); }

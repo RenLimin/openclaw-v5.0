@@ -37,6 +37,60 @@ RISK_CATEGORIES = (
 )
 WAN = 10000.0
 
+
+def _compute_bridge(repo: "ForecastRepository", period: str) -> dict:
+    """全口径桥接标量（与 service.get_fivepart_overview 同源口径）。
+
+    五段来自 fivepart 聚合 + 财报校准；Pipeline/跨年/次年为备注，不重复计入。
+    """
+    from .fivepart import aggregate_fivepart, FIVEPART_KEYS, FIVEPART_ORDER
+    from .fivepart import apply_financial_calibration
+
+    rows = repo.all_lines_for_fivepart(period)
+    segs = aggregate_fivepart(rows)
+    period_row = repo.get_period(period)
+    apply_financial_calibration(
+        repo.conn, segs, period,
+        actual_ytd=period_row.get("actual_ytd") if period_row else None,
+    )
+    def _scalar(sql, *a):
+        return float(repo.conn.execute(sql, a).fetchone()[0] or 0.0)
+    report_pipeline = _scalar(
+        "SELECT COALESCE(SUM(dyn_counted),0) FROM forecast_line "
+        "WHERE period=? AND source='report' AND dyn_category='IN_PIPELINE'", period)
+    future_year = _scalar(
+        "SELECT COALESCE(SUM(amount_future),0) FROM forecast_line "
+        "WHERE period=? AND source='report' AND dyn_category='FUTURE_YEAR'", period)
+    cross_year_out = _scalar(
+        "SELECT COALESCE(SUM(amount_future),0) FROM forecast_line "
+        "WHERE period=? AND source='ones_adjust' "
+        "AND human_review LIKE 'adjust_cross_year%'", period)
+    early_in = _scalar(
+        "SELECT COALESCE(SUM(dyn_counted),0) FROM forecast_line "
+        "WHERE period=? AND source='ones_adjust' "
+        "AND human_review LIKE 'adjust_early%'", period)
+    missing_n = int(_scalar(
+        "SELECT COUNT(*) FROM forecast_line WHERE period=? "
+        "AND source='ones_supplement' AND human_review='missing_deliver_date'", period))
+    total = sum(segs[k]["total"] for k in FIVEPART_KEYS)
+    return {
+        "period": period,
+        "forecast_year": (period_row or {}).get("forecast_year"),
+        "fivepart_total": total,
+        "report_pipeline_unsigned": report_pipeline,
+        "full_year_forecast_total": total + report_pipeline,
+        "memo_cross_year_moved_out": cross_year_out,
+        "memo_future_year_scheduled": future_year,
+        "memo_early_brought_in": early_in,
+        "missing_deliver_date_count": missing_n,
+        "locked_year_total": float((period_row or {}).get("locked_total") or 0.0),
+        "actual_ytd": float((period_row or {}).get("actual_ytd") or 0.0),
+        "fivepart_segments": [
+            {"key": k, "name": FIVEPART_ORDER[FIVEPART_KEYS.index(k)],
+             "total": segs[k]["total"]} for k in FIVEPART_KEYS
+        ],
+    }
+
 # 明细列：(forecast_line 字段, 表头)
 LINE_COLUMNS = [
     ("obligation_id", "履约义务ID"),
@@ -90,6 +144,9 @@ class ForecastExporter:
                 wb = Workbook()
                 if wb.active:
                     wb.remove(wb.active)
+                # #5 全口径桥接（五段合计 + Pipeline + 跨年/次年备注）
+                bridge = _compute_bridge(repo, period)
+                self._write_bridge(wb, bridge)
                 self._write_summary(wb, totals)
                 self._write_locked_monthly(wb, locked_m, totals)
                 self._write_dynamic_monthly(wb, dynamic_m, pipeline, totals)
@@ -111,6 +168,61 @@ class ForecastExporter:
         except Exception as e:
             raise ExportError(
                 f"导出失败: {e}", details={"period": period}) from e
+
+    # ─── Sheet 0：全口径桥接（owner 2026-12-26 点4）───
+
+    def _write_bridge(self, wb: Any, b: dict) -> None:
+        """全口径桥接：五段合计（本年确认口径）＋ Pipeline ＝ 截止统计当天总额。
+
+        跨年/次年金额仅备注列示，不重复计入本年合计。
+        """
+        ws = wb.create_sheet("全口径桥接")
+        period = b["period"]
+        year = b.get("forecast_year")
+        ws.cell(row=1, column=1,
+                value=f"{year}年确认收入预算 · 全口径桥接（账期 {period}｜金额基准：元；展示：万元）")
+        ws.cell(row=1, column=1).font = self._title_font()
+
+        headers = ["桥接项", "金额(元)", "金额(万元)", "口径说明"]
+        for c, h in enumerate(headers, 1):
+            BaseExporter.apply_header_style(ws.cell(row=3, column=c, value=h))
+
+        rows = [
+            ("①+②+③+④+⑤ 五段合计（本年确认口径）", b["fivepart_total"],
+             "已确收＋本年净预计＋调整＋ONES新增", False),
+            ("＋ 已签约未排定 Pipeline（本年）", b["report_pipeline_unsigned"],
+             "IN_PIPELINE，尚未排定确收月", False),
+            ("＝ 截止统计当天·本年预计确收总额（全口径）", b["full_year_forecast_total"],
+             "五段合计 ＋ Pipeline", True),
+            ("备注：④ 跨年移出（不计入本年）", b["memo_cross_year_moved_out"],
+             "原排本年、交付日跨到次年 → 移出", False),
+            ("备注：财报原排次年", b["memo_future_year_scheduled"],
+             "财报 FUTURE_YEAR 原排 2027+", False),
+            ("备注：其中 ONES 提前调入本年", b["memo_early_brought_in"],
+             "已计入④，不重复加", False),
+            ("② 桥接：全年锁定预算", b["locked_year_total"],
+             "预算执行表锁定年度确收", False),
+            ("② 桥接：已确收（YTD）", b["actual_ytd"],
+             "财报实际确收 YTD", False),
+            ("⚠ 缺「预估交付完成日期」", b["missing_deliver_date_count"],
+             "行数（非金额），需补充后方能预估", False),
+        ]
+        r = 4
+        for name, val, note, bold in rows:
+            ws.cell(row=r, column=1, value=name)
+            is_count = name.startswith("⚠")
+            ws.cell(row=r, column=2, value=(int(val) if is_count else float(val)))
+            ws.cell(row=r, column=3, value=(None if is_count else float(val) / WAN))
+            ws.cell(row=r, column=4, value=note)
+            for c in range(1, 5):
+                cell = ws.cell(row=r, column=c)
+                BaseExporter.apply_body_style(
+                    cell, BaseExporter.NUMBER_FORMAT_FLOAT
+                    if c in (2, 3) and not is_count else None)
+                if bold:
+                    cell.font = self._bold_font()
+            r += 1
+        self._autowidth(ws, widths=(46, 18, 16, 40))
 
     # ─── Sheet 1：汇总 ───
 
