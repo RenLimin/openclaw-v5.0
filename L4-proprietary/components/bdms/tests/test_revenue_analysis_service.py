@@ -20,9 +20,12 @@ REAL_REPORT = Path(
     "/Users/bangcle/Bangcle Workspace/01. Management/2026/2026团队报告/202609/"
     "2026年计划确收&实际确收对比表202601-09-1017-差异分析.xlsx"
 )
-TREND_COLS_REPORT = Path(
-    "/Users/bangcle/.openclaw/workspace/L4-proprietary/components/bdms/"
-    "tmp/202609_with_trend_cols.xlsx"
+# 趋势计算列（AT/AU/AV/AW/AX）的匹配基准：202606 源表自带 BQ/BU/BV 五列，
+# 202609+ 精简版无此列，由 trend_columns 按履约ID匹配派生（§11.3）。
+# 原测试依赖 tmp/202609_with_trend_cols.xlsx 一次性预处理件（未入库、已废弃）。
+BASE_REPORT_202606 = Path(
+    "/Users/bangcle/Bangcle Workspace/01. Management/2026/2026团队报告/202606/"
+    "2026年计划确收&实际确收对比表202601-06-0724 - 差异分析.xlsx"
 )
 
 pytestmark = pytest.mark.skipif(
@@ -59,11 +62,9 @@ def test_sources_available_requires_wide_sheets(tmp_path):
 def test_generate_three_modes_idempotent(svc):
     """三模式幂等：auto→read（import 后宽表在）/ generated，read→read，
     regenerate→generated。"""
-    if not TREND_COLS_REPORT.exists():
-        # 无计算列产物时用原始财报（trend 计数为 0，但口径表仍生成）
-        svc.import_source("202609", REAL_REPORT)
-    else:
-        svc.import_source("202609", TREND_COLS_REPORT)
+    # 三模式幂等只看宽表与快照，趋势计算列由 trend_columns 自动派生，
+    # 无需一次性预处理件（原 tmp/202609_with_trend_cols.xlsx 已废弃）。
+    svc.import_source("202609", REAL_REPORT)
 
     # import 已建宽表 → auto 走 read，但快照由 _ensure_snapshots 兜底补齐
     r1 = svc.generate("202609", "auto")
@@ -104,9 +105,14 @@ def test_caliber_snapshot_shape(svc):
 
 
 def test_trend_rows_19(svc):
-    """trend() 返回 15 条 ra_trend_row（R4-R19，含 R19 率）。"""
-    svc.import_source("202609", TREND_COLS_REPORT if TREND_COLS_REPORT.exists()
-                      else REAL_REPORT)
+    """trend() 返回 15 条 ra_trend_row（R4-R19，含 R19 率）。
+
+    R18 init_count=2463 依赖 AV/AU 派生：需先导入 202606 基准（BQ/BU 匹配源），
+    再导入 202609（精简版无计算列）。缺基准期时日期兜底口径不同，不达 2463。
+    """
+    if BASE_REPORT_202606.exists():
+        svc.import_source("202606", BASE_REPORT_202606)
+    svc.import_source("202609", REAL_REPORT)
     svc.generate("202609", "auto")
     rows = svc.trend("202609")
     idx = {r["row_index"] for r in rows}

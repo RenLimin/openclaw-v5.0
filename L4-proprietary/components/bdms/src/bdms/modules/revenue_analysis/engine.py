@@ -887,6 +887,40 @@ class RevenueAnalysisEngine(BaseEngine):
 
     # ─── Sheet 5: 预算趋势分析（19 行）───
 
+    def _ensure_trend_columns(self, period: str, rows: list[dict]) -> None:
+        """为 202609+ 宽表派生 AT/AU/AV/AW/AX 计算列（原地写回）。
+
+        仅当源表缺列（AU 全空）时执行；匹配源取上一账期（G ↔ 本期 E 剥 YS）。
+        上一期缺失 → 仅做日期判断（不推断、不伪造，留空待人工）。
+        """
+        from . import trend_columns as tc
+        if any(r.get(tc.COL_STAT_FLAG) for r in rows):
+            return                                    # 已派生/源表自带，幂等跳过
+        year = int(period[:4]) if len(period) >= 4 else None
+        # 匹配源：优先上一账期；若上一期无 BQ/BU（如 202608 亦为精简版），
+        # 回溯最近一个含该列的已导入账期（202606 起为人工填列版）。
+        prev_rows: list[dict] = []
+        seen: set[str] = set()
+        cand = period
+        for _ in range(12):
+            try:
+                prev = self._prev_period(cand)
+            except Exception:
+                break
+            if prev in seen:
+                break
+            seen.add(prev)
+            try:
+                cand_rows = self._load_budget_rows(prev)
+            except Exception:
+                cand_rows = []
+            if cand_rows and any(r.get("BQ") or r.get("BU") for r in cand_rows):
+                prev_rows = cand_rows
+                break
+            cand = prev
+        prev_map = tc.extract_prev_mapping(prev_rows) if prev_rows else {}
+        tc.build_rows(rows, prev_map, year or 0)
+
     def compute_budget_trend(self, period: str) -> list[dict]:
         """预算趋势分析 19 行交叉表（golden 公式复刻版）。
 
@@ -906,6 +940,11 @@ class RevenueAnalysisEngine(BaseEngine):
         """
         rows = self._load_budget_rows(period)
         is_202606 = bool(rows) and "BQ" in rows[0]
+        # 202609+ 源表不含 AV/AW/AX/AU/AT 计算列（仅 A–AS），必须由系统派生，
+        # 否则统计位 AU 全空 → R18 共计恒为 0（test_trend_rows_19 长期红）。
+        # 派生规则见 trend_columns（对齐 DESIGN-DETAIL-REVENUE-FORECAST §11.3/§11.4）。
+        if not is_202606:
+            self._ensure_trend_columns(period, rows)
         KEY = {
             "stat": "AW" if is_202606 else "AU",
             "status": "BQ" if is_202606 else "AV",
