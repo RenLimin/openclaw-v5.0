@@ -853,3 +853,23 @@ tracked-but-ignored / 伪 UTC。safe_commit 预检已从「手抄 secret+validat
   仅「剔除本年」会改变五段④提前调入与全口径合计；「确认计入本年」后续重算锁定不再动。
 - Never 用脚本改写 owner 手填的反馈表（只读解析）；重算口径变化须另出结果文件，不覆盖反馈原件。
 <!-- observed: 2026-12-27 | status: active -->
+
+
+### 自有能力先查再喊人红线（事故 2026-12-27，ONES 重取）
+
+- 现象：owner 要求"重新获取 ONES 最新数据"，我看到日常 Chrome 无已登录 ONES tab 就停下喊 owner 手动登录；
+  实际上仓库里**早有完整自动化资产**：capability `ones-export` / `ones-auth`
+  （`delivery_center.v1.collectors.ones_collector.collect()` 端到端：cookie 池→headless 登录→view 直跳→导出），
+  secrets `ones.basic` 凭据齐全，Playwright chromium 已缓存。owner 一句"为什么每次都要我提醒你查自己的能力"。
+- 根因：① 只读了 skill 顶部"前置：Chrome 已登录"就放弃，没读全、没查 capability-registry；
+  ② 把"日常 Chrome 没登录"误当成"无法登录"，忽略了 headless `login_ones()` 这条全自动通道；
+  ③ 遇到外部数据获取受阻，第一反应是升级给人，而不是穷尽已有资产。
+- Always 任何"需要某系统数据/外部操作"的任务，**动手前先查自有能力**，穷尽后才允许喊人：
+  1. `capability_registry.py --query <关键词>`；2. `skills_read` 读完整 skill（含备用方案/脚本）；
+  3. 对应 collector/auth 模块的端到端入口与 secrets 凭据；4. 已缓存的运行时（浏览器/cookie/storage_state）。
+- Always ONES 取数标准通道（无需 owner、无需日常 Chrome）：
+  `cd L4-proprietary/components/delivery-center && PYTHONPATH=src .venv/bin/python -c "from delivery_center.v1.collectors import ones_collector as oc; print(oc.collect('2026周报-签约项目统计'))"`
+  —— collect 的 filter 参数必须传**全称**（命中 view_id 直跳），传短名（如 "sign"）会掉进脆弱 UI 导航而失败。
+  导出原始文件名带前缀，需 cp 成 bdms 识别的 `~/.openclaw/data/ones_exports/签约项目统计_YYYYMMDD.csv`。
+- Never 把"我没看到现成入口"等同于"做不到、需要人"；喊 owner 手动操作前，必须能说出已穷尽哪些资产、各自为何不可用。
+<!-- observed: 2026-12-27 | status: active -->

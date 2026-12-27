@@ -16,13 +16,23 @@ import json
 import sys
 from pathlib import Path
 
-DEFAULT = Path(__file__).resolve().parent.parent / (
-    "data/manual_verify/#1_ONES提前调入_202611_175行_人工反馈.xlsx")
+_DIR = Path(__file__).resolve().parent.parent / "data/manual_verify"
+
+
+def _latest_feedback() -> Path:
+    """默认取 #1 下最新（mtime）的「人工反馈」表；重算另存新版不覆盖旧版。"""
+    cands = sorted(_DIR.glob("#1_*_人工反馈.xlsx"), key=lambda q: q.stat().st_mtime,
+                   reverse=True)
+    return cands[0] if cands else _DIR / "#1_ONES提前调入_202611_175行_人工反馈.xlsx"
+
+
+# 兼容旧引用
+DEFAULT = _latest_feedback()
 ALLOWED = {"确认计入本年", "剔除本年", "转人工再核", "待议"}
 
 
 def main(argv: list[str]) -> int:
-    path = Path(argv[1]) if len(argv) > 1 else DEFAULT
+    path = Path(argv[1]) if len(argv) > 1 else _latest_feedback()
     if not path.exists():
         print(f"反馈表不存在: {path}", file=sys.stderr)
         return 2
