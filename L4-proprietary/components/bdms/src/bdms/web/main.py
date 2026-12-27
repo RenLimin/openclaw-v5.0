@@ -116,7 +116,13 @@ templates.env.globals.update({
 def _render(request: Request, name: str, ctx: dict | None = None) -> HTMLResponse:
     ctx = dict(ctx or {})
     ctx.setdefault("active_page", "")
-    return templates.TemplateResponse(request, name, ctx)
+    # 页面频繁迭代：禁止浏览器缓存 HTML，避免用户看到旧版（如 v3.3 已删的概览卡
+    # 在旧缓存里仍显示 ¥0）。静态资源另行带版本号，不受影响。
+    resp = templates.TemplateResponse(request, name, ctx)
+    resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+    resp.headers["Pragma"] = "no-cache"
+    resp.headers["Expires"] = "0"
+    return resp
 
 
 # ========== 页面路由 ==========
