@@ -695,7 +695,7 @@ capabilities:
 
   - id: bdms
     lifecycle: stable
-    version: v1.0.0
+    version: v1.1.0
     name: BDMS 交付管理系统（Web + 数据库）
     layer: L4
     domain: finance
@@ -703,8 +703,11 @@ capabilities:
     interfaces: [bdms, delivery, web, db, report]
     entry:
       - "python3 -m uvicorn bdms.web.main:app --host 127.0.0.1 --port 8000"
+      - "python3 L4-proprietary/components/bdms/scripts/bdms_release_gate.py --fast   # 发布门禁(无浏览器)"
+      - "python3 L4-proprietary/components/bdms/scripts/bdms_release_gate.py          # 发布门禁(全量含真机)"
     db: "~/.openclaw/data/bdms.db"
-    notes: "确收/收入分析/利润管理等模块；勿直改 db 文件"
+    notes: "确收/收入分析/利润管理等模块；勿直改 db 文件；发布门禁=页面可达+模板JS语法+真机0报错+全API 200+缓存头no-store，全过才可人工审核"
+    scheduling: on_demand
     supersedes: []
 
   - id: bdms-cockpit
