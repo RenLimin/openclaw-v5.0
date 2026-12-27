@@ -58,6 +58,11 @@ def sh(args, cwd=REPO_ROOT, env=None, check=False) -> subprocess.CompletedProces
         e.update(env)
     # errors="replace"：git 中文/混合字节输出（实测 push 阶段含非 UTF-8 0xef）
     # 不得让提交器在解码时 UnicodeDecodeError 崩溃——提交已成功却报失败、push 未送达。
+    # core.quotepath=false：git 默认把非 ASCII 路径输出为八进制转义（\346\224...），
+    # 与提交器内原始中文 paths 比对必 mismatch（2026-12-27 实测中文路径提交失败）。
+    # 统一在 sh() 层面对所有 git 命令注入 -c，保证 ls-tree/diff/add 输出口径一致。
+    if args and os.path.basename(args[0]) == "git":
+        args = [args[0], "-c", "core.quotepath=false", *args[1:]]
     return subprocess.run(args, cwd=str(cwd), env=e, check=check,
                           capture_output=True, text=True,
                           encoding="utf-8", errors="replace")
