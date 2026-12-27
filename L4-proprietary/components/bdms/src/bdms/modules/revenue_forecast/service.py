@@ -474,7 +474,7 @@ class ForecastService:
         repo = self._repository()
         try:
             rows = [dict(r) for r in repo.conn.execute(
-                """SELECT contract_no, contract_name, category_group, revenue_method,
+                """SELECT obligation_id, contract_no, contract_name, category_group, revenue_method,
                           dyn_category, dyn_month, amount_future, dyn_counted,
                           human_review, basis, confidence, archive_month
                    FROM forecast_line
@@ -621,6 +621,41 @@ class ForecastService:
         }
 
     # ─── 明细备注 + AI 人机互动（owner 2026-12-24） ───
+
+    # ─── 人工裁决（structured verdict）───
+
+    def list_verdicts(self, period: Optional[str] = None,
+                      source: Optional[str] = None) -> list:
+        period = self._require_period(period)
+        repo = self._repository()
+        try:
+            repo.ensure_schema()
+            return repo.list_verdicts(period, source)
+        finally:
+            repo.close()
+
+    def upsert_verdict(self, period: str, source: str, obligation_id: str,
+                       verdict: str = "", review_date: str = "",
+                       reviewer: str = "", note: str = "",
+                       counted: Optional[int] = None) -> dict:
+        period = self._require_period(period)
+        repo = self._repository()
+        try:
+            repo.ensure_schema()
+            return repo.upsert_verdict(period, source, obligation_id, verdict,
+                                       review_date, reviewer, note, counted)
+        finally:
+            repo.close()
+
+    def verdict_summary(self, period: Optional[str] = None,
+                        source: Optional[str] = None) -> dict:
+        period = self._require_period(period)
+        repo = self._repository()
+        try:
+            repo.ensure_schema()
+            return repo.verdict_summary(period, source)
+        finally:
+            repo.close()
 
     def list_notes(self, period: Optional[str] = None, source: Optional[str] = None) -> list:
         period = self._require_period(period)

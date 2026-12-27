@@ -611,6 +611,26 @@ async def forecast_repredict(request: Request, payload: dict = None):
         raise HTTPException(400, str(e))
 
 
+@router.get("/forecast/verdicts")
+async def forecast_verdicts(period: Optional[str] = None, source: Optional[str] = None):
+    """人工裁决列表（只读）。join forecast_line 带金额/合同/置信度，供页面行级展示。"""
+    from bdms.modules.revenue_forecast.service import ForecastService, ForecastServiceError
+    try:
+        return ForecastService().list_verdicts(period, source)
+    except ForecastServiceError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.get("/forecast/verdict-summary")
+async def forecast_verdict_summary(period: Optional[str] = None, source: Optional[str] = None):
+    """裁决结论分布 + 时效告警（只读）。"""
+    from bdms.modules.revenue_forecast.service import ForecastService, ForecastServiceError
+    try:
+        return ForecastService().verdict_summary(period, source)
+    except ForecastServiceError as e:
+        raise HTTPException(400, str(e))
+
+
 @router.get("/forecast/notes")
 async def forecast_notes(period: Optional[str] = None, source: Optional[str] = None):
     """读明细备注（只读，不限本机）。"""

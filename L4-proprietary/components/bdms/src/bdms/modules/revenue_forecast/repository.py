@@ -93,6 +93,21 @@ CREATE TABLE IF NOT EXISTS forecast_suggestion (
     created_at TEXT NOT NULL,
     UNIQUE(period, source, obligation_id)
 );
+CREATE TABLE IF NOT EXISTS forecast_verdict (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    period TEXT NOT NULL,
+    source TEXT NOT NULL,
+    obligation_id TEXT NOT NULL,
+    contract_no TEXT,
+    verdict TEXT,
+    review_date TEXT,
+    reviewer TEXT,
+    note TEXT,
+    counted INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE(period, source, obligation_id)
+);
 CREATE TABLE IF NOT EXISTS forecast_summary_expect (
     period TEXT PRIMARY KEY,
     expect_new REAL NOT NULL DEFAULT 0,
@@ -749,6 +764,87 @@ class ForecastRepository:
                 "SELECT * FROM forecast_line_note WHERE period=? ORDER BY updated_at DESC", (period,),
             ).fetchall()
         return [dict(r) for r in rows]
+
+    # ─── 人工裁决（structured verdict）───
+
+    VERDICT_ENUM = ("确认计入本年", "剔除本年", "转人工再核", "待议")
+
+    def upsert_verdict(self, period: str, source: str, obligation_id: str,
+                       verdict: str, review_date: str = "", reviewer: str = "",
+                       note: str = "", counted: Optional[int] = None,
+                       created_by: str = "local") -> dict:
+        """人工裁决幂等 upsert（period+source+obligation_id）。
+
+        counted 缺省由 verdict 推导：剔除本年=0，其余=1。
+        """
+        if counted is None:
+            counted = 0 if verdict == "剔除本年" else 1
+        row = self._conn.execute(
+            "SELECT contract_no FROM forecast_line WHERE period=? AND obligation_id=? AND source=? LIMIT 1",
+            (period, obligation_id, source)).fetchone()
+        contract_no = (row["contract_no"] if row and row["contract_no"] else "") or ""
+        self._conn.execute(
+            """INSERT INTO forecast_verdict
+               (period, source, obligation_id, contract_no, verdict, review_date,
+                reviewer, note, counted, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now','localtime'), datetime('now','localtime'))
+               ON CONFLICT(period, source, obligation_id) DO UPDATE SET
+               contract_no=excluded.contract_no,
+               verdict=excluded.verdict, review_date=excluded.review_date,
+               reviewer=excluded.reviewer, note=excluded.note,
+               counted=excluded.counted, updated_at=datetime('now','localtime')""",
+            (period, source, obligation_id, contract_no, verdict, review_date,
+             reviewer, note, counted),
+        )
+        self._conn.commit()
+        return {"period": period, "source": source, "obligation_id": obligation_id,
+                "verdict": verdict, "counted": counted}
+
+    def list_verdicts(self, period: str, source: Optional[str] = None) -> list[dict]:
+        """裁决列表（join forecast_line 带金额/合同/状态/置信度）。"""
+        where = "v.period=?"
+        params: list = [period]
+        if source:
+            where += " AND v.source=?"
+            params.append(source)
+        rows = self._conn.execute(
+            f"""SELECT v.*, l.contract_no AS l_contract_no, l.contract_name,
+                       l.dyn_counted, l.amount_future, l.confidence, l.human_review,
+                       l.dyn_category, l.dyn_month
+                  FROM forecast_verdict v
+                  LEFT JOIN forecast_line l
+                    ON l.period=v.period AND l.obligation_id=v.obligation_id
+                   AND l.source=v.source
+                 WHERE {where}
+                 ORDER BY v.counted ASC, v.updated_at DESC""",
+            params,
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+    def verdict_summary(self, period: str, source: Optional[str] = None) -> dict:
+        """结论分布（行数/金额）+ 时效告警（缺反馈日期）。"""
+        where = "period=?"
+        params: list = [period]
+        if source:
+            where += " AND source=?"
+            params.append(source)
+        dist = {}
+        for r in self._conn.execute(
+            f"""SELECT verdict, counted, COUNT(*) AS n,
+                       COALESCE(SUM((SELECT dyn_counted FROM forecast_line l
+                          WHERE l.period=forecast_verdict.period
+                            AND l.obligation_id=forecast_verdict.obligation_id
+                            AND l.source=forecast_verdict.source)),0) AS amt
+                  FROM forecast_verdict WHERE {where}
+                 GROUP BY verdict""", params):
+            dist[r["verdict"] or "(未填)"] = {
+                "count": r["n"], "amount": float(r["amt"] or 0.0),
+                "counted": r["counted"]}
+        missing_date = int(self._conn.execute(
+            f"SELECT COUNT(*) FROM forecast_verdict WHERE {where} AND (review_date IS NULL OR review_date='')",
+            params).fetchone()[0])
+        return {"period": period, "distribution": dist,
+                "missing_review_date": missing_date}
 
     def save_suggestion(self, period: str, source: str, obligation_id: str,
                         suggestion: str, reason: str, action: str) -> dict:
