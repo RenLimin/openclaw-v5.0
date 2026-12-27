@@ -515,7 +515,7 @@ function drillFivepart(key) {
             + (isCross ? '移出 '+money(-x.amount_future) : money(net)) + '</td>'
             + '<td>'+v+staleTip+'</td>'
             + '<td><input type="date" class="form-control form-control-sm" style="width:140px;" value="'+rdate+'" data-oid="'+x.obligation_id+'">'+'</td>'
-            + '<td><button class="btn btn-sm btn-outline-primary" onclick="saveVerdict(this,''+x.obligation_id+'')">保存</button></td></tr>';
+            + '<td><button class="btn btn-sm btn-outline-primary" onclick="saveVerdict(this,\''+x.obligation_id+'\')">保存</button></td></tr>';
         }
         html += '</tbody></table>';
         showExpectDrill('④ ONES调整-预计确收 · 交付日期重排明细（'+ (d.source_desc||'') +'）共 '+d.row_count+' 行', html, d);
