@@ -793,3 +793,63 @@ tracked-but-ignored / 伪 UTC。safe_commit 预检已从「手抄 secret+validat
 - Always `update-ref` 必须带 old-value 守卫（`git update-ref refs/heads/main $NEW $OLD`），main 被并行会话移动即失败停手。
 - 验证口径：提交落地后必跑 `git show --stat HEAD` 核对文件清单 + `git status --short` 确认其他在途原样。
 <!-- observed: 2026-12-13 | status: active -->
+
+### 压缩后跳过资产盘点重复建设红线（事故 2026-12-21，OA/ONES 采集）
+- 现象：会话被压缩 102 次后，照着交接摘要「collect_contract_ledger_xlsx 没打通」直接动手，自建 11 个 tmp 探针 + 大改 `iam_auth._fetch_email_captcha`/`oa_collector`/`ones_collector`（153+/33-），还把账号打进 IAM 验证码风控（15:29-15:45 六次完整登录）。
+- 真相：能力 2026-11-17 commit `5a97a0b`（owner 本人提交）就已闭环并实测——`iam_auth.login_iam()` 已内置二步验证 IMAP 自动取码注入；`collect_contract_ledger_chrome()` 已实测 OA 台账 11523 行；`collect_months_batch()` 已用 BrowserBatch 专用 CDP Chrome（profile 持久、登录 ≤1，不碰 owner 本机 Chrome）；ONES 40 列已有 `v2/ones_exporter.py`。
+- 根因：把压缩摘要里的「待办/未打通」当成事实，没先 `git log -S` / 读 HEAD 已验证函数 / 盘点既有资产，重复造轮子 + 走错入口（一次性 Playwright 而非 CDP 批量入口）高频登录触发风控。
+- Always 压缩恢复后、动任何采集/自动化代码前，**先盘点既有资产**：`git log --oneline -S<关键函数>`、`grep -rn "def "` 找已验证入口、读最近 feat 提交，确认能力是否已闭环；先复用，确认缺失才新增。
+- Always IAM/OA/ONES 登录类采集**只走 `collect_months_batch`/BrowserBatch CDP 专用 profile（登录 ≤1）**，禁止用一次性自建 Playwright 反复完整登录（必触发验证码风控）；风控后立即停手等待（10-30min），禁止高频重试。
+- Never 把会话摘要/交接里的「TODO/未打通」直接当事实下结论并动手——必须用 git/代码实测复核。
+<!-- observed: 2026-12-21 | status: active -->
+
+### 微盘下载端点/风控红线（事故 2026-12-23，batch_down -28092）
+- 现象：按旧 STATUS 记的「webdisk/download?func=1 下载需 captcha_ticket」反复打，全 401；把「func=2 batch_down」当下载接口。实际拿不到文件、还白耗验证码尝试。
+- 真相（CDP 实抓 + 逆向 renderer.b37bb12.js）：真实链是
+  ① `POST /diskauth/get_auth_info` func=5（权限）→ ② `POST /webdisk/download` func=2（**仅垃圾检查 is_ban，非下载**）→
+  ③ `POST /diskfile/batch_down` func=1&file_ids=（**真正下载接口**，返回 url_items/url + cookie_name/cookie_value，前端 iframe 触发下载）。
+  三者均需 `?sid=<wedrive_sid cookie>&r=<rand>`，form 编码（qs arrayFormat=repeat），不是 JSON。
+- Always 动微盘/企微任何「下载/接口」前，**先读页面 renderer JS 里对应 API 定义 + CDP 抓真实请求链**，
+  别信旧 STATUS 的端点/参数结论；401 多半是端点/方法不对，不是登录失效（cookie 实测有效期到 12-28）。
+- Always 风控码（-20003 / -28092 / -9410）出现即**停手冷却**：只跑零交互只读探针（solver/wd_cooling_probe.py，
+  launchd 每 1h + 内部 50min 节流），**绝不高频重试 verify、绝不批量**；ret=0 才小批量（≤10/窗口，20-35s 间隔）续传。
+- Always 任务资产必须三处登记才算闭环：`~/Library/LaunchAgents/` + `scheduler-guard/LaunchAgent/` 模板 + `manifest.yaml`
+  （本次 ai.openclaw.webdisk-probe 三处齐备，kickstart 实测）。
+- Never 把「webdisk/download func=2」当下载接口；它只返回 293B spam_info。
+<!-- observed: 2026-12-23 | status: active -->
+
+### ONES 提前调入必看「履约状态 + 异常/变更备注」红线（事故 2026-12-27，#1 高估本年确收）
+
+- 现象：BDMS 五段④「提前调入」（adjust_early）判定**只看 `est_deliver` 预估交付日期落本年内**，
+  完全没用已读入的 `OnesRow.status`（履约义务状态）与 `exception_note`（履约项异常/变更备注）。
+  202611 共 175 行 / 691.96 万被调入本年，其中 55 行 / 216 万 ONES 状态仍「义务已拆分」（未开工），
+  102 行（58%）预估交付日已早于当天却仍未交付；带异常备注仍被计入本年 31 行 / 112.82 万。
+- 根因 1：`_cancel_or_delay` 的关键词表按想象措辞写（取消|终止|不执行|作废|暂缓 / 延期|推迟|顺延|延迟），
+  但 ONES「履约项异常/变更备注」字段真实取值**只有两个固定枚举**：
+  **`履约项交付异常`（全量 569 条）、`履约项验收异常`（216 条）** → 真实数据下旧正则 100% 漏判。
+- 根因 2：调整准入只信计划日期，未把「履约义务状态」「异常备注」作为准入/降权信号。
+- Always 任何「财报无 / ONES 有」的本年调增（提前调入、年内重排）**必须同时输出三列供人工审核**：
+  ONES 履约义务状态、履约项异常/变更备注（交付异常/验收异常）、计划交付日是否已过期仍未交付；
+  匹配 ONES 枚举/状态必须以**真实导出 CSV 全量取值分布**为准，禁止凭想象措辞写关键词。
+- Always 命中「交付异常/验收异常」或状态属于早期未交付（义务已拆分/实施进行中）的行，
+  **本轮（2026-12-27 owner 拍板）不强制排除**，照常计入但**必须单独标记进人工审核清单**，
+  不得静默混入正常调入金额；后续是否强制剔除需 owner 再拍板。
+- Never 把「计划交付日期落本年内」单独作为本年可确收的充分条件——收入确认看控制权转移/验收，不看计划。
+<!-- observed: 2026-12-27 | status: active -->
+
+### 人工审核反馈通道与时效留痕红线（2026-12-27 owner 指令）
+
+- 现象：#1 提前调入清单需 owner 人工审核，但缺「怎么反馈、反馈日期如何留痕」的通道 →
+  只靠聊天正文反馈会丢上下文、无法机器读取、无审计日期。
+- Always 人工审核反馈**必须走可复算的结构化通道**，禁止只靠聊天/口头：
+  反馈表 `data/manual_verify/#1_ONES提前调入_202611_175行_人工反馈.xlsx`
+  （sheet「提前调入人工反馈」，绿色待填列：`人工审核结论` / `反馈日期` / `反馈人` / `备注/原因`）。
+  读取器 `bdms/tools/collect_manual_verdict.py`（只读不改反馈表，输出 JSON：结论分布+金额+反馈日期）。
+- Always 反馈表**必填「反馈日期」**（YYYY-MM-DD）+ 结论枚举
+  `确认计入本年 / 剔除本年 / 转人工再核 / 待议`；有结论无日期、日期格式异常一律告警。
+- Always 人工反馈**有时效性**：结论按「反馈日期」记录留痕（写入 memory + 重算结果），
+  过期或账期变动后须重新确认；不得把旧反馈静默沿用到新账期。
+- Always 未填写行**默认按现状计入**（2026-12-27 owner 拍板：本轮不强制排除）；
+  仅「剔除本年」会改变五段④提前调入与全口径合计；「确认计入本年」后续重算锁定不再动。
+- Never 用脚本改写 owner 手填的反馈表（只读解析）；重算口径变化须另出结果文件，不覆盖反馈原件。
+<!-- observed: 2026-12-27 | status: active -->
