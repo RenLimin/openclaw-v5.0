@@ -118,28 +118,26 @@ def main(argv: list[str]) -> int:
         "verdicts": verdicts,
     }
     if write_db:
+        # 走 Service（而非直接 Repository）：保存「剔除本年」时自动捕获当前
+        # 条件指纹 basis_snapshot，保证幂等重跑不会用空快照抹掉已建立的基准；
+        # Service 默认库固定为组件 data/bdms.db（与 cwd 无关）。
         sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-        from bdms.modules.revenue_forecast.repository import ForecastRepository
-        repo = ForecastRepository(
-            str(Path(__file__).resolve().parent.parent / "data" / "bdms.db"))
-        try:
-            repo.ensure_schema()
-            written = skipped = 0
-            for x in verdicts:
-                if not x["verdict"]:
-                    continue  # 无结论不写（保持系统现状）
-                repo.upsert_verdict(
-                    "202611", "ones_adjust", x["obligation_id"], x["verdict"],
-                    review_date=x["feedback_date"], reviewer=x["reviewer"] or "local",
-                    note=x["reason"])
-                written += 1
-            out["write_db"] = {
-                "written": written,
-                "skipped_no_verdict": len(verdicts) - written,
-                "db": "data/bdms.db",
-            }
-        finally:
-            repo.close()
+        from bdms.modules.revenue_forecast.service import ForecastService
+        svc = ForecastService()
+        written = 0
+        for x in verdicts:
+            if not x["verdict"]:
+                continue  # 无结论不写（保持系统现状）
+            svc.upsert_verdict(
+                "202611", "ones_adjust", x["obligation_id"], x["verdict"],
+                review_date=x["feedback_date"], reviewer=x["reviewer"] or "local",
+                note=x["reason"])
+            written += 1
+        out["write_db"] = {
+            "written": written,
+            "skipped_no_verdict": len(verdicts) - written,
+            "db": "data/bdms.db",
+        }
     print(json.dumps(out, ensure_ascii=False, indent=2))
     return 0
 

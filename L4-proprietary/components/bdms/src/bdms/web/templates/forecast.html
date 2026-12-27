@@ -474,7 +474,13 @@ function drillFivepart(key) {
       .then(r => r.ok ? r.json() : Promise.reject(r.status))
       .then(d => {
         const money = v => Number(v || 0).toLocaleString(undefined, {maximumFractionDigits: 2});
-        let html = '<div style="margin-bottom:8px;font-size:.86rem;">净效应 <b style="color:#b91c1c;">'
+        // stale（条件已变待重核）行已由后端置顶；顶部给醒目计数横幅
+        const staleN = (d.rows||[]).filter(x => x.v_status === 'stale').length;
+        const staleBanner = staleN
+          ? '<div style="margin-bottom:8px;padding:6px 10px;background:#fef2f2;border:1px solid #fecaca;'
+            + 'border-radius:6px;color:#b91c1c;font-weight:600;font-size:.86rem;">⚠ 有 '
+            + staleN + ' 条人工剔除裁决因底层条件变化已失效（已置顶标红），请逐条重核后重新保存。</div>' : '';
+        let html = staleBanner + '<div style="margin-bottom:8px;font-size:.86rem;">净效应 <b style="color:#b91c1c;">'
           + money(d.total) + '</b> 元 ＝ −跨年移出 ' + money(d.cross_year_moved_out)
           + ' ＋ 年内重排 ' + money(d.month_rearrange_net)
           + ' ＋ 提前调入 ' + money(d.early_brought_in) + '（' + d.row_count + ' 行，单位：元）</div>';

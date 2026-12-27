@@ -162,3 +162,49 @@ def test_verdict_summary_distribution(server):
     d = r.json()
     assert d["distribution"]["确认计入本年"]["count"] == 1
     assert d["missing_review_date"] == 1
+
+
+def test_exclusion_verdict_auto_captures_basis(server):
+    """保存「剔除本年」时 service 自动捕获当前条件指纹（持续规则基准）。"""
+    client, db_path = server
+    payload = {"period": "202611", "source": "ones_adjust", "obligation_id": "OID_001",
+               "verdict": "剔除本年", "review_date": "2026-12-27", "reviewer": "Rex"}
+    r = client.post("/api/forecast/verdicts", json=payload)
+    assert r.status_code == 200
+    # OID_001 在 ones_adjust 调整层 → 指纹应非空且非 NOT_IN_ADJUST
+    repo = ForecastRepository(str(db_path))
+    row = repo.conn.execute(
+        "SELECT basis_snapshot, verdict_status FROM forecast_verdict "
+        "WHERE period='202611' AND source='ones_adjust' AND obligation_id='OID_001'"
+    ).fetchone()
+    repo.close()
+    assert row["verdict_status"] == "active"
+    snap = row["basis_snapshot"] or ""
+    assert snap and snap != "NOT_IN_ADJUST", f"应捕获调整层真实指纹，实际={snap!r}"
+    # 指纹含动态分类/月份/净额段（与 adjust_basis_fingerprints 同构）
+    assert "IN_YEAR" in snap
+
+
+def test_resave_verdict_clears_stale_and_refreshes_snapshot(server):
+    """条件变化置 stale 后，人工重存即重置 active、清 stale_reason、刷新快照。"""
+    client, db_path = server
+    repo = ForecastRepository(str(db_path))
+    # 先直接落一条 stale 剔除（模拟 repredict 对账判失效）
+    repo.upsert_verdict("202611", "ones_adjust", "OID_001", "剔除本年",
+                        review_date="2026-12-27", reviewer="Rex",
+                        basis_snapshot="OLD_FINGERPRINT", verdict_status="stale",
+                        stale_reason="底层条件变化：旧 → 新")
+    repo.close()
+    payload = {"period": "202611", "source": "ones_adjust", "obligation_id": "OID_001",
+               "verdict": "剔除本年", "review_date": "2026-12-27", "reviewer": "Rex"}
+    r = client.post("/api/forecast/verdicts", json=payload)
+    assert r.status_code == 200
+    repo = ForecastRepository(str(db_path))
+    row = repo.conn.execute(
+        "SELECT verdict_status, stale_reason, basis_snapshot FROM forecast_verdict "
+        "WHERE period='202611' AND source='ones_adjust' AND obligation_id='OID_001'"
+    ).fetchone()
+    repo.close()
+    assert row["verdict_status"] == "active", "人工重存应重置为 active"
+    assert not (row["stale_reason"] or ""), "应清空 stale_reason"
+    assert row["basis_snapshot"] != "OLD_FINGERPRINT", "应刷新为当前指纹"

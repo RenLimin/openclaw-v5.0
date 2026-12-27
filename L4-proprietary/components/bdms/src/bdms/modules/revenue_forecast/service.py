@@ -494,7 +494,8 @@ class ForecastService:
                      ON v.period=l.period AND v.source=l.source
                     AND v.obligation_id=l.obligation_id
                    WHERE l.period=? AND l.source='ones_adjust'
-                   ORDER BY l.human_review, l.dyn_month, l.contract_no, l.obligation_id""",
+                   ORDER BY CASE WHEN v.verdict_status='stale' THEN 0 ELSE 1 END,
+                            l.human_review, l.dyn_month, l.contract_no, l.obligation_id""",
                 (period,))]
             # 行级裁决信息直接带出（v_verdict 等），供页面行内展示/操作，免并行请求
             # ④段净效应口径（与 fivepart 聚合一致，单位元）：
@@ -657,6 +658,9 @@ class ForecastService:
         finally:
             repo.close()
 
+    # 行不在调整层时对账用哨兵（须与 repository.reconcile 内一致）
+    _NOT_IN_ADJUST = "NOT_IN_ADJUST"
+
     def upsert_verdict(self, period: str, source: str, obligation_id: str,
                        verdict: str = "", review_date: str = "",
                        reviewer: str = "", note: str = "",
@@ -665,8 +669,19 @@ class ForecastService:
         repo = self._repository()
         try:
             repo.ensure_schema()
-            return repo.upsert_verdict(period, source, obligation_id, verdict,
-                                       review_date, reviewer, note, counted)
+            # 持续规则：保存「剔除本年」时自动捕获当前条件指纹，使下一次
+            # repredict 可比对（行在调整层→指纹；不在→NOT_IN_ADJUST）。
+            # 人工（重新）保存即视为一次重核：重置 active、清 stale_reason。
+            basis_snapshot = ""
+            if verdict == "剔除本年":
+                fps = repo.adjust_basis_fingerprints(period)
+                basis_snapshot = fps.get((source, obligation_id),
+                                         self._NOT_IN_ADJUST)
+            return repo.upsert_verdict(
+                period, source, obligation_id, verdict,
+                review_date, reviewer, note, counted,
+                basis_snapshot=basis_snapshot, verdict_status="active",
+                stale_reason="")
         finally:
             repo.close()
 
