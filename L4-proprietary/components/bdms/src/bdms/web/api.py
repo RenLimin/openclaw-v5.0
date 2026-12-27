@@ -641,6 +641,30 @@ async def forecast_notes(period: Optional[str] = None, source: Optional[str] = N
         raise HTTPException(400, str(e))
 
 
+@router.post("/forecast/verdicts")
+async def forecast_verdict_save(request: Request, payload: dict):
+    """保存人工裁决（写操作，仅本机）。
+    payload: {period, source, obligation_id, verdict, review_date, reviewer, note}
+    verdict ∈ 确认计入本年/剔除本年/转人工再核/待议；counted 由 verdict 推导。
+    """
+    client = request.client.host if request.client else None
+    if client not in ("127.0.0.1", "::1", "localhost"):
+        raise HTTPException(403, "变更仅允许本机（127.0.0.1）操作")
+    from bdms.modules.revenue_forecast.service import ForecastService, ForecastServiceError
+    verdict = (payload.get("verdict") or "").strip()
+    if verdict not in ForecastService.VERDICT_ENUM:
+        raise HTTPException(400, f"verdict 必须 ∈ {ForecastService.VERDICT_ENUM}")
+    try:
+        return ForecastService().upsert_verdict(
+            payload.get("period"), payload.get("source", "ones_adjust"),
+            payload.get("obligation_id"), verdict,
+            review_date=(payload.get("review_date") or "").strip(),
+            reviewer=(payload.get("reviewer") or "").strip(),
+            note=(payload.get("note") or "").strip())
+    except ForecastServiceError as e:
+        raise HTTPException(400, str(e))
+
+
 @router.post("/forecast/notes")
 async def forecast_note_save(request: Request, payload: dict):
     """保存明细备注（写操作，仅本机）。payload: {period, source, obligation_id, note}"""

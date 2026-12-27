@@ -481,21 +481,35 @@ function drillFivepart(key) {
         html += '<table class="table table-sm table-striped"><thead><tr>'
           + '<th>调整类型</th><th>合同编号</th><th>分类</th><th>方法</th><th>动态分类</th><th>动态月份</th>'
           + '<th style="text-align:right;">原排金额</th><th style="text-align:right;">动态计入</th>'
-          + '<th style="text-align:right;">净效应</th></tr></thead><tbody>';
+          + '<th style="text-align:right;">净效应</th>'
+          + '<th>人工裁决</th><th>反馈日期</th><th style="width:130px;">操作</th></tr></thead><tbody>';
         const label = h => (h||'').startsWith('adjust_early') ? '提前调入'
           : (h||'').startsWith('adjust_cross_year') ? '跨年移出'
           : (h||'').startsWith('adjust_cancel') ? '终止/取消'
           : (h||'').startsWith('adjust_month') ? '年内重排' : (h||'');
+        const VERDICTS = ['确认计入本年','剔除本年','转人工再核','待议'];
         for (const x of (d.rows||[]).slice(0,300)) {
           const net = (Number(x.dyn_counted||0) - Number(x.amount_future||0));
           const isCross = (x.human_review||'').startsWith('adjust_cross_year');
-          html += '<tr><td>'+label(x.human_review)+'</td><td>'+(x.contract_no||'')+'</td>'
+          const v = x.v_verdict || '';
+          const vs = x.v_status || '';
+          // stale：条件已变待重核 → 标红置顶提示
+          const staleTip = vs === 'stale' ? '<span style="color:#b91c1c;font-weight:700;">（条件已变，待重核）</span>'
+            : (vs === 'active' ? '<span style="color:#047857;">✓</span>' : '');
+          const rowBg = vs === 'stale' ? ' style="background:#fef2f2;"' : '';
+          const sel = '<select class="form-select form-select-sm" style="width:130px;" data-oid="'+x.obligation_id+'">'
+            + VERDICTS.map(o => '<option value="'+o+'"'+(o===v?' selected':'')+'>'+o+'</option>').join('') + '</select>';
+          const rdate = x.v_review_date || '';
+          html += '<tr'+rowBg+'><td>'+label(x.human_review)+'</td><td>'+(x.contract_no||'')+'</td>'
             + '<td>'+(x.category_group||'')+'</td><td>'+(x.revenue_method||'')+'</td>'
             + '<td>'+(x.dyn_category||'')+'</td><td>'+(x.dyn_month||'')+'</td>'
             + '<td style="text-align:right;">'+money(x.amount_future)+'</td>'
             + '<td style="text-align:right;">'+money(x.dyn_counted)+'</td>'
             + '<td style="text-align:right;font-weight:600;'+(net<0?'color:#b91c1c;':'')+'">'
-            + (isCross ? '移出 '+money(-x.amount_future) : money(net)) + '</td></tr>';
+            + (isCross ? '移出 '+money(-x.amount_future) : money(net)) + '</td>'
+            + '<td>'+v+staleTip+'</td>'
+            + '<td><input type="date" class="form-control form-control-sm" style="width:140px;" value="'+rdate+'" data-oid="'+x.obligation_id+'">'+'</td>'
+            + '<td><button class="btn btn-sm btn-outline-primary" onclick="saveVerdict(this,''+x.obligation_id+'')">保存</button></td></tr>';
         }
         html += '</tbody></table>';
         showExpectDrill('④ ONES调整-预计确收 · 交付日期重排明细（'+ (d.source_desc||'') +'）共 '+d.row_count+' 行', html, d);
@@ -510,6 +524,28 @@ function drillFivepart(key) {
   if (sel) { sel.value = src; loadLines(1); }
   const linesCard = document.getElementById('fc-lines-card');
   if (linesCard) linesCard.scrollIntoView({behavior: 'smooth'});
+}
+
+// 人工裁决行内保存（POST /forecast/verdicts，仅本机）
+async function saveVerdict(btn, oid) {
+  const tr = btn.closest('tr');
+  const sel = tr.querySelector('select[data-oid]');
+  const dt = tr.querySelector('input[data-oid]');
+  const verdict = sel.value;
+  const review_date = dt.value || '';
+  const reviewer = '{{ current_user|default("") }}' || 'local';
+  btn.disabled = true; btn.textContent = '保存中…';
+  try {
+    const r = await fetch('/api/forecast/verdicts', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({period: curPeriod, source: 'ones_adjust', obligation_id: oid,
+                            verdict, review_date, reviewer})
+    });
+    if (!r.ok) { const e = await r.json().catch(()=>({})); alert('保存失败：' + (e.error||r.status)); return; }
+    btn.textContent = '✓ 已保存';
+    setTimeout(() => { btn.textContent = '保存'; btn.disabled = false; }, 1200);
+  } catch (err) { alert('保存失败：' + err.message); }
+  finally { btn.disabled = false; }
 }
 
 function showExpectDrill(title, bodyHtml, d) {

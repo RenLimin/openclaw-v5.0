@@ -2,13 +2,15 @@
 """读取 #1 人工审核反馈表，输出结构化结论（含反馈日期）。
 
 用法：
-  python tools/collect_manual_verdict.py [反馈表路径]
+  python tools/collect_manual_verdict.py [反馈表路径] [--write-db]
 
 默认路径：data/manual_verify/#1_ONES提前调入_202611_175行_人工反馈.xlsx
 反馈表由「提前调入人工反馈」sheet 承载，绿色列为待填：
   人工审核结论 / 反馈日期 / 反馈人 / 备注原因
 
-输出：JSON（stdout）+ 可选落盘。绝不修改反馈表本身。
+输出：JSON（stdout）。绝不修改反馈表本身。
+--write-db：把有结论的行回写 BDMS 系统（forecast_verdict，幂等 upsert，
+           按 period+source+obligation_id 去重，重复执行安全）；无结论行跳过。
 """
 from __future__ import annotations
 import datetime as dt
@@ -32,7 +34,10 @@ ALLOWED = {"确认计入本年", "剔除本年", "转人工再核", "待议"}
 
 
 def main(argv: list[str]) -> int:
-    path = Path(argv[1]) if len(argv) > 1 else _latest_feedback()
+    write_db = "--write-db" in argv
+    # argv[0] 是脚本自身路径，须从 argv[1:] 过滤
+    path_args = [a for a in argv[1:] if not a.startswith("--")]
+    path = Path(path_args[0]) if path_args else _latest_feedback()
     if not path.exists():
         print(f"反馈表不存在: {path}", file=sys.stderr)
         return 2
@@ -112,6 +117,29 @@ def main(argv: list[str]) -> int:
         },
         "verdicts": verdicts,
     }
+    if write_db:
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+        from bdms.modules.revenue_forecast.repository import ForecastRepository
+        repo = ForecastRepository(
+            str(Path(__file__).resolve().parent.parent / "data" / "bdms.db"))
+        try:
+            repo.ensure_schema()
+            written = skipped = 0
+            for x in verdicts:
+                if not x["verdict"]:
+                    continue  # 无结论不写（保持系统现状）
+                repo.upsert_verdict(
+                    "202611", "ones_adjust", x["obligation_id"], x["verdict"],
+                    review_date=x["feedback_date"], reviewer=x["reviewer"] or "local",
+                    note=x["reason"])
+                written += 1
+            out["write_db"] = {
+                "written": written,
+                "skipped_no_verdict": len(verdicts) - written,
+                "db": "data/bdms.db",
+            }
+        finally:
+            repo.close()
     print(json.dumps(out, ensure_ascii=False, indent=2))
     return 0
 

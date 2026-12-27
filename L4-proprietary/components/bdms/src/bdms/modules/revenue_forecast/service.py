@@ -108,6 +108,8 @@ class ForecastServiceError(ValueError):
 class ForecastService:
     """上传 job 编排 + 读模型。线程内各自开连接，无线程间共享状态。"""
 
+    VERDICT_ENUM = ("确认计入本年", "剔除本年", "转人工再核", "待议")
+
     # ─── 上传：创建 job + 后台线程 ───
 
     def start_upload(
@@ -480,13 +482,21 @@ class ForecastService:
         repo = self._repository()
         try:
             rows = [dict(r) for r in repo.conn.execute(
-                """SELECT obligation_id, contract_no, contract_name, category_group, revenue_method,
-                          dyn_category, dyn_month, amount_future, dyn_counted,
-                          human_review, basis, confidence, archive_month
-                   FROM forecast_line
-                   WHERE period=? AND source='ones_adjust'
-                   ORDER BY human_review, dyn_month, contract_no, obligation_id""",
+                """SELECT l.obligation_id, l.contract_no, l.contract_name, l.category_group,
+                          l.revenue_method, l.dyn_category, l.dyn_month, l.amount_future,
+                          l.dyn_counted, l.human_review, l.basis, l.confidence,
+                          l.archive_month,
+                          v.verdict AS v_verdict, v.verdict_status AS v_status,
+                          v.review_date AS v_review_date, v.reviewer AS v_reviewer,
+                          v.stale_reason AS v_stale_reason
+                   FROM forecast_line l
+                   LEFT JOIN forecast_verdict v
+                     ON v.period=l.period AND v.source=l.source
+                    AND v.obligation_id=l.obligation_id
+                   WHERE l.period=? AND l.source='ones_adjust'
+                   ORDER BY l.human_review, l.dyn_month, l.contract_no, l.obligation_id""",
                 (period,))]
+            # 行级裁决信息直接带出（v_verdict 等），供页面行内展示/操作，免并行请求
             # ④段净效应口径（与 fivepart 聚合一致，单位元）：
             #   cross_year 行：dyn_counted==amount_future → 净=0，其移出额由 −cross_year_out 计入
             #   early / month 行：净 = dyn_counted − amount_future
