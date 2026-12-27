@@ -360,24 +360,51 @@ class RevenueAnalysisEngine(BaseEngine):
         out.append([None] * 13)
         return out
 
-    def _perf_block_wan(self, ledger_perf: list[dict]) -> dict[str, list]:
-        """履约汇总记录冻结 → {类别: [新签万→元, 递延, 合计]}。"""
-        ledger_perf = self._ledger_data(ledger_perf)
-        periods = [str(r.get("0") or "") for r in ledger_perf if r.get("0")]
+    @staticmethod
+    def _cell(row: Any, i: int) -> Any:
+        """双形态取值：宽表 dict 行（键 '0'..）或冻结快照 list 行（下标）。"""
+        if isinstance(row, dict):
+            return row.get(str(i))
+        if isinstance(row, (list, tuple)) and i < len(row):
+            return row[i]
+        return None
+
+    def _perf_block_wan(self, ledger_perf: list) -> dict[str, list]:
+        """履约汇总记录冻结 → {类别: [新签, 递延, 合计]}。
+
+        兼容两种形态：compute 路径的宽表 dict 行（r['0']..）与台账冻结
+        快照的 list 行（r[0]..）；二者同一份数据（_build_perf_record 冻结
+        产物为 list-of-lists）。过滤规则与 _ledger_data 保持一致。
+        """
+        groups = {"新签合同", "递延合同", "新签+递延"}
+        clean = []
+        for r in ledger_perf:
+            k0 = str(self._cell(r, 0) or "")
+            k2 = str(self._cell(r, 2) or "").strip()
+            if k0 == "统计期间":
+                continue
+            if k0 == "" and k2 in groups:
+                continue
+            clean.append(r)
+        periods = [str(self._cell(r, 0) or "") for r in clean if self._cell(r, 0)]
         cur = sorted(periods)[-1] if periods else ""
         block: dict[str, list] = {}
-        for r in ledger_perf:
-            if str(r.get("0") or "") != cur:
+
+        def wan(v: Any):
+            if v in (None, ""):
+                return None
+            try:
+                return float(v)
+            except (TypeError, ValueError):
+                return None
+
+        for r in clean:
+            if str(self._cell(r, 0) or "") != cur:
                 continue
-            cat = str(r.get("1") or "").strip()
-            def wan(v):
-                if v in (None, ""):
-                    return None
-                try:
-                    return float(v)
-                except (TypeError, ValueError):
-                    return None
-            block[cat] = [wan(r.get("2")), wan(r.get("3")), wan(r.get("4"))]
+            cat = str(self._cell(r, 1) or "").strip()
+            block[cat] = [wan(self._cell(r, 2)),
+                          wan(self._cell(r, 3)),
+                          wan(self._cell(r, 4))]
         return block
 
     def _explain_text(self, group: str, perf: dict, mm: str,
