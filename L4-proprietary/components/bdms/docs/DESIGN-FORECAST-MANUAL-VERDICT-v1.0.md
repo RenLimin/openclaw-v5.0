@@ -2,8 +2,9 @@
 
 > Bangcle Delivery Management System — 设计文档
 > 模块：revenue_forecast · 人工审核（manual verdict）
-> 版本：v1.0（2026-12-27）
-> 作者：Jerry | 状态：**待 Rex 拍板「剔除本年」是否作为持续规则后进入建设**
+> 版本：v1.0（2026-12-27）  
+> 更新：2026-12-27 18:42 Rex 拍板为**持续规则**，三机制已实施（见 §9）
+> 作者：Jerry | 状态：**已拍板·持续规则·范围 A+B 已实施**
 > 触发：Rex 2026-12-27 完成 `#1_ONES提前调入_202611_194行` 全量人工审核（171 确认 / 12 剔除 / 11 待议），
 > 要求在 BDMS 系统内完成人工审核等操作，替代线下 Excel 往返。
 
@@ -122,3 +123,40 @@ CREATE TABLE IF NOT EXISTS forecast_verdict (
 
 Jerry 建议：**本轮按「一次性标记 + 聚合可选扣减」实现**，扣减开关默认关，待你确认后再开。
 
+---
+
+## 9. Rex 拍板（2026-12-27 18:42）：持续规则 — 已实施
+
+> 原话：「这是一个持续规则，本轮按照当前条件/规则应剔除，但是之后如果条件变化，
+> 则有可能包含在当前确收中！总之，规则是固定的，但是数据需要依据每一次更新时，重新判断！」
+
+**核心模型**：剔除不是"永久冻结一行"，而是**固定规则在当前数据下的判定**。
+每次 repredict（数据更新）必须对人工裁决重新对账，条件变化即裁决失效。
+
+### 9.1 三机制（已实现）
+
+1. **聚合接入**：`aggregate_fivepart(rows, excluded_keys)`——当前 **active** 的剔除行
+   `(source, obligation_id)` 整行不计入任何段；返回 `excluded_count/excluded_amount` 供审计。
+   驾驶舱 `get_fivepart_overview` 注入 `repo.active_excluded_keys(period)`。
+2. **条件快照**：`forecast_verdict` 增列 `verdict_status(active/stale)`、`basis_snapshot`、
+   `stale_reason`（老库幂等 ALTER）。指纹编码 ONES 交付日（human_review 后缀）+ 置信度
+   （综合状态/异常/备注/PMO）+ 分类/月份/净金额，任一底层条件变化即指纹变化。
+3. **重算对账**：`repredict` 重建调整层后调 `reconcile_verdicts_after_repredict`：
+   - 行在、指纹变 → **stale**（回归自动规则、要求重核，不静默沿用）；
+   - 行从无到有 / 从有到无（如补了交付日、或交付日清空）→ **stale**；
+   - 指纹相同 / 持续不在表（NOT_IN→NOT_IN）→ 持续生效；
+   - 首轮无快照不判 stale。**只对账剔除裁决**（确认/待议本就计入，避免 171 行噪声）。
+
+### 9.2 实测（真机 HTTP，已恢复）
+
+- 当前 12 剔除行均不在调整层（无交付日不入表）→ active 键集与表无交集 →
+  五段合计仍 **14966.18 万**，`manual_excluded_count=0`（本轮零金额改动）。
+- 可逆真机验证：临时翻转一条确认裁决为 active 剔除 → ④ 精确减少 1249.86（=该行净贡献）、
+  count=1；恢复后五段回归原值，无 TEST 残留（库内仍 194 条）。
+- 测试：`tests/test_manual_verdict.py` 11 例；收入预测相关 6 文件 **115 passed**。
+
+### 9.3 仍待做（下一轮，需 UI/写接口）
+
+- POST `/api/forecast/verdicts` 写接口（本机限定）+ 页面行内裁决 UI（下拉/反馈日期/置顶 stale）；
+- stale 行在 ④ 穿透明细标红置顶，提示 Rex 重核；
+- `collect_manual_verdict.py` 回写系统（替代线下 Excel 单向导入）。

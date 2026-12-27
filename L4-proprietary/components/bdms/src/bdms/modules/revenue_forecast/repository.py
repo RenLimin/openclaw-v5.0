@@ -104,6 +104,9 @@ CREATE TABLE IF NOT EXISTS forecast_verdict (
     reviewer TEXT,
     note TEXT,
     counted INTEGER NOT NULL DEFAULT 1,
+    verdict_status TEXT NOT NULL DEFAULT 'active',
+    basis_snapshot TEXT,
+    stale_reason TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
     UNIQUE(period, source, obligation_id)
@@ -163,6 +166,13 @@ class ForecastRepository:
     # ─── Schema ───
 
     # supplement 扩展列（老库 ALTER 增量升级；新库已在 CREATE 内）
+    # forecast_verdict 持续规则扩展列（老库幂等迁移）
+    _VERDICT_COLS = (
+        ("verdict_status", "TEXT NOT NULL DEFAULT 'active'"),
+        ("basis_snapshot", "TEXT"),
+        ("stale_reason", "TEXT"),
+    )
+
     _SUPPLEMENT_COLS = (
         ("bi_obligation_id", "TEXT"), ("product_code", "TEXT"),
         ("archive_month", "TEXT"), ("match_key", "TEXT"),
@@ -181,6 +191,12 @@ class ForecastRepository:
             if col not in existing:
                 self._conn.execute(
                     f"ALTER TABLE forecast_line ADD COLUMN {col} {decl}")
+        vcols = {r[1] for r in self._conn.execute(
+            "PRAGMA table_info(forecast_verdict)")}
+        for col, decl in self._VERDICT_COLS:
+            if col not in vcols:
+                self._conn.execute(
+                    f"ALTER TABLE forecast_verdict ADD COLUMN {col} {decl}")
         # 老库 UNIQUE(period,obligation_id) 与 supplement 拆多月冲突；生产库已为
         # 新约束（period,source,obligation_id,dyn_month），此处仅对缺失索引的库补
         # 一个 source 范围索引，不重建表（重建风险大且生产已是目标态）。
@@ -772,10 +788,14 @@ class ForecastRepository:
     def upsert_verdict(self, period: str, source: str, obligation_id: str,
                        verdict: str, review_date: str = "", reviewer: str = "",
                        note: str = "", counted: Optional[int] = None,
-                       created_by: str = "local") -> dict:
+                       basis_snapshot: str = "", verdict_status: str = "active",
+                       stale_reason: str = "", created_by: str = "local") -> dict:
         """人工裁决幂等 upsert（period+source+obligation_id）。
 
         counted 缺省由 verdict 推导：剔除本年=0，其余=1。
+        basis_snapshot：裁决时底层条件指纹（如 ONES 交付日|状态|异常备注），
+                        供 repredict 后判断条件是否变化（持续规则、不静默沿用）。
+        verdict_status：active 生效 / stale 条件已变需重核（stale 不参与聚合扣减）。
         """
         if counted is None:
             counted = 0 if verdict == "剔除本年" else 1
@@ -786,19 +806,120 @@ class ForecastRepository:
         self._conn.execute(
             """INSERT INTO forecast_verdict
                (period, source, obligation_id, contract_no, verdict, review_date,
-                reviewer, note, counted, created_at, updated_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now','localtime'), datetime('now','localtime'))
+                reviewer, note, counted, verdict_status, basis_snapshot, stale_reason,
+                created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                       datetime('now','localtime'), datetime('now','localtime'))
                ON CONFLICT(period, source, obligation_id) DO UPDATE SET
                contract_no=excluded.contract_no,
                verdict=excluded.verdict, review_date=excluded.review_date,
                reviewer=excluded.reviewer, note=excluded.note,
-               counted=excluded.counted, updated_at=datetime('now','localtime')""",
+               counted=excluded.counted, verdict_status=excluded.verdict_status,
+               basis_snapshot=excluded.basis_snapshot, stale_reason=excluded.stale_reason,
+               updated_at=datetime('now','localtime')""",
             (period, source, obligation_id, contract_no, verdict, review_date,
-             reviewer, note, counted),
+             reviewer, note, counted, verdict_status, basis_snapshot, stale_reason),
         )
         self._conn.commit()
         return {"period": period, "source": source, "obligation_id": obligation_id,
-                "verdict": verdict, "counted": counted}
+                "verdict": verdict, "counted": counted,
+                "verdict_status": verdict_status}
+
+    def active_excluded_keys(self, period: str, source: Optional[str] = None) -> set:
+        """当前生效（active）的剔除行键集 (source, obligation_id)。
+
+        仅 verdict=剔除本年 且 verdict_status=active 参与；
+        stale（条件已变待重核）不剔除——回归自动规则，绝不静默沿用旧裁决。
+        """
+        if source:
+            rows = self._conn.execute(
+                "SELECT source, obligation_id FROM forecast_verdict "
+                "WHERE period=? AND source=? AND verdict='剔除本年' "
+                "AND verdict_status='active'",
+                (period, source)).fetchall()
+        else:
+            rows = self._conn.execute(
+                "SELECT source, obligation_id FROM forecast_verdict "
+                "WHERE period=? AND verdict='剔除本年' AND verdict_status='active'",
+                (period,)).fetchall()
+        return {(r["source"], r["obligation_id"]) for r in rows}
+
+    def adjust_basis_fingerprints(self, period: str) -> dict:
+        """当前 ones_adjust 层每行的条件指纹（供持续规则对账）。
+
+        指纹编码 ONES 交付日（human_review 后缀）、置信度（综合状态/异常/备注）、
+        分类/月份/净金额——任一底层条件变化都会导致指纹变化。
+        返回 {(source, obligation_id): fingerprint}。
+        """
+        rows = self._conn.execute(
+            "SELECT source, obligation_id, human_review, confidence, "
+            "dyn_category, dyn_month, dyn_counted, amount_future "
+            "FROM forecast_line WHERE period=? AND source='ones_adjust'",
+            (period,)).fetchall()
+        out = {}
+        for r in rows:
+            net = round(float(r["dyn_counted"] or 0.0)
+                        - float(r["amount_future"] or 0.0), 2)
+            fp = "|".join(str(x) for x in (
+                r["human_review"] or "", r["confidence"] or "",
+                r["dyn_category"] or "", r["dyn_month"] if r["dyn_month"] is not None else "",
+                net))
+            out[(r["source"], r["obligation_id"])] = fp
+        return out
+
+    def reconcile_verdicts_after_repredict(self, period: str,
+                                            current_basis: dict) -> dict:
+        """repredict 重建调整层后对账（持续规则核心）。
+
+        current_basis: {(source, obligation_id): basis_fingerprint}
+                       由 service 从最新 forecast_line 计算；不在调整层用
+                       哨兵 NOT_IN_ADJUST 表示。指纹编码 ONES 交付日（human_review
+                       后缀）、置信度（综合状态/异常/备注/PMO）、分类/月份/金额。
+        规则（固定规则、数据每次重判，绝不静默沿用过期裁决）：
+          - 行在、指纹变 → stale；行从无到有（NOT_IN→行指纹）→ stale；
+          - 行从有到无（行指纹→NOT_IN）→ stale；
+          - 行在指纹相同 / 持续不在（NOT_IN→NOT_IN）→ 持续生效 unchanged；
+          - 旧快照为空（首轮导入）不具可比性 → 不置 stale。
+        返回 {unchanged, stale, stale_ids}。
+        """
+        NOT_IN = "NOT_IN_ADJUST"
+        # 持续规则只对账「剔除」裁决：唯有剔除影响金额；确认/待议本就计入，
+        # 其条件变化由置信度排序与人工复核体现，不在此制造 171 行 stale 噪声。
+        rows = self._conn.execute(
+            "SELECT source, obligation_id, basis_snapshot FROM forecast_verdict "
+            "WHERE period=? AND verdict_status='active' AND verdict='剔除本年'",
+            (period,)).fetchall()
+        stale_ids, unchanged = [], 0
+        for r in rows:
+            new_basis = current_basis.get((r["source"], r["obligation_id"]), NOT_IN)
+            old_snap = r["basis_snapshot"] or ""
+            changed = False
+            if not old_snap:
+                changed = False                      # 首轮无快照，不判 stale
+            elif new_basis != old_snap:
+                changed = True
+            if changed:
+                if new_basis == NOT_IN:
+                    reason = "重算后该行不再产生调整（条件已变，如补了交付日），裁决待重核"
+                elif old_snap == NOT_IN:
+                    reason = f"该行本期进入调整层（{new_basis}），原剔除裁决待重核"
+                else:
+                    reason = f"底层条件变化：{old_snap} → {new_basis}"
+                stale_ids.append(r["obligation_id"])
+                self._set_stale(period, r["source"], r["obligation_id"], reason)
+            else:
+                unchanged += 1
+        self._conn.commit()
+        return {"unchanged": unchanged, "stale": len(stale_ids),
+                "stale_ids": stale_ids}
+
+    def _set_stale(self, period: str, source: str, obligation_id: str,
+                   reason: str) -> None:
+        self._conn.execute(
+            "UPDATE forecast_verdict SET verdict_status='stale', stale_reason=?, "
+            "updated_at=datetime('now','localtime') "
+            "WHERE period=? AND source=? AND obligation_id=?",
+            (reason, period, source, obligation_id))
 
     def list_verdicts(self, period: str, source: Optional[str] = None) -> list[dict]:
         """裁决列表（join forecast_line 带金额/合同/状态/置信度）。"""
@@ -843,8 +964,11 @@ class ForecastRepository:
         missing_date = int(self._conn.execute(
             f"SELECT COUNT(*) FROM forecast_verdict WHERE {where} AND (review_date IS NULL OR review_date='')",
             params).fetchone()[0])
+        stale = int(self._conn.execute(
+            f"SELECT COUNT(*) FROM forecast_verdict WHERE {where} AND verdict_status='stale'",
+            params).fetchone()[0])
         return {"period": period, "distribution": dist,
-                "missing_review_date": missing_date}
+                "missing_review_date": missing_date, "stale_count": stale}
 
     def save_suggestion(self, period: str, source: str, obligation_id: str,
                         suggestion: str, reason: str, action: str) -> dict:
@@ -876,7 +1000,7 @@ class ForecastRepository:
     def all_lines_for_fivepart(self, period: str) -> list[dict]:
         """五段式聚合取数：取该账期全部 forecast_line 行（含 report/supplement/adjust）。"""
         rows = self._conn.execute(
-            "SELECT category_group, actual_ytd, locked_year, dyn_counted, "
+            "SELECT obligation_id, category_group, actual_ytd, locked_year, dyn_counted, "
             "amount_future, source, human_review FROM forecast_line WHERE period = ?",
             (period,),
         ).fetchall()

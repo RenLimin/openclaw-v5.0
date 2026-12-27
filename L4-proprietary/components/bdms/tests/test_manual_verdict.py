@@ -75,3 +75,89 @@ def test_fivepart_amount_unchanged_by_verdict_marker(tmp_path):
     after = aggregate_fivepart(rows)["total"]
     assert before == after == 100000.0
     repo.close()
+
+
+# ─────────────── 持续规则（Rex 2026-12-27 拍板：规则固定、数据每次重判）───────────────
+
+def test_aggregate_excludes_active_verdict(tmp_path):
+    """active 剔除行在聚合层被扣减；excluded_count/amount 可审计。"""
+    from bdms.modules.revenue_forecast.fivepart import aggregate_fivepart
+    rows = [
+        {"category_group": "新签", "source": "ones_adjust", "obligation_id": "KEEP",
+         "human_review": "adjust_early:2026-12-31", "dyn_counted": 100000.0,
+         "amount_future": 0.0},
+        {"category_group": "新签", "source": "ones_adjust", "obligation_id": "DROP",
+         "human_review": "adjust_early:2026-12-31", "dyn_counted": 40000.0,
+         "amount_future": 0.0},
+    ]
+    # 不剔除：14 万
+    assert aggregate_fivepart(rows)["total"] == 140000.0
+    segs = aggregate_fivepart(rows, excluded_keys={("ones_adjust", "DROP")})
+    assert segs["total"] == 100000.0
+    assert segs["excluded_count"] == 1
+    assert segs["excluded_amount"] == 40000.0
+
+
+def test_active_excluded_keys_only_active(tmp_path):
+    repo = _repo(tmp_path)
+    repo.upsert_verdict("202611", "ones_adjust", "A", "剔除本年", verdict_status="active")
+    repo.upsert_verdict("202611", "ones_adjust", "B", "剔除本年", verdict_status="stale")
+    repo.upsert_verdict("202611", "ones_adjust", "C", "确认计入本年", verdict_status="active")
+    keys = repo.active_excluded_keys("202611")
+    assert keys == {("ones_adjust", "A")}
+    repo.close()
+
+
+def test_reconcile_marks_stale_when_basis_changes(tmp_path):
+    repo = _repo(tmp_path)
+    # 旧快照=在表指纹 v1
+    repo.upsert_verdict("202611", "ones_adjust", "O", "剔除本年",
+                        basis_snapshot="adjust_early:2026-12-31|high|IN_YEAR|12|1000.0",
+                        verdict_status="active")
+    # 新指纹变了（交付日/状态变化）
+    res = repo.reconcile_verdicts_after_repredict(
+        "202611", {("ones_adjust", "O"): "adjust_early:2027-01-15|low|IN_YEAR|1|1000.0"})
+    assert res["stale"] == 1 and res["stale_ids"] == ["O"]
+    row = repo.list_verdicts("202611")[0]
+    assert row["verdict_status"] == "stale" and row["stale_reason"]
+    # stale 后不再参与剔除
+    assert repo.active_excluded_keys("202611") == set()
+    repo.close()
+
+
+def test_reconcile_keeps_when_basis_unchanged(tmp_path):
+    repo = _repo(tmp_path)
+    fp = "adjust_early:2026-12-31|high|IN_YEAR|12|1000.0"
+    repo.upsert_verdict("202611", "ones_adjust", "O", "剔除本年",
+                        basis_snapshot=fp, verdict_status="active")
+    res = repo.reconcile_verdicts_after_repredict("202611", {("ones_adjust", "O"): fp})
+    assert res["unchanged"] == 1 and res["stale"] == 0
+    assert repo.active_excluded_keys("202611") == {("ones_adjust", "O")}
+    repo.close()
+
+
+def test_reconcile_row_disappears_then_reappears(tmp_path):
+    """行从有到无→stale；持续不在（NOT_IN→NOT_IN）→持续生效。"""
+    repo = _repo(tmp_path)
+    # 持续不在表：快照 NOT_IN，对账也无指纹 → unchanged
+    repo.upsert_verdict("202611", "ones_adjust", "GONE", "剔除本年",
+                        basis_snapshot="NOT_IN_ADJUST", verdict_status="active")
+    res = repo.reconcile_verdicts_after_repredict("202611", {})
+    assert res["unchanged"] == 1 and res["stale"] == 0
+    # 该行本期进入调整层（条件变好）→ stale 待重核
+    res2 = repo.reconcile_verdicts_after_repredict(
+        "202611", {("ones_adjust", "GONE"): "adjust_early:2026-12-31|high|IN_YEAR|12|500.0"})
+    assert res2["stale"] == 1
+    repo.close()
+
+
+def test_reconcile_only_exclusion_verdict(tmp_path):
+    """对账只针对剔除裁决；确认/待议不制造 stale 噪声。"""
+    repo = _repo(tmp_path)
+    repo.upsert_verdict("202611", "ones_adjust", "C", "确认计入本年",
+                        basis_snapshot="whatever", verdict_status="active")
+    repo.upsert_verdict("202611", "ones_adjust", "W", "待议",
+                        basis_snapshot="whatever", verdict_status="active")
+    res = repo.reconcile_verdicts_after_repredict("202611", {})
+    assert res == {"unchanged": 0, "stale": 0, "stale_ids": []}
+    repo.close()

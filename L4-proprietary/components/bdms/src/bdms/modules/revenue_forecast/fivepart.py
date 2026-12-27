@@ -61,15 +61,33 @@ def _empty_seg() -> Dict[str, Any]:
     return {"total": 0.0, "by_group": {"新签": 0.0, "递延": 0.0}}
 
 
-def aggregate_fivepart(rows: List[dict]) -> Dict[str, Any]:
+def aggregate_fivepart(
+    rows: List[dict],
+    excluded_keys: Optional[set] = None,
+) -> Dict[str, Any]:
     """把 forecast_line 行列表聚合为五段。
 
+    excluded_keys: 可选的 (source, obligation_id) 集合——持续规则下当前生效
+                   （active）的人工剔除行；命中行整行不计入任何段。
+                   stale（条件已变待重核）不在集合内，回归自动规则。
     返回 {segment_key: {total, by_group:{新签,递延}}, ...} + {"total"}。
     金额单位：元（与 forecast_line 一致）。
     """
     segs = {k: _empty_seg() for k in FIVEPART_KEYS}
+    excluded_keys = excluded_keys or set()
+    excluded_count = 0
+    excluded_amount = 0.0
 
     for r in rows:
+        # 持续规则：active 人工剔除行整行跳过（不改写金额，仅聚合层扣减）。
+        # 同步累计其原本对④的净贡献（ones_adjust: dyn_counted-amount_future），
+        # 作为「剔除导致本年确收减少」的审计额。
+        if (r.get("source"), r.get("obligation_id")) in excluded_keys:
+            excluded_count += 1
+            if r.get("source") == "ones_adjust":
+                excluded_amount += float(r.get("dyn_counted") or 0.0) - float(
+                    r.get("amount_future") or 0.0)
+            continue
         group = r.get("category_group") or ""
         if group not in GROUPS:
             continue
@@ -115,6 +133,8 @@ def aggregate_fivepart(rows: List[dict]) -> Dict[str, Any]:
         segs[k]["total"] = segs[k]["by_group"]["新签"] + segs[k]["by_group"]["递延"]
 
     segs["total"] = sum(segs[k]["total"] for k in FIVEPART_KEYS)
+    segs["excluded_count"] = excluded_count
+    segs["excluded_amount"] = round(excluded_amount, 2)
     return segs
 
 

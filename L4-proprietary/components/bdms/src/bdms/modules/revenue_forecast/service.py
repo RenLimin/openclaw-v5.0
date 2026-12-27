@@ -336,7 +336,10 @@ class ForecastService:
         repo = self._repository()
         try:
             rows = repo.all_lines_for_fivepart(period)
-            segs = aggregate_fivepart(rows)
+            # 持续规则：注入当前 active 人工剔除键集；stale（条件已变待重核）
+            # 不在集合内，自动回归规则（不静默沿用旧裁决）。
+            excluded_keys = repo.active_excluded_keys(period)
+            segs = aggregate_fivepart(rows, excluded_keys=excluded_keys)
             period_row = repo.get_period(period)
             # ①②③ 财报权威校准（①缩放 / ②净额剩余义务法 / ③叠加财报AR终止消失），金额元
             apply_financial_calibration(
@@ -398,6 +401,7 @@ class ForecastService:
             "memo_cross_year_moved_out": cross_year_out,
             "memo_future_year_scheduled": future_year_amt,
             "memo_early_brought_in": early_in,
+            "manual_verdict_excluded": segs.get("excluded_amount", 0.0),
             "missing_deliver_date_count": missing_date_n,
             "locked_year_total": locked_total,
             "actual_ytd": actual_ytd_v,
@@ -410,6 +414,8 @@ class ForecastService:
             "bridge": bridge,
             "ones_supplement_count": ones_count,
             "ones_obligation_count": ones_obligation_count,
+            "manual_excluded_count": segs.get("excluded_count", 0),
+            "manual_excluded_amount": segs.get("excluded_amount", 0.0),
             "unit": "元",
         }
 
@@ -609,6 +615,12 @@ class ForecastService:
                 obs, raw, period=period, forecast_year=2026,
                 history_methods=history_methods)
             sup_stats = repo.save_supplement_result(period, confirmed + review)
+
+            # ── 3) 持续规则：重算后对人工裁决做条件对账 ──
+            # 规则固定、数据每次重判：active 裁决若底层条件指纹变化（或行进出调整层）
+            # 即置 stale，回归自动规则并要求重核，绝不静默沿用过期裁决。
+            fingerprints = repo.adjust_basis_fingerprints(period)
+            verdict_recon = repo.reconcile_verdicts_after_repredict(period, fingerprints)
         finally:
             repo.close()
 
@@ -618,6 +630,7 @@ class ForecastService:
             "supplement_due_total": sup_stats["supplement_due_total"],
             "adjust_count": adj_stats["inserted"],
             "adjust_due_total": adj_stats.get("supplement_due_total", 0.0),
+            "verdict_reconcile": verdict_recon,
         }
 
     # ─── 明细备注 + AI 人机互动（owner 2026-12-24） ───
