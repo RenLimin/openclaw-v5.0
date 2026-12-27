@@ -169,8 +169,8 @@ Rex 待议备注引用了当前 adjust 层**尚未读取**的字段：
 | 文档要素 | 代码位置 | 状态 |
 |---|---|---|
 | §4.2 硬门槛（去掉验收日回退） | `ones_adjust.py:241` `ones_date = _parse_date(est_deliver) or _parse_date(est_accept)` | 🔧 配套 bug 修复（Rex 反问，与裁决一致） |
-| §4.3 状态机 S0–S3 | `ones_adjust._confidence()` | ⏳ v2，待 Rex 批准 high/med 档位后改 |
-| §4.4 修正因子只作用 S1/S0 | 同上 | ⏳ v2 |
+| §4.3 状态机 S0–S3 | `ones_adjust._confidence()` | ✅ v2 已实施（S2=high） |
+| §4.4 修正因子只作用 S1/S0 | 同上 | ✅ v2 已实施 |
 | §4.5 备注/PMO 延期信号 | OnesRow 增 col37/38 + 标记 | 🔜 v2.1 |
 | 置信度列展示 | exporter / combined_exporter / #1 清单 | 已贯通（v1 值），v2 重算后刷新 |
 
