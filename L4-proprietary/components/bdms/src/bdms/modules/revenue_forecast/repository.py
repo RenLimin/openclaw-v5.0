@@ -154,6 +154,7 @@ class ForecastRepository:
         ("match_status", "TEXT"), ("dyn_month", "INTEGER"),
         ("confidence", "TEXT"), ("basis", "TEXT"),
         ("human_review", "TEXT"),
+        ("report_plan_month", "TEXT"),
     )
 
     def ensure_schema(self) -> None:
@@ -229,8 +230,9 @@ class ForecastRepository:
                     (period, obligation_id, budget_id, contract_no, contract_name,
                      customer, end_user, category_group, revenue_method,
                      locked_year, actual_ytd, raw_due, due_date, dyn_category,
-                     amount_future, dyn_in_plan, dyn_counted, source)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                     amount_future, dyn_in_plan, dyn_counted, source,
+                     report_plan_month)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 [
                     (
@@ -240,7 +242,7 @@ class ForecastRepository:
                         r.locked_year, r.actual_ytd, r.raw_due, r.due_date,
                         r.dyn_category, r.amount_future,
                         1 if r.dyn_in_plan else 0, r.dyn_counted,
-                        DEFAULT_SOURCE,
+                        DEFAULT_SOURCE, getattr(r, 'report_plan_month', ''),
                     )
                     for r in rows
                 ],

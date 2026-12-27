@@ -538,7 +538,8 @@ class ForecastService:
             report_rows = repo.conn.execute(
                 "SELECT obligation_id, contract_no, contract_name, product_code, "
                 "category_group, revenue_method, dyn_category, dyn_month, "
-                "dyn_counted, raw_due, due_date, amount_future, dyn_in_plan "
+                "dyn_counted, raw_due, due_date, amount_future, dyn_in_plan, "
+                "report_plan_month "
                 "FROM forecast_line WHERE source='report' AND period=?",
                 (period,),
             ).fetchall()
@@ -549,7 +550,8 @@ class ForecastService:
                     revenue_method=r[5] or "", dyn_category=r[6] or "",
                     dyn_month=r[7], dyn_counted=float(r[8] or 0.0),
                     raw_due=r[9] or "", due_date=r[10],
-                    amount_future=float(r[11] or 0.0), dyn_in_plan=bool(r[12]),
+                    amount_future=float(r[11] or 0.0),
+                    report_plan_month=r[13] or "", dyn_in_plan=bool(r[12]),
                 )
                 for r in report_rows
             ]

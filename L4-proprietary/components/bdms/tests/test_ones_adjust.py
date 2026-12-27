@@ -213,3 +213,40 @@ class TestAdjustEarly:
         ones = _ones(est_deliver="2026-12-31")
         adj = apply_adjustment(rep, ones, "202611", 2026)
         assert adj.amount == rep.amount_future
+
+
+class TestConfidence:
+    """置信度真算（owner 2026-12-27）：状态基线 + 异常备注封顶。"""
+
+    def test_archive_status_high(self):
+        assert _conf("验收文件已归档", "") == "high"
+        assert _conf("交付邮件已归档", "") == "high"
+
+    def test_handover_status_med(self):
+        assert _conf("交付邮件交接中", "") == "med"
+        assert _conf("验收文件交接中", "") == "med"
+
+    def test_early_status_low(self):
+        assert _conf("义务已拆分", "") == "low"
+        assert _conf("实施进行中", "") == "low"
+
+    def test_unknown_status_med(self):
+        assert _conf("", "") == "med"
+        assert _conf("未知状态", "") == "med"
+
+    def test_exception_note_caps_low(self):
+        assert _conf("验收文件已归档", "履约项验收异常") == "low"
+        assert _conf("交付邮件交接中", "履约项交付异常") == "low"
+
+    def test_adjust_early_uses_computed_confidence(self):
+        rep = _rep(dyn_category="FUTURE_YEAR", dyn_month=None,
+                   dyn_counted=0.0, amount_future=100000.0, due_date="2027-05-31")
+        ones = _ones(est_deliver="2026-12-04", status="义务已拆分")
+        adj = apply_adjustment(rep, ones, "202611", 2026)
+        assert adj is not None
+        assert adj.confidence == "low"
+
+
+def _conf(status: str, note: str) -> str:
+    from bdms.modules.revenue_forecast.ones_adjust import _confidence
+    return _confidence(status, note)

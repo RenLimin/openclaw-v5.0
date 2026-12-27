@@ -181,7 +181,8 @@ def _build_workbook(budget_rows, draft_rows, width_b=45, width_d=53):
 
 def _budget_row(obligation="OB1", budget="OB1YS", group="新签",
                 locked_year=10000.0, monthly=None, actual=3000.0,
-                method="时点法", contract="C001"):
+                method="时点法", contract="C001", plan_complete=None,
+                plan_end=None):
     r = {0: group, 1: contract, 4: budget, 6: obligation, 7: method,
          8: locked_year, 27: locked_year}
     monthly = monthly if monthly is not None else {}
@@ -191,6 +192,10 @@ def _budget_row(obligation="OB1", budget="OB1YS", group="新签",
         r[31 + m] = v          # col32 对应 m=1
     if not isinstance(actual, dict):
         r[32] = actual        # 1 月实际
+    if plan_complete is not None:
+        r[14] = plan_complete   # col14 计划完成时间
+    if plan_end is not None:
+        r[13] = plan_end       # col13 计划结束时间
     return r
 
 
@@ -550,3 +555,41 @@ def test_parser_counts_oct_nov_actual_after_drift():
     assert len(rep.rows) == 1
     # 1+9+10+11 月 = 1000+2000+3000+4000 = 10000（不漏 10/11 月）
     assert rep.rows[0].actual_ytd == pytest.approx(10000.0)
+
+
+# ─────────────── 财报计划完成月（owner 2026-12-27 Q2/Q3）───────────────
+
+def test_parser_plan_month_prefers_complete():
+    wb = _build_workbook(
+        [_budget_row(plan_complete="202702", plan_end="202701")],
+        [_draft_row(raw_due=datetime.datetime(2027, 1, 15))],
+    )
+    row = parse_report(wb).rows[0]
+    assert row.report_plan_month == "202702"
+
+
+def test_parser_plan_month_fallback_end():
+    wb = _build_workbook(
+        [_budget_row(plan_complete=None, plan_end="202701")],
+        [_draft_row(raw_due=datetime.datetime(2027, 1, 15))],
+    )
+    row = parse_report(wb).rows[0]
+    assert row.report_plan_month == "202701"
+
+
+def test_parser_plan_month_empty_when_unmatched():
+    wb = _build_workbook(
+        [_budget_row()],
+        [_draft_row(obligation="YP1", budget_key="2026年无预算ID",
+                    raw_due=datetime.datetime(2025, 1, 1))],
+    )
+    row = parse_report(wb).rows[0]
+    assert row.report_plan_month == ""
+
+
+def test_parser_plan_month_accepts_datetime():
+    wb = _build_workbook(
+        [_budget_row(plan_complete=datetime.datetime(2027, 2, 1))],
+        [_draft_row(raw_due=datetime.datetime(2027, 1, 15))],
+    )
+    assert parse_report(wb).rows[0].report_plan_month == "202702"

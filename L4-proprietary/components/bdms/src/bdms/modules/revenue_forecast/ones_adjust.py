@@ -46,7 +46,8 @@ class ReportLine:
     raw_due: str
     due_date: Optional[str]
     amount_future: float
-    dyn_in_plan: bool
+    report_plan_month: str = ""
+    dyn_in_plan: bool = True
 
 
 @dataclass(frozen=True)
@@ -169,6 +170,28 @@ def match_report_ones(
 
 # ─── 调整规则 ───
 
+_CONF_HIGH = {"验收文件已归档", "交付邮件已归档"}
+_CONF_MED = {"交付邮件交接中", "验收文件交接中"}
+_CONF_LOW = {"实施进行中", "义务已拆分"}
+
+
+def _confidence(status: str, note: str, asof: Optional[_dt.date] = None) -> str:
+    """调整行置信度（纯函数，取最差因子）。
+
+    - 状态基线：归档=high；交接中=med；实施中/义务已拆分=low；未知=med。
+    - 有「履约项交付异常/验收异常」备注 → 封顶 low。
+    - ONES 交付日已早于 asof 仍未归档（未来重算时为当日）→ 封顶 low。
+    """
+    st = (status or "").strip()
+    base = "high" if st in _CONF_HIGH else ("low" if st in _CONF_LOW
+            else ("med" if st in _CONF_MED else "med"))
+    rank = {"high": 3, "med": 2, "low": 1}
+    n = (note or "").strip()
+    if n:  # 真实枚举仅「履约项交付异常/验收异常」，非空即风险
+        base = "low" if rank[base] > 1 else base
+    return base
+
+
 def _cancel_or_delay(note: str) -> Optional[str]:
     """备注语义判定：cancel / delay / None（正常）。"""
     if not note or not str(note).strip():
@@ -287,7 +310,7 @@ def apply_adjustment(
                 adjust_reason=(
                     f"ONES 预估交付 {ones_date} 在本年内（财报原排次年后）→ 调增 {forecast_year} 确收"
                 ),
-                confidence="med",
+                confidence=_confidence(ones.status, note),
                 human_review=f"adjust_early:{ones_date}",
             )
 

@@ -43,6 +43,8 @@ B_LOCKED_END = 26
 B_LOCKED_YEAR = 27     # 2026年预计 = Σ15..26
 B_ACTUAL_START = 32    # col32..40 1-9月实际
 B_ACTUAL_END = 40
+B_PLAN_END = 13        # col13 计划结束时间（YYYYMM，空则用）
+B_PLAN_COMPLETE = 14   # col14 计划完成时间（YYYYMM，优先）
 
 # 计划确收底稿列号（0-based）
 D_RAW_DUE = 2          # 交付预计完成时间（动态主依据）
@@ -121,6 +123,7 @@ class ObligationRow:
     dyn_month: Optional[int]                 # DUE_2026 的月份 1..12
     dyn_in_plan: bool                        # 是否计入动态 2026
     dyn_counted: float                       # 计入金额（=col42 或 0）
+    report_plan_month: str = ""             # 财报计划完成月(YYYYMM)，空取计划结束月
 
     @property
     def matched_budget(self) -> bool:
@@ -193,6 +196,24 @@ def _iso_due(value: object) -> Optional[str]:
 
     d = parse_due_date(value)
     return d.isoformat() if d else None
+
+
+def _plan_month_text(braw: Optional[tuple]) -> str:
+    """财报计划完成月（col14 优先，空则 col13 计划结束月）→ YYYYMM；无关联返回 ''。"""
+    if braw is None:
+        return ""
+    for idx in (B_PLAN_COMPLETE, B_PLAN_END):
+        v = braw[idx] if idx < len(braw) else None
+        if isinstance(v, datetime.datetime):
+            return f"{v.year}{v.month:02d}"
+        if isinstance(v, datetime.date):
+            return f"{v.year}{v.month:02d}"
+        t = str(v).strip() if v is not None else ""
+        if t:
+            digits = re.sub(r"[^0-9]", "", t)
+            if len(digits) >= 6:
+                return digits[:6]
+    return ""
 
 
 def _raw_due_text(value: object) -> str:
@@ -349,6 +370,7 @@ def parse_report(
                     actual_ytd=actual_ytd,
                     raw_due=_raw_due_text(raw_due),
                     due_date=_iso_due(raw_due),
+                    report_plan_month=_plan_month_text(braw),
                     dyn_category=dyn_category,
                     amount_future=amount_future,
                     dyn_month=dyn_month,
