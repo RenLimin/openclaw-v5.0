@@ -200,12 +200,16 @@ class TestAdjustEarly:
         assert adj.human_review.startswith("adjust_cancel")
         assert adj.amount == 0.0
 
-    def test_early_uses_accept_when_deliver_empty(self):
+    def test_early_no_fallback_to_accept_when_deliver_empty(self):
+        """Q1 唯一数据源=预估交付完成日期；交付日为空时不得用验收日回退提前调入。
+
+        2026-12-27 Rex 裁决：12 个无交付日、靠验收日 2026-12-30 误入的行应剔除。
+        """
         rep = _rep(dyn_category="FUTURE_YEAR", dyn_month=None,
                    dyn_counted=0.0, amount_future=80000.0, due_date="2027-05-31")
         ones = _ones(est_deliver="", est_accept="2026-12-20")
         adj = apply_adjustment(rep, ones, "202611", 2026)
-        assert adj is not None and adj.dyn_month == 12
+        assert adj is None
 
     def test_early_amount_conserved(self):
         rep = _rep(dyn_category="FUTURE_YEAR", dyn_month=None,

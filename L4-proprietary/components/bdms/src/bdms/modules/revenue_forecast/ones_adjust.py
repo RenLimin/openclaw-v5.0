@@ -238,7 +238,9 @@ def apply_adjustment(
             human_review=f"adjust_cancel:{note}",
         )
 
-    ones_date = _parse_date(ones.est_deliver) or _parse_date(ones.est_accept)
+    # Q1 唯一数据源：只认「预估交付完成日期」(执行口径)。
+    # 交付日为空时禁止回退验收日/预算日（2026-12-27：验收日回退致 12 个无交付日行误入提前调入）。
+    ones_date = _parse_date(ones.est_deliver)
     report_date = _parse_date(report.due_date) or _parse_date(report.raw_due)
 
     # 跨年：DUE → IN_PIPELINE（金额保留）
