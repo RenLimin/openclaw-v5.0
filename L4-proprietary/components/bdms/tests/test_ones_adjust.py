@@ -33,12 +33,12 @@ def _rep(obligation_id="XSZS2601010001_01_01_001", contract_no="XSZS2601010001",
 def _ones(id_="#T1", bi="XSZS2601010001_01_01_001", contract_no="XSZS2601010001",
           title="【服务1/1】安全评估报告", product_code="SP-X",
           est_deliver="2026-11-30", exception_note="", status="实施中",
-          est_accept="") -> OnesRow:
+          est_accept="", note="", pmo_note="") -> OnesRow:
     return OnesRow(
         id=id_, bi_obligation_id=bi, contract_no=contract_no, title=title,
         product_code=product_code, est_deliver=est_deliver,
         est_deliver_budget="", est_accept=est_accept, exception_note=exception_note,
-        status=status, ltype="",
+        status=status, ltype="", note=note, pmo_note=pmo_note,
     )
 
 
@@ -220,27 +220,43 @@ class TestAdjustEarly:
 
 
 class TestConfidence:
-    """置信度真算（owner 2026-12-27）：状态基线 + 异常备注封顶。"""
+    """置信度 v2（owner 2026-12-27 拍板）：S3/S2 已交付=high，异常只降未交付档。"""
 
-    def test_archive_status_high(self):
+    def test_s3_archive_high(self):
         assert _conf("验收文件已归档", "") == "high"
         assert _conf("交付邮件已归档", "") == "high"
 
-    def test_handover_status_med(self):
-        assert _conf("交付邮件交接中", "") == "med"
-        assert _conf("验收文件交接中", "") == "med"
+    def test_s2_delivered_high(self):
+        # S2：交接中/实施已完成 = 交付已完成仅差入账（Rex 2026-12-27：交接中全确认）
+        assert _conf("交付邮件交接中", "") == "high"
+        assert _conf("验收文件交接中", "") == "high"
+        assert _conf("实施已完成", "") == "high"
 
-    def test_early_status_low(self):
+    def test_s1_not_delivered_low(self):
         assert _conf("义务已拆分", "") == "low"
         assert _conf("实施进行中", "") == "low"
+        assert _conf("实施未开始", "") == "low"
 
     def test_unknown_status_med(self):
         assert _conf("", "") == "med"
         assert _conf("未知状态", "") == "med"
 
-    def test_exception_note_caps_low(self):
-        assert _conf("验收文件已归档", "履约项验收异常") == "low"
-        assert _conf("交付邮件交接中", "履约项交付异常") == "low"
+    def test_exception_note_only_downgrades_undelivered(self):
+        # 已交付档：异常不降级（交付事实优先）
+        assert _conf("验收文件已归档", "履约项验收异常") == "high"
+        assert _conf("交付邮件交接中", "履约项交付异常") == "high"
+        # 未交付档：异常维持 low
+        assert _conf("义务已拆分", "履约项交付异常") == "low"
+        assert _conf("实施进行中", "履约项交付异常") == "low"
+
+    def test_delay_agreement_caps_low_only_undelivered(self):
+        # 未交付档：延期补充协议 → 封顶 low（须人工复核）
+        assert _conf("义务已拆分", "", pmo_note="已签署补充协议延期") == "low"
+        assert _conf("义务已拆分", "", pmo_note="服务期限延长至2027年10月11日") == "low"
+        # 已交付档：交付事实优先，延期协议不降级
+        assert _conf("交付邮件交接中", "", pmo_note="已签署补充协议延期") == "high"
+        # 裸「延期」噪声不误伤
+        assert _conf("交付邮件交接中", "维保期限自验收合格起1年") == "high"
 
     def test_adjust_early_uses_computed_confidence(self):
         rep = _rep(dyn_category="FUTURE_YEAR", dyn_month=None,
@@ -251,6 +267,6 @@ class TestConfidence:
         assert adj.confidence == "low"
 
 
-def _conf(status: str, note: str) -> str:
+def _conf(status: str, note: str, **kw) -> str:
     from bdms.modules.revenue_forecast.ones_adjust import _confidence
-    return _confidence(status, note)
+    return _confidence(status, note, **kw)

@@ -29,6 +29,15 @@ from typing import Iterable, Optional
 # ─── 语义常量 ───
 CANCEL_MARK = re.compile(r"取消|终止|不执行|作废|暂缓", re.IGNORECASE)
 DELAY_MARK = re.compile(r"延期|推迟|顺延|延迟", re.IGNORECASE)
+# 延期补充协议：必须「协议」与「延期/延长/顺延」共现，或明确「延长/顺延 至 次年」。
+# 禁止裸「延期」——实测噪声大（维保期限/授权期限/合同续期均命中）。
+DELAY_AGREEMENT = re.compile(
+    r"(补充协议|补充合同)[^。\n]{0,40}(延期|延长|顺延)"
+    r"|(延期|延长|顺延)[^。\n]{0,40}(补充协议|补充合同)"
+    r"|延长[^。\n]{0,20}(2027|2028|2029|27年|28年|29年)"
+    r"|顺延[^。\n]{0,20}(2027|2028|2029|27年|28年|29年)",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -64,6 +73,8 @@ class OnesRow:
     exception_note: str       # 履约项异常/变更备注
     status: str
     ltype: str                # 履约类型
+    note: str = ""            # 备注（col37）
+    pmo_note: str = ""        # PMO备注（col38）
     amount: float = 0.0
 
 
@@ -170,25 +181,50 @@ def match_report_ones(
 
 # ─── 调整规则 ───
 
-_CONF_HIGH = {"验收文件已归档", "交付邮件已归档"}
-_CONF_MED = {"交付邮件交接中", "验收文件交接中"}
-_CONF_LOW = {"实施进行中", "义务已拆分"}
+# ─── 置信度 v2 状态分档（owner 2026-12-27 拍板，依据 194 行人工裁决反推）───
+# S3 已完成收入确认：归档 = 交付事实成立
+_CONF_S3 = {"验收文件已归档", "交付邮件已归档"}
+# S2 已交付·待财务入账：交接中 / 实施已完成 = 交付已完成，仅差财务入账（Rex：120 行交接中全确认）
+_CONF_S2 = {"交付邮件交接中", "验收文件交接中", "实施已完成"}
+# S1 仅计划交付日：尚未交付，只有一个预估交付日支持本年
+_CONF_S1 = {"实施进行中", "义务已拆分", "实施未开始"}
+_CONF_RANK = {"high": 3, "med": 2, "low": 1}
 
 
-def _confidence(status: str, note: str, asof: Optional[_dt.date] = None) -> str:
-    """调整行置信度（纯函数，取最差因子）。
+def _confidence(status: str, note: str, asof: Optional[_dt.date] = None,
+                ones_date: Optional[_dt.date] = None,
+                pmo_note: str = "") -> str:
+    """调整行置信度（纯函数）。
 
-    - 状态基线：归档=high；交接中=med；实施中/义务已拆分=low；未知=med。
-    - 有「履约项交付异常/验收异常」备注 → 封顶 low。
-    - ONES 交付日已早于 asof 仍未归档（未来重算时为当日）→ 封顶 low。
+    综合判定（owner 2026-12-27：status + 预估交付完成日期 + 异常备注 + 备注 + PMO备注）：
+      - 状态分档 S3/S2/S1/S0 → high/med/low/med；
+      - 异常备注（真实枚举）与「计划交付日已过期未归档」**只对未交付档（S1/S0）生效**，
+        已交付/已归档（S2/S3）交付事实优先、不降级（Rex：交接中=已交付仅差入账）；
+      - 延期补充协议（协议+延期共现 / 明确延至次年）→ 封顶 low，须人工复核。
     """
     st = (status or "").strip()
-    base = "high" if st in _CONF_HIGH else ("low" if st in _CONF_LOW
-            else ("med" if st in _CONF_MED else "med"))
-    rank = {"high": 3, "med": 2, "low": 1}
+    if st in _CONF_S3:
+        base = "high"
+    elif st in _CONF_S2:
+        base = "high"          # S2：交付已完成（owner 2026-12-27 拍板）
+    elif st in _CONF_S1:
+        base = "low"
+    else:
+        base = "med"
     n = (note or "").strip()
-    if n:  # 真实枚举仅「履约项交付异常/验收异常」，非空即风险
-        base = "low" if rank[base] > 1 else base
+    pmo = (pmo_note or "").strip()
+    delivered = st in _CONF_S2 or st in _CONF_S3
+    if base == "low":
+        return "low"                       # S1：仅计划日，未交付
+    # 未交付档：异常 / 过期 / 延期补充协议 → 封顶 low
+    if not delivered:
+        if n:
+            return "low"
+        if DELAY_AGREEMENT.search(n) or DELAY_AGREEMENT.search(pmo):
+            return "low"
+        if (asof is not None and ones_date is not None
+                and ones_date < asof and st not in _CONF_S3):
+            return "low"
     return base
 
 
@@ -312,7 +348,10 @@ def apply_adjustment(
                 adjust_reason=(
                     f"ONES 预估交付 {ones_date} 在本年内（财报原排次年后）→ 调增 {forecast_year} 确收"
                 ),
-                confidence=_confidence(ones.status, note),
+                confidence=_confidence(ones.status, note,
+                                        asof=_dt.date.today(),
+                                        ones_date=ones_date,
+                                        pmo_note=ones.pmo_note),
                 human_review=f"adjust_early:{ones_date}",
             )
 

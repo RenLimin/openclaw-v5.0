@@ -568,6 +568,7 @@ class ForecastService:
                     est_accept=r.get("预估验收完成日期") or "",
                     exception_note=r.get("履约项异常/变更备注") or "",
                     status=r.get("状态") or "", ltype=r.get("履约类型") or "",
+                    note=r.get("备注") or "", pmo_note=r.get("PMO备注") or "",
                     amount=0.0,
                 )
                 for r in ones_data
