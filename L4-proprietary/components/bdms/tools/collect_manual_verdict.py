@@ -123,7 +123,12 @@ def main(argv: list[str]) -> int:
         # Service 默认库固定为组件 data/bdms.db（与 cwd 无关）。
         sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
         from bdms.modules.revenue_forecast.service import ForecastService
+        from bdms.core.change_log import log_change
         svc = ForecastService()
+        log_change("verdict", "202611/ones_adjust", "update",
+                   reason="反馈表 --write-db 回写 BDMS 系统（Excel 有结论行）",
+                   actor="script:collect_manual_verdict",
+                   detail={"written": None, "source_file": str(path)})
         written = 0
         for x in verdicts:
             if not x["verdict"]:
@@ -138,6 +143,11 @@ def main(argv: list[str]) -> int:
             "skipped_no_verdict": len(verdicts) - written,
             "db": "data/bdms.db",
         }
+        log_change("verdict", "202611/ones_adjust", "update",
+                   reason="反馈表回写完成（回填影响行数）",
+                   actor="script:collect_manual_verdict",
+                   rows_after=written,
+                   detail={"written": written})
     print(json.dumps(out, ensure_ascii=False, indent=2))
     return 0
 

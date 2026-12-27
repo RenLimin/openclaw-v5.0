@@ -145,6 +145,28 @@ CREATE TABLE IF NOT EXISTS import_log (
     message TEXT,
     created_at TEXT DEFAULT (datetime('now', 'localtime'))
 );
+
+-- ===== 生产库变更日志（所有写操作的可审计留痕）=====
+-- 规则：任何对生产库（data/bdms.db）的结构/数据变更都须先记一条意图，
+--       变更后回填结果；只读查询不记。字段 all_before 记录变更前影响行数，
+--       便于审计「谁在何时动了生产数据、动了多少」。
+CREATE TABLE IF NOT EXISTS schema_change_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    scope TEXT NOT NULL,               -- db | table | row | verdict | job
+    target TEXT NOT NULL,              -- 目标（表名/路径/ID）
+    action TEXT NOT NULL,              -- create | alter | insert | update | delete | migrate | repredict
+    actor TEXT,                        -- 触发者（user | script:<name> | api | scheduler）
+    reason TEXT,                       -- 变更原因（必填，审计可读）
+    sql_text TEXT,                     -- 实际执行的 SQL（可空）
+    rows_before INTEGER,               -- 变更前影响行数
+    rows_after INTEGER,                -- 变更后影响行数
+    detail TEXT,                       -- JSON 附加信息（前后值/差异）
+    status TEXT DEFAULT 'done',        -- planned | done | rolled_back | failed
+    created_at TEXT DEFAULT (datetime('now', 'localtime')),
+    finished_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_scl_scope ON schema_change_log(scope, target);
+CREATE INDEX IF NOT EXISTS idx_scl_created ON schema_change_log(created_at);
 """
 
 

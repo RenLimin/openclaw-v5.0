@@ -655,6 +655,12 @@ async def forecast_verdict_save(request: Request, payload: dict):
     if verdict not in ForecastService.VERDICT_ENUM:
         raise HTTPException(400, f"verdict 必须 ∈ {ForecastService.VERDICT_ENUM}")
     try:
+        from bdms.core.change_log import log_change
+        log_change("verdict", f"{payload.get('period')}/{payload.get('obligation_id')}",
+                   "update", reason="人工裁决保存（页面/API）",
+                   actor="user", detail={"verdict": verdict,
+                                         "review_date": payload.get("review_date"),
+                                         "reviewer": payload.get("reviewer")})
         return ForecastService().upsert_verdict(
             payload.get("period"), payload.get("source", "ones_adjust"),
             payload.get("obligation_id"), verdict,
