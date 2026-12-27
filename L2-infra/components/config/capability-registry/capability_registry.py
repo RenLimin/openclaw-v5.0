@@ -95,6 +95,9 @@ class Capability:
     # 关键：缺字段 = 作者从没回答过调度问题（新增资产门禁阻断）；
     #       显式 on_demand = 作者确认按需（通过）。两者必须可区分。
     scheduling_explicit: bool = False
+    # 发布门禁契约（可选，2026-12-27 DESIGN-RELEASE-GATE-v1.0）：带 Web UI 的能力
+    # 声明 release-gate.yaml 路径；validate 校验"声明即存在"，缺契约不阻塞存量。
+    release_gate: str = ""
 
 
 # 合法 authority 取值；加载时非法/缺失一律归一化为 authoritative（fail-safe：
@@ -148,6 +151,7 @@ def load_registry(path: Path = REGISTRY) -> Registry:
         d["scheduling_explicit"] = "scheduling" in c
         d["scheduling"] = _normalize_scheduling(c.get("scheduling"))
         d["schedule_label"] = str(c.get("schedule_label", "") or "").strip()
+        d["release_gate"] = str(c.get("release_gate", "") or "").strip()
         # lifecycle：记录键是否显式出现（存量可能缺，新增资产必须显式声明）。
         d["lifecycle_explicit"] = "lifecycle" in c
         caps.append(Capability(**d))
@@ -557,6 +561,16 @@ def cmd_validate(args, reg: Registry) -> int:
                 checked += 1
                 if not (REPO_ROOT / p).exists():
                     problems.append(f"{c.id}: 路径不存在 → {p}\n      (原 entry: {e})")
+
+    # ── release_gate 契约引用完整性（2026-12-27）：声明了就必须真实存在 ──
+    bad_rg = [(c.id, c.release_gate) for c in reg.capabilities
+              if getattr(c, "release_gate", "") and not (REPO_ROOT / c.release_gate).exists()]
+    if bad_rg:
+        print()
+        print("❌ release_gate 契约路径不存在（声明即必须存在）:")
+        for cid, rp in bad_rg:
+            print(f"  • {cid}: {rp}")
+        return 1
 
     print(f"注册表自校验: 检查 {checked} 条 entry 路径")
     if problems:

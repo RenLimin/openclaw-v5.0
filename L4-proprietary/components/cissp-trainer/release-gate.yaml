@@ -1,0 +1,12 @@
+# CISSP Trainer 发布门禁契约（第二个接入组件：仅写契约，零定制脚本，验证引擎通用性）
+# 该组件非常驻服务，故只声明 L0 静态层（模板 JS 语法 + fetch↔路由对账）。
+# 设计：L2-infra/components/config/DESIGN-RELEASE-GATE-v1.0.md
+template_dirs:
+  - src/cissp_trainer/web/templates
+route_check:
+  app_module: cissp_trainer.web.main
+  src: src
+pages: []
+api_get: []
+cache:
+  html: no-store

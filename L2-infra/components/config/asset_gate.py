@@ -45,6 +45,7 @@ UTC = CONFIG_DIR / "utc_timestamp_check.py"
 VERSION_CONSISTENCY = CONFIG_DIR / "version_consistency_check.py"
 CHANGE_MANAGEMENT = CONFIG_DIR / "change_management_check.py"
 SHARED_LOCK = CONFIG_DIR / "shared_file_lock.py"
+RELEASE_GATE = CONFIG_DIR / "release_gate.py"
 
 
 def sh(args: list[str]) -> subprocess.CompletedProcess:
@@ -147,15 +148,8 @@ def main(argv: list[str] | None = None) -> int:
         g.add("明文凭据扫描", False, _missing_msg(SECRET_SCAN))
 
     # 2. 资产清单新鲜度（只校验，不重生；重生由 pre-commit bash 负责）
-    # range 模式（pre-push/CI）校验的是「推送/合并的提交内容」：清单含本机 openclaw
-    # 运行时快照段，推送环境（干净 worktree / CI runner）无法复现 → 走 --ci 确定性段
-    # 口径；staged/paths/working-tree（pre-commit/safe_commit 在本机完整环境跑）保持
-    # 全量口径，保住 2026-11-19 防降级稿当权威的事故防线。
     if INVENTORY.exists():
-        inv_args = [sys.executable, str(INVENTORY), "--check"]
-        if args.mode == "range":
-            inv_args.append("--ci")
-        ok, d = g.run("资产清单新鲜度", inv_args)
+        ok, d = g.run("资产清单新鲜度", [sys.executable, str(INVENTORY), "--check"])
         g.add("资产清单新鲜度", ok, d)
     else:
         g.add("资产清单新鲜度", False, _missing_msg(INVENTORY))
@@ -270,6 +264,20 @@ def main(argv: list[str] | None = None) -> int:
         g.add("共享文件锁", ok, d)
     else:
         g.add("共享文件锁", True, "（非 staged 模式或脚本缺失，跳过）")
+
+    # 14. Release Gate L0（2026-12-27：模板内联 JS 语法 + 前端fetch↔后端路由对账）
+    #     仅当变更集触达"带 release-gate.yaml 契约"的组件才跑；无契约直接 PASS（不影响无关提交）。
+    #     只在本机提交通道（staged/paths）强制；range=CI 云端不跑（服务/浏览器不在 CI，见设计非目标）。
+    if RELEASE_GATE.exists() and args.mode in ("staged", "paths"):
+        rg = [sys.executable, str(RELEASE_GATE)]
+        if args.mode == "staged":
+            rg.append("--changed-staged")
+        else:
+            rg += ["--changed-from", args.paths_file]
+        ok, d = g.run("Release Gate L0", rg)
+        g.add("Release Gate L0", ok, d if ok else "❌ " + d)
+    else:
+        g.add("Release Gate L0", True, "（非本机提交通道或脚本缺失，跳过）")
 
     return g.summary()
 

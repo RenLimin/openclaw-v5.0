@@ -1,0 +1,79 @@
+# BDMS 发布门禁契约（声明式，被 L2 release_gate.py 通用引擎消费）
+# 设计：L2-infra/components/config/DESIGN-RELEASE-GATE-v1.0.md
+service: bdms-web                 # 对应 services.json
+base_url: http://127.0.0.1:8000
+period_env: BDMS_PERIOD           # 当前真实账期环境变量
+period: "202611"                  # 兜底账期（生产当前账期，随账期滚动更新）
+
+# L0：模板与路由（磁盘静态 + 导入 app）
+template_dirs:
+  - src/bdms/web/templates
+route_check:
+  app_module: bdms.web.main
+  src: src
+
+# L1：全 GET 端点真实账期冒烟（{period} 运行期替换）
+api_get:
+  - /api/health
+  - /api/forecast/periods
+  - /api/forecast/fivepart?period={period}
+  - /api/forecast/combined-overview?period={period}
+  - /api/forecast/verdicts?period={period}
+  - /api/forecast/overview?period={period}
+  - /api/revenue-analysis/periods
+  - /api/revenue-analysis/summary/{period}
+  - /api/revenue-analysis/trend/{period}
+  - /api/revenue-analysis/attribution/{period}
+  - /api/revenue-analysis/alerts/{period}
+  - /api/revenue-analysis/buckets/{period}
+  - /api/revenue-analysis/forecast/{period}
+  - /api/revenue-analysis/snapshot-periods
+  - /api/revenue-analysis/snapshots/{period}
+  - /api/revenue-analysis/annual-targets
+  - /api/revenue-analysis/overview/{period}
+  - /api/revenue-analysis/sources/{period}
+  - /api/master-data/types
+  - /api/v2/integration/connectors
+  - /api/v2/integration/history
+
+exports:
+  - path: /api/forecast/combined-export?period={period}
+    timeout: 60
+  - path: /api/forecast/export?period={period}
+    timeout: 120
+
+# L1④ + L2：页面（200/no-store/非空壳 + 真机控件断言）
+pages:
+  - path: /
+    key_controls:
+      - "#cutoff"
+  - path: /forecast
+    # 真实主操作=重新预测按钮；fc-upload-btn 系 uploadReport() 死函数引用的已删元素（重构残留）
+    key_controls:
+      - "#fc-report-month"
+      - "#fc-repredict-btn"
+    must_contain:
+      - 收入预估
+  - path: /revenue-analysis
+    key_controls:
+      - "#ra-period"
+      - "#ra-gen-btn"
+  - path: /revenue
+    key_controls:
+      - "#rv-month"
+      - "#chart-revenue"
+  - path: /revenue/compare
+    key_controls:
+      - "#cmp-month"
+  - path: /master-data
+    key_controls:
+      - "#md-type"
+      - "#md-list"
+  - path: /settings
+    key_controls:
+      - "#st-list"
+
+cache:
+  html: no-store               # 全部 HTML 禁止缓存，owner 打开即新版
+browser:
+  enabled: true

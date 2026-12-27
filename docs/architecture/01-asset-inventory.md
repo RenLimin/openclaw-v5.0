@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-27 22:20 UTC+08:00
+最后生成：2026-12-27 23:01 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -329,8 +329,8 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `b9e62be` |
-| Commit 数 | 1153 |
+| HEAD | `8060c1d` |
+| Commit 数 | 1155 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -347,7 +347,7 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | `backup` | 0 | 0 | 0 | `L2-infra/components/backup` |
 | `browser-automation` | 5 | 0 | 3 | `L2-infra/components/browser-automation` |
 | `capability-router` | 15 | 0 | 7 | `L2-infra/components/capability-router` |
-| `config` | 29 | 0 | 12 | `L2-infra/components/config` |
+| `config` | 30 | 0 | 12 | `L2-infra/components/config` |
 | `context-guardian` | 0 | 0 | 0 | `L2-infra/components/context-guardian` |
 | `context-management` | 8 | 0 | 3 | `L2-infra/components/context-management` |
 | `credentials` | 6 | 0 | 3 | `L2-infra/components/credentials` |
@@ -419,7 +419,7 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | backup | — | `L2-infra/components/backup` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 | browser-automation | — | `L2-infra/components/browser-automation` | `VERIFICATION-v1.0.md`, `VERIFICATION-v2.0.md`, `VERIFICATION-v3.0.md` |
 | capability-router — 能力路由与编排层 | L2 基础设施组件：从「有能力目录/注册表/执行引擎」走到「知道该用哪个、怎么串起来」。 | `L2-infra/components/capability-router` | `VERIFICATION-v1.0.md` |
-| config | — | `L2-infra/components/config` | `OPERATIONS-v1.0.md`, `VERIFICATION-HOTFIX-safe-commit-robustness-v1.0.md`, `VERIFICATION-asset-gate-enforcement-v1.0.md` |
+| config | — | `L2-infra/components/config` | `OPERATIONS-v1.0.md`, `VERIFICATION-HOTFIX-safe-commit-robustness-v1.0.md`, `VERIFICATION-RELEASE-GATE-v1.0.md` |
 | context-guardian（修复版） | 文档：PRD-v1.0 / DESIGN-OUTLINE-v1.0 / DESIGN-DETAIL-v1.0 / ... | `L2-infra/components/context-guardian` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 | context-management | — | `L2-infra/components/context-management` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 | credentials | — | `L2-infra/components/credentials` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
