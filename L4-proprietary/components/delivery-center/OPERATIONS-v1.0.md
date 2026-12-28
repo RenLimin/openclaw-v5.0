@@ -154,3 +154,31 @@ launch_persistent_context（持久 profile，勿每次新建 context 注入 cook
 **解决**：
 1. 检查 v1 数据路径配置
 2. 先执行 `python -m v2 migrate --dry-run` 查看预检结果，确认无误后再执行迁移
+
+
+## 2026-12-28 确证：OA cube 数据授权根因（headless 失败实锤）
+
+**现象**：headless 全新 context（launch + new_context）走完整 IAM 登录（IMAP 自动取码成功）
++ 点 OA 卡片 SSO，OA 域只有 ecology_JSessionid/JSESSIONID/__randcode__ 3 cookie，
+cube 第二层（带 dataKey）恒回空壳（datas=string、total=None），无论：
+
+- 把 IAM 域 x-access-token（iss=Bangcle）跨域桥接到 oa/.bangcle（cookie / Bearer /
+  x-access-token 头 三通道全试）——全部 0 行。
+- 链式轮询 datas 8 次（pageSize=300）——恒 string。
+
+**结论**：cube `/api/cube/search/getList` 第二层校验的是 **OA 域自己的 OAuth2 JWT**，
+不是 IAM JWT，也不是 ecology JSESSIONID。headless 全新会话 + 直跳 cube 的 SSO
+（/api/bangclesso/callback 302）只换发 ecology_JSessionid，不触发 OA oauth2 客户端
+授权换发 x-access-token（getRefreshTokenCfg 返回 refresh_token_isuse=0、localStorage
+loginBySSO=false）。12-25/12-22 成功 = 复用**已建立 OA OAuth2 授权的持久会话**
+（BrowserBatch oa-live profile / 真实 Chrome 完整登录态），不是表单登录。
+
+**两个真实 Chrome 通道的环境前置（2026-12-28 实测）**：
+1. `collect_contract_ledger_chrome`（osascript）需 Chrome「查看→开发者→允许 Apple 事件中的
+   JavaScript」开启；未开则 osascript 报 error 12。
+2. 真实 Chrome 需已登录 OA（无 oa/iam 标签、或停在 #/login = 未登录）。
+
+**修复（资产预检）**：`oa_collector` 新增 `_check_real_chrome_gate()`（ledger_chrome 前置
+预检）与 `_require_cube_second_layer()`（items 第二层授权诊断，total<=0 时给明确原因并
+快速失败），杜绝「刷验证码→半登录→total=0→再刷」无效循环。`collect_contract_ledger_chrome`
+与 `collect_contract_items_api` 已接线。

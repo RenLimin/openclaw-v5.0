@@ -98,6 +98,79 @@ def _inject_cookies(context) -> bool:
         return False
 
 
+def _check_real_chrome_gate() -> dict:
+    """预检真实 Chrome osascript 通道的两个前置（2026-12-28 实证）。
+
+    collect_contract_ledger_chrome 依赖 osascript 驱动真实 Chrome（pid 为默认实例）：
+      1. Apple 事件 JavaScript 开关：Chrome 菜单 查看→开发者→「允许 Apple 事件中的 JavaScript」。
+      2. 登录态：至少一个 OA 标签已登录（iam/#/login 或 OA 登录页 = 未登录）。
+    任一不满足，直接返回明确失败原因，避免进入「刷验证码→半登录→total=0」的无效循环。
+    """
+    import subprocess
+    out = {"ok": False, "gates": {}}
+    # gate1: osascript JS 可执行
+    try:
+        r = subprocess.run(
+            ["osascript", "-e",
+             'tell application "Google Chrome" to execute active tab of front window javascript "document.title"'],
+            capture_output=True, text=True, timeout=20)
+        js_ok = (r.returncode == 0 and not r.stderr)
+        out["gates"]["apple_events_js"] = js_ok
+        if not js_ok:
+            out["reason"] = "真实 Chrome 未开启「允许 Apple 事件中的 JavaScript」（查看→开发者→允许 Apple 事件中的 JavaScript）。"
+    except Exception as e:
+        out["gates"]["apple_events_js"] = False
+        out["reason"] = f"osascript 探测失败: {str(e)[:120]}"
+    # gate2: 登录态（OA/iam 域标签且非 /login）
+    try:
+        r = subprocess.run(["osascript", "-e",
+            'tell application "Google Chrome"\nset out to ""\nrepeat with w from 1 to count windows\nrepeat with t from 1 to count tabs of window w\nset out to out & (URL of tab t of window w) & linefeed\nend repeat\nend repeat\nreturn out\nend tell'],
+            capture_output=True, text=True, timeout=30)
+        urls = [u for u in r.stdout.splitlines() if u.strip()]
+        logged = any(("oa.bangcle.com" in u or "iam.bangcle.com" in u) and "#/login" not in u and "newtab" not in u for u in urls)
+        out["gates"]["logged_in"] = logged
+        if not logged:
+            out["reason"] = (out.get("reason", "") + "真实 Chrome 当前未登录 OA（无已登录的 oa/iam 标签）。").strip()
+    except Exception as e:
+        out["gates"]["logged_in"] = False
+        out["reason"] = (out.get("reason", "") + f"真实 Chrome 标签探测失败: {str(e)[:100]}").strip()
+    if all(v for v in out["gates"].values()):
+        out["ok"] = True
+    return out
+
+
+def _require_cube_second_layer(cube) -> dict:
+    """预检 cube 第二层授权（2026-12-28 实证）：带 dataKey 的第二次请求必须返回
+    Array.isArray(datas) 或 total>0，否则说明会话无 cube 数据权限（headless 全新
+    会话 + 直跳 cube 拿不到 OA 域 OAuth2 token，SSO 只换 ecology_JSessionid）。
+    返回 {"ok":bool, "detail":str}。调用方应据此快速失败，不进入并发分页。
+    """
+    import json as _json
+    try:
+        first = cube.evaluate("""async (a) => {
+          const H={'Content-Type':'application/x-www-form-urlencoded','x-requested-with':'XMLHttpRequest'};
+          const r = await fetch('/api/cube/search/getList',{method:'POST',headers:H,
+            body:`customid=${a.cid}&guid=search&current=1&pageSize=${a.pg}&sortField=&sortOrder=`});
+          return await r.json();
+        }""", {"cid": _CONTRACT_ITEMS_CUSTOMID, "pg": 300})
+        key = first.get("datas") if isinstance(first.get("datas"), str) else first.get("dataKey")
+        if not key:
+            return {"ok": False, "detail": "第一层无 dataKey"}
+        second = cube.evaluate("""async (a) => {
+          const H={'Content-Type':'application/x-www-form-urlencoded','x-requested-with':'XMLHttpRequest'};
+          const r = await fetch('/api/cube/search/getList',{method:'POST',headers:H,
+            body:`customid=${a.cid}&guid=search&current=1&pageSize=${a.pg}&dataKey=${a.dk}&sortField=&sortOrder=`});
+          return await r.json();
+        }""", {"cid": _CONTRACT_ITEMS_CUSTOMID, "pg": 300, "dk": key})
+        arr = isinstance(second.get("datas"), list)
+        total = int(second.get("total") or 0)
+        ok = arr and total > 0
+        return {"ok": ok,
+                "detail": f"datas={'array('+str(len(second['datas']))+')' if arr else type(second.get('datas')).__name__}, total={total}"}
+    except Exception as e:
+        return {"ok": False, "detail": f"第二层探测异常: {str(e)[:120]}"}
+
+
 def _login_iam(page, context, headless: bool, verify_timeout: int = 300) -> bool:
     """登录 IAM。优先复用 Cookie，失效则走表单（已适配二步验证）。"""
     t_start = time.time()  # 登录请求发起时刻（取码 since_ts 基准）
@@ -1006,7 +1079,15 @@ def collect_contract_items_api(
         }""", {"cid": _CONTRACT_ITEMS_CUSTOMID, "pg": PAGE, "dk": data_key})
         total = int(second.get("total") or 0)
         if total <= 0:
-            print(f"[OA-ITEMS-API] 建会话失败（total={total}）")
+            # 2026-12-28：total<=0 的根因是会话无 cube 数据授权（headless 全新会话
+            # + 直跳 cube 拿不到 OA 域 OAuth2 token）。给出明确诊断后快速失败，
+            # 不进入并发分页、不重复刷验证码。
+            diag = _require_cube_second_layer(cube)
+            print(f"[OA-ITEMS-API] 建会话失败（total={total}）: {diag['detail']}")
+            if not diag["ok"]:
+                print("[OA-ITEMS-API] 提示: 该会话无 cube 数据授权。需真实 Chrome 已登录 OA"
+                      "（osascript 通道）或持久 profile 完成跨域 SSO 后再试；"
+                      "headless 全新会话拿不到 OA 域 OAuth2 token（实测 12-28）。")
             browser.close()
             return None
         print(f"[OA-ITEMS-API] Cube total = {total}")
@@ -1182,6 +1263,12 @@ def collect_contract_ledger_chrome(
         {"file": path, "size": N, "month": month, "source": "oa_export_chrome"} 或 None
     """
     import subprocess, shutil
+    # 2026-12-28 预检：真实 Chrome 通道前置（Apple 事件 JS + 登录态），
+    # 不满足直接明确报因，避免进入刷验证码→半登录→total=0 的无效循环。
+    gate = _check_real_chrome_gate()
+    if not gate["ok"]:
+        print(f"ERROR: 真实 Chrome 通道前置不满足：{gate.get('reason', '未知')}")
+        return None
     output_dir = Path(export_dir) if export_dir else DOWNLOAD_DIR
     output_dir.mkdir(parents=True, exist_ok=True)
     download_dir = Path.home() / "Downloads"
