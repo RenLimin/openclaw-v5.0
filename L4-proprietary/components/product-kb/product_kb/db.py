@@ -334,8 +334,9 @@ class ProductKBDB:
         """Update product fields"""
         if not kwargs:
             return
-        set_clause = ", ".join([f"{k} = ?" for k in kwargs.keys()])
+        # 同 update_doc_asset：先补 updated_at 再拼子句，保证占位符数与参数数一致。
         kwargs["updated_at"] = self.get_now()
+        set_clause = ", ".join([f"{k} = ?" for k in kwargs.keys()])
         values = list(kwargs.values())
         values.append(product_id)
         sql = f"UPDATE product SET {set_clause} WHERE id = ?"
@@ -427,8 +428,10 @@ class ProductKBDB:
         """更新 doc_asset 字段（如 md5 / file_name / doc_type / version）。"""
         if not kwargs:
             return
-        set_clause = ", ".join(f"{k} = ?" for k in kwargs)
+        # 注意：必须先补 updated_at 再拼 set_clause，否则占位符数 < 参数数，
+        # 触发 "uses N, supplied N+1"（曾致 oa-sync 每日扫描入库崩溃 exit 1）。
         kwargs["updated_at"] = self.get_now()
+        set_clause = ", ".join(f"{k} = ?" for k in kwargs)
         values = list(kwargs.values()) + [doc_id]
         self.execute(
             f"UPDATE doc_asset SET {set_clause} WHERE id = ?", values)

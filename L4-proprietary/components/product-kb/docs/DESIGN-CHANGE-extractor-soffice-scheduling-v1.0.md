@@ -83,3 +83,19 @@ status=scheduled → plist `ai.openclaw.oa-sync` 已加载 → 三要素齐备�
 - 不做 doc_type 枚举扩展、不动 DB 体积指标（属 P1 契约变更，待 owner 单独授权）。
 - 不重切在库 chunk、不重算 embedding。
 - webdisk-probe plist 未加载（scheduler-guard audit 当前 exit 1）属另一独立问题，本单只登记上报，不擅自 bootstrap。
+
+---
+
+## 5. 连带发现并修复（建设中自查，2026-12-28）
+
+声明 `scheduling: scheduled` 后核验定时链路时发现：`ai.openclaw.oa-sync` 虽被 launchd 加载，
+但 **last-exit=1**——每日 08:30 管道第 2 步「扫描入库」必崩，属「已加载但跑不通」的假接线。
+
+根因：`db.py` 的 `update_doc_asset` / `update_product` 先用 kwargs 拼 `SET` 占位符、
+之后才追加 `updated_at` 键，导致 statement 占位数比绑定参数少 1，
+抛 `sqlite3.ProgrammingError: uses 6, supplied 7`。仅在「同路径已存在需 UPDATE」时触发
+（手动 MD5 去重入库走 INSERT 未暴露），而 oa-sync 每日扫到同路径必中。
+
+修复：两方法均改为**先补 `updated_at` 再拼 SET 子句**；新增 `tests/test_update_binding.py`
+3 个用例复现原崩溃并固定顺序。全量 39 passed。scheduler-guard 只校验 plist 是否加载、
+不校验 last-exit，此缺陷此前不可见——建议后续给 scheduler-guard 增加 last-exit≠0 巡检（另单）。
