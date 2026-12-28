@@ -375,6 +375,7 @@ class ForecastService:
             missing_date_n = int(_scalar(
                 "SELECT COUNT(*) FROM forecast_line WHERE period=? "
                 "AND source='ones_supplement' AND human_review='missing_deliver_date'", period))
+            monthly_12_gross = repo.get_monthly(period, BASIS_LOCKED).get("12", 0.0)
         finally:
             repo.close()
         locked_total = float((period_row or {}).get("locked_total") or 0.0)
@@ -418,6 +419,7 @@ class ForecastService:
             "missing_deliver_date_count": missing_date_n,
             "locked_year_total": locked_total,
             "actual_ytd": actual_ytd_v,
+            "monthly_12_gross": monthly_12_gross,
         }
         return {
             "period": period,
