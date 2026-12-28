@@ -764,6 +764,7 @@ capabilities:
       - "python3 -c \"from delivery_center.v1.collectors import oa_collector, ones_collector\""
       - "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/ (oa/ones/iam_auth/workhour/wecom)"
     notes: "月报/工时/企微采集器；真实 Chrome 导出"
+    release_gate: "L4-proprietary/components/delivery-center/release-gate.yaml"
     supersedes: []
 
   - id: fin-l4
@@ -779,6 +780,7 @@ capabilities:
       - "python3 -m fin_l4.cli account list"
       - "python3 L4-proprietary/components/fin-l4/src/fin_l4/run_web.py"
     notes: "全本地 SQLite；Web UI + CLI + OpenClaw 三通道"
+    release_gate: "L4-proprietary/components/fin-l4/release-gate.yaml"
     supersedes: []
 
   - id: office-contract
@@ -793,6 +795,7 @@ capabilities:
       - "python3 -m cli.contractctl init"
       - "python3 -m cli.contractctl create"
     notes: "工作目录须在 office-contract 组件内（cli 包）"
+    release_gate: "L4-proprietary/components/office-contract/release-gate.yaml"
     supersedes: []
 
   - id: product-kb

@@ -27,6 +27,7 @@
 | 4 | 无 PASS 证据无法合规宣称可审核 | ✅ | RUN-RULES §B5 铁律 |
 | 5 | 文档与 registry 对齐 | ✅ | 本文件 + registry `--validate` 通过 |
 | 6 | Gate 状态并入健康巡检，过期/失败显红（第④道） | ✅ | 巡检实跑：注入 404 → Gate FAIL 服务降级显红；还原 → PASS 恢复 healthy（2026-12-28 09:03 实测） |
+| 7 | 首批接入范围扩展 | ✅ | 新增 delivery-center/fin-l4/office-contract 三组件仅写契约即接 L0（PASS）；registry 4 条目声明 release_gate 义务 |
 
 ## 三、故障注入双向验证（核心证据）
 
@@ -47,6 +48,7 @@
 2. **路由前缀误匹配**：初版用"去 `$` 前缀匹配"容错拼接型 fetch，导致任意路径前缀（如 ghost-endpoint）被误判存在 → 漏报。→ 重写为段级严格匹配，仅允许在路由 `{参数}` 段处断开。
 3. **相对路径错位**：`--contract` 传相对路径时子进程 cwd/PYTHONPATH 解析错位 → 导入失败。→ `load_contract` 统一 `resolve()` 绝对路径。
 4. **BDMS 契约断言对齐真实 DOM**：原断言 `#fc-upload-btn` 实为 `uploadReport()` 死函数引用的已删元素（重构残留），修正为真实主操作 `#fc-repredict-btn`。
+5. **前缀型拼接 fetch 漏报**：`fetch('/api/v1' + path)` 引号内是前缀非完整路径，初版正则误报缺失。→ 捕获引号闭合后字符判定拼接（tail 贪婪），前缀型仅校验"存在以该前缀开头的路由"（2026-12-28 接入 fin-l4 时暴露）。
 
 ## 五、运行记录（生产真机）
 

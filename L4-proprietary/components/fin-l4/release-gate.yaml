@@ -1,0 +1,11 @@
+# fin-l4 Web 发布门禁契约（L0 静态层：模板 JS 语法 + fetch↔路由对账）
+# 设计：L2-infra/components/config/DESIGN-RELEASE-GATE-v1.0.md
+template_dirs:
+  - src/fin-l4/web/templates
+route_check:
+  app_module: fin_l4.web.main
+  src: src
+pages: []
+api_get: []
+cache:
+  html: no-store

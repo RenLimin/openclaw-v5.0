@@ -1,0 +1,13 @@
+# delivery-center v2 Web（BDMS Web UI 同源 v2）发布门禁契约（L0 静态层）
+# 常驻服务在 services.json 是 bdms-web（8080 由 bdms 组件管）；本组件 Web 为按需入口，
+# 故只声明 L0：模板 JS 语法 + 前端 fetch↔后端路由对账。
+# 设计：L2-infra/components/config/DESIGN-RELEASE-GATE-v1.0.md
+template_dirs:
+  - src/delivery_center/v2/web/templates
+route_check:
+  app_module: delivery_center.v2.web.main
+  src: src
+pages: []
+api_get: []
+cache:
+  html: no-store

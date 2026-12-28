@@ -245,18 +245,27 @@ def check_route_reconcile(c: dict, rep: Report):
         rep.ck("L0 路由对账", False, "后端未发现任何 GET 路由"); return
     patterns = [_route_pattern_to_re(p) for p in routes]
     # 抽取前端 fetch（单/双引号、模板串），去 query、去拼接尾巴
-    fetch_re = re.compile(r"""fetch\(\s*[`'"]([^`'"]+)["']""")
+    # 匹配 fetch("..." / '...' / `...`)，捕获引号内串 + 引号闭合后的紧随字符（判是否拼接）
+    fetch_re = re.compile(r"""fetch\(\s*(['"`])([^'"`]*)\1(?P<tail>[\s\S]{0,12})""")
     missing, checked = {}, 0
     for t in _template_files(c):
         html = t.read_text(encoding="utf-8", errors="replace")
-        for raw in fetch_re.findall(html):
+        for m in fetch_re.finditer(html):
+            raw = m.group(2)
+            tail = m.group("tail") or ""
+            prefix_concat = tail.lstrip().startswith("+") or raw.rstrip().endswith("+")
             path = raw.split("?", 1)[0]
             if not path.startswith("/api"):
                 continue
-            # 拼接型（含 ${} 或 +）取到动态前缀
+            # 模板串拼接（${}）取动态前缀
             path = re.sub(r"\$\{.*", "", path).rstrip("/")
             checked += 1
-            if not any(_path_matches_route(path, rt) for rt in routes):
+            if prefix_concat:
+                # 前缀型：存在以此为前缀的路由即通过（前端自行拼路径）
+                if not any(rt == path or rt.startswith(path.rstrip("/") + "/") or
+                           rt.startswith(path.rstrip("/") + "{") for rt in routes):
+                    missing.setdefault(path + "/*", set()).add(t.name)
+            elif not any(_path_matches_route(path, rt) for rt in routes):
                 missing.setdefault(path, set()).add(t.name)
     if missing:
         detail = "; ".join(f"{p}(in {','.join(sorted(f))})" for p, f in list(missing.items())[:8])
