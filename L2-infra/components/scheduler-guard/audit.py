@@ -300,6 +300,41 @@ def find_unwired_intents(
     return problems
 
 
+def find_failed_jobs(manifest: dict | None = None, loaded: dict | None = None) -> list[dict]:
+    """发现「manifest 声明 scheduled 且已加载，但上次退出码非 0」的假接线。
+
+    背景（2026-12-28 oa-sync）：任务被 launchctl 加载、manifest 登记、intent 对账全绿，
+    但每日 exit 1——scheduler-guard 只验加载/登记不验退出码，缺陷长期不可见。
+    口径：仅查 status:scheduled 条目；last_exit 为 "-"（未运行过）不报；非 0 一律报。
+    """
+    manifest = load_manifest() if manifest is None else manifest
+    loaded = get_loaded_jobs() if loaded is None else loaded
+    problems = []
+    for entry in manifest.get("entries", []):
+        if entry.get("status") != "scheduled":
+            continue
+        sname = Path(entry["script"]).name
+        plist_path = entry.get("plist") or ""
+        label = Path(plist_path).stem if plist_path else ""
+        if not label:
+            continue
+        job = loaded.get(label)
+        if not job:
+            continue
+        last_exit = str(job.get("last_exit", "-")).strip()
+        if last_exit in ("-", "", "0"):
+            continue
+        problems.append({
+            "script": entry["script"],
+            "label": label,
+            "last_exit": last_exit,
+            "kind": "job_failed",
+            "detail": f"{label} 已加载但上次退出码={last_exit}（假接线："
+                      "加载/登记≠跑通，需查日志定位）",
+        })
+    return problems
+
+
 def audit() -> dict:
     manifest = load_manifest()
     loaded = get_loaded_jobs()
@@ -352,6 +387,7 @@ def audit() -> dict:
     unwired = find_unwired_intents(
         manifest=manifest, plist_scripts=plist_scripts, loaded=loaded
     )
+    failed_jobs = find_failed_jobs(manifest=manifest, loaded=loaded)
 
     return {
         "total": len(results),
@@ -362,6 +398,7 @@ def audit() -> dict:
         "hygiene_problems": hygiene,
         "orphan_scripts": orphans,
         "unwired_intents": unwired,
+        "failed_jobs": failed_jobs,
         "results": results,
     }
 
@@ -381,7 +418,8 @@ def main():
         or report["inconsistent"] > 0 \
         or report["unscheduled"] > 0 \
         or len(report.get("orphan_scripts") or []) > 0 \
-        or len(report.get("unwired_intents") or []) > 0
+        or len(report.get("unwired_intents") or []) > 0 \
+        or len(report.get("failed_jobs") or []) > 0
 
     if args.json:
         print(json.dumps(report, indent=2, ensure_ascii=False))
@@ -412,6 +450,16 @@ def main():
         print()
     else:
         print("✅ 调度意图对账通过（registry 声明 scheduled 的能力均已真实接线）\n")
+
+    failed = report.get("failed_jobs") or []
+    if failed:
+        print(f"⚠️  已加载但上次退出码非 0（假接线）: {len(failed)}")
+        for fj in failed:
+            print(f"  [{fj['kind']}] {fj['label']} last_exit={fj['last_exit']} "
+                  f"({Path(fj['script']).name})")
+        print()
+    else:
+        print("✅ 已加载定时任务上次退出码均为 0（无假接线）\n")
 
     hyg = report.get("hygiene_problems") or []
     if hyg:
