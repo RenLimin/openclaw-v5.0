@@ -216,10 +216,18 @@ class DocScanner:
             ("常见问题", "faq"),
             ("FAQ", "faq"),
             ("用户手册", "manual"),
+            ("安装手册", "manual"),
+            ("维护手册", "manual"),
+            ("操作手册", "manual"),
+            ("使用手册", "manual"),
+            ("手册", "manual"),
             ("技术白皮书", "tech_white_paper"),
             ("版本更新", "version_note"),
+            ("更新说明", "version_note"),
+            ("release note", "version_note"),
             (".pptx?", "ppt"),
-            (".pdf", "pdf"),
+            # 注意：.pdf 是格式(format)不是文档类型(doc_type)，禁止据此归类；
+            # PDF 走前面的语义关键词（用户手册/白皮书…），无命中落 other。
         ]
         # 文档目录->产品显式映射 SSOT（anchors + links），DB gitignored 故规则随库
         self._mapping = mapping
@@ -490,6 +498,15 @@ class TextExtractor:
         ext = os.path.splitext(path)[1].lower()
         try:
             if ext in (".docx", ".doc"):
+                # .doc 可能是 HTML 伪装(Word网页另存)或 OLE2 旧版；先看文件头
+                with open(path, "rb") as f:
+                    head = f.read(16)
+                if ext == ".doc" and (head.lstrip()[:5].lower() in (b"<html", b"<!doc", b"<htm") or head.lstrip()[:5] == b"<?xml"):
+                    # HTML 伪装的 .doc：按 HTML 提取
+                    return TextExtractor.extract_plaintext(path)
+                if ext == ".doc" and head[:4] != b"PK\x03\x04" and head[:4] != b"\xd0\xcf\x11\xe0":
+                    # 非 zip 非 OLE2：尝试按纯文本提取
+                    return TextExtractor.extract_plaintext(path)
                 return TextExtractor.extract_docx(path)
             elif ext == ".xlsx":
                 return TextExtractor.extract_xlsx(path)
@@ -499,7 +516,14 @@ class TextExtractor:
                 return TextExtractor.extract_pdf(path)
             elif ext in (".sh", ".md", ".yml", ".yaml", ".json", ".xml",
                          ".txt", ".csv", ".html", ".htm", ".conf", ".cfg",
-                         ".properties", ".example", ".noext", ""):
+                         ".properties", ".example", ".noext", "",
+                         # 源码/脚本/工程文件（纯文本，可切片入 RAG）
+                         ".java", ".go", ".py", ".js", ".ts", ".c", ".h", ".cpp",
+                         ".hpp", ".rs", ".rb", ".php", ".kt", ".swift", ".sql",
+                         ".ini", ".toml", ".env", ".gradle", ".mod", ".sum",
+                         ".har", ".list", ".log", ".rst", ".text", ".markdown",
+                         ".sh-boc-data-push", ".sh-boc-data-backup",
+                         ".conf-国内", ".conf-海外", ".bak-original"):
                 return TextExtractor.extract_plaintext(path)
             else:
                 return None
@@ -526,6 +550,21 @@ class TextExtractor:
     @staticmethod
     def extract_plaintext(path: str) -> str:
         """纯文本/代码/配置文件抽取（UTF-8 优先，GBK 兜底；二进制乱码截断防污染）。"""
+        # 二进制魔数守卫：扩展名可能误导（如 .har 实为 gzip），命中即不抽，防乱码入 RAG
+        try:
+            with open(path, "rb") as _f:
+                _magic = _f.read(8)
+        except OSError:
+            return ""
+        _BIN_MAGIC = (
+            b"\x1f\x8b",                     # gzip
+            b"PK\x03\x04", b"PK\x05\x06",  # zip
+            b"\xd0\xcf\x11\xe0",           # OLE2
+            b"\x89PNG", b"GIF8", b"\xff\xd8\xff",  # png/gif/jpg
+            b"%PDF", b"7z\xbc\xaf\x27\x1c", b"BZh", b"\xfd7zXZ",
+        )
+        if any(_magic.startswith(m) for m in _BIN_MAGIC):
+            return ""
         for enc in ("utf-8", "gbk", "latin-1"):
             try:
                 raw = open(path, "rb").read().decode(enc)
@@ -534,9 +573,33 @@ class TextExtractor:
                 continue
         else:
             return ""
+        # 密文/密钥守卫：latin-1 等兜底会把 base64 密文"假解码"成可读字符串。
+        # 判据：出现超长无分隔 base64/hex token（正常代码/配置/文档不会有 >=48 连写
+        # 的 [A-Za-z0-9+/=_-]）且几乎无自然语言（CJK/中文标点），判为密文，拒绝入 RAG。
+        cjk = len(re.findall(r"[\u4e00-\u9fff]", raw))
+        long_tokens = re.findall(r"[A-Za-z0-9+/=_\-]{48,}", raw)
+        if cjk < 8 and long_tokens:
+            longest = max((len(t) for t in long_tokens), default=0)
+            if longest >= 64 or sum(len(t) for t in long_tokens) / max(len(raw), 1) > 0.25:
+                return ""
         # 控制字符清洗，保留可读文本
         text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", raw)
+        # HTML 伪装文件（Word 网页另存）：剥离标签取正文
+        if text.lstrip().lower().startswith("<html") or "<html" in text[:200].lower():
+            text = TextExtractor._html_to_text(text)
         return text[:200_000]
+
+    @staticmethod
+    def _html_to_text(h: str) -> str:
+        """HTML 剥离标签转纯文本（Word 网页另存的 .doc/.html 用）。"""
+        import html as _html
+        h = re.sub(r"<script[^>]*>.*?</script>", "", h, flags=re.S | re.I)
+        h = re.sub(r"<style[^>]*>.*?</style>", "", h, flags=re.S | re.I)
+        h = re.sub(r"</?(p|div|br|tr|li|h[1-6]|table|td|th)[^>]*>", "\n", h, flags=re.I)
+        h = re.sub(r"<[^>]+>", "", h)
+        h = _html.unescape(h)
+        h = re.sub(r"\n{3,}", "\n\n", h)
+        return h.strip()
 
     @staticmethod
     def extract_docx(path: str) -> str:

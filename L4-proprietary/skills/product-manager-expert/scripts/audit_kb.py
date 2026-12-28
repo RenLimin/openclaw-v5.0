@@ -42,6 +42,10 @@ def main():
     valid_p = {r["id"] for r in products}
     THIRD_PARTY_STATUS = "第三方产品/服务"
     third_party_p = {r["id"] for r in products if r["status"] == THIRD_PARTY_STATUS}
+    # 文档归档锚点：非可售卖 SKU，本就无业务 code/summary/目录价，与第三方占位桶同等豁免
+    ARCHIVE_STATUS = "文档归档"
+    archive_p = {r["id"] for r in products if r["status"] == ARCHIVE_STATUS}
+    exempt_p = third_party_p | archive_p
 
     valid_line = {r["id"] for r in lines}
     valid_cat = {r["id"] for r in cats}
@@ -67,19 +71,20 @@ def main():
     dup_sku = {k: v for k, v in sku_code_counts.items() if v > 1}
     if dup_sku: add(WARN, "UNIQUE", f"sku_code 重复: {dup_sku}")
 
-    no_code = [r["id"] for r in products if not r["code"]]
+    no_code = [r["id"] for r in products if not r["code"] and r["id"] not in exempt_p]
     if no_code: add(WARN, "NULL", f"产品 code 为空: {no_code}")
-    no_summary = [r["id"] for r in products if not r["summary"] and r["id"] not in third_party_p]
+    no_summary = [r["id"] for r in products if not r["summary"] and r["id"] not in exempt_p]
     if no_summary: add(WARN, "NULL", f"产品 summary 为空: {no_summary}")
     if third_party_p: add(INFO, "THIRDPARTY", f"第三方占位桶(无需summary/文档/目录价): {sorted(third_party_p)}")
     no_version = [r["id"] for r in products if not r["version_latest"]]
     if no_version: add(INFO, "NULL", f"产品 version_latest 为空(共{len(no_version)}): 前10 {no_version[:10]}")
 
     # ---------- B. 一致性 ----------
+    chunk_doc_ids = {r["doc_id"] for r in chunks}
     DOC_TYPE_CONTRACT = {"white_paper", "sales_note", "func_list", "ppt", "tech_white_paper", "manual", "faq", "other", "version_note"}
     dt_counts = collections.Counter(r["doc_type"] for r in docs)
     dt_bad = {k: v for k, v in dt_counts.items() if k not in DOC_TYPE_CONTRACT}
-    if dt_bad: add(WARN, "ENUM", f"doc_type 超出设计契约(8类): {dt_bad} — 设计文档需更新或归类需校准")
+    if dt_bad: add(WARN, "ENUM", f"doc_type 超出设计契约(9类): {dt_bad} — 设计文档需更新或归类需校准")
 
     fmt_ext_mismatch = []
     for d in docs:
@@ -90,10 +95,18 @@ def main():
     if fmt_ext_mismatch: add(WARN, "CONSIST", f"format与扩展名不一致(共{len(fmt_ext_mismatch)}): 前10 {fmt_ext_mismatch[:10]}")
 
     missing_files = []
+    orphaned_but_indexed = []
     for d in docs:
-        if not os.path.exists(d["original_path"]):
-            missing_files.append((d["id"], d["original_path"]))
-    if missing_files: add(ERROR, "PATH", f"源文件缺失(共{len(missing_files)}): {missing_files[:10]}")
+        if d["original_path"] and not os.path.exists(d["original_path"]):
+            # 已切片=检索内容已在库(库内chunk+向量)，仅源文件溯源漂移，降 info；
+            # 无chunk=内容真正丢失，才报 error。
+            if d["id"] in chunk_doc_ids:
+                orphaned_but_indexed.append(d["id"])
+            else:
+                missing_files.append((d["id"], d["original_path"]))
+    if orphaned_but_indexed:
+        add(INFO, "PATH", f"源文件已移位但内容已切片(检索可用,共{len(orphaned_but_indexed)}): 前10 {orphaned_but_indexed[:10]}")
+    if missing_files: add(ERROR, "PATH", f"源文件缺失且未切片(内容丢失,共{len(missing_files)}): {missing_files[:10]}")
 
     md5_counts = collections.Counter(r["md5"] for r in docs if r["md5"])
     dup_md5 = {k: v for k, v in md5_counts.items() if v > 1}
@@ -101,13 +114,53 @@ def main():
 
     # ---------- C. 覆盖度 ----------
     doc_p = {r["product_id"] for r in docs}
-    no_doc = sorted((valid_p - doc_p) - third_party_p)
+    no_doc = sorted((valid_p - doc_p) - exempt_p)
     if no_doc: add(WARN, "COVERAGE", f"无文档产品(共{len(no_doc)},已剔除第三方占位桶): 前20 {no_doc[:20]}")
 
-    chunk_doc_ids = {r["doc_id"] for r in chunks}
     doc_ids = {r["id"] for r in docs}
-    no_chunk = sorted(doc_ids - chunk_doc_ids)
-    if no_chunk: add(WARN, "COVERAGE", f"无chunk文档(共{len(no_chunk)}): 前20 {no_chunk[:20]}")
+    # 权威判定：直接调用 product_kb 提取器探测——只有"真能提取出足量正文却未切片"才告警。
+    # 静态扩展名会误报：纯架构图xlsx(无文本)、docx内部xml部件(非独立文档)、加密body、二进制伪装(.har实为gzip)。
+    MIN_USEFUL_CHARS = 30
+    # OOXML(.docx/.xlsx 解包)内部部件：微盘真实fid需保留登记，但非独立文档正文，不要求切片
+    # （document.xml 含正文，已单独剥 <w:t> 切片，不在此列）
+    OOXML_INTERNAL_PARTS = {
+        "fonttable.xml", "theme1.xml", "numbering.xml", "styles.xml", "settings.xml",
+        "websettings.xml", "styleswitheffects.xml", "fonttable.xml.rels", ".rels",
+        "footnotes.xml", "endnotes.xml", "header1.xml", "footer1.xml",
+        "[content_types].xml", "app.xml", "core.xml", "custom.xml",
+    }
+    no_chunk_text = []
+    extractor = None
+    try:
+        # scripts/ → product-manager-expert/ → skills/ → L4-proprietary/ → components/product-kb
+        _kb = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..",
+                           "components", "product-kb")
+        sys.path.insert(0, os.path.abspath(_kb))
+        from product_kb.io import TextExtractor as _TE  # noqa
+        extractor = _TE
+    except Exception:
+        extractor = None
+    for d in docs:
+        if d["id"] in chunk_doc_ids:
+            continue
+        if (d["file_name"] or "").lower() in OOXML_INTERNAL_PARTS:
+            continue
+        path = d["original_path"]
+        if not path or not os.path.exists(path):
+            continue
+        if extractor is not None:
+            try:
+                txt = extractor.extract_text(path) or ""
+            except Exception:
+                txt = ""
+            if len(txt.strip()) >= MIN_USEFUL_CHARS:
+                no_chunk_text.append(d["id"])
+        else:
+            # 无提取器时退回静态白名单
+            if (d["format"] or "").lower() in {
+                "docx", "doc", "pdf", "pptx", "xlsx", "md", "txt", "html", "csv"}:
+                no_chunk_text.append(d["id"])
+    if no_chunk_text: add(WARN, "COVERAGE", f"无chunk可提取文档(共{len(no_chunk_text)}): 前20 {sorted(no_chunk_text)[:20]}")
 
     orphan_chunks = [r["id"] for r in chunks if r["doc_id"] not in doc_ids]
     if orphan_chunks: add(ERROR, "FK", f"孤儿chunk(无doc): {len(orphan_chunks)}")

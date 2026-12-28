@@ -106,10 +106,16 @@ class DocumentChunker:
         chunks = self.chunk_text(text, doc_title)
         for i, (title, chunk_text) in enumerate(chunks):
             embed_vec = get_embedding(chunk_text)
-            vec = np.asarray(embed_vec, dtype=np.float32)
-            if EXPECTED_EMBED_DIM is not None and vec.ndim == 1 and vec.shape[0] != EXPECTED_EMBED_DIM:
+            # 统一 float64 落盘（search.py / rebuild_embeddings.py 均以 float64 读取）；
+            # 历史上曾误用 float32 导致 768 维 blob 被读成 384 维，故同时校验字节长度。
+            vec = np.asarray(embed_vec, dtype=np.float64)
+            if EXPECTED_EMBED_DIM is not None and (
+                vec.ndim != 1 or vec.shape[0] != EXPECTED_EMBED_DIM
+                or len(vec.tobytes()) != EXPECTED_EMBED_DIM * 8
+            ):
                 raise RuntimeError(
-                    f"embedding 维度 {vec.shape[0]} != 期望 {EXPECTED_EMBED_DIM}，拒绝写入防混维污染"
+                    f"embedding 维度 {vec.shape[0]} != 期望 {EXPECTED_EMBED_DIM} 或字节长度异常，"
+                    "拒绝写入防混维/混精度污染"
                 )
             embedding = vec.tobytes()
             db.create_doc_chunk(doc_id, i, title, chunk_text, embedding)
