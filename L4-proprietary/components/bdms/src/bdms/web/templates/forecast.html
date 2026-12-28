@@ -357,7 +357,10 @@ async function loadFivepart() {
     // 来源图标化（owner 2026-12-28）：只留短源名 + ⓘ，完整口径/原始单位进悬停或点击提示
     const srcTip = (seg.source_name || '') + '｜' + (seg.logic || '') + '（原始单位：' + (seg.source_unit || '元') + '）';
     const srcLogic = '<span style="font-size:.82rem;color:#555;">' + esc(seg.source_name || '')
-      + '</span> <span class="tip-i" data-tip="' + esc(srcTip) + '" onclick="toggleTip(event)">ⓘ</span>';
+      + '</span> <span class="tip-i" data-tip="' + esc(srcTip) + '" onclick="toggleTip(event)">ⓘ</span>'
+      + (seg.key === 'actual_adj' ? ' <span style="font-size:.78rem;color:#8a6d3b;">｜财报汇总无此项：③为预算执行表 AR「2026消失金额」冲减</span>' : '')
+      + (seg.key === 'expect_adj' ? ' <span style="font-size:.78rem;color:#8a6d3b;">｜财报汇总无此项：④为 ONES 交付日重排/跨年调整</span>' : '')
+      + (seg.key === 'ones' ? ' <span style="font-size:.78rem;color:#8a6d3b;">｜财报汇总无此项：⑤为 ONES 增量合同</span>' : '');
     tr.style.cursor = 'pointer';
     tr.onclick = () => drillFivepart(seg.key);
     tr.innerHTML = `
