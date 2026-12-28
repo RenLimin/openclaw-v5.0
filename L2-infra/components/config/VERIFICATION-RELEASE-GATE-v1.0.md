@@ -28,6 +28,7 @@
 | 5 | 文档与 registry 对齐 | ✅ | 本文件 + registry `--validate` 通过 |
 | 6 | Gate 状态并入健康巡检，过期/失败显红（第④道） | ✅ | 巡检实跑：注入 404 → Gate FAIL 服务降级显红；还原 → PASS 恢复 healthy（2026-12-28 09:03 实测） |
 | 7 | 首批接入范围扩展 | ✅ | 新增 delivery-center/fin-l4/office-contract 三组件仅写契约即接 L0（PASS）；registry 4 条目声明 release_gate 义务 |
+| 8 | 第①道强制：新增带 Web 资产必须声明 release_gate 契约 | ✅ | capability_registry.py 加 `--require-release-gate` 门，已登记且含 templates 的新增 Web 资产未声明契约即阻断（exit=1），声明后放行（exit=0）；asset_gate 第 7 门接入，pre-commit/safe_commit 生效 |
 
 ## 三、故障注入双向验证（核心证据）
 

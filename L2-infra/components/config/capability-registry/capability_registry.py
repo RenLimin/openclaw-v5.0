@@ -98,6 +98,8 @@ class Capability:
     # 发布门禁契约（可选，2026-12-27 DESIGN-RELEASE-GATE-v1.0）：带 Web UI 的能力
     # 声明 release-gate.yaml 路径；validate 校验"声明即存在"，缺契约不阻塞存量。
     release_gate: str = ""
+    # 发布门禁豁免理由（第①道门禁）：确无 Web UI 时可显式豁免，不得留空绕过。
+    release_gate_exempt: str = ""
 
 
 # 合法 authority 取值；加载时非法/缺失一律归一化为 authoritative（fail-safe：
@@ -152,6 +154,7 @@ def load_registry(path: Path = REGISTRY) -> Registry:
         d["scheduling"] = _normalize_scheduling(c.get("scheduling"))
         d["schedule_label"] = str(c.get("schedule_label", "") or "").strip()
         d["release_gate"] = str(c.get("release_gate", "") or "").strip()
+        d["release_gate_exempt"] = str(c.get("release_gate_exempt", "") or "").strip()
         # lifecycle：记录键是否显式出现（存量可能缺，新增资产必须显式声明）。
         d["lifecycle_explicit"] = "lifecycle" in c
         caps.append(Capability(**d))
@@ -939,6 +942,51 @@ def cmd_lifecycle(args, reg: Registry) -> int:
             print("        draft      — 设计/建设中，尚未交付")
             print("        archived   — 归档下线")
             return 1
+
+    # ── 发布门禁契约：新增带 Web 资产必须声明 release_gate 或显式豁免（DESIGN-RELEASE-GATE-v1.0 第①道）──
+    # 「装了护栏没通电」事故（2026-12-27）：五段 UI 有坏 JS/按钮死，但没有任何机器门禁。
+    # 设计第①道强制：带 Web 能力的 registry 条目必须声明契约，否则阻断提交。
+    # 判定信号：registry 条目 release_gate 已声明=通过；未声明但资产目录存在
+    # release-gate.yaml=漏声明（阻断）；目录存在 web/templates 且未声明=无契约（阻断，
+    # 或补 release_gate_exempt 理由）；纯后端/CLI 组件（无 web/templates）不强制。
+    if getattr(args, "require_release_gate", False):
+        by_name2 = _cap_by_asset_name(reg)
+        declared, exempt, missing_gate = [], [], []
+        for key in sorted(new_keys):
+            cap = by_name2.get(key.split("/", 2)[2])
+            if cap is None:
+                continue
+            layer, kind, name = key.split("/", 2)
+            asset_dir = REPO_ROOT / layer / kind / name
+            # 该资产是否带 Web UI（templates 目录）
+            has_web = (asset_dir / "src").is_dir() and any(
+                (asset_dir / "src").rglob("templates"))
+            if not has_web:
+                continue  # 纯后端/CLI 组件不强制
+            rg = getattr(cap, "release_gate", "") or ""
+            reason = (getattr(cap, "release_gate_exempt", "") or "").strip()
+            if rg:
+                declared.append(key)
+            elif reason:
+                exempt.append(f"{key}（{reason}）")
+            else:
+                missing_gate.append(key)
+        total = len(declared) + len(exempt) + len(missing_gate)
+        if total:
+            print(f"  发布门禁契约: {len(declared)}/{total}" + (f"（豁免 {len(exempt)}）" if exempt else ""))
+            for e in exempt:
+                print(f"     ↳ 豁免 {e}")
+        if missing_gate:
+            print()
+            print("❌ 新增带 Web 资产未声明 release_gate 契约（第①道强制）:")
+            for m in missing_gate:
+                print(f"  • {m}")
+            print()
+            print("处理: 在 registry.yaml 该条目补 release_gate: \"<组件>/release-gate.yaml\"")
+            print("      （契约模板见 L4-proprietary/components/bdms/release-gate.yaml），")
+            print('      或补 release_gate_exempt: "理由"（确无 Web UI 的稳定理由）。')
+            return 1
+
     return 0
 
 
@@ -1005,6 +1053,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="配合 --lifecycle：新增资产必须显式写 scheduling: 键（on_demand/scheduled/event），根治「建了没接线」")
     ap.add_argument("--require-lifecycle", action="store_true",
                     help="配合 --lifecycle：新增资产必须显式写 lifecycle: 键（stable/deprecated/draft/archived），根治「规则只在设计稿」")
+    ap.add_argument("--require-release-gate", action="store_true",
+                    help="配合 --lifecycle：新增带 Web 资产必须声明 release_gate 契约路径或显式豁免理由（DESIGN-RELEASE-GATE-v1.0 第①道）")
     ap.add_argument("--skip-health-requirement", action="store_true", help="配合 --lifecycle：跳过新增资产探针强制要求（应急）")
     ap.add_argument("--skip-health", action="store_true", help="配合 --validate：跳过 health 探针（仅验路径）")
     ap.add_argument("--staged", action="store_true", help="只扫暂存区（配 pre-commit）")

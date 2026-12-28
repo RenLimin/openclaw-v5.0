@@ -188,7 +188,8 @@ def main(argv: list[str] | None = None) -> int:
     # 7. 生命周期·新增资产探针 + scheduling 意图（变更集）
     if REGISTRY.exists():
         lc = [sys.executable, str(REGISTRY), "--lifecycle", "--new-only",
-              "--require-health", "--require-scheduling", "--require-lifecycle"]
+              "--require-health", "--require-scheduling", "--require-lifecycle",
+              "--require-release-gate"]
         if args.mode == "staged":
             pass  # 默认走 staged
         elif args.mode == "paths":
