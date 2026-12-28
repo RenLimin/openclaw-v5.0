@@ -405,7 +405,11 @@ class DocScanner:
             "unmatched_files": []
         }
 
-        supported_formats = {".docx", ".doc", ".xlsx", ".pptx", ".pdf"}
+        # 纯文本白名单：运维脚本(sh/md/yml/json/xml/txt/csv/html/conf等)同样可切片检索
+        supported_formats = {".docx", ".doc", ".xlsx", ".pptx", ".pdf",
+                             ".sh", ".md", ".yml", ".yaml", ".json", ".xml",
+                             ".txt", ".csv", ".html", ".htm", ".conf", ".cfg",
+                             ".properties", ".example", ".noext"}
 
         for root, dirs, files in os.walk(self.root_path):
             for file in files:
@@ -493,6 +497,10 @@ class TextExtractor:
                 return TextExtractor.extract_pptx(path)
             elif ext == ".pdf":
                 return TextExtractor.extract_pdf(path)
+            elif ext in (".sh", ".md", ".yml", ".yaml", ".json", ".xml",
+                         ".txt", ".csv", ".html", ".htm", ".conf", ".cfg",
+                         ".properties", ".example", ".noext", ""):
+                return TextExtractor.extract_plaintext(path)
             else:
                 return None
         except Exception as e:
@@ -514,6 +522,21 @@ class TextExtractor:
         # w:t 后必须紧跟 > 或空白属性，避免误匹配 <w:tblPr>/<w:tblGrid> 等表格标签
         parts = re.findall(r"<w:t(?:\s[^>]*)?>(.*?)</w:t>", xml, re.S)
         return "\n".join(_html.unescape(t) for t in parts if t.strip())
+
+    @staticmethod
+    def extract_plaintext(path: str) -> str:
+        """纯文本/代码/配置文件抽取（UTF-8 优先，GBK 兜底；二进制乱码截断防污染）。"""
+        for enc in ("utf-8", "gbk", "latin-1"):
+            try:
+                raw = open(path, "rb").read().decode(enc)
+                break
+            except (UnicodeDecodeError, OSError):
+                continue
+        else:
+            return ""
+        # 控制字符清洗，保留可读文本
+        text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", raw)
+        return text[:200_000]
 
     @staticmethod
     def extract_docx(path: str) -> str:

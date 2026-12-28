@@ -1,0 +1,28 @@
+{
+ "tar": "威胁感知-中国银行版本-iOS-V5.1.2.SP4.2510131.BOC-新需求等文件.tar",
+ "n_rows": 2,
+ "rows": [
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.767000105hxAS",
+   "req_index": 0,
+   "tar_index": 1,
+   "basename": "威胁感知-中国银行版本-iOS-V5.1.2.SP4.2510131.BOC-新需求.zip",
+   "size": 30294186,
+   "md5": "5632f9ea1083231c877caf34baac7ebf",
+   "stored_as": "威胁感知-中国银行版本-iOS-V5.1.2.SP4.2510131.BOC-新需求.zip",
+   "apple_double": false,
+   "duplicate_name": false
+  },
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.766998435assI",
+   "req_index": 1,
+   "tar_index": 0,
+   "basename": "国内IOS-SDK-202501批次.zip",
+   "size": 30685654,
+   "md5": "3533f8d4cb0f34fa6bf17f27472e22d4",
+   "stored_as": "国内IOS-SDK-202501批次.zip",
+   "apple_double": false,
+   "duplicate_name": false
+  }
+ ]
+}

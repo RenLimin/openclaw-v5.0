@@ -1,0 +1,17 @@
+{
+ "tar": "p21_parts.tar",
+ "n_rows": 1,
+ "rows": [
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.792117931AeLc",
+   "req_index": 0,
+   "tar_index": 0,
+   "basename": "MapReduce服务(MRS) 3.3.1-LTS 使用指南(for 华为云Stack 8.3.1) 07.chm",
+   "size": 113924994,
+   "md5": "b63cfe6192c43e1cc1e4d6448d1d0b44",
+   "stored_as": "MapReduce服务(MRS) 3.3.1-LTS 使用指南(for 华为云Stack 8.3.1) 07.chm",
+   "apple_double": false,
+   "duplicate_name": false
+  }
+ ]
+}

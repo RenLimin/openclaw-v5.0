@@ -1,0 +1,18 @@
+# 3.2G 下载原始文件不入库（可随时重拉或从归档恢复）
+downloads/
+# probe 中间产物/状态文件（flag、截图、归档JSON由 manifest 汇总）
+probe/*.flag
+probe/*.png
+probe/*.jpg
+probe/*.log
+probe/tmp_*
+# 运行时缓存
+solver/__pycache__/
+__pycache__/
+*.pyc
+# 敏感凭据——禁止入库
+probe/cookies*.txt
+probe/*cookie*
+probe/*ticket*
+probe/*token*
+probe/*down_code*

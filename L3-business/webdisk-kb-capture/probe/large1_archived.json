@@ -1,0 +1,94 @@
+{
+ "tar": "image-20251202115049115等文件.tar",
+ "n_rows": 8,
+ "rows": [
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.766568547n0dj",
+   "req_index": 0,
+   "tar_index": 0,
+   "basename": "image-20251202115049115.png",
+   "size": 6841590,
+   "md5": "112d35960ff09928ab4c82011ce69822",
+   "stored_as": "image-20251202115049115.png",
+   "apple_double": false,
+   "duplicate_name": false
+  },
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.766568547jpyS",
+   "req_index": 1,
+   "tar_index": 1,
+   "basename": "image-20251202115050230.png",
+   "size": 6841590,
+   "md5": "112d35960ff09928ab4c82011ce69822",
+   "stored_as": "image-20251202115050230.png",
+   "apple_double": false,
+   "duplicate_name": false
+  },
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.767000105Ig5X",
+   "req_index": 2,
+   "tar_index": 4,
+   "basename": "国内离线SDK-Android.zip",
+   "size": 8055520,
+   "md5": "4bbc5032ab1c0d19501f58651bb83eea",
+   "stored_as": "国内离线SDK-Android.zip",
+   "apple_double": false,
+   "duplicate_name": false
+  },
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.7670001058aBg",
+   "req_index": 3,
+   "tar_index": 2,
+   "basename": "运行环境可信SDK-中国银行-Android-V5.1.2.SP2-2505100-新需求.zip",
+   "size": 8161908,
+   "md5": "bae2dbe75684958f4ee1f8a72a066116",
+   "stored_as": "运行环境可信SDK-中国银行-Android-V5.1.2.SP2-2505100-新需求.zip",
+   "apple_double": false,
+   "duplicate_name": false
+  },
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.767000105NgFL",
+   "req_index": 4,
+   "tar_index": 3,
+   "basename": "everisk_BOC_2509181_Debug.zip",
+   "size": 10036381,
+   "md5": "e3859dcdfb312b2305cc54892b95c559",
+   "stored_as": "everisk_BOC_2509181_Debug.zip",
+   "apple_double": false,
+   "duplicate_name": false
+  },
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.7670001035vcN",
+   "req_index": 5,
+   "tar_index": 5,
+   "basename": "20250520-SDK.zip",
+   "size": 10427649,
+   "md5": "98b5dfe264090a6f60d3ce4895dbd3c8",
+   "stored_as": "20250520-SDK.zip",
+   "apple_double": false,
+   "duplicate_name": false
+  },
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.767000103Hqh6",
+   "req_index": 6,
+   "tar_index": 6,
+   "basename": "everisk-ios_sec.zip",
+   "size": 12884570,
+   "md5": "e08708c00f537b315c62b75dd3eafcb8",
+   "stored_as": "everisk-ios_sec.zip",
+   "apple_double": false,
+   "duplicate_name": false
+  },
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.785217279Ag5H",
+   "req_index": 7,
+   "tar_index": 7,
+   "basename": "2605部署维护更新-0423.zip",
+   "size": 14936437,
+   "md5": "cf27c0947ece1d875f00b99554db2c84",
+   "stored_as": "2605部署维护更新-0423__7279Ag5H.zip",
+   "apple_double": false,
+   "duplicate_name": false
+  }
+ ]
+}

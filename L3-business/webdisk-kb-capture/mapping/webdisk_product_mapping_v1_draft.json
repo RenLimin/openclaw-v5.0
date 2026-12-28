@@ -1,0 +1,233 @@
+{
+  "version": 1,
+  "generated": "2026-12-28",
+  "status": "NEEDS_OWNER_REVIEW",
+  "space": "s.1970325099208767.766565090C7E",
+  "space_name": "安全监测开发部",
+  "source_manifest": "manifest/all_files_v6.json",
+  "unique_fids": 947,
+  "note": "微盘资料→L4 product-kb 产品条目人工映射草案。价格表(2026-09-08)无威胁感知/hbase-es/EAL2 条目，全部建议新建 anchor（无SKU，不产生定价结论）。电信欺诈版勿误挂 pid160/190（那是风险评估/情报服务，非监测平台版本）。入库前需 owner 确认 anchor 命名与 line 归属。",
+  "do_not_link": [
+    {
+      "anchor": "ANCHOR-FRAUD",
+      "avoid_pid": [
+        160,
+        190
+      ],
+      "reason": "pid160=场景化风险评估服务【电信欺诈】，pid190=移动端电信欺诈威胁情报；与\"监测平台V5.1.2.SP4电信欺诈版\"是不同产品"
+    }
+  ],
+  "anchors": [
+    {
+      "code": "ANCHOR-SP4",
+      "proposed_name": "威胁感知V5.1.2.SP4-标准版",
+      "type": "product",
+      "line_code": "TBD-安全监测/威胁感知线",
+      "reason": "移动应用安全监测平台POC测试方案（V3.4）.docx"
+    },
+    {
+      "code": "ANCHOR-FRAUD",
+      "proposed_name": "威胁感知V5.1.2.SP4-电信欺诈版",
+      "type": "product",
+      "line_code": "TBD-安全监测/威胁感知线",
+      "reason": "移动应用安全监测平台-电信欺诈场景POC测试方案V1.3.docx"
+    },
+    {
+      "code": "ANCHOR-HBASEES",
+      "proposed_name": "hbase-es数据备份迁移工具",
+      "type": "tool",
+      "line_code": "TBD-安全监测/威胁感知线",
+      "reason": "go.mod"
+    },
+    {
+      "code": "ANCHOR-OPSKB",
+      "proposed_name": "威胁感知运维知识库",
+      "type": "tool",
+      "line_code": "TBD-安全监测/威胁感知线",
+      "reason": "body.json"
+    },
+    {
+      "code": "ANCHOR-CS",
+      "proposed_name": "长沙银行威胁感知定制交付",
+      "type": "service",
+      "line_code": "TBD-安全监测/威胁感知线",
+      "reason": "config.sh"
+    },
+    {
+      "code": "ANCHOR-EAL2",
+      "proposed_name": "移动应用安全监测EAL2认证文档族",
+      "type": "service",
+      "line_code": "TBD-安全监测/威胁感知线",
+      "reason": "CCRC-TR-065-2024移动应用安全监测产品安全技术要求（评估保障级2增强级）.pdf"
+    }
+  ],
+  "units": {
+    "ANCHOR-SP4": {
+      "name": "威胁感知V5.1.2.SP4-标准版",
+      "ingestible_docs": 46,
+      "code_artifacts": 0,
+      "ext_breakdown": {
+        "docx": 24,
+        "xlsx": 7,
+        "doc": 6,
+        "md": 5,
+        "pdf": 4
+      },
+      "samples": [
+        "移动应用安全监测平台POC测试方案（V3.4）.docx",
+        "V5.1.2-SP4-251113.1(鸿蒙next).doc",
+        "V5.1.2.SP4.2511120（Android）.doc",
+        "V5.1.2.SP4.2511142（iOS）.doc",
+        "威胁感知V5.1.2.SP4版本更新说明（Release+Note）.doc",
+        "移动应用安全监测产品V5.1.2.SP4主版本Android客户端测评测试报告.docx"
+      ],
+      "recommendation": "scan入库（文档切片）",
+      "code_policy": "代码工件(aar/so/sh/yml/lic等)不进RAG切片，建议整包归档至产品附件区，不建chunk"
+    },
+    "ANCHOR-FRAUD": {
+      "name": "威胁感知V5.1.2.SP4-电信欺诈版",
+      "ingestible_docs": 45,
+      "code_artifacts": 0,
+      "ext_breakdown": {
+        "docx": 30,
+        "xlsx": 6,
+        "doc": 5,
+        "pdf": 2,
+        "pptx": 1,
+        "xls": 1
+      },
+      "samples": [
+        "移动应用安全监测平台-电信欺诈场景POC测试方案V1.3.docx",
+        "移动应用安全监测平台-电信欺诈场景POC测试方案(V1.1).docx",
+        "V5.1.2-SP4-250728.1.DXQZ（鸿蒙NEXT）.doc",
+        "V5.1.2.SP4.2507280.DXQZ（Android）.doc",
+        "V5.1.2.SP4.2507281.DXQZ（iOS）.doc",
+        "威胁感知V5.1.2.SP4电信欺诈版本更新说明（Release+Note）.doc"
+      ],
+      "recommendation": "scan入库（文档切片）",
+      "code_policy": "代码工件(aar/so/sh/yml/lic等)不进RAG切片，建议整包归档至产品附件区，不建chunk"
+    },
+    "ANCHOR-HBASEES": {
+      "name": "hbase-es数据备份迁移工具",
+      "ingestible_docs": 570,
+      "code_artifacts": 231,
+      "ext_breakdown": {
+        "docx": 162,
+        "xlsx": 142,
+        "jpg": 78,
+        "zip": 64,
+        "png": 47,
+        "doc": 42,
+        "md": 38,
+        "pdf": 36,
+        "yml": 35,
+        "sh": 33,
+        "aar": 19,
+        "json": 12,
+        "xml": 12,
+        "(noext)": 11,
+        "html": 10,
+        "so": 10,
+        "txt": 7,
+        "lic": 5,
+        "csv": 5,
+        "gz": 4,
+        "java": 3,
+        "har": 2,
+        "xls": 2,
+        "rels": 2,
+        "mod": 1,
+        "go": 1,
+        "xlsm": 1,
+        "chm": 1,
+        "cfg": 1,
+        "z01": 1,
+        "001": 1,
+        "002": 1,
+        "conf-国内": 1,
+        "conf-海外": 1,
+        "sh-boc-data-backup": 1,
+        "sh-boc-data-push": 1,
+        "7z": 1,
+        "bak-original": 1,
+        "conf": 1,
+        "list": 1,
+        "drawio": 1,
+        "pptx": 1,
+        "dex": 1,
+        "jar": 1
+      },
+      "samples": [
+        "go.mod",
+        "main.go",
+        "README.md",
+        "es_ops.sh",
+        "hbase_ops.sh",
+        "ops.sh"
+      ],
+      "recommendation": "scan入库（文档切片）",
+      "code_policy": "代码工件(aar/so/sh/yml/lic等)不进RAG切片，建议整包归档至产品附件区，不建chunk"
+    },
+    "ANCHOR-OPSKB": {
+      "name": "威胁感知运维知识库",
+      "ingestible_docs": 1,
+      "code_artifacts": 10,
+      "ext_breakdown": {
+        "json": 6,
+        "sh": 2,
+        "txt": 1,
+        "zip": 1,
+        "svg": 1
+      },
+      "samples": [
+        "body.json",
+        "body.json",
+        "body.json",
+        "body.json",
+        "body.json",
+        "body.json"
+      ],
+      "recommendation": "人工确认后入库",
+      "code_policy": "代码工件(aar/so/sh/yml/lic等)不进RAG切片，建议整包归档至产品附件区，不建chunk"
+    },
+    "ANCHOR-CS": {
+      "name": "长沙银行威胁感知定制交付",
+      "ingestible_docs": 1,
+      "code_artifacts": 22,
+      "ext_breakdown": {
+        "sh": 21,
+        "example": 1,
+        "md": 1
+      },
+      "samples": [
+        "config.sh",
+        "config.sh.example",
+        "actions.sh",
+        "core.sh",
+        "menu.sh",
+        "actions.sh"
+      ],
+      "recommendation": "人工确认后入库",
+      "code_policy": "代码工件(aar/so/sh/yml/lic等)不进RAG切片，建议整包归档至产品附件区，不建chunk"
+    },
+    "ANCHOR-EAL2": {
+      "name": "移动应用安全监测EAL2认证文档族",
+      "ingestible_docs": 21,
+      "code_artifacts": 0,
+      "ext_breakdown": {
+        "docx": 15,
+        "pdf": 6
+      },
+      "samples": [
+        "CCRC-TR-065-2024移动应用安全监测产品安全技术要求（评估保障级2增强级）.pdf",
+        "EAL1-EAL5级ST文档编写指南.pdf",
+        "EAL1-EAL5级认证评估文档编写指南.pdf",
+        "梆梆安全EAL2对照需求2.docx",
+        "CCRC-TR-065-2024移动应用安全监测产品安全技术要求（评估保障级2增强级）.pdf",
+        "EAL1-EAL5级ST文档编写指南.pdf"
+      ],
+      "recommendation": "scan入库（文档切片）",
+      "code_policy": "代码工件(aar/so/sh/yml/lic等)不进RAG切片，建议整包归档至产品附件区，不建chunk"
+    }
+  }
+}

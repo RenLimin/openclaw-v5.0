@@ -9,7 +9,7 @@ import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from .db import ProductKBDB
-from .io import PriceImporter, DocScanner
+from .io import PriceImporter, DocScanner, TextExtractor
 from .index import DocumentChunker
 from .search import HybridSearch
 from .contract import ContractMatcher
@@ -38,6 +38,14 @@ def main():
     # build-index command
     build_parser = subparsers.add_parser('build-index', help='Build document index')
     build_parser.add_argument('--full', action='store_true', help='Full rebuild')
+    build_parser.add_argument('--embedder', default=None,
+        help='OpenAI 兼容 /v1/embeddings 端点 URL（http://host:port/v1）。缺省依次尝试 env / openclaw 运行时。')
+    build_parser.add_argument('--embed-model', default=None,
+        help='embedding 模型 id（默认取端点 /v1/models 里首个 embedding 模型）')
+    build_parser.add_argument('--embed-dim', type=int, default=None,
+        help='期望 embedding 维度，异维拒绝写入（防 768/1536 混维污染）')
+    build_parser.add_argument('--embed-key', default=None,
+        help='端点 API key（缺省读 env OPENAI_EMBEDDING_API_KEY）')
     build_parser.set_defaults(func=cmd_build_index)
 
     # check command
@@ -52,6 +60,8 @@ def main():
 
     # query command
     query_parser = subparsers.add_parser('query', help='Query product knowledge')
+    query_parser.add_argument('--embedder', default=None,
+        help='OpenAI 兼容 /v1/embeddings 端点（如 http://127.0.0.1:8123/v1），启用语义检索')
     query_parser.add_argument('query', help='Query text')
     query_parser.add_argument('--top', type=int, default=5, help='Number of results')
     query_parser.set_defaults(func=cmd_query)
@@ -102,7 +112,10 @@ def main():
     ab.set_defaults(func=cmd_alias_backfill)
 
     args = parser.parse_args()
-    args.func(args)
+    rc = args.func(args)
+    # 透传子命令退出码（build-index embedding 失败等返回非0，便于上层/调度感知）
+    if isinstance(rc, int):
+        sys.exit(rc)
 
 
 def cmd_init(args):
@@ -149,8 +162,50 @@ def cmd_scan(args):
 def cmd_build_index(args):
     db = ProductKBDB(args.db)
     db.connect()
+
+    # ---- embedding 解析：显式端点 > env > openclaw 运行时 ----
+    from .index import DocumentChunker, set_embedding, get_embedding
+    embedder_url = args.embedder or os.environ.get("OPENAI_EMBEDDING_BASE_URL")
+    embed_key = args.embed_key or os.environ.get("OPENAI_EMBEDDING_API_KEY")
+    embed_model = args.embed_model or os.environ.get("OPENAI_EMBEDDING_MODEL")
+
+    def _http_embed(texts):
+        import urllib.request, json as _json
+        url = embedder_url.rstrip("/") + "/embeddings"
+        body = _json.dumps({"model": embed_model, "input": texts}).encode()
+        req = urllib.request.Request(url, data=body, headers={
+            "Content-Type": "application/json",
+            **({"Authorization": "Bearer " + embed_key} if embed_key else {})})
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            data = _json.loads(resp.read().decode())
+        rows = data.get("data", [])
+        if not rows:
+            raise RuntimeError(f"embedding 端点返回空 data: {str(data)[:200]}")
+        rows_sorted = sorted(rows, key=lambda r: r.get("index", 0))
+        return [rows_sorted[i]["embedding"] for i in range(len(rows_sorted))]
+
+    def _http_embed_one(text):
+        return _http_embed([text])[0]
+
+    embedder = None
+    if embedder_url:
+        embedder = _http_embed_one
+        print(f"[embedder] OpenAI 兼容端点: {embedder_url[:60]}... model={embed_model or '(auto)'}")
+        set_embedding(embedder, expected_dim=args.embed_dim)
+    elif get_embedding is None:
+        try:
+            from openclaw.memory_search import get_embedding as _runtime_embed
+            set_embedding(_runtime_embed)
+            print("[embedder] 运行时 openclaw.memory_search.get_embedding 注入")
+        except Exception as e:
+            print(f"[embedder] 无可用 embedding 通道（{e}）")
+            print("[embedder] 请提供 --embedder <http://host:port/v1> 或设 OPENAI_EMBEDDING_BASE_URL")
+            db.close()
+            return 2
+    else:
+        set_embedding(get_embedding)
+
     chunker = DocumentChunker()
-    from .io import TextExtractor
 
     # Get all docs that don't have chunks yet
     if args.full:
@@ -167,6 +222,7 @@ def cmd_build_index(args):
     print(f"Building index for {total} documents...")
 
     processed = 0
+    fail_embed = 0
     for doc in docs:
         doc_id = doc[0]
         path = doc[1]
@@ -177,12 +233,25 @@ def cmd_build_index(args):
             processed += 1
             continue
         doc_title = doc[2]
-        chunker.process_document(db, doc_id, text, doc_title)
+        try:
+            chunker.process_document(db, doc_id, text, doc_title)
+        except RuntimeError as e:
+            fail_embed += 1
+            if fail_embed <= 3:
+                print(f"  !! embedding 失败，跳过该文档（不写空向量）: {e}")
+            elif fail_embed == 4:
+                print(f"  !! ... 后续 embedding 失败不再逐条打印（累计将大量空向量）")
+            processed += 1
+            continue
         processed += 1
 
     db.commit()
     print(f"Index build completed. Processed {processed} documents.")
+    if fail_embed:
+        print(f"WARNING: {fail_embed} 篇因 embedding 失败未写向量（FTS 仍可检索）。"
+              f"若需向量检索请先提供可用 embedding 通道后重跑 --full。")
     db.close()
+    return 0 if fail_embed == 0 else 1
 
 
 def cmd_check(args):
@@ -273,10 +342,23 @@ def cmd_query(args):
     # Try hybrid search if get_embedding is available
     results = []
     try:
-        # Use the memory_search tool's get_embedding from OpenClaw
-        from openclaw.memory_search import get_embedding
-        searcher = HybridSearch(db, get_embedding)
-        results = searcher.search(args.query, args.top)
+        if args.embedder:
+            # 显式本地 embedding 端点（OpenAI 兼容），不依赖 OpenClaw 运行时
+            import urllib.request, json as _json
+            def _local_embed(t):
+                req = urllib.request.Request(
+                    args.embedder.rstrip("/") + "/embeddings",
+                    data=_json.dumps({"input": [t], "model": "embeddinggemma"}).encode(),
+                    headers={"Content-Type": "application/json"})
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    return _json.load(r)["data"][0]["embedding"]
+            searcher = HybridSearch(db, _local_embed)
+            results = searcher.search(args.query, args.top)
+        else:
+            # Use the memory_search tool's get_embedding from OpenClaw
+            from openclaw.memory_search import get_embedding
+            searcher = HybridSearch(db, get_embedding)
+            results = searcher.search(args.query, args.top)
     except (ImportError, RuntimeError):
         # Fallback to pure FTS search
         fts_chunk_ids = db.fts_search_chunks(args.query, args.top)

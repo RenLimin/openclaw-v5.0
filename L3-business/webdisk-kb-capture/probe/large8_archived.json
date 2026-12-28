@@ -1,0 +1,28 @@
+{
+ "tar": "everisk-251222等文件.tar",
+ "n_rows": 2,
+ "rows": [
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.766998435oPru",
+   "req_index": 0,
+   "tar_index": 0,
+   "basename": "everisk-251222.zip",
+   "size": 27885073,
+   "md5": "efbd22779252c809a22b1556e7f8ad4e",
+   "stored_as": "everisk-251222.zip",
+   "apple_double": false,
+   "duplicate_name": false
+  },
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.785217279MC4w",
+   "req_index": 1,
+   "tar_index": 1,
+   "basename": "国内IOS-SDK-202501批次.zip",
+   "size": 30685654,
+   "md5": "3533f8d4cb0f34fa6bf17f27472e22d4",
+   "stored_as": "国内IOS-SDK-202501批次.zip",
+   "apple_double": false,
+   "duplicate_name": false
+  }
+ ]
+}

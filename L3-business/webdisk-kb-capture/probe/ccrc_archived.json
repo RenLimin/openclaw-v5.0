@@ -1,0 +1,50 @@
+{
+ "tar": "CCRC-TR-065-2024移动应用安全监测产品安全技术要求（评估保障级2增强级）等文件.tar",
+ "n_rows": 4,
+ "rows": [
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.774245071ZNFK",
+   "req_index": 0,
+   "tar_index": 3,
+   "basename": "CCRC-TR-065-2024移动应用安全监测产品安全技术要求（评估保障级2增强级）.pdf",
+   "size": 500417,
+   "md5": "ea367c6859d0af2c29a2367e0b88a710",
+   "stored_as": "CCRC-TR-065-2024移动应用安全监测产品安全技术要求（评估保障级2增强级）.pdf",
+   "apple_double": false,
+   "duplicate_name": false
+  },
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.774245071a0Ip",
+   "req_index": 1,
+   "tar_index": 2,
+   "basename": "EAL1-EAL5级ST文档编写指南.pdf",
+   "size": 517617,
+   "md5": "5ecefed428eea723e9316f9fdfd4458f",
+   "stored_as": "EAL1-EAL5级ST文档编写指南.pdf",
+   "apple_double": false,
+   "duplicate_name": false
+  },
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.774245071Xl24",
+   "req_index": 2,
+   "tar_index": 0,
+   "basename": "EAL1-EAL5级认证评估文档编写指南.pdf",
+   "size": 514605,
+   "md5": "d397ba0ed4eba6f24184e04af906d6d6",
+   "stored_as": "EAL1-EAL5级认证评估文档编写指南.pdf",
+   "apple_double": false,
+   "duplicate_name": false
+  },
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.774245071uYAy",
+   "req_index": 3,
+   "tar_index": 1,
+   "basename": "梆梆安全EAL2对照需求2.docx",
+   "size": 1304569,
+   "md5": "b50c01fb7ec434e4fe687f3f0db82205",
+   "stored_as": "梆梆安全EAL2对照需求2.docx",
+   "apple_double": false,
+   "duplicate_name": false
+  }
+ ]
+}

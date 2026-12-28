@@ -1,0 +1,50 @@
+{
+ "tar": "应用安全开发套件_移动应用安全监测平台_梆梆监测_维护手册等文件.tar",
+ "n_rows": 4,
+ "rows": [
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.785217279eWcU",
+   "req_index": 0,
+   "tar_index": 2,
+   "basename": "应用安全开发套件_移动应用安全监测平台_梆梆监测_维护手册.zip",
+   "size": 18061544,
+   "md5": "934d5340256e790ee542086ebde33974",
+   "stored_as": "应用安全开发套件_移动应用安全监测平台_梆梆监测_维护手册.zip",
+   "apple_double": false,
+   "duplicate_name": false
+  },
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.785217279FO9m",
+   "req_index": 1,
+   "tar_index": 3,
+   "basename": "中行国内海外文档及工具更新-0512_2.zip.002",
+   "size": 17368929,
+   "md5": "cc04b542678bc00b684b07d1fa4284a4",
+   "stored_as": "中行国内海外文档及工具更新-0512_2.zip.002",
+   "apple_double": false,
+   "duplicate_name": false
+  },
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.785216979W5GO",
+   "req_index": 2,
+   "tar_index": 1,
+   "basename": "260715 补充版本手册更新.zip",
+   "size": 18335030,
+   "md5": "0f14021bdf1c6c637daeca905db6e5b0",
+   "stored_as": "260715 补充版本手册更新.zip",
+   "apple_double": false,
+   "duplicate_name": false
+  },
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.7852169798w0o",
+   "req_index": 3,
+   "tar_index": 0,
+   "basename": "2607-安装手册(1).zip",
+   "size": 18255242,
+   "md5": "23b781234944aa6b794e1dafa1a19072",
+   "stored_as": "2607-安装手册(1).zip",
+   "apple_double": false,
+   "duplicate_name": false
+  }
+ ]
+}

@@ -1,0 +1,17 @@
+{
+ "tar": "logstash-8.7.1_parts.tar",
+ "n_rows": 1,
+ "rows": [
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.792570389ITDa",
+   "req_index": 0,
+   "tar_index": 0,
+   "basename": "logstash-8.7.1.tar.gz",
+   "size": 536165845,
+   "md5": "721993552d2b961ec59b6c2395c02ad4",
+   "stored_as": "logstash-8.7.1.tar.gz",
+   "apple_double": false,
+   "duplicate_name": false
+  }
+ ]
+}

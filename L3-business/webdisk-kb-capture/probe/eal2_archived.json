@@ -1,0 +1,116 @@
+{
+ "tar": "产品名称+型号+版本号-测试覆盖分析等文件.tar",
+ "n_rows": 10,
+ "rows": [
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.7742450711Rpa",
+   "req_index": 0,
+   "tar_index": 8,
+   "basename": "产品名称+型号+版本号-功能测试.docx",
+   "size": 43949,
+   "md5": "b82c5e3c624d57c8269aea80a596e87b",
+   "stored_as": "产品名称+型号+版本号-功能测试.docx",
+   "apple_double": false,
+   "duplicate_name": false
+  },
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.7742450718j9z",
+   "req_index": 1,
+   "tar_index": 2,
+   "basename": "产品名称+型号+版本号-脆弱性分析.docx",
+   "size": 40054,
+   "md5": "0b4dec6322f286a6adad9c9faeed02d6",
+   "stored_as": "产品名称+型号+版本号-脆弱性分析.docx",
+   "apple_double": false,
+   "duplicate_name": false
+  },
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.774245071FKpE",
+   "req_index": 2,
+   "tar_index": 6,
+   "basename": "产品名称+型号+版本号-基本缺陷纠正.docx",
+   "size": 133102,
+   "md5": "14f0a2489c4a6c7540ad344dacb47c08",
+   "stored_as": "产品名称+型号+版本号-基本缺陷纠正.docx",
+   "apple_double": false,
+   "duplicate_name": false
+  },
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.774245071N6hy",
+   "req_index": 3,
+   "tar_index": 1,
+   "basename": "产品名称+型号+版本号-配置管理计划.docx",
+   "size": 923805,
+   "md5": "2cce898fc9417022cd42f961406c0d3f",
+   "stored_as": "产品名称+型号+版本号-配置管理计划.docx",
+   "apple_double": false,
+   "duplicate_name": false
+  },
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.774245071NzAc",
+   "req_index": 4,
+   "tar_index": 0,
+   "basename": "产品名称+型号+版本号-配置项清单.docx",
+   "size": 28152,
+   "md5": "3ee44550e58dd5fb6e8b9a71f0616913",
+   "stored_as": "产品名称+型号+版本号-配置项清单.docx",
+   "apple_double": false,
+   "duplicate_name": false
+  },
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.774245071Tds0",
+   "req_index": 5,
+   "tar_index": 9,
+   "basename": "产品名称+型号+版本号-交付程序.docx",
+   "size": 569196,
+   "md5": "21454ee2e3cc504b933d1668f3e89bb3",
+   "stored_as": "产品名称+型号+版本号-交付程序.docx",
+   "apple_double": false,
+   "duplicate_name": false
+  },
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.774245071XtMx",
+   "req_index": 6,
+   "tar_index": 7,
+   "basename": "产品名称+型号+版本号-功能规范.docx",
+   "size": 140529,
+   "md5": "4156f09249e55b73d99d629e13e41a8e",
+   "stored_as": "产品名称+型号+版本号-功能规范.docx",
+   "apple_double": false,
+   "duplicate_name": false
+  },
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.774245071d8cD",
+   "req_index": 7,
+   "tar_index": 5,
+   "basename": "产品名称+型号+版本号-基础设计.docx",
+   "size": 172918,
+   "md5": "d0acaf97864ff6b04becbd35485ac388",
+   "stored_as": "产品名称+型号+版本号-基础设计.docx",
+   "apple_double": false,
+   "duplicate_name": false
+  },
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.774245071hzGJ",
+   "req_index": 8,
+   "tar_index": 4,
+   "basename": "产品名称+型号+版本号-测试基本设计.docx",
+   "size": 30436,
+   "md5": "f02e7ad7df69f1e55f4a5096081b2448",
+   "stored_as": "产品名称+型号+版本号-测试基本设计.docx",
+   "apple_double": false,
+   "duplicate_name": false
+  },
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.774245071xyEi",
+   "req_index": 9,
+   "tar_index": 3,
+   "basename": "产品名称+型号+版本号-测试覆盖分析.docx",
+   "size": 32643,
+   "md5": "5cca67727385f7d42a2e272c1122a015",
+   "stored_as": "产品名称+型号+版本号-测试覆盖分析.docx",
+   "apple_double": false,
+   "duplicate_name": false
+  }
+ ]
+}

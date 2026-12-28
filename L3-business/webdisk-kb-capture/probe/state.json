@@ -1,0 +1,169 @@
+{
+ "runs": 19,
+ "history": [
+  {
+   "ts": "2026-12-23T20:47:58",
+   "ret": -28092,
+   "unblocked": false,
+   "http": 200,
+   "stage": "done",
+   "err": null
+  },
+  {
+   "ts": "2026-12-23T21:48:49",
+   "ret": -28092,
+   "unblocked": false,
+   "http": 200,
+   "stage": "done",
+   "err": null
+  },
+  {
+   "ts": "2026-12-23T22:48:50",
+   "ret": -28092,
+   "unblocked": false,
+   "http": 200,
+   "stage": "done",
+   "err": null
+  },
+  {
+   "ts": "2026-12-23T23:48:50",
+   "ret": -28092,
+   "unblocked": false,
+   "http": 200,
+   "stage": "done",
+   "err": null
+  },
+  {
+   "ts": "2026-12-24T00:48:51",
+   "ret": 0,
+   "unblocked": true,
+   "http": 200,
+   "stage": "done",
+   "err": null
+  },
+  {
+   "ts": "2026-12-24T01:48:51",
+   "ret": 0,
+   "unblocked": true,
+   "http": 200,
+   "stage": "done",
+   "err": null
+  },
+  {
+   "ts": "2026-12-24T02:48:52",
+   "ret": 0,
+   "unblocked": true,
+   "http": 200,
+   "stage": "done",
+   "err": null
+  },
+  {
+   "ts": "2026-12-24T03:48:52",
+   "ret": 0,
+   "unblocked": true,
+   "http": 200,
+   "stage": "done",
+   "err": null
+  },
+  {
+   "ts": "2026-12-24T04:48:53",
+   "ret": 0,
+   "unblocked": true,
+   "http": 200,
+   "stage": "done",
+   "err": null
+  },
+  {
+   "ts": "2026-12-24T05:48:54",
+   "ret": 0,
+   "unblocked": true,
+   "http": 200,
+   "stage": "done",
+   "err": null
+  },
+  {
+   "ts": "2026-12-24T06:48:54",
+   "ret": 0,
+   "unblocked": true,
+   "http": 200,
+   "stage": "done",
+   "err": null
+  },
+  {
+   "ts": "2026-12-24T07:48:55",
+   "ret": 0,
+   "unblocked": true,
+   "http": 200,
+   "stage": "done",
+   "err": null
+  },
+  {
+   "ts": "2026-12-24T08:48:56",
+   "ret": 0,
+   "unblocked": true,
+   "http": 200,
+   "stage": "done",
+   "err": null
+  },
+  {
+   "ts": "2026-12-24T09:48:56",
+   "ret": null,
+   "unblocked": false,
+   "http": null,
+   "stage": "exc",
+   "err": "TypeError: Failed to fetch"
+  },
+  {
+   "ts": "2026-12-24T10:48:56",
+   "ret": null,
+   "unblocked": false,
+   "http": null,
+   "stage": "exc",
+   "err": "TypeError: Failed to fetch"
+  },
+  {
+   "ts": "2026-12-24T11:48:56",
+   "ret": -28092,
+   "unblocked": false,
+   "http": 200,
+   "stage": "done",
+   "err": null
+  },
+  {
+   "ts": "2026-12-24T12:48:57",
+   "ret": -28092,
+   "unblocked": false,
+   "http": 200,
+   "stage": "done",
+   "err": null
+  },
+  {
+   "ts": "2026-12-24T13:48:57",
+   "ret": -28092,
+   "unblocked": false,
+   "http": 200,
+   "stage": "done",
+   "err": null
+  },
+  {
+   "ts": "2026-12-25T10:53:39",
+   "ret": 0,
+   "unblocked": true,
+   "http": 200,
+   "stage": "done",
+   "err": null
+  }
+ ],
+ "last_probe_ts": 1798167219.1406431,
+ "last_probe_at": "2026-12-25T10:53:39",
+ "last_result": {
+  "stage": "done",
+  "http": 200,
+  "ret": 0,
+  "msg": "",
+  "has_url_items": false,
+  "has_url": true,
+  "snippet": "{\"head\":{\"ret\":0,\"cgi\":\"xmdiskfilelogicsvr/batch_down\",\"time\":1798167219,\"msg\":\"\"},\"param\":{\"protocol\":\"http\",\"hostname\":\"drive.weixin.qq.com\",\"sid\":\"AI9UeAAXMFcG-VJIAAZmSgAA\"},\"body\":{\"url\":\"https://"
+ },
+ "unblocked": true
+}

@@ -1,0 +1,28 @@
+{
+ "tar": "2606批次版本文档等文件.tar",
+ "n_rows": 2,
+ "rows": [
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.785217368axHB",
+   "req_index": 0,
+   "tar_index": 1,
+   "basename": "2606批次版本文档.zip",
+   "size": 36368562,
+   "md5": "8d42341861af31a4ebc5cd1ba20cd0a1",
+   "stored_as": "2606批次版本文档.zip",
+   "apple_double": false,
+   "duplicate_name": false
+  },
+  {
+   "fid": "s.1970325099208767.766565090C7E_f.767000105IRAd",
+   "req_index": 1,
+   "tar_index": 0,
+   "basename": "在线SDK-IOS.zip",
+   "size": 39280117,
+   "md5": "41d9f7b91f8049d8c95911ba1270bdaf",
+   "stored_as": "在线SDK-IOS.zip",
+   "apple_double": false,
+   "duplicate_name": false
+  }
+ ]
+}
