@@ -155,27 +155,39 @@ def apply_financial_calibration(
         load_summary_expect, get_disappeared, get_actual_groups,
     )
 
+    warnings = segs.setdefault("_warnings", [])
+
     # ① 已确收分组：优先用预算执行表 AD 列权威分组（与财报「汇总」实际确收逐格一致，
-    # owner 2026-12-28）。AD 合计即 actual_ytd；明细缺失时回退到旧的总额比例缩放。
+    # owner 2026-12-28）。AD 合计即 actual_ytd；明细缺失时回退到旧的总额比例缩放，
+    # 但必须显式告警（owner 2026-12-28：禁止静默回退）。
     if actual_ytd:
         ag = get_actual_groups(conn, period)
         if ag and (ag.get("新签") or ag.get("递延")):
             segs[SEG_ACTUAL]["by_group"]["新签"] = float(ag["新签"])
             segs[SEG_ACTUAL]["by_group"]["递延"] = float(ag["递延"])
+            segs[SEG_ACTUAL]["group_source"] = "ad_authoritative"
         else:
             ta = sum(segs[SEG_ACTUAL]["by_group"].values())
             scale = actual_ytd / ta if ta else 0.0
             for g in segs[SEG_ACTUAL]["by_group"]:
                 segs[SEG_ACTUAL]["by_group"][g] *= scale
+            segs[SEG_ACTUAL]["group_source"] = "scaled_fallback"
+            warnings.append({
+                "seg": SEG_ACTUAL,
+                "code": "actual_group_fallback",
+                "msg": "预算执行表明细缺失：①已确收新签/递延分组按总额比例估算，可能与财报「汇总」不一致",
+            })
         segs[SEG_ACTUAL]["total"] = float(actual_ytd)
 
     # ② 净预计确收（剩余义务法：未来月毛额 − 已提前确收抵扣）
     expect = load_summary_expect(conn, period)
-    if expect and (expect.get("expect_new") or expect.get("expect_defer")):
+    origin = (expect or {}).get("_origin")
+    if expect and (expect.get("expect_new") or expect.get("expect_defer")) \
+            and origin == "live_detail":
+        # 实时明细：剩余义务法净额，带毛额/抵扣拆分（owner 2026-12-28 权威路径）
         segs[SEG_EXPECT]["by_group"]["新签"] = float(expect["expect_new"])
         segs[SEG_EXPECT]["by_group"]["递延"] = float(expect["expect_defer"])
         segs[SEG_EXPECT]["total"] = float(expect["expect_new"]) + float(expect["expect_defer"])
-        # 毛额 / 抵扣提前确收（owner 2026-12-28：显示抵扣汇总金额）
         segs[SEG_EXPECT]["gross_by_group"] = {
             "新签": float(expect.get("gross_new", 0.0)),
             "递延": float(expect.get("gross_defer", 0.0)),
@@ -186,6 +198,29 @@ def apply_financial_calibration(
         }
         segs[SEG_EXPECT]["gross_total"] = float(expect.get("gross_total", 0.0))
         segs[SEG_EXPECT]["already_total"] = float(expect.get("already_total", 0.0))
+        segs[SEG_EXPECT]["net_source"] = "detail_remaining_obligation"
+    elif expect and (expect.get("expect_new") or expect.get("expect_defer")) \
+            and origin == "snapshot_gross":
+        # 实时明细缺失、回退快照表：快照是旧「毛额」口径（无抵扣拆分）。
+        # 金额仍可用但口径从净额退化为毛额，必须显式告警（禁止静默换口径）。
+        segs[SEG_EXPECT]["by_group"]["新签"] = float(expect["expect_new"])
+        segs[SEG_EXPECT]["by_group"]["递延"] = float(expect["expect_defer"])
+        segs[SEG_EXPECT]["total"] = float(expect["expect_new"]) + float(expect["expect_defer"])
+        segs[SEG_EXPECT]["net_source"] = "snapshot_gross_fallback"
+        warnings.append({
+            "seg": SEG_EXPECT,
+            "code": "expect_snapshot_gross_fallback",
+            "msg": "预算执行表实时明细缺失：②预计确收回退为快照「毛额」口径（非剩余义务法净额），"
+                   "抵扣提前确收无法展示，请重新导入/重算该账期",
+        })
+    else:
+        # 明细与快照均无：②保留聚合原值，显式告警（禁止静默）
+        segs[SEG_EXPECT]["net_source"] = "missing_detail"
+        warnings.append({
+            "seg": SEG_EXPECT,
+            "code": "expect_detail_missing",
+            "msg": "预算执行表明细与快照均缺失：②预计确收未用剩余义务法净口径，毛额/抵扣提前确收无法展示",
+        })
 
     # ③ 财报终止消失（AR）叠加到 ONES 取消冲减之上
     disp = get_disappeared(conn, period)
@@ -196,6 +231,13 @@ def apply_financial_calibration(
             segs[SEG_ACTUAL_ADJ]["by_group"]["新签"]
             + segs[SEG_ACTUAL_ADJ]["by_group"]["递延"]
         )
+    else:
+        # 预算执行表明细缺失：财报 AR 终止消失未叠加，③仅含 ONES 取消冲减（显式告警）
+        warnings.append({
+            "seg": SEG_ACTUAL_ADJ,
+            "code": "disappeared_detail_missing",
+            "msg": "预算执行表明细缺失：③未叠加财报 AR 终止消失，仅含 ONES 取消冲减",
+        })
 
     for k in FIVEPART_KEYS:
         segs[k]["total"] = segs[k]["by_group"]["新签"] + segs[k]["by_group"]["递延"]

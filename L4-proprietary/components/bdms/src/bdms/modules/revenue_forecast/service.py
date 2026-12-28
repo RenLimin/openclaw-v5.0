@@ -394,10 +394,13 @@ class ForecastService:
                 "logic": meta.get("logic"),
             }
             # ② 毛额/抵扣提前确收（剩余义务法）透传给前端展示（owner 2026-12-28）
-            for _k in ("gross_total", "already_total", "gross_by_group", "already_by_group"):
+            for _k in ("gross_total", "already_total", "gross_by_group", "already_by_group",
+                       "group_source", "net_source"):
                 if _k in segs[key]:
                     seg_out[_k] = segs[key][_k]
             segments.append(seg_out)
+        # 财报明细缺失等降级告警（owner 2026-12-28：禁止静默回退，必须显式提示）
+        calib_warnings = segs.get("_warnings", [])
         total = sum(seg["total"] for seg in segments)
         # Pipeline 人工决策分桶：未排定 / 已人工排定（by 月）/ 已剔除。
         # 全口径 = 五段 + 未排定 + 已排定（剔除移出本年；守恒见 pipeline_buckets）。
@@ -427,6 +430,7 @@ class ForecastService:
             "monthly_12_gross": monthly_12_gross,
         }
         return {
+            "calibration_warnings": calib_warnings,
             "period": period,
             # 五段表头「最近预估生成」改用真实预测时刻；created_at 仅作兜底
             "generated_at": (period_row.get("last_predicted_at")

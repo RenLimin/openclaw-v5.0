@@ -218,6 +218,7 @@ def get_summary_expect(conn: sqlite3.Connection, period: str) -> Optional[dict]:
         "source_row_count": agg["row_count"],
         "source_sheet": SHEET_DETAIL,
         "caliber": "remaining_obligation_net",
+        "_origin": "live_detail",
     }
 
 
@@ -296,10 +297,19 @@ def load_summary_expect(conn: sqlite3.Connection, period: str) -> Optional[dict]
     live = get_summary_expect(conn, period)
     if live is not None and live["expect_total"]:
         return live
-    row = conn.execute(
-        "SELECT * FROM forecast_summary_expect WHERE period = ?", (period,)
-    ).fetchone()
-    return dict(row) if row else None
+    try:
+        row = conn.execute(
+            "SELECT * FROM forecast_summary_expect WHERE period = ?", (period,)
+        ).fetchone()
+    except sqlite3.OperationalError:
+        # 独立 forecast 库可能无快照表（仅 forecast_line）→ 视为无快照
+        return None
+    if row is None:
+        return None
+    out = dict(row)
+    # 快照表存的是旧「毛额」口径（无 gross/already 拆分），非剩余义务法净额
+    out["_origin"] = "snapshot_gross"
+    return out
 
 
 def build_disappeared_detail(rows: List[Any]) -> List[dict]:

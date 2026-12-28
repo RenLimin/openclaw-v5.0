@@ -351,6 +351,13 @@ async function loadFivepart() {
     '最近预估生成：' + (d.generated_at || '-');
   const tb = document.getElementById('fc-fivepart-body');
   tb.innerHTML = '';
+  // 财报明细缺失等降级告警（owner 2026-12-28：禁止静默回退）。明细齐全时该数组为空。
+  (d.calibration_warnings || []).forEach(w => {
+    const wr = document.createElement('tr');
+    wr.innerHTML = `<td colspan="5" style="text-align:left;font-size:.8rem;color:var(--c-warning);background:var(--c-warning-light);border:1px solid var(--c-warning);border-radius:6px;padding:6px 10px;margin:2px 0;">
+      ⚠ ${esc(w.msg || ('财报校准降级：' + (w.code || 'unknown')))}</td>`;
+    tb.appendChild(wr);
+  });
   d.segments.forEach((seg, i) => {
     const isOnes = seg.key === 'ones';
     const tr = document.createElement('tr');
