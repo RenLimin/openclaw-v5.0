@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-28 14:47 UTC+08:00
+最后生成：2026-12-28 16:01 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -329,8 +329,8 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `9f5e698` |
-| Commit 数 | 1169 |
+| HEAD | `55a9a30` |
+| Commit 数 | 1173 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -394,14 +394,14 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | `.deprecated` | 24 | 0 | 0 | `L4-proprietary/components/.deprecated` |
 | `bangcle-contract` | 156 | 77 | 3 | `L4-proprietary/components/bangcle-contract` |
 | `bangcle-ppt` | 32 | 0 | 6 | `L4-proprietary/components/bangcle-ppt` |
-| `bdms` | 186 | 32 | 47 | `L4-proprietary/components/bdms` |
+| `bdms` | 188 | 32 | 49 | `L4-proprietary/components/bdms` |
 | `cissp-trainer` | 24 | 0 | 9 | `L4-proprietary/components/cissp-trainer` |
 | `customer-delivery-intelligence` | 28 | 9 | 5 | `L4-proprietary/components/customer-delivery-intelligence` |
 | `customer-project-register` | 29 | 0 | 8 | `L4-proprietary/components/customer-project-register` |
 | `delivery-center` | 81 | 0 | 16 | `L4-proprietary/components/delivery-center` |
 | `fin-l4` | 56 | 0 | 14 | `L4-proprietary/components/fin-l4` |
 | `office-contract` | 14 | 0 | 3 | `L4-proprietary/components/office-contract` |
-| `product-kb` | 18 | 17 | 5 | `L4-proprietary/components/product-kb` |
+| `product-kb` | 18 | 18 | 5 | `L4-proprietary/components/product-kb` |
 | `revenue-recognition` | 21 | 0 | 0 | `L4-proprietary/components/revenue-recognition` |
 
 ---

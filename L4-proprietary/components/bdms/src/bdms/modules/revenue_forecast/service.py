@@ -360,9 +360,7 @@ class ForecastService:
             # 点4 全口径桥接标量（须在 close 前查询）
             def _scalar(sql, *a):
                 return float(repo.conn.execute(sql, a).fetchone()[0] or 0.0)
-            report_pipeline = _scalar(
-                "SELECT COALESCE(SUM(dyn_counted),0) FROM forecast_line "
-                "WHERE period=? AND source='report' AND dyn_category='IN_PIPELINE'", period)
+            pbuckets = repo.pipeline_buckets(period, "report")
             future_year_amt = _scalar(
                 "SELECT COALESCE(SUM(amount_future),0) FROM forecast_line "
                 "WHERE period=? AND source='report' AND dyn_category='FUTURE_YEAR'", period)
@@ -395,11 +393,24 @@ class ForecastService:
                 "logic": meta.get("logic"),
             })
         total = sum(seg["total"] for seg in segments)
+        # Pipeline 人工决策分桶：未排定 / 已人工排定（by 月）/ 已剔除。
+        # 全口径 = 五段 + 未排定 + 已排定（剔除移出本年；守恒见 pipeline_buckets）。
+        pipe_unsigned = float(pbuckets["unsigned"])
+        pipe_scheduled = float(pbuckets["scheduled_total"])
         bridge = {
             "unit": "元",
             "fivepart_total": total,
-            "report_pipeline_unsigned": report_pipeline,
-            "full_year_forecast_total": total + report_pipeline,
+            "report_pipeline_unsigned": pipe_unsigned,
+            "pipeline_gross": float(pbuckets["gross_pipeline"]),
+            "pipeline_scheduled_total": pipe_scheduled,
+            "pipeline_scheduled_by_month": pbuckets["scheduled_by_month"],
+            "pipeline_excluded_total": float(pbuckets["excluded_total"]),
+            "pipeline_row_count": pbuckets["row_count"],
+            "pipeline_stale_count": pbuckets["stale_count"],
+            "pipeline_n_unsigned": pbuckets["n_unsigned"],
+            "pipeline_n_scheduled": pbuckets["n_scheduled"],
+            "pipeline_n_excluded": pbuckets["n_excluded"],
+            "full_year_forecast_total": total + pipe_unsigned + pipe_scheduled,
             "memo_cross_year_moved_out": cross_year_out,
             "memo_future_year_scheduled": future_year_amt,
             "memo_early_brought_in": early_in,
@@ -636,6 +647,11 @@ class ForecastService:
             # 即置 stale，回归自动规则并要求重核，绝不静默沿用过期裁决。
             fingerprints = repo.adjust_basis_fingerprints(period)
             verdict_recon = repo.reconcile_verdicts_after_repredict(period, fingerprints)
+            # 人工 Pipeline 排月/剔除决策同理对账：report 行已重解析，按最新
+            # IN_PIPELINE 指纹比对，底层变化/行消失 → stale（绝不静默沿用）。
+            pipe_fps = repo.pipeline_basis_fingerprints(period, "report")
+            pipe_recon = repo.reconcile_pipeline_decisions_after_repredict(
+                period, pipe_fps, "report")
             # 「上次预测日期」语义修正：记录本次预测落盘时刻（不动 created_at）
             last_predicted_at = repo.mark_predicted(period)
         finally:
@@ -649,6 +665,7 @@ class ForecastService:
             "adjust_count": adj_stats["inserted"],
             "adjust_due_total": adj_stats.get("supplement_due_total", 0.0),
             "verdict_reconcile": verdict_recon,
+            "pipeline_reconcile": pipe_recon,
         }
 
     # ─── 明细备注 + AI 人机互动（owner 2026-12-24） ───
@@ -717,6 +734,95 @@ class ForecastService:
         try:
             repo.ensure_schema()
             return repo.upsert_note(period, source, obligation_id, note)
+        finally:
+            repo.close()
+
+    # ─── Pipeline 人工排月/审核（DESIGN-FORECAST-PIPELINE-DRILL-v1.0）───
+
+    @staticmethod
+    def _auto_pipeline_confidence(line: dict) -> str:
+        """report IN_PIPELINE 行自动置信度（本地可审计纯函数）。
+
+        high：财报行带可解析的明确履约日期（due_date 含年内月）；
+        med ：无 due_date 但 raw_due 有日期线索；
+        low ：仅「已提交资料」、无任何日期线索（典型未排定 pipeline）。
+        首期不跨接 ONES 交付计划（后续迭代可升级为匹配 ONES→high）。
+        """
+        import re as _re
+        due = (line.get("due_date") or "").strip()
+        raw = (line.get("raw_due") or "").strip()
+        if due and _re.search(r"20\d{2}[-/]\d{1,2}", due):
+            return "high"
+        if raw and _re.search(r"(20\d{2}|\d{1,2}\s*月)", raw):
+            return "med"
+        return "low"
+
+    def get_pipeline_detail(
+        self, period: Optional[str] = None, source: str = "report",
+        page: int = 1, page_size: int = 20, kw: str = "",
+        decision: Optional[str] = None,
+    ) -> dict:
+        """未排定 Pipeline 合同级明细分页（含自动/人工置信度 + 决策 + 备注）。"""
+        period = self._require_period(period)
+        repo = self._repository()
+        try:
+            repo.ensure_schema()
+            out = repo.query_pipeline_detail(
+                period, source=source, page=page, page_size=page_size,
+                kw=kw, decision=decision)
+            for it in out["items"]:
+                auto = self._auto_pipeline_confidence(it)
+                it["auto_confidence"] = auto
+                # 展示置信度：人工覆盖优先，否则自动
+                it["confidence_effective"] = it.get("manual_confidence") or auto
+            out["period"] = period
+            out["source"] = source
+            out["unit"] = "元"
+            out["buckets"] = repo.pipeline_buckets(period, source)
+            return out
+        finally:
+            repo.close()
+
+    def save_pipeline_decision(
+        self, period: str, obligation_id: str, decision: str,
+        scheduled_month: Optional[int] = None, source: str = "report",
+        confidence: Optional[str] = None, reviewer: str = "",
+        review_date: str = "", note: str = "",
+    ) -> dict:
+        """保存一条 Pipeline 人工决策（叠加层 + 留痕 + 当前指纹快照）。
+
+        重存即一次重核（仓储层重置 active）；basis_snapshot 捕获保存时刻底层
+        指纹，供下次 repredict 后 reconcile 判断是否 stale。
+        """
+        period = self._require_period(period)
+        if decision not in ("scheduled", "keep_pipeline", "excluded"):
+            raise ForecastServiceError(
+                "decision 必须 ∈ scheduled/keep_pipeline/excluded")
+        if confidence is not None and confidence not in ("high", "med", "low"):
+            raise ForecastServiceError("confidence 必须 ∈ high/med/low")
+        repo = self._repository()
+        try:
+            repo.ensure_schema()
+            line = repo.conn.execute(
+                "SELECT obligation_id FROM forecast_line "
+                "WHERE period=? AND source=? AND obligation_id=? "
+                "AND dyn_category='IN_PIPELINE' LIMIT 1",
+                (period, source, obligation_id)).fetchone()
+            if line is None:
+                raise ForecastServiceError(
+                    f"未找到未排定 Pipeline 明细: {obligation_id}")
+            fps = repo.pipeline_basis_fingerprints(period, source)
+            snap = fps.get((source, obligation_id), "")
+            out = repo.upsert_pipeline_decision(
+                period, obligation_id, decision,
+                scheduled_month=scheduled_month, source=source,
+                confidence=confidence, reviewer=reviewer,
+                review_date=review_date, note=note, basis_snapshot=snap)
+            # 若同时带了备注，落通用备注表（明细备注列以 note 表为准）
+            if note.strip():
+                repo.upsert_note(period, source, obligation_id, note.strip(),
+                                 created_by=reviewer or "local")
+            return out
         finally:
             repo.close()
 

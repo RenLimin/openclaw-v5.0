@@ -127,6 +127,27 @@ CREATE TABLE IF NOT EXISTS forecast_totals (
     dynamic_total REAL, dynamic_by_group_json TEXT,
     dynamic_pipeline REAL, actual_ytd REAL, gap REAL
 );
+-- 人工 Pipeline 决策（叠加层，绝不写 forecast_line：repredict 会 DELETE report 行重插）。
+-- decision: scheduled（排定 scheduled_month 1..12）| keep_pipeline（留待未排定）| excluded（剔除本年）
+CREATE TABLE IF NOT EXISTS forecast_pipeline_decision (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    period TEXT NOT NULL,
+    source TEXT NOT NULL DEFAULT 'report',
+    obligation_id TEXT NOT NULL,
+    decision TEXT NOT NULL,
+    scheduled_month INTEGER,
+    confidence TEXT,
+    reviewer TEXT,
+    review_date TEXT,
+    note TEXT,
+    verdict_status TEXT NOT NULL DEFAULT 'active',
+    stale_reason TEXT NOT NULL DEFAULT '',
+    basis_snapshot TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE(period, source, obligation_id)
+);
+CREATE INDEX IF NOT EXISTS idx_fpd_period ON forecast_pipeline_decision(period, source);
 """
 
 
@@ -568,6 +589,21 @@ class ForecastRepository:
             + float(adj_nondue["moved"] or 0.0)
             + float(adj_nondue["rev"] or 0.0)
         )
+        # ─── 人工 Pipeline 决策（DESIGN-PIPELINE-DRILL-v1.0）───
+        # 只作用于「调整后」口径，原始 months/pipeline（自动落库快照）保持不动可对比。
+        # 排定：按 scheduled_month 从 pipeline 桶移入对应月（桶减、月增，总额守恒）；
+        # 剔除：从 pipeline 桶移出本年（桶减，全口径减少）。stale 决策不生效（仍在桶）。
+        manual = self.pipeline_buckets(period, "report")
+        sched_m = manual["scheduled_by_month"]
+        adjusted_months = {
+            mk: adjusted_months.get(mk, 0.0) + float(sched_m.get(mk, 0.0))
+            for mk in MONTH_KEYS
+        }
+        adjusted_pipeline = (
+            adjusted_pipeline
+            - float(manual["scheduled_total"])
+            - float(manual["excluded_total"])
+        )
         return {
             "period": period,
             "months": months,
@@ -582,6 +618,12 @@ class ForecastRepository:
             "adjusted_due_total": sum(adjusted_months.values()),
             "adjusted_moved_pipeline": float(adj_nondue["moved"] or 0.0),
             "adjusted_reverse": float(adj_nondue["rev"] or 0.0),
+            # 人工 Pipeline 决策分桶（调整后口径）
+            "manual_scheduled_months": sched_m,
+            "manual_scheduled_total": float(manual["scheduled_total"]),
+            "manual_excluded_total": float(manual["excluded_total"]),
+            "manual_pipeline_unsigned": float(manual["unsigned"]),
+            "manual_stale_count": manual["stale_count"],
         }
 
     def get_combined_overview(self, period: str) -> dict:
@@ -1029,6 +1071,223 @@ class ForecastRepository:
         )
         self._conn.commit()
         return {"period": period, "source": source, "obligation_id": obligation_id, "status": status}
+
+    # ─── 人工 Pipeline 决策（forecast_pipeline_decision 叠加层） ───
+    # 设计：DESIGN-FORECAST-PIPELINE-DRILL-v1.0。人工排月/剔除绝不写 forecast_line
+    # （repredict 会 DELETE report 行重插），独立叠加，读时 LEFT JOIN。
+
+    PIPELINE_DECISION_ENUM = ("scheduled", "keep_pipeline", "excluded")
+
+    def upsert_pipeline_decision(
+        self, period: str, obligation_id: str, decision: str,
+        scheduled_month: Optional[int] = None, source: str = "report",
+        confidence: Optional[str] = None, reviewer: str = "",
+        review_date: str = "", note: str = "",
+        basis_snapshot: str = "", verdict_status: str = "active",
+        stale_reason: str = "") -> dict:
+        """Pipeline 行人工决策幂等 upsert（period+source+obligation_id）。
+
+        decision=scheduled 必须带 1..12 的 scheduled_month；keep_pipeline/excluded
+        的 scheduled_month 一律置 NULL。人工（重新）保存即一次重核：重置 active。
+        """
+        if decision not in self.PIPELINE_DECISION_ENUM:
+            raise ValueError(f"decision 必须 ∈ {self.PIPELINE_DECISION_ENUM}")
+        if decision == "scheduled":
+            scheduled_month = int(scheduled_month)
+            if not 1 <= scheduled_month <= 12:
+                raise ValueError("scheduled_month 必须在 1..12")
+        else:
+            scheduled_month = None
+        self._conn.execute(
+            """INSERT INTO forecast_pipeline_decision
+               (period, source, obligation_id, decision, scheduled_month, confidence,
+                reviewer, review_date, note, verdict_status, stale_reason,
+                basis_snapshot, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                       datetime('now','localtime'), datetime('now','localtime'))
+               ON CONFLICT(period, source, obligation_id) DO UPDATE SET
+               decision=excluded.decision, scheduled_month=excluded.scheduled_month,
+               confidence=excluded.confidence, reviewer=excluded.reviewer,
+               review_date=excluded.review_date, note=excluded.note,
+               verdict_status='active', stale_reason='',
+               basis_snapshot=excluded.basis_snapshot,
+               updated_at=datetime('now','localtime')""",
+            (period, source, obligation_id, decision, scheduled_month, confidence,
+             reviewer, review_date, note, verdict_status, stale_reason, basis_snapshot),
+        )
+        self._conn.commit()
+        return {"period": period, "source": source, "obligation_id": obligation_id,
+                "decision": decision, "scheduled_month": scheduled_month,
+                "confidence": confidence, "verdict_status": "active"}
+
+    def get_pipeline_decisions(self, period: str, source: str = "report") -> dict:
+        """返回 {obligation_id: decision_row(dict)}，仅用于叠加/对账。"""
+        rows = self._conn.execute(
+            "SELECT * FROM forecast_pipeline_decision WHERE period=? AND source=?",
+            (period, source)).fetchall()
+        return {r["obligation_id"]: dict(r) for r in rows}
+
+    def pipeline_basis_fingerprints(self, period: str, source: str = "report") -> dict:
+        """report IN_PIPELINE 行当前指纹：分类|金额|到期线索|合同号。
+
+        repredict 重解析后任一变化即指纹变，供决策对账（持续规则）。
+        返回 {(source, obligation_id): fingerprint}，含全部当前 IN_PIPELINE 行。
+        """
+        rows = self._conn.execute(
+            "SELECT source, obligation_id, dyn_category, dyn_counted, "
+            "COALESCE(due_date,''), COALESCE(raw_due,''), COALESCE(contract_no,'') "
+            "FROM forecast_line WHERE period=? AND source=? AND dyn_category='IN_PIPELINE'",
+            (period, source)).fetchall()
+        out = {}
+        for r in rows:
+            fp = "|".join(str(x) for x in (
+                r["dyn_category"] or "", round(float(r["dyn_counted"] or 0.0), 2),
+                r[4], r[5], r[6]))
+            out[(r["source"], r["obligation_id"])] = fp
+        return out
+
+    def reconcile_pipeline_decisions_after_repredict(
+            self, period: str, current_basis: dict, source: str = "report") -> dict:
+        """repredict 后对账人工 Pipeline 决策（持续规则，绝不静默沿用）。
+
+        只对账影响金额的 scheduled / excluded：行消失/新增/指纹变 → stale；
+        keep_pipeline 不挪桶不影响金额，不对账。首轮空快照不判 stale。
+        返回 {unchanged, stale, stale_ids}。
+        """
+        NOT_IN = "NOT_IN_PIPELINE"
+        rows = self._conn.execute(
+            "SELECT source, obligation_id, basis_snapshot FROM forecast_pipeline_decision "
+            "WHERE period=? AND source=? AND verdict_status='active' "
+            "AND decision IN ('scheduled','excluded')",
+            (period, source)).fetchall()
+        stale_ids, unchanged = [], 0
+        for r in rows:
+            new_basis = current_basis.get((r["source"], r["obligation_id"]), NOT_IN)
+            old_snap = r["basis_snapshot"] or ""
+            if not old_snap or new_basis == old_snap:
+                if old_snap:
+                    unchanged += 1
+                continue
+            if new_basis == NOT_IN:
+                reason = "重算后该行不再属于未排定 Pipeline（条件已变），人工决策待重核"
+            else:
+                reason = f"底层条件变化：{old_snap} → {new_basis}"
+            stale_ids.append(r["obligation_id"])
+            self._conn.execute(
+                "UPDATE forecast_pipeline_decision SET verdict_status='stale', "
+                "stale_reason=?, updated_at=datetime('now','localtime') "
+                "WHERE period=? AND source=? AND obligation_id=?",
+                (reason, period, source, r["obligation_id"]))
+        self._conn.commit()
+        return {"unchanged": unchanged, "stale": len(stale_ids), "stale_ids": stale_ids}
+
+    def pipeline_decision_stale_count(self, period: str, source: str = "report") -> int:
+        return int(self._conn.execute(
+            "SELECT COUNT(*) FROM forecast_pipeline_decision "
+            "WHERE period=? AND source=? AND verdict_status='stale'",
+            (period, source)).fetchone()[0])
+
+    def query_pipeline_detail(
+        self, period: str, source: str = "report", page: int = 1,
+        page_size: int = 20, kw: str = "",
+        decision: Optional[str] = None) -> dict:
+        """未排定 Pipeline 合同级明细分页（line LEFT JOIN 决策 + 备注）。
+
+        只取 dyn_category='IN_PIPELINE' 的指定 source 行。
+        decision 过滤：'none'（无决策）/scheduled/keep_pipeline/excluded/stale。
+        返回 {"total","items"}；自动置信度由 service 层补（line.confidence 通常 NULL）。
+        """
+        page = max(int(page), 1)
+        page_size = max(int(page_size), 1)
+        where = "l.period=? AND l.source=? AND l.dyn_category='IN_PIPELINE'"
+        params: list = [period, source]
+        if kw:
+            where += (" AND (l.obligation_id LIKE ? OR l.contract_no LIKE ? "
+                      "OR l.contract_name LIKE ? OR l.customer LIKE ?)")
+            like = f"%{kw}%"
+            params += [like, like, like, like]
+        if decision:
+            if decision == "none":
+                where += " AND d.obligation_id IS NULL"
+            elif decision == "stale":
+                where += " AND d.verdict_status='stale'"
+            else:
+                where += " AND d.decision=?"
+                params.append(decision)
+        base_from = (
+            "FROM forecast_line l "
+            "LEFT JOIN forecast_pipeline_decision d "
+            "  ON d.period=l.period AND d.source=l.source AND d.obligation_id=l.obligation_id "
+            "LEFT JOIN forecast_line_note n "
+            "  ON n.period=l.period AND n.source=l.source AND n.obligation_id=l.obligation_id "
+            f"WHERE {where}")
+        total = self._conn.execute(
+            f"SELECT COUNT(*) AS c {base_from}", params).fetchone()["c"]
+        offset = (page - 1) * page_size
+        rows = self._conn.execute(
+            f"""SELECT l.obligation_id, l.budget_id, l.contract_no, l.contract_name,
+                       l.customer, l.end_user, l.product_code, l.category_group,
+                       l.revenue_method, l.dyn_counted, l.due_date, l.raw_due,
+                       l.confidence AS line_confidence,
+                       d.decision, d.scheduled_month, d.confidence AS manual_confidence,
+                       d.reviewer, d.review_date, d.verdict_status, d.stale_reason,
+                       n.note
+                {base_from}
+                ORDER BY CASE WHEN d.verdict_status='stale' THEN 0 ELSE 1 END,
+                         l.obligation_id
+                LIMIT ? OFFSET ?""",
+            params + [page_size, offset]).fetchall()
+        return {"total": int(total), "items": [dict(r) for r in rows]}
+
+    def pipeline_buckets(self, period: str, source: str = "report") -> dict:
+        """未排定 IN_PIPELINE 经人工决策后的分桶（DESIGN-PIPELINE-DRILL-v1.0 · g2）。
+
+        对 source 下全部 dyn_category='IN_PIPELINE' 行 LEFT JOIN active 决策：
+          - active scheduled(m) → scheduled_by_month[m]
+          - active excluded     → excluded（移出本年全口径）
+          - 其余（无决策 / keep_pipeline / stale 决策）→ unsigned（留待未排定）
+        口径守恒：gross = unsigned + scheduled_total + excluded_total。
+        stale 的 scheduled/excluded 不生效，金额回归 unsigned（绝不静默沿用过期人工动作）。
+        金额恒取 forecast_line.dyn_counted（元）。
+        """
+        rows = self._conn.execute(
+            """SELECT l.obligation_id, l.dyn_counted,
+                      d.decision, d.scheduled_month, d.verdict_status
+               FROM forecast_line l
+               LEFT JOIN forecast_pipeline_decision d
+                 ON d.period=l.period AND d.source=l.source
+                AND d.obligation_id=l.obligation_id
+               WHERE l.period=? AND l.source=? AND l.dyn_category='IN_PIPELINE'""",
+            (period, source)).fetchall()
+        by_month = {m: 0.0 for m in range(1, 13)}
+        unsigned = scheduled_total = excluded = 0.0
+        n_unsigned = n_scheduled = n_excluded = n_stale = 0
+        gross = 0.0
+        for r in rows:
+            amt = float(r["dyn_counted"] or 0.0)
+            gross += amt
+            dec, mth, status = r["decision"], r["scheduled_month"], r["verdict_status"]
+            active = status == "active"
+            if status == "stale":
+                n_stale += 1
+            if active and dec == "scheduled" and mth in by_month:
+                by_month[mth] += amt; scheduled_total += amt; n_scheduled += 1
+            elif active and dec == "excluded":
+                excluded += amt; n_excluded += 1
+            else:
+                unsigned += amt; n_unsigned += 1
+        return {
+            "period": period, "source": source, "unit": "元",
+            "gross_pipeline": gross,
+            "unsigned": unsigned,
+            "scheduled_total": scheduled_total,
+            "scheduled_by_month": {f"{m:02d}": round(by_month[m], 2)
+                                   for m in range(1, 13)},
+            "excluded_total": excluded,
+            "row_count": len(rows),
+            "n_unsigned": n_unsigned, "n_scheduled": n_scheduled,
+            "n_excluded": n_excluded, "stale_count": n_stale,
+        }
 
     def all_lines_for_fivepart(self, period: str) -> list[dict]:
         """五段式聚合取数：取该账期全部 forecast_line 行（含 report/supplement/adjust）。"""

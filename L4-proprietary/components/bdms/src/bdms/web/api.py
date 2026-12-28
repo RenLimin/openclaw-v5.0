@@ -671,6 +671,69 @@ async def forecast_verdict_save(request: Request, payload: dict):
         raise HTTPException(400, str(e))
 
 
+@router.get("/forecast/pipeline-detail")
+async def forecast_pipeline_detail(
+    period: Optional[str] = None,
+    source: str = "report",
+    page: int = 1,
+    page_size: int = 20,
+    kw: str = "",
+    decision: Optional[str] = None,
+):
+    """未排定 Pipeline 合同级明细分页（含自动/人工置信度、决策、备注、分桶守恒）。"""
+    from bdms.modules.revenue_forecast.service import (
+        ForecastService, ForecastServiceError,
+    )
+    try:
+        return ForecastService().get_pipeline_detail(
+            period, source=source, page=page, page_size=page_size,
+            kw=kw, decision=decision)
+    except ForecastServiceError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.post("/forecast/pipeline-decision")
+async def forecast_pipeline_decision_save(request: Request, payload: dict):
+    """保存 Pipeline 人工排月/留待/剔除决策（写操作，仅本机）。
+
+    payload: {period, obligation_id, decision, scheduled_month?, confidence?,
+              source?, reviewer, review_date, note}
+    decision ∈ scheduled | keep_pipeline | excluded；scheduled 必带 1..12 月。
+    """
+    client = request.client.host if request.client else None
+    if client not in ("127.0.0.1", "::1", "localhost"):
+        raise HTTPException(403, "变更仅允许本机（127.0.0.1）操作")
+    from bdms.modules.revenue_forecast.service import (
+        ForecastService, ForecastServiceError,
+    )
+    decision = (payload.get("decision") or "").strip()
+    if decision not in ("scheduled", "keep_pipeline", "excluded"):
+        raise HTTPException(400, "decision 必须 ∈ scheduled/keep_pipeline/excluded")
+    try:
+        from bdms.core.change_log import log_change
+        log_change(
+            "pipeline_decision",
+            f"{payload.get('period')}/{payload.get('obligation_id')}",
+            "update", reason="人工 Pipeline 排月/审核（页面/API）",
+            actor="user",
+            detail={"decision": decision,
+                    "scheduled_month": payload.get("scheduled_month"),
+                    "confidence": payload.get("confidence"),
+                    "review_date": payload.get("review_date"),
+                    "reviewer": payload.get("reviewer")})
+        sm = payload.get("scheduled_month")
+        return ForecastService().save_pipeline_decision(
+            payload.get("period"), payload.get("obligation_id"), decision,
+            scheduled_month=int(sm) if sm is not None and sm != "" else None,
+            source=payload.get("source") or "report",
+            confidence=payload.get("confidence"),
+            reviewer=(payload.get("reviewer") or "").strip(),
+            review_date=(payload.get("review_date") or "").strip(),
+            note=(payload.get("note") or "").strip())
+    except ForecastServiceError as e:
+        raise HTTPException(400, str(e))
+
+
 @router.post("/forecast/notes")
 async def forecast_note_save(request: Request, payload: dict):
     """保存明细备注（写操作，仅本机）。payload: {period, source, obligation_id, note}"""

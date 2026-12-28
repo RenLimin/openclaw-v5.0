@@ -55,9 +55,11 @@ def _compute_bridge(repo: "ForecastRepository", period: str) -> dict:
     )
     def _scalar(sql, *a):
         return float(repo.conn.execute(sql, a).fetchone()[0] or 0.0)
-    report_pipeline = _scalar(
-        "SELECT COALESCE(SUM(dyn_counted),0) FROM forecast_line "
-        "WHERE period=? AND source='report' AND dyn_category='IN_PIPELINE'", period)
+    pbuckets = repo.pipeline_buckets(period, "report")
+    report_pipeline = float(pbuckets["unsigned"]) + float(pbuckets["scheduled_total"])
+    report_pipeline_unsigned_only = float(pbuckets["unsigned"])
+    report_pipeline_scheduled = float(pbuckets["scheduled_total"])
+    report_pipeline_excluded = float(pbuckets["excluded_total"])
     future_year = _scalar(
         "SELECT COALESCE(SUM(amount_future),0) FROM forecast_line "
         "WHERE period=? AND source='report' AND dyn_category='FUTURE_YEAR'", period)
@@ -77,8 +79,11 @@ def _compute_bridge(repo: "ForecastRepository", period: str) -> dict:
         "period": period,
         "forecast_year": (period_row or {}).get("forecast_year"),
         "fivepart_total": total,
-        "report_pipeline_unsigned": report_pipeline,
-        "full_year_forecast_total": total + report_pipeline,
+        # 向后兼容字段名：未排定（看板主显）；另附已排定/剔除与全口径分桶
+        "report_pipeline_unsigned": report_pipeline_unsigned_only,
+        "pipeline_scheduled_total": report_pipeline_scheduled,
+        "pipeline_excluded_total": report_pipeline_excluded,
+        "full_year_forecast_total": total + report_pipeline_unsigned_only + report_pipeline_scheduled,
         "memo_cross_year_moved_out": cross_year_out,
         "memo_future_year_scheduled": future_year,
         "memo_early_brought_in": early_in,

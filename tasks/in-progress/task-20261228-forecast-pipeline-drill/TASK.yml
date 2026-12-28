@@ -1,0 +1,23 @@
+id: task-20261228-forecast-pipeline-drill
+title: "收入预估 Pipeline 汇总穿透 + 人工排月/审核闭环"
+status: done
+owner: gateway-owner
+design: L2-infra/components/config/DESIGN-FORECAST-PIPELINE-DRILL-v1.0.md
+created: "2026-12-28T15:37:00+08:00"
+goals:
+  - id: g1
+    description: "数据层：forecast_pipeline_decision 建表迁移 + repository CRUD/指纹/stale/分桶 + 单测"
+    status: done
+  - id: g2
+    description: "口径层：exporter/monthly 接决策分桶（未排定/已排定by月/剔除）+ 全口径守恒 + 单测"
+    status: done
+  - id: g3
+    description: "API：pipeline-detail 分页 + pipeline-decision 写（loopback 门 + log_change）+ 真实 HTTP 测"
+    status: done
+  - id: g4
+    description: "前端：看板 Pipeline 块点击穿透 Modal（置信度徽标/备注/决策三态）+ 联动重算 + CSS v5.2"
+    status: done
+  - id: g5
+    description: "真机 Playwright 验证 + golden 重生成 + 聚焦 pytest + Release Gate L0"
+    status: done
+blockers: []

@@ -96,6 +96,18 @@
   </div>
 </div>
 
+<!-- Pipeline 人工排月/审核：合同级明细 Modal（复用 web-common modal.js） -->
+<div class="modal-overlay" id="fc-pipeline-modal" style="display:none;" data-modal>
+  <div class="modal-content" style="width:1180px;max-width:96vw;max-height:88vh;display:flex;flex-direction:column;">
+    <div class="modal-header" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+      <h3 id="fc-pipeline-title" style="margin:0;font-size:1rem;font-weight:600;"></h3>
+      <button onclick="closeModal('fc-pipeline-modal')" data-modal-close
+              style="background:none;border:none;font-size:1.25rem;cursor:pointer;color:var(--c-text-muted,#888);line-height:1;">×</button>
+    </div>
+    <div class="modal-body" id="fc-pipeline-body" style="overflow:auto;"></div>
+  </div>
+</div>
+
 <!-- 3. 月度图 -->
 <div class="card">
   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
@@ -387,17 +399,21 @@ function renderBridge(b) {
     + '② 桥接：全年锁定预算 ' + fmtWan(b.locked_year_total) + ' － 已确收 ' + fmtWan(b.actual_ytd)
     + ' 万元 → 剩余净预计由②③④⑤承接。';
   document.getElementById('fc-bridge-tip').setAttribute('data-tip', calcTip);
-  const board = (label, val, hi) => `
-    <div style="flex:1;min-width:180px;padding:10px 12px;border:1px solid var(--c-border,#e7e6e6);border-radius:10px;background:${hi ? 'var(--c-primary-soft,#eef4ff)' : 'var(--c-surface,#fff)'};">
+  const board = (label, val, hi, onclick) => {
+    const oc = onclick ? `onclick="${onclick}" title="点击查看合同级明细（人工排月/审核）" style="cursor:pointer;"` : '';
+    return `
+    <div ${oc} style="flex:1;min-width:180px;padding:10px 12px;border:1px solid var(--c-border,#e7e6e6);border-radius:10px;background:${hi ? 'var(--c-primary-soft,#eef4ff)' : 'var(--c-surface,#fff)'};">
       <div style="font-size:.78rem;color:var(--c-text-muted,#888);">${label}</div>
       <div style="font-size:1.25rem;font-weight:700;margin-top:4px;color:${hi ? '#1d4ed8' : 'var(--c-text,#1A1A1A)'};">${val}<span style="font-size:.78rem;font-weight:400;color:var(--c-text-muted,#888);margin-left:4px;">万元</span></div>
     </div>`;
+  };
   el.innerHTML = `
     <div style="display:flex;gap:10px;flex-wrap:wrap;">
       ${board('五段合计（本年确认口径）', fmtWan(b.fivepart_total), false)}
-      ${board('＋ 已签约未排定 Pipeline（本年）', fmtWan(b.report_pipeline_unsigned), false)}
+      ${board('＋ 已签约未排定 Pipeline（本年）', fmtWan(b.report_pipeline_unsigned), false, "openPipelineDrill()")}
       ${board('＝ 全口径预计确收总额', fmtWan(b.full_year_forecast_total), true)}
     </div>
+    ${(b.pipeline_scheduled_total > 0 || b.pipeline_excluded_total > 0) ? `<div style="margin-top:8px;font-size:.8rem;color:#047857;font-weight:600;">人工已排定 ${fmtWan(b.pipeline_scheduled_total)} 万元计入逐月；已剔除 ${fmtWan(b.pipeline_excluded_total)} 万元移出本年。</div>` : ''}
     ${miss > 0 ? `<div style="margin-top:8px;font-size:.8rem;color:#b91c1c;font-weight:600;">⚠ ${miss} 行 ONES 义务缺「预估交付完成日期」，需补充后方能预估</div>` : ''}`;
 }
 
@@ -536,6 +552,130 @@ function drillFivepart(key) {
     .catch(() => showExpectDrill('穿透明细加载失败', '<p>请确认账期数据已落盘。</p>', null));
 }
 
+// ── Pipeline 人工排月/审核（DESIGN-FORECAST-PIPELINE-DRILL-v1.0 · g4）──
+let pipePage = 1, pipeTotalPages = 1, pipeKw = "";
+const CONF_LABEL = {high: "高", med: "中", low: "低"};
+const DECISIONS = [
+  {v: "", label: "未决策"},
+  {v: "keep_pipeline", label: "留待 Pipeline"},
+  {v: "scheduled", label: "排定月份…"},
+  {v: "excluded", label: "剔除本年"},
+];
+const _esc = v => String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+function openPipelineDrill() {
+  pipePage = 1; pipeKw = "";
+  document.getElementById("fc-pipeline-title").textContent = "＋ 已签约未排定 Pipeline · 合同级明细";
+  if (typeof openModal === "function") openModal("fc-pipeline-modal");
+  else document.getElementById("fc-pipeline-modal").style.display = "flex";
+  loadPipelineRows();
+}
+async function loadPipelineRows() {
+  const body = document.getElementById("fc-pipeline-body");
+  body.innerHTML = "<p style=\"color:var(--c-text-muted,#888);\">加载中…</p>";
+  const q = "period=" + encodeURIComponent(curPeriod)
+    + "&page=" + pipePage + "&page_size=20"
+    + "&kw=" + encodeURIComponent(pipeKw);
+  try {
+    const r = await fetch("/api/forecast/pipeline-detail?" + q);
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json();
+    pipeTotalPages = Math.max(1, Math.ceil(d.total / 20));
+    renderPipelineTable(d);
+    const kwEl = document.getElementById("fc-pipe-kw");
+    if (kwEl) kwEl.onkeydown = (ev) => { if (ev.key === "Enter") { ev.preventDefault(); pipeKwApply(); } };
+  } catch (e) {
+    body.innerHTML = "<p style=\"color:#b91c1c;\">明细加载失败：" + e.message + "</p>";
+  }
+}
+function pipeKwApply() {
+  const el = document.getElementById("fc-pipe-kw");
+  pipeKw = el ? el.value : "";
+  pipePage = 1;
+  loadPipelineRows();
+}
+function renderPipelineTable(d) {
+  const body = document.getElementById("fc-pipeline-body");
+  const b = d.buckets || {};
+  const staleN = (d.items || []).filter(x => x.verdict_status === "stale").length;
+  const money = v => Number(v || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const staleBanner = staleN ? "<div style=\"margin-bottom:8px;padding:6px 10px;background:var(--c-danger-soft,#fde8ea);border:1px solid #fecaca;border-radius:6px;color:#b91c1c;font-weight:600;font-size:.86rem;\">⚠ " + staleN + " 条决策因底层条件变化已失效（已置顶标红），请逐条重核后重新保存。</div>" : "";
+  const sum = "<div style=\"margin-bottom:8px;font-size:.86rem;\">未排定 Pipeline <b>" + money(b.unsigned) + "</b> 元（" + (b.n_unsigned||0) + " 行）｜ 已人工排定 <b>" + money(b.scheduled_total) + "</b> 元（" + (b.n_scheduled||0) + " 行）｜ 已剔除 <b style=\"color:#b91c1c;\">" + money(b.excluded_total) + "</b> 元（" + (b.n_excluded||0) + " 行）｜ 守恒合计 <b>" + money(b.gross_pipeline) + "</b> 元</div>";
+  const kwBox = "<div style=\"display:flex;gap:8px;margin-bottom:8px;\">"
+    + "<input id=\"fc-pipe-kw\" class=\"input\" style=\"max-width:260px;\" placeholder=\"筛选 合同/义务/客户\" value=\"" + _esc(pipeKw) + "\">"
+    + "<button class=\"btn btn-sm\" onclick=\"pipeKwApply()\">筛选</button>"
+    + "<span style=\"margin-left:auto;font-size:.8rem;color:var(--c-text-muted,#888);\">第 " + pipePage + " / " + pipeTotalPages + " 页 · 共 " + d.total + " 行</span></div>";
+  let html = staleBanner + sum + kwBox;
+  html += "<table class=\"table table-sm table-striped\"><thead><tr>"
+    + "<th>合同编号</th><th>履约ID</th><th>客户</th><th style=\"text-align:right;\">金额(元)</th>"
+    + "<th>置信度</th><th>审核备注</th><th>决策</th><th>审核人/日期</th><th>操作</th></tr></thead><tbody>";
+  const monthOpts = sel => {
+    let o = "";
+    for (let m = 1; m <= 12; m++) o += "<option value=\"" + m + "\"" + (sel === m ? " selected" : "") + ">" + m + "月</option>";
+    return "<select class=\"input\" style=\"width:82px;margin-left:6px;\" data-month=\"" + _esc(sel) + "\">" + o + "</select>";
+  };
+  for (const x of (d.items || [])) {
+    const conf = x.confidence_effective || "med";
+    const stale = x.verdict_status === "stale";
+    const rowStyle = stale ? "background:var(--c-danger-soft,#fde8ea);" : "";
+    let opts = "";
+    for (const o of DECISIONS) opts += "<option value=\"" + o.v + "\"" + ((x.decision || "") === o.v ? " selected" : "") + ">" + o.label + "</option>";
+    html += "<tr style=\"" + rowStyle + "\">"
+      + "<td>" + _esc(x.contract_no) + "</td><td>" + _esc(x.obligation_id) + "</td><td>" + _esc(x.customer) + "</td>"
+      + "<td style=\"text-align:right;\">" + money(x.dyn_counted) + "</td>"
+      + "<td><span style=\"display:inline-block;padding:1px 8px;border-radius:10px;font-size:.78rem;background:var(--c-surface-secondary,#f5f7fa);\">"
+        + CONF_LABEL[conf] + (x.manual_confidence ? "✎" : "") + "</span>"
+        + (stale ? "<div style=\"color:#b91c1c;font-size:.74rem;\">" + _esc(x.stale_reason || "待重核") + "</div>" : "")
+      + "</td>"
+      + "<td><input class=\"input\" style=\"width:150px;\" data-note=\"" + _esc(x.obligation_id) + "\" value=\"" + _esc(x.note) + "\" placeholder=\"备注\"></td>"
+      + "<td><select class=\"input\" style=\"width:126px;\" data-oid=\"" + _esc(x.obligation_id) + "\">" + opts + "</select>" + monthOpts(x.decision === "scheduled" ? x.scheduled_month : null) + "</td>"
+      + "<td>" + _esc(x.reviewer) + (x.review_date ? " / " + _esc(x.review_date) : "") + "</td>"
+      + "<td><button class=\"btn btn-sm btn-outline-primary\" data-save=\"" + _esc(x.obligation_id) + "\">保存</button></td>"
+      + "</tr>";
+  }
+  html += "</tbody></table>";
+  html += "<div style=\"display:flex;gap:8px;margin-top:8px;\">"
+    + "<button class=\"btn btn-sm\" onclick=\"pipePage=Math.max(1,pipePage-1);loadPipelineRows();\"" + (pipePage<=1?" disabled":"") + ">上一页</button>"
+    + "<button class=\"btn btn-sm\" onclick=\"pipePage=Math.min(pipeTotalPages,pipePage+1);loadPipelineRows();\"" + (pipePage>=pipeTotalPages?" disabled":"") + ">下一页</button>"
+    + "</div>";
+  body.innerHTML = html;
+  // 绑定保存按钮（data-save，避免 onclick 内嵌引号）
+  body.querySelectorAll("button[data-save]").forEach(btn => {
+    btn.onclick = () => savePipelineDecision(btn, btn.getAttribute("data-save"));
+  });
+}
+async function savePipelineDecision(btn, oid) {
+  const tr = btn.closest("tr");
+  const decision = tr.querySelector("select[data-oid]").value;
+  const note = tr.querySelector("input[data-note]").value || "";
+  const monthSel = tr.querySelector("select[data-month]");
+  const scheduled_month = monthSel ? Number(monthSel.value) : null;
+  if (decision === "scheduled" && !(scheduled_month >= 1 && scheduled_month <= 12)) {
+    alert("请选择确收月份（1..12）"); return;
+  }
+  const payload = {
+    period: curPeriod, obligation_id: oid, decision,
+    scheduled_month: decision === "scheduled" ? scheduled_month : null,
+    reviewer: "{{ current_user|default("") }}" || "local",
+    note,
+  };
+  btn.disabled = true; btn.textContent = "保存中…";
+  try {
+    const r = await fetch("/api/forecast/pipeline-decision", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(payload)});
+    if (!r.ok) { const e = await r.json().catch(()=>({})); alert("保存失败：" + (e.error||r.status)); return; }
+    btn.textContent = "✓ 已保存";
+    await refreshBridgeOnly();
+    setTimeout(() => loadPipelineRows(), 400);
+    setTimeout(() => { btn.textContent = "保存"; btn.disabled = false; }, 1200);
+  } catch (err) { alert("保存失败：" + err.message); btn.disabled = false; btn.textContent = "保存"; }
+}
+async function refreshBridgeOnly() {
+  try {
+    const r = await fetch("/api/forecast/fivepart?period=" + encodeURIComponent(curPeriod));
+    if (r.ok) { const d = await r.json(); renderBridge(d.bridge); }
+  } catch (e) {}
+}
 // 人工裁决行内保存（POST /forecast/verdicts，仅本机）
 async function saveVerdict(btn, oid) {
   const tr = btn.closest('tr');
