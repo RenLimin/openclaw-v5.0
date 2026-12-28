@@ -130,3 +130,30 @@
 - C3 D2 `web_ui_convention_check.py` + 自测 + asset_gate 第 15 门
 - C4 D3 存量基线 + 4 组件契约/豁免
 - C5 D4 视觉 CI workflow 接线
+
+---
+
+## 8. 交付记录（v1.1，2026-12-28）
+
+owner 批准"全部做，按 ③→①→②"，已全量落地，5 个提交（HEAD=e9f0a61，已推）：
+
+| 提交 | 交付物 | DoD 对应 |
+|---|---|---|
+| `d792d9f` | 设计本文 + 补入库五段 UI 设计 v3.0/v3.3（dogfooding：设计先于代码） | — |
+| `580a80f` | D1 `_asset_docs` 只认 git 已跟踪 | DoD#1 ✅（未跟踪假设计不计入；已入库设计仍计入） |
+| `c1aa7b4` | D2 `web_ui_convention_check.py`（R1-R4）+ asset_gate 第 15 门 + forecast 自身 2 处背景改净 | DoD#2/#3 ✅（worktree 双向：违规三规则齐中 exit1；合规+豁免 exit0） |
+| `5cbbc28` | D3 3 契约（dms-framework/bangcle-ppt）+ 2 实证豁免（finance-engine Web 断链、web-common 纯库） | DoD#4 ✅ |
+| `e9f0a61` | D4 视觉 CI 接线 + bdms 视觉用例对齐真实路由（删 2 个下线页用例+golden，更新陈旧 golden） | DoD#5 ✅（examples 真跑；业务无服务自动 skip） |
+
+**验收终态**：asset_gate 全量 PASS（15 门）；全组件 Release Gate L0 PASS（含新增 2 契约）；
+健康巡检健康 1/Gate PASS；bdms 视觉 8 用例 + examples 全 PASS；HEAD=origin/main。
+
+**门禁补扫抓出的新真实缺陷（根治价值的实证）**：
+1. finance-engine Web 层断链：`web/__init__.py`/`run_web.py` import `finance_engine.core.web.main`，
+   但 `core/` 下无 `web/` → 任何 web 启动 ModuleNotFoundError（已按实证豁免登记）。
+2. bdms 视觉用例指向已下线页（/dashboard、/report 404，2026-12-18 第二轮精简）却仍挂 golden；
+   现用例与 7 条真实路由对齐。
+3. bdms 旧 golden 截于 2026-11-02，未随 12-18/12-20 演进更新（陈旧基准，非回归）。
+
+**遗留（非本次，已显式登记/上报）**：finance-engine Web 修复（另立任务）；
+存量前端技术债 10 个签名在 `web_ui_baseline.yaml`，清债后 `--update-baseline` 收敛。
