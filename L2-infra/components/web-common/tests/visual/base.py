@@ -14,6 +14,12 @@ from urllib.parse import urlparse
 from PIL import Image, ImageChops, ImageDraw
 import pytest
 
+# 仓库根：从 base.py 上溯找 .git（tests/visual/base.py → repo 根）。
+# 用于把仓库根相对的 file:// URL 在任意 checkout 位置解析（mac 本机 / ubuntu CI）。
+_REPO_ROOT = Path(__file__).resolve()
+while not (_REPO_ROOT / ".git").exists() and _REPO_ROOT != _REPO_ROOT.parent:
+    _REPO_ROOT = _REPO_ROOT.parent
+
 
 class VisualTestBase:
     """视觉回归测试基类
@@ -41,7 +47,16 @@ class VisualTestBase:
 
     def get_full_url(self) -> str:
         """获取完整测试 URL"""
-        if self.url.startswith("http://") or self.url.startswith("file://"):
+        if self.url.startswith("file://"):
+            # CI 适配（DESIGN-UI-GOVERNANCE-v1.0 D4）：url 为仓库根相对；CI checkout 根
+            # 与本机不同，统一去掉已知前缀后按实际仓库根解析，得到可访问的 file://。
+            from urllib.request import url2pathname
+            path = url2pathname(urlparse(self.url).path)
+            for root in ("/github/workspace", "/Users/bangcle/.openclaw/workspace"):
+                if path.startswith(root):
+                    return (_REPO_ROOT / path[len(root):].lstrip("/")).resolve().as_uri()
+            return self.url
+        if self.url.startswith("http://"):
             return self.url
         return f"{self.base_url.rstrip('/')}/{self.url.lstrip('/')}"
 

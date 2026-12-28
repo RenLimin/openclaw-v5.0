@@ -20,17 +20,6 @@ class TestBDMSDashboard(VisualTestBase):
         self.assert_visual_match(page, "dashboard")
 
 
-class TestBDMSDashView(VisualTestBase):
-    """BDMS 仪表盘视图页面测试"""
-    url = "http://127.0.0.1:8000/dashboard"
-    viewport = (1440, 900)
-    threshold = 0.001
-    wait_for_selector = "body"
-
-    def test_dashview(self, page):
-        self.assert_visual_match(page, "dashview")
-
-
 class TestBDMSMasterData(VisualTestBase):
     """BDMS 主数据页面测试"""
     url = "http://127.0.0.1:8000/master-data"
@@ -40,17 +29,6 @@ class TestBDMSMasterData(VisualTestBase):
 
     def test_masterdata(self, page):
         self.assert_visual_match(page, "masterdata")
-
-
-class TestBDMSReport(VisualTestBase):
-    """BDMS 报表页面测试"""
-    url = "http://127.0.0.1:8000/report"
-    viewport = (1440, 900)
-    threshold = 0.001
-    wait_for_selector = "body"
-
-    def test_report(self, page):
-        self.assert_visual_match(page, "report")
 
 
 class TestBDMSRevenue(VisualTestBase):

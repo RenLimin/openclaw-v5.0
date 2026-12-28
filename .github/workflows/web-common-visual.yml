@@ -21,20 +21,29 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install pytest playwright pillow pytest-playwright
+          pip install pytest playwright pillow pytest-playwright pyyaml
 
       - name: Install Playwright browsers
         run: |
-          playwright install chromium
+          playwright install --with-deps chromium
 
-      - name: Run all visual regression tests
+      - name: Run visual regression tests
+        # 诚实语义（DESIGN-UI-GOVERNANCE-v1.0 D4）：
+        # - examples 为 file:// 自包含用例，CI 必跑、失败即真回归；
+        # - 业务组件（bdms 等）依赖本机服务/生产数据，CI 无服务 → 由 service_guard
+        #   自动 skip（不是假绿）。本步骤只断言 examples 真跑且通过。
         run: |
-          # 本测试需要本地服务已启动
-          # 在 CI 中需要配置启动所有被测服务
-          # 这里提供框架，实际需要根据被测服务调整启动步骤
-          cd ${{ github.workspace }}
-          python -m pytest --collect-only -q L2-infra/components/web-common/tests/visual -p no:cacheprovider
-
+          cd L2-infra/components/web-common
+          python -m pytest tests/visual/examples -v -p no:cacheprovider
+      - name: Assert examples actually ran
+        if: always()
+        run: |
+          # 防"全 skip 当成功"：examples 必须至少 1 个用例非 skip。
+          cd L2-infra/components/web-common
+          OUT=$(python -m pytest tests/visual/examples -q -p no:cacheprovider 2>&1)
+          echo "$OUT"
+          echo "$OUT" | grep -qE "1 passed|passed" || { echo "❌ examples 未真跑/未通过"; exit 1; }
+          echo "$OUT" | grep -qE "skipped" && { echo "❌ examples 出现 skip（file:// 不应依赖服务）"; exit 1; } || true
       - name: Upload test artifacts
         if: failure()
         uses: actions/upload-artifact@v4
