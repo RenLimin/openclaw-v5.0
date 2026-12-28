@@ -99,8 +99,21 @@ launch_persistent_context（持久 profile，勿每次新建 context 注入 cook
 **已知坑（2026-12-28 复测沉淀）**：
 - **Cube API 外部直连（requests.Session）已失效**（12-22 起报「登录信息超时 / dataKey is null」），
   必须走浏览器会话内同源 fetch。
-- **dataKey 分页需完整 IAM+OA 会话**：仅 OA 域 3 cookie（半登录）能拿 dataKey 但分页
-  total=None/0 行；必须池里有完整会话 cookie（`_login_iam` 复用）才返回全量。
+- **getList 是两层、且数据查询层校验 IAM↔OA 联合 SSO（2026-12-28 22:57 精确定位）**：
+  第 1 层 `current=1`（不带 dataKey）永远回 `datas=<32位字符串句柄>`、`status=1`，
+  **只要 OA 本地 JSESSIONID 在就给句柄**；第 2 层带 dataKey 才是真数据查询——
+  联合 SSO 票据缺失时它**不报错**，而是再回一个新字符串句柄空壳（无 total、datas 永不数组）。
+  实测：CDP oa-live（仅 OA 域 3 cookie、直接 goto cube 没走 IAM 卡片）连续 8 次
+  pageSize=300 链式轮询，datas 始终是字符串 → 0 行。**所以"能拿 dataKey"完全不代表会话有效**，
+  判定成功必须看第 2 层 `Array.isArray(datas)` / `total`，不能只看第 1 层 status。
+  必须走 `_login_iam` → IAM 首页「点 OA 卡片」完成跨域 SSO 票据交换（12-25 成功姿势），
+  只在 OA 域直接打开 cube 永远只有第一层。
+- **复用 owner 已登录真实 Chrome 的现成技能**：browser-automation 的 `profile="user"`
+  （chrome-mcp existing-session）或 `importprofile`（从真实 Chrome profile 复制 cookie），
+  可免二步验证直接拿到联合会话。前置：websocket 控制需 gateway.auth.token；
+  若 exec 侧报 `unauthorized: gateway token mismatch`，说明 `~/.openclaw/openclaw.json`
+  里 token 与运行中 gateway 不一致（已轮换/配置漂移），需配对设备或用当前 gateway 的 token，
+  不要猜 token。`chrome` extension profile（relay 18799）需浏览器装并启用 OpenClaw 扩展。
 - 二步验证码 **60s 重发限流**：连刷会取到过期码（半登录 1 cookie），冷却 ≥3 分钟再试。
 - 空 subkey 行是无分项老合同占位，过滤（物理主键 `randomFieldSubKeyd_id`）。
 
