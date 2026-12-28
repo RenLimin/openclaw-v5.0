@@ -1,6 +1,6 @@
 id: task-20261228-finance-web-and-bdms-forecast
 name: finance-engine Web 修复（断链根治）+ BDMS 收入预估页收尾优化
-status: in-progress
+status: done
 priority: high
 created_at: 2026-12-28T13:50:00+0800
 updated_at: 2026-12-28T13:50:00+0800
@@ -12,16 +12,16 @@ scope:
 goals:
   - id: g1
     description: "finance-engine L3 错位 Web 层根治：按 ADR-202609-030 移除 L3 侧残留 web/run_web/cli/config/load_demo_data（Web 归 L4 fin-l4），解除 registry release_gate_exempt 并补 L0 契约"
-    status: in-progress
+    status: done
   - id: g2
     description: "BDMS 新增 forecast_period.last_predicted_at（幂等迁移 + repredict 写入 + 读模型/端点/前端）→ 修复「重新预测后上次预测日期不变」"
-    status: pending
+    status: done
   - id: g3
     description: "BDMS 五段构成卡与全口径桥接卡合并 + 数据来源长文改业界标准 ⓘ 悬停/点击提示"
-    status: pending
+    status: done
   - id: g4
     description: "回归：bdms 全量 pytest + finance-engine 全量 pytest + release gate L0；真机 HTTP 验证"
-    status: pending
+    status: done
 blockers: []
 context:
   - path: docs/architecture/adr/ADR-202609-030-fin-l4-split-l3-l4.md
@@ -44,3 +44,21 @@ progress:
     text: "实测：生产库迁移成功；mark_predicted 写 14:11:05 且 created_at 不变；L4 fin-l4 app 78 路由可起"
   - time: "2026-12-28T14:45:00+08:00"
     text: "回归：test_forecast_repository 23 passed（含新增 3 条 last_predicted_at 用例）；bdms 全量套件运行中"
+  - time: "2026-12-28T15:10:00+08:00"
+    text: "提交 87cd50a（61 文件，+320/-6538）；pre-commit 全绿（资产门禁/Release Gate L0/共享锁 CAS）"
+  - time: "2026-12-28T15:12:00+08:00"
+    text: "bdms 全量 pytest 运行中（72%+ 段，零失败，长计算用例）；已完成聚焦回归 39 passed + test_forecast_repository 23 passed + L3 92 passed"
+  - time: "2026-12-28T15:12:30+08:00"
+    text: "两把共享锁（registry.yaml / 01-asset-inventory.md）已释放"
+  - time: "2026-12-28T14:40:00+08:00"
+    text: "owner 质询「这些是否 BDMS」→ 纠正上轮『并行会话』误判：api.py 12行=补 760d500 漏入库的 expect-adj-detail 路由（HEAD 断链，前端404+已入库测试会挂）；persist_ones_* 两脚本被4份入库操作手册引用；两仓储测试 11 passed。均属本会话 BDMS 线。已补提交 429d1ab（5文件+清单，566增）。web-common 视觉测试/model-scheduling/scheduler-guard 确非 BDMS，未碰。bdms 全量 497 passed(30m)。"
+
+# ── 2026-12-28 15:20 组件精简（DESIGN-FORECAST-CARD-SLIM-v1.1，owner 15:04 确认立即执行）──
+  - time: "2026-12-28T15:20:00+08:00"
+    text: "发现并修复真 BUG：五段表 fmtMoney(total/1e4) 双除，actual 129,872,458 元被显示成 1.30 万（应 12,987.25 万）；视觉用例 mask 金额区故未捕获。"
+  - time: "2026-12-28T15:21:00+08:00"
+    text: "组件精简：删「原始单位」冗余列；来源仅短名+ⓘ；桥接改 3 块数字看板；所有计算关系/跨年备注收进 ⓘ（悬停+点击，点外部关闭，点击不触发行穿透）。"
+  - time: "2026-12-28T15:22:00+08:00"
+    text: "精度口径：新增 fmtWan（万元恒2位，卡/看板）与 fmtYuan（元2位，合同级明细）；删 fmtMoney/splitHtml/loadOverview 死代码，杜绝再双除。CSS 升 v5.1 破缓存。"
+  - time: "2026-12-28T15:23:00+08:00"
+    text: "真机（playwright，非 TestClient）：actual 12,987.25 / 全口径 23,377.39 万元，零 console error；ⓘ 点击/悬停/关闭/不穿透全验。重生成 forecast golden，视觉用例稳定 PASS；聚焦回归 39 passed；Release Gate L0 PASS（37 fetch/77 路由对齐）。"

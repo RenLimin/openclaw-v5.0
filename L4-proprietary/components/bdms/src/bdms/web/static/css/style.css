@@ -951,5 +951,6 @@ td.r, th.r {
   border: 1px solid currentColor; border-radius: 50%;
   width: 14px; height: 14px; text-align: center; vertical-align: baseline;
 }
-.tip-i::after { left: auto; right: 0; transform: none; }  /* 图标 tooltip 右对齐防溢出 */
-[data-tip].tip-i:hover::after { opacity: 1; }
+.tip-i::after { left: auto; right: 0; transform: none; max-width: 340px; white-space: pre-line; }  /* 图标 tooltip 右对齐防溢出；多行口径 */
+[data-tip].tip-i:hover::after,
+.tip-i.tip-open::after { opacity: 1; }  /* 悬停或点击均显示 */

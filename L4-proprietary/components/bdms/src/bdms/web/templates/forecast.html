@@ -54,8 +54,8 @@
     <div class="text-muted" id="fc-fivepart-meta" style="font-size:.85rem;"></div>
   </div>
   <div class="text-muted" style="font-size:.8rem;margin-top:6px;">
-    金额基准一律「元」，下表按「万元」展示；最右「确认收入预算」= ①+②+③+④+⑤。
-    <span id="fc-unit-tip" class="tip-i" data-tip="各段源系统原始单位：① 财报·汇总sheet＝万元；②③④⑤＝元。表内数值已按元归一后折万元展示。">ⓘ</span>
+    单位：万元（保留 2 位小数）；金额基准为元，归一后折万元。
+    <span id="fc-unit-tip" class="tip-i" data-tip="确认收入预算＝①+②+③+④+⑤。各段源系统原始单位：① 财报·汇总sheet＝万元；②③④⑤＝元；表内已按元归一后折万元（2 位小数）展示。" onclick="toggleTip(event)">ⓘ</span>
     <span id="fc-ones-coverage" style="font-weight:600;"></span>
   </div>
   <div style="overflow-x:auto;margin-top:10px;">
@@ -66,8 +66,7 @@
           <th style="text-align:right;">新签(万元)</th>
           <th style="text-align:right;">递延(万元)</th>
           <th style="text-align:right;">合计(万元)</th>
-          <th style="text-align:center;">原始单位</th>
-          <th style="text-align:left;">数据来源 / 逻辑</th>
+          <th style="text-align:left;">来源</th>
         </tr>
       </thead>
       <tbody id="fc-fivepart-body"></tbody>
@@ -75,13 +74,13 @@
     </table>
   </div>
 
-  <!-- 全口径桥接（2026-12-28 并入本卡：原独立卡已删，首行＝上表五段合计） -->
+  <!-- 全口径桥接（2026-12-28：数字看板化，计算关系收进 ⓘ） -->
   <div style="margin-top:14px;padding-top:10px;border-top:1px dashed rgba(127,127,127,.25);">
-    <div style="font-size:.9rem;font-weight:600;">截止统计当天 · 预计确收全口径</div>
-    <div class="text-muted" style="font-size:.8rem;margin-top:2px;">
-      五段合计＝本年「确认」口径；已签约但未排定确收月的 Pipeline 单列；跨年金额仅备注、不重复计入本年。
+    <div style="display:flex;align-items:center;gap:6px;">
+      <span style="font-size:.9rem;font-weight:600;">截止统计当天 · 预计确收全口径</span>
+      <span id="fc-bridge-tip" class="tip-i" onclick="toggleTip(event)">ⓘ</span>
     </div>
-    <div id="fc-bridge-body" style="margin-top:8px;font-size:.9rem;"></div>
+    <div id="fc-bridge-body" style="margin-top:10px;"></div>
   </div>
 </div>
 
@@ -153,7 +152,7 @@
         <tr>
           <th></th><th>履约ID</th><th>合同编号</th><th>产品/服务编码</th><th>合同名称</th>
           <th>新签/递延</th><th>方法</th><th>动态分类</th><th>确认月份</th>
-          <th>计入额</th><th>置信度</th><th>人工标记</th><th>备注</th><th>AI 优化</th>
+          <th>计入额(元)</th><th>置信度</th><th>人工标记</th><th>备注</th><th>AI 优化</th>
         </tr>
       </thead>
       <tbody id="fl-body">
@@ -204,17 +203,23 @@ let basis = 'locked';
 let chart = null;
 let flPage = 1, flTotalPages = 1;
 
-// ── 金额格式化：自动万元/亿元 ──
-function fmtMoney(v) {
+// ── 金额格式化（owner 2026-12-28：卡片/看板统一万元·恒 2 位；穿透明细用元·2 位）──
+function fmtWan(v) {  // 入参元 → 万元（2 位小数、千分位；不带单位字样，单位由表头/标签承载）
   if (v == null || isNaN(v)) return '-';
-  const abs = Math.abs(v);
-  const sign = v < 0 ? '-' : '';
-  if (abs >= 1e7) return sign + (abs / 1e8).toLocaleString('zh-CN', {maximumFractionDigits: 2}) + ' 亿';
-  return sign + (abs / 1e4).toLocaleString('zh-CN', {maximumFractionDigits: 1}) + ' 万';
+  return (v / 1e4).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 }
-function splitHtml(g) {
-  g = g || {};
-  return `新签 ${fmtMoney(g['新签'] || 0)} ｜ 递延 ${fmtMoney(g['递延'] || 0)}`;
+function fmtYuan(v) {  // 入参元 → 元（2 位小数、千分位）
+  if (v == null || isNaN(v)) return '-';
+  return Number(v).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+}
+// ⓘ 点击切换（悬停走 CSS :hover；点击加 .tip-open，点外部关闭；阻止冒泡以免触发行穿透）
+function toggleTip(ev) {
+  ev.stopPropagation();
+  const el = ev.currentTarget;
+  const open = el.classList.toggle('tip-open');
+  if (open) setTimeout(() => document.addEventListener('click', function h(e) {
+    if (!el.contains(e.target)) { el.classList.remove('tip-open'); document.removeEventListener('click', h); }
+  }), 0);
 }
 
 // ── 账期列表 ──
@@ -261,49 +266,6 @@ async function repredict() {
   } finally {
     btn.disabled = false; btn.textContent = '预测 / 重新预测';
   }
-}
-
-// ── 概览 ──
-async function loadOverview() {
-  return; // v3.3 概览卡已移除（数字并入五段主表）
-  if (!curPeriod) return;
-  const r = await fetch('/api/forecast/overview?period=' + encodeURIComponent(curPeriod));
-  if (!r.ok) return;
-  const d = await r.json();
-  document.getElementById('ov-locked-total').textContent = fmtMoney(d.locked.total);
-  document.getElementById('ov-locked-split').innerHTML = splitHtml(d.locked.by_group);
-  document.getElementById('ov-dynamic-total').textContent = fmtMoney(d.dynamic.total);
-  document.getElementById('ov-dynamic-split').innerHTML =
-    splitHtml(d.dynamic.by_group) +
-    ` ｜ Pipeline ${fmtMoney(d.dynamic.pipeline || 0)}`;
-  document.getElementById('ov-actual-total').textContent = fmtMoney(d.actual);
-  const gap = d.gap || 0;
-  const gapEl = document.getElementById('ov-gap-total');
-  gapEl.textContent = (gap > 0 ? '+' : '') + fmtMoney(gap);
-  gapEl.style.color = gap >= 0 ? 'var(--c-success,#16a34a)' : 'var(--c-danger,#dc2626)';
-  // 合并口径（财报 + ONES 补充）
-  try {
-    const cr = await fetch('/api/forecast/combined-overview?period=' + encodeURIComponent(curPeriod));
-    if (cr.ok) {
-      const cd = await cr.json();
-      const sup = cd.supplement || {}, comb = cd.combined || {};
-      document.getElementById('ov-supplement-due').textContent = fmtMoney(sup.due || 0);
-      const supNote = document.getElementById('ov-supplement-due-note');
-      supNote.textContent = `${sup.line_count || 0} 行（占位/红冲 ${fmtMoney(sup.placeholder || 0)}）`;
-      document.getElementById('ov-combined-dynamic').textContent = fmtMoney(comb.dynamic_due || 0);
-      document.getElementById('ov-combined-dynamic-note').textContent =
-        `动态总额 ${fmtMoney(comb.dynamic_total || 0)}｜Pipeline ${fmtMoney(comb.pipeline || 0)}`;
-      // 调整层（ONES 覆盖财报，v1.7）
-      const adj = cd.adjust || {};
-      const adjTotal = (adj.due || 0) + (adj.canceled || 0) + (adj.moved_pipeline || 0);
-      document.getElementById('ov-adjust-total').textContent =
-        adj.line_count ? `${fmtMoney(adjTotal)}` : '无调整';
-      document.getElementById('ov-adjust-note').textContent =
-        adj.line_count
-          ? `${adj.line_count} 行｜取消/红冲 ${fmtMoney(adj.canceled || 0)}｜移出跨年 ${fmtMoney(adj.moved_pipeline || 0)}｜调整后合并 ${fmtMoney((cd.combined_adjusted || {}).dynamic_due || 0)}`
-          : '当前无调整（命中行交付日期/备注无差异）';
-    }
-  } catch (e) { /* 合并端点不可用时保持财报口径展示 */ }
 }
 
 // ── AI 对话窗（owner 2026-12-24：BDMS 内置答疑，变更仅本机） ──
@@ -372,11 +334,10 @@ async function loadFivepart() {
     const tip = FIVEPART_TIP[seg.key] || '点击穿透查看同源明细';
     const isOnes = seg.key === 'ones';
     const tr = document.createElement('tr');
-    // 数据来源图标化（owner 2026-12-28）：单元格只留源名 + ⓘ，完整口径进悬停提示
-    const srcLogic = esc(seg.source_name || '')
-      + ' <span class="tip-i" data-tip="'
-      + esc((seg.source_name || '') + '｜' + (seg.logic || '') + '（原始单位：' + (seg.source_unit || '元') + '）')
-      + '">ⓘ</span>';
+    // 来源图标化（owner 2026-12-28）：只留短源名 + ⓘ，完整口径/原始单位进悬停或点击提示
+    const srcTip = (seg.source_name || '') + '｜' + (seg.logic || '') + '（原始单位：' + (seg.source_unit || '元') + '）';
+    const srcLogic = '<span style="font-size:.82rem;color:#555;">' + esc(seg.source_name || '')
+      + '</span> <span class="tip-i" data-tip="' + esc(srcTip) + '" onclick="toggleTip(event)">ⓘ</span>';
     tr.style.cursor = 'pointer';
     tr.setAttribute('data-tip', tip);
     tr.title = tip;  // 兜底（不支持 ::after 的环境）
@@ -384,11 +345,10 @@ async function loadFivepart() {
     tr.innerHTML = `
       <td style="text-align:left;color:var(--c-primary,#2d74bb);text-decoration:underline dotted;"
           data-tip="${tip}" title="${tip}" onclick="drillFivepart('${seg.key}')">${i + 1}. ${esc(seg.name)}</td>
-      <td style="text-align:right;cursor:pointer;" data-tip="${tip}" title="${tip}" onclick="drillFivepart('${seg.key}')">${fmtMoney((seg.by_group['新签'] || 0) / 1e4)}</td>
-      <td style="text-align:right;cursor:pointer;" data-tip="${tip}" title="${tip}" onclick="drillFivepart('${seg.key}')">${fmtMoney((seg.by_group['递延'] || 0) / 1e4)}</td>
-      <td style="text-align:right;font-weight:600;cursor:pointer;" data-tip="${tip}" title="${tip}" onclick="drillFivepart('${seg.key}')">${fmtMoney(seg.total / 1e4)}</td>
-      <td style="text-align:center;font-size:.8rem;">${esc(seg.source_unit || '元')}</td>
-      <td style="text-align:left;font-size:.8rem;color:#555;">${srcLogic}${isOnes ? ' <span id="fc-ones-cnt-note"></span>' : ''}</td>`;
+      <td style="text-align:right;cursor:pointer;" title="点击穿透查看同源明细" onclick="drillFivepart('${seg.key}')">${fmtWan(seg.by_group['新签'] || 0)}</td>
+      <td style="text-align:right;cursor:pointer;" title="点击穿透查看同源明细" onclick="drillFivepart('${seg.key}')">${fmtWan(seg.by_group['递延'] || 0)}</td>
+      <td style="text-align:right;font-weight:600;cursor:pointer;" title="点击穿透查看同源明细" onclick="drillFivepart('${seg.key}')">${fmtWan(seg.total)}</td>
+      <td style="text-align:left;">${srcLogic}${isOnes ? ' <span id="fc-ones-cnt-note"></span>' : ''}</td>`;
     tb.appendChild(tr);
   });
   // 第⑥列：确认收入预算合计（tfoot）
@@ -398,11 +358,10 @@ async function loadFivepart() {
   foot.innerHTML = `
     <tr style="background:var(--c-surface-secondary,#f5f7fa);font-weight:bold;">
       <td style="text-align:left;">确认收入预算 = ①+②+③+④+⑤</td>
-      <td style="text-align:right;">${fmtMoney(newSum / 1e4)}</td>
-      <td style="text-align:right;">${fmtMoney(defSum / 1e4)}</td>
-      <td style="text-align:right;">${fmtMoney(d.total / 1e4)}</td>
-      <td></td>
-      <td style="text-align:left;font-size:.8rem;font-weight:normal;">元基准相加后折万元，守恒</td>
+      <td style="text-align:right;">${fmtWan(newSum)}</td>
+      <td style="text-align:right;">${fmtWan(defSum)}</td>
+      <td style="text-align:right;">${fmtWan(d.total)}</td>
+      <td style="text-align:left;font-size:.8rem;font-weight:normal;"><span class="tip-i" data-tip="元基准相加后折万元，守恒：①+②+③+④+⑤＝确认收入预算。" onclick="toggleTip(event)">ⓘ</span></td>
     </tr>`;
   // ⑤ ONES 覆盖条数 + 全量警示（应为 522）
   const cov = document.getElementById('fc-ones-coverage');
@@ -418,35 +377,28 @@ function renderBridge(b) {
   const el = document.getElementById('fc-bridge-body');
   if (!el || !b) { if (el) el.innerHTML = ''; return; }
   const miss = b.missing_deliver_date_count || 0;
+  // 完整计算关系收进问号（悬停/点击）
+  const calcTip =
+    '五段合计＝①+②+③+④+⑤（本年确认口径）。\n'
+    + '＋已签约但未排定确收月的 Pipeline（本年，IN_PIPELINE）＝截止统计当天·本年预计确收总额（全口径）。\n'
+    + '备注（不计入本年，仅列示）：④ 跨年移出 ' + fmtWan(b.memo_cross_year_moved_out) + ' 万元；'
+    + '财报原排次年 ' + fmtWan(b.memo_future_year_scheduled) + ' 万元，其中 ONES 提前调入本年 '
+    + fmtWan(b.memo_early_brought_in) + ' 万元（已计入④，不重复加）。\n'
+    + '② 桥接：全年锁定预算 ' + fmtWan(b.locked_year_total) + ' － 已确收 ' + fmtWan(b.actual_ytd)
+    + ' 万元 → 剩余净预计由②③④⑤承接。';
+  document.getElementById('fc-bridge-tip').setAttribute('data-tip', calcTip);
+  const board = (label, val, hi) => `
+    <div style="flex:1;min-width:180px;padding:10px 12px;border:1px solid var(--c-border,#e7e6e6);border-radius:10px;background:${hi ? 'var(--c-primary-soft,#eef4ff)' : 'var(--c-surface,#fff)'};">
+      <div style="font-size:.78rem;color:var(--c-text-muted,#888);">${label}</div>
+      <div style="font-size:1.25rem;font-weight:700;margin-top:4px;color:${hi ? '#1d4ed8' : 'var(--c-text,#1A1A1A)'};">${val}<span style="font-size:.78rem;font-weight:400;color:var(--c-text-muted,#888);margin-left:4px;">万元</span></div>
+    </div>`;
   el.innerHTML = `
-    <table class="table" style="min-width:760px;margin:0;">
-      <tbody>
-        <tr>
-          <td style="text-align:left;">①+②+③+④+⑤ 五段合计（本年确认口径）</td>
-          <td style="text-align:right;font-weight:600;">${fmtMoney(b.fivepart_total)}</td>
-          <td style="text-align:left;font-size:.8rem;color:#666;">已确收＋本年净预计＋调整＋ONES新增</td>
-        </tr>
-        <tr>
-          <td style="text-align:left;">＋ 已签约未排定 Pipeline（本年）</td>
-          <td style="text-align:right;">${fmtMoney(b.report_pipeline_unsigned)}</td>
-          <td style="text-align:left;font-size:.8rem;color:#666;">IN_PIPELINE，尚未排定确收月</td>
-        </tr>
-        <tr style="background:var(--c-primary-soft,#eef4ff);font-weight:bold;">
-          <td style="text-align:left;">＝ 截止统计当天·本年预计确收总额（全口径）</td>
-          <td style="text-align:right;color:#1d4ed8;">${fmtMoney(b.full_year_forecast_total)}</td>
-          <td></td>
-        </tr>
-        <tr>
-          <td style="text-align:left;" colspan="3" class="text-muted" style="font-size:.8rem;padding-top:8px;">
-            备注（不计入本年，仅列示）：④ 跨年移出 ${fmtMoney(b.memo_cross_year_moved_out)}；
-            财报原排次年 ${fmtMoney(b.memo_future_year_scheduled)}，其中 ONES 提前调入本年
-            <b>${fmtMoney(b.memo_early_brought_in)}</b>（已计入④，不重复加）。
-            ② 桥接：全年锁定预算 ${fmtMoney(b.locked_year_total)} － 已确收 ${fmtMoney(b.actual_ytd)} → 剩余净预计由②③④⑤承接。
-            ${miss > 0 ? `｜ <span style="color:#b91c1c;font-weight:600;">⚠ ${miss} 行 ONES 义务缺「预估交付完成日期」，需补充后方能预估</span>` : ''}
-          </td>
-        </tr>
-      </tbody>
-    </table>`;
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      ${board('五段合计（本年确认口径）', fmtWan(b.fivepart_total), false)}
+      ${board('＋ 已签约未排定 Pipeline（本年）', fmtWan(b.report_pipeline_unsigned), false)}
+      ${board('＝ 全口径预计确收总额', fmtWan(b.full_year_forecast_total), true)}
+    </div>
+    ${miss > 0 ? `<div style="margin-top:8px;font-size:.8rem;color:#b91c1c;font-weight:600;">⚠ ${miss} 行 ONES 义务缺「预估交付完成日期」，需补充后方能预估</div>` : ''}`;
 }
 
 function drillFivepart(key) {
@@ -779,8 +731,8 @@ async function loadLines(page) {
       const mth = it.dyn_month != null ? String(it.dyn_month) + '月' : '';
       // ones_adjust：计入额列展示「原额 → 调整后」对照
       const amtCell = isAdjust
-        ? `${fmtMoney(it.amount_future)} <span class="text-muted">→</span> <b>${fmtMoney(it.dyn_counted)}</b>`
-        : fmtMoney(it.dyn_counted);
+        ? `${fmtYuan(it.amount_future)} <span class="text-muted">→</span> <b>${fmtYuan(it.dyn_counted)}</b>`
+        : fmtYuan(it.dyn_counted);
       // 可读调整原因（由 human_review 标记翻译）
       const reason = isAdjust ? adjustReasonText(it) : supplementReasonText(it.human_review || '');
       return `
@@ -811,8 +763,8 @@ async function loadLines(page) {
       <tr id="detail-${it.obligation_id}" style="display:none;">
         <td></td>
         <td colspan="11" class="text-muted" style="font-size:.85rem;background:rgba(127,127,125,.06);">
-          ${isAdjust ? (`财报原额 ${fmtMoney(it.amount_future)} → 调整后 ${fmtMoney(it.dyn_counted)}；调整标记：${it.human_review || '-'}；${it.contract_no ?? ''} ${it.obligation_id}`)
-            : ((it.human_review ? ('人工标记：' + it.human_review + '；') : '') + (it.basis || '') + '；金额 ' + fmtMoney(it.dyn_counted) + '。')}
+          ${isAdjust ? (`财报原额 ${fmtYuan(it.amount_future)} 元 → 调整后 ${fmtYuan(it.dyn_counted)} 元；调整标记：${it.human_review || '-'}；${it.contract_no ?? ''} ${it.obligation_id}`)
+            : ((it.human_review ? ('人工标记：' + it.human_review + '；') : '') + (it.basis || '') + '；金额 ' + fmtYuan(it.dyn_counted) + ' 元。')}
         </td>
       </tr>`;
     }).join('');
