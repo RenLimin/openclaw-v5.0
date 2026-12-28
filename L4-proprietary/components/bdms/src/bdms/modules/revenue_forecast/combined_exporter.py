@@ -114,7 +114,7 @@ class CombinedBudgetExporter:
         rows_all = self._repo.all_lines_for_fivepart(period)
         segs = aggregate_fivepart(rows_all)
         p_row = self._repo.get_period(period)
-        # ①②③ 统一财报校准（金额元）：①缩放 / ②净额(剩余义务法) / ③叠加财报AR终止消失
+        # ①②③ 统一财报校准（金额元）：①AD列权威分组 / ②净额(剩余义务法) / ③叠加财报AR终止消失
         apply_financial_calibration(
             self._repo.conn, segs, period,
             actual_ytd=p_row.get("actual_ytd") if p_row else None,

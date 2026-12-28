@@ -343,7 +343,7 @@ class ForecastService:
             excluded_keys = repo.active_excluded_keys(period)
             segs = aggregate_fivepart(rows, excluded_keys=excluded_keys)
             period_row = repo.get_period(period)
-            # ①②③ 财报权威校准（①缩放 / ②净额剩余义务法 / ③叠加财报AR终止消失），金额元
+            # ①②③ 财报权威校准（①AD列权威分组 / ②净额剩余义务法 / ③叠加财报AR终止消失），金额元
             apply_financial_calibration(
                 repo.conn, segs, period,
                 actual_ytd=period_row.get("actual_ytd") if period_row else None,
