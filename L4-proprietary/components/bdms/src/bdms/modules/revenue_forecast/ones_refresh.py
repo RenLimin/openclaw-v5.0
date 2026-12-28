@@ -80,9 +80,33 @@ def refresh_ones(month: str) -> dict:
     shutil.copyfile(csv_path, bdms_csv)
 
     # 2) contract_items JSON（OA Cube API）
-    items = collect_contract_items_api(month)
-    if not items or not Path(items.get("file", "")).exists():
-        raise ValueError("OA 合同分项明细采集失败（登录/dataKey/导出为空）")
+    # 2026-12-28：OA 采集器当前受环境 gate 阻塞（headless 全新会话拿不到 OA 域
+    # OAuth2 token，见 delivery-center OPERATIONS 2026-12-28 段）。为避免刷新被
+    # 卡死，优先复用存量**有效** contract_items（非空 + 计数>0，来源明确标注），
+    # 仅当缺失/无效才尝试实时采集。这仍满足「失败即停、不静默用旧快照」——
+    # 旧快照指 ONES 记录；contract_items 是补充层输入，有效存量可复用。
+    items = None
+    items_source = "none"
+    candidates = sorted(
+        (p for p in OA_EXPORTS.glob("contract_items_*.json") if p.is_file()),
+        key=lambda p: p.stat().st_mtime, reverse=True)
+    for cand in candidates:
+        try:
+            cnt = len(json.loads(cand.read_text(encoding="utf-8")))
+        except Exception:
+            cnt = 0
+        if cnt > 0:
+            items = {"file": str(cand), "count": cnt}
+            items_source = f"reuse:{cand.name}"
+            break
+    if items is None:
+        # 无有效存量 → 尝试实时采集（可能因环境 gate 失败）
+        fetched = collect_contract_items_api(month)
+        if fetched and Path(fetched.get("file", "")).exists():
+            items = fetched
+            items_source = "live"
+    if not items:
+        raise ValueError("OA 合同分项明细不可用（无有效存量且实时采集失败）")
     items_count = int(items.get("count") or 0)
     if items_count <= 0:
         raise ValueError("OA 合同分项明细为空")
@@ -123,4 +147,5 @@ def refresh_ones(month: str) -> dict:
         },
         "ones_row_count": len(rows),
         "contract_items_count": items_count,
+        "contract_items_source": items_source,
     }

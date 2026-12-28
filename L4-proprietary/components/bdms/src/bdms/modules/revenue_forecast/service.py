@@ -721,6 +721,7 @@ class ForecastService:
             "ones_fetched_at": fetch_meta["ones_fetched_at"],
             "ones_row_count": fetch_meta["ones_row_count"],
             "contract_items_count": fetch_meta["contract_items_count"],
+            "contract_items_source": fetch_meta.get("contract_items_source", "unknown"),
             "ones_source_files": fetch_meta["ones_source_files"],
             "supplement_count": sup_stats["inserted"],
             "supplement_due_total": sup_stats["supplement_due_total"],

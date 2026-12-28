@@ -529,6 +529,14 @@ class ForecastRepository:
                 getattr(l, "confidence", ""), getattr(l, "basis", ""),
                 getattr(l, "human_review", None),
             ))
+        # 2026-12-28 修复：records 内部按 (obligation_id, dyn_month) 去重，
+        # 防止同一义务同一月出现多行时撞 UNIQUE(period,source,obligation_id,dyn_month)
+        # （source 隔离重写语义下，后出现者覆盖先出现者）。
+        seen: dict[tuple, tuple] = {}
+        for rec in records:
+            seen[(rec[1], rec[22])] = rec  # obligation_id, dyn_month
+        records = list(seen.values())
+
         conn = self._conn
         with conn:
             cur = conn.execute(
