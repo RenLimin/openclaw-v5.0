@@ -873,3 +873,43 @@ tracked-but-ignored / 伪 UTC。safe_commit 预检已从「手抄 secret+validat
   导出原始文件名带前缀，需 cp 成 bdms 识别的 `~/.openclaw/data/ones_exports/签约项目统计_YYYYMMDD.csv`。
 - Never 把"我没看到现成入口"等同于"做不到、需要人"；喊 owner 手动操作前，必须能说出已穷尽哪些资产、各自为何不可用。
 <!-- observed: 2026-12-27 | status: active -->
+
+### 拍脑袋红线：先查系统资产再下结论（事故 2026-12-28，OA 通道误判）
+
+- 现象：§3 真实验证时 OA contract_items 通道失败，未查已建成资产就下「环境态、留重试口子」结论；
+  owner 二次批评「你自己实现过无数次的功能，且已经完整建设完成的资产，你现在和我说有风险？你是咋判断的」。
+- 根因：① 遇到能力性问题第一反应是自造临时探针瞎试（4 条路），而不是先查 registry/capability 资产清单
+  与已建成启动器；② 把「headless 新建 context 建不起 SSO」误当「通道不可用」，实际是绕开了持久 profile 通道
+  （oa-live + CDP 9333 + BrowserBatch 批处理）；③「风控风险」属无证据拍脑袋，未引用任何实际触发记录。
+- Always 任何「能力不可用/失败/需人工」结论前，必须先穷尽系统已建成资产：
+  1. `capability_registry.py --query <关键词>`（browser-isolated-chrome / browser-automation / delivery-center）；
+  2. `L2-infra/components/browser-automation/scripts/ensure_chrome.py`（幂等拉起 oa-live profile + CDP 9333）
+     与 `browser_session.py`（BrowserBatch 批处理会话：引用计数+单飞+持久登录态）；
+  3. 持久 profile `~/.openclaw/data/chrome-profiles/oa-live`（登录态持久化，绝不新建临时 context 绕开它）；
+  4. 对应 collector 的**批处理/真实 Chrome 通道**（collect_months_batch / collect_contract_ledger_chrome），
+     不止看 headless 简化入口；
+  5. memory/ 与 docs/ 里该资产的验证记录（谁、何时、怎么成功的）。
+- Never 在未查资产清单与启动器前，把「通道不可用」定性为环境态/缺陷/需要 owner 手动操作。
+- 上报「能力故障」必须附「已查资产清单 + 各自状态」证据，否则视为拍脑袋。
+<!-- observed: 2026-12-28 | status: active -->
+
+### 复用资产红线：动手前必须查证已建成资产/历史记录/文档（事故 2026-12-28 二次）
+
+- 现象：§3 OA 通道失败后，未查 memory/2026-12-25.md（当天成功链路记录就在那里）与
+  OPERATIONS-v1.0.md，而是自造 5+ 个临时探针手搓登录，反复试 Cube API（12-22 已失效路径），
+  高频刷二步验证码。owner 二次质问「已有的资产无法复用嘛？我怎么感觉每次都是在重新创建或者
+  测试这个已有资产一样」「你应该足够聪明知道这些事情」。
+- 根因：① 遇到失败第一反应是"自己打通"，而不是"查当天的成功记录/文档/资产清单"；
+  ② memory/2026-12-25.md 白纸黑字写了成功链路（launch_persistent_context → IAM 一次验证 →
+  点 OA 卡片跨域 SSO → goto cube 233 → 点查询 → 点导出 → 浏览器下载）和失效路径
+  （12-22 起 Cube API 直连报「登录信息超时/dataKey is null」），我却把失效路径当主通道；
+  ③ 没有把"查证已有资产"当作第一步，而是当作最后一步（失败后才查）。
+- Always 任何"已有能力/通道/采集"相关任务，**动手前第一步**必须：
+  1. `memory/<相关日期>.md` + `memory/.dreams/session-corpus/` 查最近成功记录（谁、何时、怎么成功的）；
+  2. 组件目录的 `OPERATIONS/VERIFICATION/README` 文档查权威用法与已知失效路径；
+  3. `capability_registry.py --query` / `01-asset-inventory.md` 查登记资产与启动器；
+  4. 确认后再选通道；若确实无现成资产，才能新建并先写设计（先设计后开发）。
+- Never 在未查证 memory/文档/资产清单前，自造探针或假设"通道失效"。
+- Never 复用已知失效路径（如 12-22 后 Cube API 直连）当主通道；查文档确认当前可用路径。
+- 判断标准：一次任务内出现第二个自造探针，即触发自查——停下来查 memory/文档，而不是继续试。
+<!-- observed: 2026-12-28 | status: active -->
