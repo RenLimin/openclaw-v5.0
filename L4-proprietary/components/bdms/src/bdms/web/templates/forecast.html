@@ -8,6 +8,17 @@
   <div class="text-muted" style="margin-top:4px;">上传财报生成双口径（锁定预算 / 动态预估）确认收入预估，支持账期切换、月度分布与履约明细；ONES 补充确收（当前 ONES 系统数据）自动并入「合并口径」</div>
 </div>
 
+{# 页内 Tab：预测总览（默认）｜穿透明细（独立 Tab，避免页面整体过长）。结构遵循 web-common tabs.js 约定 #}
+<div class="tabs" data-tabs id="fc-tabs">
+  <div class="tabs-nav" role="tablist">
+    <button type="button" class="tabs-tab active" role="tab" data-tab="fc-overview"
+            aria-selected="true" tabindex="0">预测总览</button>
+    <button type="button" class="tabs-tab" role="tab" data-tab="fc-drill"
+            aria-selected="false" tabindex="-1">🔍 穿透明细</button>
+  </div>
+  <div class="tabs-panels">
+    <div class="tabs-panel active" role="tabpanel" data-panel="fc-overview">
+
 <!-- 1. 预测状态 + 账期切换（owner 2026-12-24：移除财报上传，仅留预测/重新预测） -->
 <div class="card">
   <div class="card-title">确认收入预估</div>
@@ -178,10 +189,16 @@
     <button class="btn btn-primary btn-sm" onclick="aiChatSend()">发送</button>
   </div>
 </div>
+    </div>{# /tabs-panel fc-overview #}
+
+    <div class="tabs-panel" role="tabpanel" data-panel="fc-drill" hidden>
+      <div class="text-muted" style="margin:2px 0 10px;font-size:.86rem;">
+        点击「预测总览」中任一段金额或 Pipeline 卡片，明细会在此 Tab 内打开（合同级）。
+      </div>
 
 
-<!-- 穿透明细：页底统一明细区（2026-12-28 owner：所有穿透明细渲染到页底，不再弹窗） -->
-<div class="card" id="fc-dock-card" style="display:none;border-color:var(--c-primary,#2d74bb);scroll-margin-top:80px;">
+<!-- 穿透明细：独立 Tab 内明细区（2026-12-28 owner：所有穿透明细收进「穿透明细」Tab，不弹窗、不拉长主页面） -->
+<div class="card" id="fc-dock-card" style="border-color:var(--c-primary,#2d74bb);">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
     <div class="card-title" style="margin:0;" id="fc-dock-title">穿透明细</div>
     <button class="btn btn-sm" onclick="closeDrillDock()"
@@ -189,6 +206,9 @@
   </div>
   <div id="fc-dock-body" style="margin-top:10px;overflow-x:auto;"></div>
 </div>
+    </div>{# /tabs-panel fc-drill #}
+  </div>{# /tabs-panels #}
+</div>{# /tabs fc-tabs #}
 
 {% endblock %}
 
@@ -550,10 +570,8 @@ const _esc = v => String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/"/g,
 function openPipelineDrill() {
   pipePage = 1; pipeKw = "";
   document.getElementById("fc-dock-title").textContent = "＋ 已签约未排定 Pipeline · 合同级明细（人工排月/审核）";
-  const card = document.getElementById("fc-dock-card");
-  card.style.display = "";
+  activateDrillTab();
   loadPipelineRows();
-  card.scrollIntoView({behavior: "smooth", block: "start"});
 }
 async function loadPipelineRows() {
   const body = document.getElementById("fc-dock-body");
@@ -684,18 +702,33 @@ async function saveVerdict(btn, oid) {
   finally { btn.disabled = false; }
 }
 
-// 统一穿透明细容器：渲染到页面底部 dock（2026-12-28 owner：不再弹窗）
+// 切到「穿透明细」Tab（owner 2026-12-28：明细收进独立 Tab，主页面不被拉长）
+function activateDrillTab() {
+  const root = document.getElementById('fc-tabs');
+  if (!root) return;
+  const tab = root.querySelector('[data-tab="fc-drill"]');
+  if (tab) {
+    if (root.__tabs && typeof root.__tabs.activate === 'function') root.__tabs.activate('fc-drill');
+    else tab.click();
+  }
+}
+
+// 统一穿透明细容器：渲染到「穿透明细」Tab（2026-12-28 owner：独立 Tab，不弹窗、不拉长主页面）
 function renderDrillDock(title, bodyHtml) {
-  const card = document.getElementById('fc-dock-card');
   document.getElementById('fc-dock-title').innerHTML = title;
   document.getElementById('fc-dock-body').innerHTML = bodyHtml;
-  card.style.display = '';
-  card.scrollIntoView({behavior: 'smooth', block: 'start'});
+  activateDrillTab();
 }
 function closeDrillDock() {
-  const card = document.getElementById('fc-dock-card');
-  card.style.display = 'none';
   document.getElementById('fc-dock-body').innerHTML = '';
+  const root = document.getElementById('fc-tabs');
+  if (root) {
+    const tab = root.querySelector('[data-tab="fc-overview"]');
+    if (tab) {
+      if (root.__tabs && typeof root.__tabs.activate === 'function') root.__tabs.activate('fc-overview');
+      else tab.click();
+    }
+  }
 }
 function showExpectDrill(title, bodyHtml, d) {
   renderDrillDock(title, bodyHtml);
