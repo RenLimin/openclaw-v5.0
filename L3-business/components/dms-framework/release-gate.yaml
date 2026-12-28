@@ -1,0 +1,14 @@
+# DMS 框架 发布门禁契约（声明式，被 L2 release_gate.py 通用引擎消费）
+# 设计：L2-infra/components/config/DESIGN-UI-GOVERNANCE-v1.0.md（D3 存量补扫）
+# 状态：L0-only（2026-12-28 补登记）。无常驻服务/无 health 探针，故只做纯静态 L0：
+#       模板内联 JS 语法 + 前端 fetch↔后端路由对账；L1/L2 待接入常驻后补。
+service: dms-framework-web
+base_url: http://127.0.0.1:8000
+
+template_dirs:
+  - templates
+route_check:
+  app_module: dms_api
+  src: .
+cache:
+  html: no-store

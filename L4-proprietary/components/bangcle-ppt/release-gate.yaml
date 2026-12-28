@@ -1,0 +1,13 @@
+# Bangcle PPT 模板系统 发布门禁契约（声明式，被 L2 release_gate.py 通用引擎消费）
+# 设计：L2-infra/components/config/DESIGN-UI-GOVERNANCE-v1.0.md（D3 存量补扫）
+# 状态：L0-only（2026-12-28 补登记）。无常驻服务/无 health 探针，故只做纯静态 L0。
+service: bangcle-ppt-web
+base_url: http://127.0.0.1:8082
+
+template_dirs:
+  - src/bangcle_ppt/web/templates
+route_check:
+  app_module: bangcle_ppt.web.main
+  src: src
+cache:
+  html: no-store

@@ -486,6 +486,7 @@ capabilities:
     interfaces: [web, fastapi, uvicorn, common]
     entry:
       - "python3 -m uvicorn bdms.web.main:app --host 127.0.0.1 --port 8000"
+    release_gate_exempt: "纯 Web 组件库/基座（macros+static/js+css），无自有生产 app/路由（examples/templates 为文档演示，examples/demo_app.py 仅示例）；契约由使用方（bdms 等 5 组件）承担，不重复登记。"
     supersedes: []
 
   - id: workspace-temp-cleanup
@@ -604,6 +605,7 @@ capabilities:
     entry:
       - "python3 L3-business/components/dms-framework/dms.py --help"
       - "python3 L3-business/components/dms-framework/dms.py webui start"
+    release_gate: L3-business/components/dms-framework/release-gate.yaml
     supersedes: []
 
   - id: finance-engine
@@ -617,6 +619,7 @@ capabilities:
     entry:
       - "python3 -c \"from finance_engine import *; print('OK')\""
     notes: "AccountingEngine/LoanEngine/InsuranceEngine"
+    release_gate_exempt: "Web 层当前损坏（2026-12-28 门禁补扫实证）：web/__init__.py 与 run_web.py 均 import finance_engine.core.web.main，但 core/ 下无 web/ 模块 → 任何 web 启动直接 ModuleNotFoundError；契约无法覆盖坏 Web 层。核心引擎（fin001-006）正常，待修 Web 层后补 L0 契约。"
     supersedes: []
 
   - id: health-engine
@@ -691,6 +694,7 @@ capabilities:
       - "node L4-proprietary/components/bangcle-ppt/pptx-automizer/build_final.cjs"
       - "L4-proprietary/skills/bangcle-ppt/SKILL.md"
     notes: "品牌 VI 规范；字体必须用目标机已安装字体（微软雅黑/宋体）"
+    release_gate: L4-proprietary/components/bangcle-ppt/release-gate.yaml
     supersedes: []
 
   - id: bdms
