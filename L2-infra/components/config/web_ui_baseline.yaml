@@ -1,0 +1,14 @@
+# 存量前端技术债基线（DESIGN-UI-GOVERNANCE-v1.0 D3）。
+# 仅豁免精确签名；新增违规签名不在此列即被静态门阻断。
+# 重生成本：清债后 python3 web_ui_convention_check.py --mode all --update-baseline
+exempt_signatures:
+- 0f0e2a1d674d
+- 30d75a4eecb2
+- 33c25da34131
+- 9d3a405c0b9f
+- a6bf63350687
+- b668f36d2fa0
+- d5e8029a71dd
+- e7b764486e9f
+- f1013ce4022d
+- fee5cbf191c3

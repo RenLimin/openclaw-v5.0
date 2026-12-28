@@ -501,7 +501,7 @@ function drillFivepart(key) {
         // stale（条件已变待重核）行已由后端置顶；顶部给醒目计数横幅
         const staleN = (d.rows||[]).filter(x => x.v_status === 'stale').length;
         const staleBanner = staleN
-          ? '<div style="margin-bottom:8px;padding:6px 10px;background:#fef2f2;border:1px solid #fecaca;'
+          ? '<div style="margin-bottom:8px;padding:6px 10px;background:var(--c-danger-soft,#fde8ea);border:1px solid #fecaca;'
             + 'border-radius:6px;color:#b91c1c;font-weight:600;font-size:.86rem;">⚠ 有 '
             + staleN + ' 条人工剔除裁决因底层条件变化已失效（已置顶标红），请逐条重核后重新保存。</div>' : '';
         let html = staleBanner + '<div style="margin-bottom:8px;font-size:.86rem;">净效应 <b style="color:#b91c1c;">'
@@ -526,7 +526,7 @@ function drillFivepart(key) {
           // stale：条件已变待重核 → 标红置顶提示
           const staleTip = vs === 'stale' ? '<span style="color:#b91c1c;font-weight:700;">（条件已变，待重核）</span>'
             : (vs === 'active' ? '<span style="color:#047857;">✓</span>' : '');
-          const rowBg = vs === 'stale' ? ' style="background:#fef2f2;"' : '';
+          const rowBg = vs === 'stale' ? ' style="background:var(--c-danger-soft,#fde8ea);"' : '';
           const sel = '<select class="form-select form-select-sm" style="width:130px;" data-oid="'+x.obligation_id+'">'
             + VERDICTS.map(o => '<option value="'+o+'"'+(o===v?' selected':'')+'>'+o+'</option>').join('') + '</select>';
           const rdate = x.v_review_date || '';

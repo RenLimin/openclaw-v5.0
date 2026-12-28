@@ -46,6 +46,7 @@ VERSION_CONSISTENCY = CONFIG_DIR / "version_consistency_check.py"
 CHANGE_MANAGEMENT = CONFIG_DIR / "change_management_check.py"
 SHARED_LOCK = CONFIG_DIR / "shared_file_lock.py"
 RELEASE_GATE = CONFIG_DIR / "release_gate.py"
+UI_CONVENTION = CONFIG_DIR / "web_ui_convention_check.py"
 
 
 def sh(args: list[str]) -> subprocess.CompletedProcess:
@@ -279,6 +280,21 @@ def main(argv: list[str] | None = None) -> int:
         g.add("Release Gate L0", ok, d if ok else "❌ " + d)
     else:
         g.add("Release Gate L0", True, "（非本机提交通道或脚本缺失，跳过）")
+
+    # 15. 前端规范静态门（2026-12-28 DESIGN-UI-GOVERNANCE-v1.0 D2）：
+    #     R1 禁手写遮罩弹窗 / R2 禁表面硬编码色 / R3 禁未定义 CSS 变量。纯静态，
+    #     三模式 + CI 都可跑（无需服务/浏览器）；存量命中走 web_ui_baseline.yaml 基线，
+    #     基线外的新增违规 exit=1 阻断。根治"前端铁律只在 SKILL/ADR 文字里、靠 owner 发现"。
+    if UI_CONVENTION.exists():
+        uc = [sys.executable, str(UI_CONVENTION), "--mode", args.mode]
+        if args.mode == "paths":
+            uc += ["--paths-file", args.paths_file]
+        elif args.mode == "range":
+            uc += ["--base", args.base, "--head", args.head]
+        ok, d = g.run("前端规范静态门", uc)
+        g.add("前端规范静态门", ok, d if ok else "❌ " + d)
+    else:
+        g.add("前端规范静态门", False, _missing_msg(UI_CONVENTION))
 
     return g.summary()
 
