@@ -647,16 +647,41 @@ def cmd_validate(args, reg: Registry) -> int:
 
 # ── 资产生命周期闭环：设计 → 验收 文档门禁（业界 DoD / ADR Guard / OWASP shift-left）──
 
+def _git_tracked_under(asset_dir: Path) -> set[str] | None:
+    """返回该资产目录下【git 已跟踪】文件的仓库相对路径集合。
+
+    根治事故 2026-12-28（DESIGN-UI-GOVERNANCE-v1.0 机制洞 A）：
+    设计文档存在性此前用 os.walk 读工作树，未入库文件也让"生命周期·设计"门变绿
+    （五段 UI 设计 v3.0/v3.3 生成后长期未跟踪，门却判 bdms 有设计）。门禁只认
+    已入库的设计——写在工作树不提交的设计对 CI / 其他会话 / 审计不可见，不算数。
+
+    git 不可用（仓库外调用）时返回 None，调用方回退到磁盘判定（不因工具缺失误杀）。
+    """
+    try:
+        r = subprocess.run(
+            ["git", "-C", str(REPO_ROOT), "ls-files",
+                str(asset_dir.relative_to(REPO_ROOT))],
+            capture_output=True, text=True, timeout=30)
+        if r.returncode != 0:
+            return None
+        return set(r.stdout.splitlines())
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        return None
+
+
 def _asset_docs(asset_dir: Path) -> dict:
     """检查单个资产目录的设计/验收文档（递归 docs/ 子目录，排除缓存）。
 
     仓库惯例：部分资产把文档放在根级，部分放在 docs/ 子目录；
     只扫根级会把 docs/ 下的 DESIGN/PRD/VERIFICATION 误判为缺失。
+
+    只统计 git 已跟踪文件（2026-12-28）：未 `git add` 的设计文档不得让设计门变绿。
     """
     design: list[str] = []
     verify: list[str] = []
     if not asset_dir.is_dir():
         return {"design": design, "verify": verify}
+    tracked = _git_tracked_under(asset_dir)
     for dirpath, dirnames, filenames in os.walk(asset_dir):
         depth = len(Path(dirpath).relative_to(asset_dir).parts)
         if depth > 2:
@@ -666,6 +691,14 @@ def _asset_docs(asset_dir: Path) -> dict:
         for fn in filenames:
             n = fn.upper()
             rel = f"{Path(dirpath).relative_to(asset_dir)}/{fn}"
+            # git 跟踪判定：能算出仓库相对路径且 tracked 集合存在时，未跟踪文件直接跳过。
+            if tracked is not None:
+                try:
+                    repo_rel = str((Path(dirpath) / fn).relative_to(REPO_ROOT))
+                except ValueError:
+                    continue
+                if repo_rel not in tracked:
+                    continue
             if re.match(r"^(DESIGN|PRD|SKILL)", n):
                 design.append(rel)
             elif n.startswith("VERIFICATION"):
