@@ -98,7 +98,8 @@
         "max_attempts": 2,
         "label": "重启 BDMS（launchd com.bdms.server；旧 pkill+nohup 方案已废弃——那会绕过 launchd 产生孤儿进程）"
       },
-      "dependencies": []
+      "dependencies": [],
+      "release_gate": "L4-proprietary/components/bdms/release-gate.yaml"
     },
     "llama-cpp-embedding": {
       "name": "Llama-cpp Embedding 服务",

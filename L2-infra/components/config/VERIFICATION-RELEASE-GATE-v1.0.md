@@ -15,6 +15,7 @@
 | 门禁集成 | `asset_gate.py` 第 14 门 | pre-commit/safe_commit 强制 L0 |
 | registry 义务 | `registry.yaml` bdms 声明 `release_gate:`；`--validate` 校验引用存在 | |
 | 操作铁律 | `docs/architecture/RUN-RULES-agent-operation-v2.1.md` §B5 | 宣称可审核须附 PASS 证据 |
+| 健康巡检并入 | `system-health-check/scripts/service_health_check.py` + `services.json` | 第④道：Gate 状态并入巡检，FAIL 显红（服务降级），未声明 n/a |
 
 ## 二、设计 DoD 逐条对账
 
@@ -25,6 +26,7 @@
 | 3 | pre-commit 强制 L0 且能阻断 | ✅ | 坏 JS → 退出码 1；正常 → 0；asset_gate 第 14 门实测 |
 | 4 | 无 PASS 证据无法合规宣称可审核 | ✅ | RUN-RULES §B5 铁律 |
 | 5 | 文档与 registry 对齐 | ✅ | 本文件 + registry `--validate` 通过 |
+| 6 | Gate 状态并入健康巡检，过期/失败显红（第④道） | ✅ | 巡检实跑：注入 404 → Gate FAIL 服务降级显红；还原 → PASS 恢复 healthy（2026-12-28 09:03 实测） |
 
 ## 三、故障注入双向验证（核心证据）
 

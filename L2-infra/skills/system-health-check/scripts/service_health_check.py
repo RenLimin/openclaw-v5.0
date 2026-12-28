@@ -40,6 +40,8 @@ from urllib.error import URLError, HTTPError
 # ─── 常量 ───
 
 DEFAULT_CONFIG = Path(__file__).resolve().parent.parent / "config" / "services.json"
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent.parent.parent  # workspace 根
+RELEASE_GATE = REPO_ROOT / "L2-infra" / "components" / "config" / "release_gate.py"
 TZ = timezone(timedelta(hours=8))
 
 # 修复冷却记录：{service_name: last_fix_timestamp}
@@ -148,6 +150,35 @@ class ServiceChecker:
         start_time = time.time()
         all_pass = True
         l1_pass = True
+
+        # Release Gate 状态（2026-12-28 DESIGN-RELEASE-GATE-v1.0 第④道强制）：
+        # services.json 里服务声明 release_gate: <契约相对路径> 即每次巡检跑一次 L0+L1；
+        # 未声明显式 n/a（增量接入，不阻塞存量）；FAIL 或引擎缺失均计入 failed。
+        gate = svc_cfg.get("release_gate", "")
+        if gate and RELEASE_GATE.exists():
+            gpath = REPO_ROOT / gate
+            if gpath.exists():
+                code, out, err, _ = run_cmd(
+                    [sys.executable, str(RELEASE_GATE), "--contract", str(gpath), "--fast"],
+                    timeout=120, shell=False)
+                ok = code == 0 and "RELEASE GATE: PASS" in out
+                svc_result["release_gate"] = {
+                    "status": "pass" if ok else "fail",
+                    "label": "Release Gate L0+L1",
+                    "detail": "RELEASE GATE: PASS" if ok
+                              else (out.strip().splitlines()[-1] if out.strip() else err.strip()[:200]),
+                    "checked_at": datetime.now(TZ).isoformat(timespec="seconds"),
+                }
+                if not ok:
+                    all_pass = False
+            else:
+                svc_result["release_gate"] = {
+                    "status": "fail", "label": "Release Gate",
+                    "detail": f"契约路径不存在: {gate}"}
+                all_pass = False
+        else:
+            svc_result["release_gate"] = {
+                "status": "n/a", "label": "Release Gate", "detail": "未声明 release_gate 契约（增量接入）"}
 
         for check_id, check_cfg in svc_cfg["checks"].items():
             # L1 only 模式跳过 L2
@@ -400,6 +431,15 @@ def print_human(report, brief=False):
         fix_tag = " [已修复]" if svc.get("fixed") else ""
         print(f"{status_icon} {svc['name']} ({svc_id}){fix_tag}")
         print(f"   优先级: {svc['priority']} | 分类: {svc['category']} | 耗时: {svc['total_duration_ms']}ms")
+
+        # Release Gate 状态（第④道强制：最近一次 Gate PASS/FAIL + 时刻，可见化）
+        rg = svc.get("release_gate")
+        if rg:
+            rg_icon = {"pass": "  ├─ ✅", "fail": "  ├─ ❌"}.get(rg.get("status"), "  ├─ ⏭️ ")
+            rg_tag = f" ({rg.get('checked_at', '')})" if rg.get("checked_at") else ""
+            print(f"{rg_icon} {rg.get('label', 'Release Gate')}{rg_tag} — {rg.get('detail', '')}")
+        elif "release_gate" in svc:
+            print(f"  ├─ ⏭️  Release Gate — {svc['release_gate'].get('detail', '未声明')}")
 
         for check_id, check in svc["checks"].items():
             icon = {"pass": "  ├─ ✅", "fail": "  ├─ ❌", "skip": "  ├─ ⏭️ "}.get(check["status"], "  ├─ ?")
