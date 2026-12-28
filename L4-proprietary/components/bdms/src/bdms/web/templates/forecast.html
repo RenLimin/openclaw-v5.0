@@ -57,12 +57,13 @@
     单位：万元（保留 2 位小数）；金额基准为元，归一后折万元。
     <span id="fc-unit-tip" class="tip-i" data-tip="确认收入预算＝①+②+③+④+⑤。各段源系统原始单位：① 财报·汇总sheet＝万元；②③④⑤＝元；表内已按元归一后折万元（2 位小数）展示。" onclick="toggleTip(event)">ⓘ</span>
     <span id="fc-ones-coverage" style="font-weight:600;"></span>
+    <span style="margin-left:8px;color:var(--c-primary,#2d74bb);font-weight:600;">💡 点击任一段金额或下方 Pipeline 卡片，可在<b>页面底部</b>查看合同级穿透明细</span>
   </div>
   <div style="overflow-x:auto;margin-top:10px;">
     <table class="table" style="min-width:920px;">
       <thead>
         <tr>
-          <th style="text-align:left;" data-tip="点击任一段：弹同源明细窗（正式 Modal 组件）">段（悬停看口径，点击穿透）</th>
+          <th style="text-align:left;">段</th>
           <th style="text-align:right;">新签(万元)</th>
           <th style="text-align:right;">递延(万元)</th>
           <th style="text-align:right;">合计(万元)</th>
@@ -81,30 +82,6 @@
       <span id="fc-bridge-tip" class="tip-i" onclick="toggleTip(event)">ⓘ</span>
     </div>
     <div id="fc-bridge-body" style="margin-top:10px;"></div>
-  </div>
-</div>
-
-<!-- 五段穿透明细：正式 Modal 组件（复用 web-common modal.js，替代手写原生弹窗） -->
-<div class="modal-overlay" id="fc-drill-modal" style="display:none;" data-modal>
-  <div class="modal-content" style="width:1000px;max-width:94vw;max-height:86vh;display:flex;flex-direction:column;">
-    <div class="modal-header" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
-      <h3 id="fc-drill-title" style="margin:0;font-size:1rem;font-weight:600;"></h3>
-      <button onclick="closeModal('fc-drill-modal')" data-modal-close
-              style="background:none;border:none;font-size:1.25rem;cursor:pointer;color:var(--c-text-muted,#888);line-height:1;">×</button>
-    </div>
-    <div class="modal-body" id="fc-drill-body" style="overflow:auto;"></div>
-  </div>
-</div>
-
-<!-- Pipeline 人工排月/审核：合同级明细 Modal（复用 web-common modal.js） -->
-<div class="modal-overlay" id="fc-pipeline-modal" style="display:none;" data-modal>
-  <div class="modal-content" style="width:1180px;max-width:96vw;max-height:88vh;display:flex;flex-direction:column;">
-    <div class="modal-header" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
-      <h3 id="fc-pipeline-title" style="margin:0;font-size:1rem;font-weight:600;"></h3>
-      <button onclick="closeModal('fc-pipeline-modal')" data-modal-close
-              style="background:none;border:none;font-size:1.25rem;cursor:pointer;color:var(--c-text-muted,#888);line-height:1;">×</button>
-    </div>
-    <div class="modal-body" id="fc-pipeline-body" style="overflow:auto;"></div>
   </div>
 </div>
 
@@ -200,6 +177,17 @@
            onkeydown="if(event.key==='Enter')aiChatSend()">
     <button class="btn btn-primary btn-sm" onclick="aiChatSend()">发送</button>
   </div>
+</div>
+
+
+<!-- 穿透明细：页底统一明细区（2026-12-28 owner：所有穿透明细渲染到页底，不再弹窗） -->
+<div class="card" id="fc-dock-card" style="display:none;border-color:var(--c-primary,#2d74bb);scroll-margin-top:80px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+    <div class="card-title" style="margin:0;" id="fc-dock-title">穿透明细</div>
+    <button class="btn btn-sm" onclick="closeDrillDock()"
+            style="background:none;border:1px solid var(--c-border,#e7e6e6);border-radius:6px;cursor:pointer;color:var(--c-text-muted,#888);">收起 ✕</button>
+  </div>
+  <div id="fc-dock-body" style="margin-top:10px;overflow-x:auto;"></div>
 </div>
 
 {% endblock %}
@@ -343,7 +331,6 @@ async function loadFivepart() {
   const tb = document.getElementById('fc-fivepart-body');
   tb.innerHTML = '';
   d.segments.forEach((seg, i) => {
-    const tip = FIVEPART_TIP[seg.key] || '点击穿透查看同源明细';
     const isOnes = seg.key === 'ones';
     const tr = document.createElement('tr');
     // 来源图标化（owner 2026-12-28）：只留短源名 + ⓘ，完整口径/原始单位进悬停或点击提示
@@ -351,15 +338,13 @@ async function loadFivepart() {
     const srcLogic = '<span style="font-size:.82rem;color:#555;">' + esc(seg.source_name || '')
       + '</span> <span class="tip-i" data-tip="' + esc(srcTip) + '" onclick="toggleTip(event)">ⓘ</span>';
     tr.style.cursor = 'pointer';
-    tr.setAttribute('data-tip', tip);
-    tr.title = tip;  // 兜底（不支持 ::after 的环境）
     tr.onclick = () => drillFivepart(seg.key);
     tr.innerHTML = `
-      <td style="text-align:left;color:var(--c-primary,#2d74bb);text-decoration:underline dotted;"
-          data-tip="${tip}" title="${tip}" onclick="drillFivepart('${seg.key}')">${i + 1}. ${esc(seg.name)}</td>
-      <td style="text-align:right;cursor:pointer;" title="点击穿透查看同源明细" onclick="drillFivepart('${seg.key}')">${fmtWan(seg.by_group['新签'] || 0)}</td>
-      <td style="text-align:right;cursor:pointer;" title="点击穿透查看同源明细" onclick="drillFivepart('${seg.key}')">${fmtWan(seg.by_group['递延'] || 0)}</td>
-      <td style="text-align:right;font-weight:600;cursor:pointer;" title="点击穿透查看同源明细" onclick="drillFivepart('${seg.key}')">${fmtWan(seg.total)}</td>
+      <td style="text-align:left;color:var(--c-primary,#2d74bb);text-decoration:underline dotted;cursor:pointer;"
+          onclick="drillFivepart('${seg.key}')">${i + 1}. ${esc(seg.name)}</td>
+      <td style="text-align:right;cursor:pointer;" onclick="drillFivepart('${seg.key}')">${fmtWan(seg.by_group['新签'] || 0)}</td>
+      <td style="text-align:right;cursor:pointer;" onclick="drillFivepart('${seg.key}')">${fmtWan(seg.by_group['递延'] || 0)}</td>
+      <td style="text-align:right;font-weight:600;cursor:pointer;" onclick="drillFivepart('${seg.key}')">${fmtWan(seg.total)}</td>
       <td style="text-align:left;">${srcLogic}${isOnes ? ' <span id="fc-ones-cnt-note"></span>' : ''}</td>`;
     tb.appendChild(tr);
   });
@@ -400,7 +385,7 @@ function renderBridge(b) {
     + ' 万元 → 剩余净预计由②③④⑤承接。';
   document.getElementById('fc-bridge-tip').setAttribute('data-tip', calcTip);
   const board = (label, val, hi, onclick) => {
-    const oc = onclick ? `onclick="${onclick}" title="点击查看合同级明细（人工排月/审核）" style="cursor:pointer;"` : '';
+    const oc = onclick ? `onclick="${onclick}" style="cursor:pointer;"` : '';
     return `
     <div ${oc} style="flex:1;min-width:180px;padding:10px 12px;border:1px solid var(--c-border,#e7e6e6);border-radius:10px;background:${hi ? 'var(--c-primary-soft,#eef4ff)' : 'var(--c-surface,#fff)'};">
       <div style="font-size:.78rem;color:var(--c-text-muted,#888);">${label}</div>
@@ -564,13 +549,14 @@ const DECISIONS = [
 const _esc = v => String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
 function openPipelineDrill() {
   pipePage = 1; pipeKw = "";
-  document.getElementById("fc-pipeline-title").textContent = "＋ 已签约未排定 Pipeline · 合同级明细";
-  if (typeof openModal === "function") openModal("fc-pipeline-modal");
-  else document.getElementById("fc-pipeline-modal").style.display = "flex";
+  document.getElementById("fc-dock-title").textContent = "＋ 已签约未排定 Pipeline · 合同级明细（人工排月/审核）";
+  const card = document.getElementById("fc-dock-card");
+  card.style.display = "";
   loadPipelineRows();
+  card.scrollIntoView({behavior: "smooth", block: "start"});
 }
 async function loadPipelineRows() {
-  const body = document.getElementById("fc-pipeline-body");
+  const body = document.getElementById("fc-dock-body");
   body.innerHTML = "<p style=\"color:var(--c-text-muted,#888);\">加载中…</p>";
   const q = "period=" + encodeURIComponent(curPeriod)
     + "&page=" + pipePage + "&page_size=20"
@@ -594,7 +580,7 @@ function pipeKwApply() {
   loadPipelineRows();
 }
 function renderPipelineTable(d) {
-  const body = document.getElementById("fc-pipeline-body");
+  const body = document.getElementById("fc-dock-body");
   const b = d.buckets || {};
   const staleN = (d.items || []).filter(x => x.verdict_status === "stale").length;
   const money = v => Number(v || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
@@ -698,12 +684,21 @@ async function saveVerdict(btn, oid) {
   finally { btn.disabled = false; }
 }
 
+// 统一穿透明细容器：渲染到页面底部 dock（2026-12-28 owner：不再弹窗）
+function renderDrillDock(title, bodyHtml) {
+  const card = document.getElementById('fc-dock-card');
+  document.getElementById('fc-dock-title').innerHTML = title;
+  document.getElementById('fc-dock-body').innerHTML = bodyHtml;
+  card.style.display = '';
+  card.scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+function closeDrillDock() {
+  const card = document.getElementById('fc-dock-card');
+  card.style.display = 'none';
+  document.getElementById('fc-dock-body').innerHTML = '';
+}
 function showExpectDrill(title, bodyHtml, d) {
-  // 复用 web-common 正式 Modal（modal.js 全局）：不再手写原生弹窗
-  document.getElementById('fc-drill-title').innerHTML = title;
-  document.getElementById('fc-drill-body').innerHTML = bodyHtml;
-  if (typeof openModal === 'function') openModal('fc-drill-modal');
-  else document.getElementById('fc-drill-modal').style.display = 'flex';
+  renderDrillDock(title, bodyHtml);
 }
 
 // ── 月度图 ──
