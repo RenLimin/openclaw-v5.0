@@ -523,6 +523,22 @@ class ForecastService:
                    ORDER BY CASE WHEN v.verdict_status='stale' THEN 0 ELSE 1 END,
                             l.human_review, l.dyn_month, l.contract_no, l.obligation_id""",
                 (period,))]
+            # 来源三列（owner 2026-12-28：每行可追来源/字段/规则，避免逻辑混淆）
+            for r in rows:
+                hr = r.get("human_review") or ""
+                if hr.startswith("adjust_cross_year"):
+                    rule = "ONES 交付日期跨年(≥次年) → 移出本年口径，金额保留"
+                elif hr.startswith("adjust_early"):
+                    rule = "ONES 提前调入：财报原排次年、实际本年确认"
+                elif hr.startswith("adjust_month"):
+                    rule = "ONES 交付日期与财报不同 → 重排 dyn_month"
+                elif hr.startswith("adjust_cancel"):
+                    rule = "ONES 异常/取消 → 冲减"
+                else:
+                    rule = "ONES 交付日期重排/调整"
+                r["source_system"] = "ONES·工作项"
+                r["source_field"] = "预估交付完成日期"
+                r["include_rule"] = rule
             # 行级裁决信息直接带出（v_verdict 等），供页面行内展示/操作，免并行请求
             # ④段净效应口径（与 fivepart 聚合一致，单位元）：
             #   cross_year 行：dyn_counted==amount_future → 净=0，其移出额由 −cross_year_out 计入

@@ -825,6 +825,7 @@ class ForecastRepository:
             params + [page_size, offset],
         ).fetchall()
         items = [self._line_to_dict(r) for r in rows]
+        _decorate_source(items, source)
         return {"total": total, "items": items}
 
     # ─── 明细备注 + AI 建议（owner 2026-12-24：人机互动，备注不改金额） ───
@@ -1237,7 +1238,13 @@ class ForecastRepository:
                          l.obligation_id
                 LIMIT ? OFFSET ?""",
             params + [page_size, offset]).fetchall()
-        return {"total": int(total), "items": [dict(r) for r in rows]}
+        items = [dict(r) for r in rows]
+        # 来源三列（owner 2026-12-28：Pipeline 行级可追溯）
+        for d in items:
+            d["source_system"] = "财报·预算执行表"
+            d["source_field"] = "raw_due(交付预计完成时间)/dyn_counted"
+            d["include_rule"] = "底稿原文含「已提交资料」→ dyn_category='IN_PIPELINE'（口径：财报，非 ONES 缺日期）"
+        return {"total": int(total), "items": items}
 
     def pipeline_buckets(self, period: str, source: str = "report") -> dict:
         """未排定 IN_PIPELINE 经人工决策后的分桶（DESIGN-PIPELINE-DRILL-v1.0 · g2）。
@@ -1303,3 +1310,26 @@ class ForecastRepository:
         d = dict(row)
         d["dyn_in_plan"] = bool(d["dyn_in_plan"])
         return d
+
+
+# ①/⑤ 行级来源三列（owner 2026-12-28：财报明细与 ONES 明细逐项可追溯）
+def _decorate_source(items: list, source: Optional[str]) -> None:
+    """按 forecast_line.source 给每行注入 source_system/source_field/include_rule。"""
+    for d in items:
+        src = d.get("source") or source
+        if src == "report":
+            d["source_system"] = "财报·预算执行表"
+            d["source_field"] = "AD(202601-账期月已确收)"
+            d["include_rule"] = "A 列∈{新签,递延}，按 AD 分组计入①"
+        elif src == "ones_supplement":
+            d["source_system"] = "ONES·工作项"
+            d["source_field"] = "dyn_counted(补充确收额)"
+            d["include_rule"] = "ONES 新归档义务，按预估交付完成日期计入⑤"
+        elif src == "ones_adjust":
+            d["source_system"] = "ONES·工作项"
+            d["source_field"] = "dyn_counted/预估交付完成日期"
+            d["include_rule"] = "ONES 调整层（重排/跨年/提前调入），计入③/④"
+        else:
+            d["source_system"] = "未知"
+            d["source_field"] = "—"
+            d["include_rule"] = "—"

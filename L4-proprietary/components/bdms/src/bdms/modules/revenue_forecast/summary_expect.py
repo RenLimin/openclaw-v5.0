@@ -140,6 +140,10 @@ def build_expect_detail(rows: List[Any], period: str) -> List[dict]:
             "amount": v["net"],
             "net_amount": v["net"],
             "future_months": ",".join(c for c in cols if _to_float(d.get(c))),
+            "source_system": "财报·预算执行表",
+            "source_field": "AD(202601-账期月已确收)/I(义务额)/J(上年已确收)/未来月预算列("
+                            + ",".join(cols) + ")",
+            "include_rule": "剩余义务法：net = min(未来月毛额, max(0, I−J−AD))；仅 net≠0 行",
         })
     out.sort(key=lambda x: (x["category"] != "新签", -x["net_amount"]))
     return out
@@ -334,6 +338,9 @@ def build_disappeared_detail(rows: List[Any]) -> List[dict]:
             "amount": -v,           # 冲减符号
             "disappeared": v,
             "note": d.get("AT"),
+            "source_system": "财报·预算执行表",
+            "source_field": "AR(2026消失金额)",
+            "include_rule": "AR≠0 的终止/取消行，按 A 分组冲减（负号）",
         })
     out.sort(key=lambda x: (x["category"] != "新签", -x["disappeared"]))
     return out

@@ -488,13 +488,13 @@ function drillFivepart(key) {
           + money(d.already_total) + '</b> ＝ <b>净预计确收 ' + money(d.expect_total) + '</b> 元（剩余义务法，单位：元）</div>';
         html += '<table class="table table-sm table-striped"><thead><tr>'
           + '<th>分类</th><th>合同编号</th><th>履约ID</th><th>方法</th><th style="text-align:right;">12月毛预算</th>'
-          + '<th style="text-align:right;">已提前确收</th><th style="text-align:right;">净预计确收</th></tr></thead><tbody>';
+          + '<th style="text-align:right;">已提前确收</th><th style="text-align:right;">净预计确收</th><th>来源</th></tr></thead><tbody>';
         for (const x of rows) {
           html += '<tr><td>' + x.category + '</td><td>' + (x.contract_no||'') + '</td><td>'
             + (x.perf_id||'') + '</td><td>' + (x.method||'') + '</td>'
             + '<td style="text-align:right;">' + money(x.future_gross) + '</td>'
             + '<td style="text-align:right;color:#b91c1c;">' + money(x.already_recognized) + '</td>'
-            + '<td style="text-align:right;font-weight:600;">' + money(x.net_amount) + '</td></tr>';
+            + '<td style="text-align:right;font-weight:600;">' + money(x.net_amount) + '</td>' + _srcCell(x) + '</tr>';
         }
         html += '</tbody></table>';
         const head = '② 财报预计确收 · 同源净口径明细（' + d.source_sheet + '，' + d.source_coord
@@ -515,11 +515,11 @@ function drillFivepart(key) {
           + (d.ones_cancel_count || 0) + ' 行。</div>';
         html += '<table class="table table-sm table-striped"><thead><tr>'
           + '<th>分类</th><th>合同编号</th><th>履约ID</th><th>方法</th><th>消失备注</th>'
-          + '<th style="text-align:right;">消失金额(元)</th></tr></thead><tbody>';
+          + '<th style="text-align:right;">消失金额(元)</th><th>来源</th></tr></thead><tbody>';
         for (const x of (d.rows||[]).slice(0,300)) {
           html += '<tr><td>'+x.category+'</td><td>'+(x.contract_no||'')+'</td><td>'+(x.perf_id||'')+'</td>'
             + '<td>'+(x.method||'')+'</td><td>'+(x.note||'')+'</td>'
-            + '<td style="text-align:right;color:#b91c1c;">'+money(x.disappeared)+'</td></tr>';
+            + '<td style="text-align:right;color:#b91c1c;">'+money(x.disappeared)+'</td>' + _srcCell(x) + '</tr>';
         }
         html += '</tbody></table>';
         showExpectDrill('③ ONES调整-已确收 · 财报终止消失明细（'+(d.source_sheet||'')+' '+(d.source_col||'')+'）', html, d);
@@ -547,7 +547,7 @@ function drillFivepart(key) {
           + '<th>调整类型</th><th>合同编号</th><th>分类</th><th>方法</th><th>动态分类</th><th>动态月份</th>'
           + '<th style="text-align:right;">原排金额</th><th style="text-align:right;">动态计入</th>'
           + '<th style="text-align:right;">净效应</th>'
-          + '<th>人工裁决</th><th>反馈日期</th><th style="width:130px;">操作</th></tr></thead><tbody>';
+          + '<th>人工裁决</th><th>反馈日期</th><th style="width:130px;">操作</th><th>来源</th></tr></thead><tbody>';
         const label = h => (h||'').startsWith('adjust_early') ? '提前调入'
           : (h||'').startsWith('adjust_cross_year') ? '跨年移出'
           : (h||'').startsWith('adjust_cancel') ? '终止/取消'
@@ -574,7 +574,7 @@ function drillFivepart(key) {
             + (isCross ? '移出 '+money(-x.amount_future) : money(net)) + '</td>'
             + '<td>'+v+staleTip+'</td>'
             + '<td><input type="date" class="form-control form-control-sm" style="width:140px;" value="'+rdate+'" data-oid="'+x.obligation_id+'">'+'</td>'
-            + '<td><button class="btn btn-sm btn-outline-primary" onclick="saveVerdict(this,\''+x.obligation_id+'\')">保存</button></td></tr>';
+            + '<td><button class="btn btn-sm btn-outline-primary" onclick="saveVerdict(this,\''+x.obligation_id+'\')">保存</button></td>' + _srcCell(x) + '</tr>';
         }
         html += '</tbody></table>';
         showExpectDrill('④ ONES调整-预计确收 · 交付日期重排明细（'+ (d.source_desc||'') +'）共 '+d.row_count+' 行', html, d);
@@ -597,12 +597,12 @@ function drillFivepart(key) {
         + '</b> 行（前 ' + items.length + ' 行，单位：元）</div>';
       html += '<table class="table table-sm table-striped"><thead><tr>'
         + '<th>履约ID</th><th>合同编号</th><th>合同名称</th><th>新签/递延</th>'
-        + '<th style="text-align:right;">计入额</th><th>确认月份</th><th>置信度</th></tr></thead><tbody>';
+        + '<th style="text-align:right;">计入额</th><th>确认月份</th><th>置信度</th><th>来源</th></tr></thead><tbody>';
       for (const x of items) {
         html += '<tr><td>' + (x.obligation_id||'') + '</td><td>' + (x.contract_no||'') + '</td>'
           + '<td>' + (x.contract_name||'') + '</td><td>' + (x.category_group||'') + '</td>'
           + '<td style="text-align:right;">' + money(x.dyn_counted != null ? x.dyn_counted : x.amount) + '</td>'
-          + '<td>' + (x.confirm_month||'') + '</td><td>' + (x.confidence||'') + '</td></tr>';
+          + '<td>' + (x.confirm_month||'') + '</td><td>' + (x.confidence||'') + '</td>' + _srcCell(x) + '</tr>';
       }
       html += '</tbody></table>';
       showExpectDrill(segName + ' · 同源明细', html, d);
@@ -620,6 +620,8 @@ const DECISIONS = [
   {v: "excluded", label: "剔除本年"},
 ];
 const _esc = v => String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+const _srcCell = x => "<td style=\"font-size:.76rem;color:var(--c-text-muted,#666);\" title=\""
+  + _esc((x.source_field||'') + '｜' + (x.include_rule||'')) + "\">" + _esc(x.source_system||'') + "</td>";
 function openPipelineDrill() {
   pipePage = 1; pipeKw = "";
   document.getElementById("fc-dock-title").textContent = "＋ 已签约未排定 Pipeline · 合同级明细（人工排月/审核）";
@@ -664,7 +666,7 @@ function renderPipelineTable(d) {
   let html = staleBanner + sum + kwBox;
   html += "<table class=\"table table-sm table-striped\"><thead><tr>"
     + "<th>合同编号</th><th>履约ID</th><th>客户</th><th style=\"text-align:right;\">金额(元)</th>"
-    + "<th>置信度</th><th>审核备注</th><th>决策</th><th>审核人/日期</th><th>操作</th></tr></thead><tbody>";
+    + "<th>置信度</th><th>审核备注</th><th>决策</th><th>审核人/日期</th><th>操作</th><th>来源</th></tr></thead><tbody>";
   const monthOpts = sel => {
     let o = "";
     for (let m = 1; m <= 12; m++) o += "<option value=\"" + m + "\"" + (sel === m ? " selected" : "") + ">" + m + "月</option>";
@@ -687,7 +689,7 @@ function renderPipelineTable(d) {
       + "<td><select class=\"input\" style=\"width:126px;\" data-oid=\"" + _esc(x.obligation_id) + "\">" + opts + "</select>" + monthOpts(x.decision === "scheduled" ? x.scheduled_month : null) + "</td>"
       + "<td>" + _esc(x.reviewer) + (x.review_date ? " / " + _esc(x.review_date) : "") + "</td>"
       + "<td><button class=\"btn btn-sm btn-outline-primary\" data-save=\"" + _esc(x.obligation_id) + "\">保存</button></td>"
-      + "</tr>";
+      + _srcCell(x) + "</tr>";
   }
   html += "</tbody></table>";
   html += "<div style=\"display:flex;gap:8px;margin-top:8px;\">"
