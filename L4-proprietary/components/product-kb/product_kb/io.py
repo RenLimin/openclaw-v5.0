@@ -498,19 +498,33 @@ class TextExtractor:
         ext = os.path.splitext(path)[1].lower()
         try:
             if ext in (".docx", ".doc"):
-                # .doc 可能是 HTML 伪装(Word网页另存)或 OLE2 旧版；先看文件头
+                # .doc 实为多种容器：HTML 伪装 / Confluence RFC822 邮件 / OLE2 旧版 / zip。按文件头路由。
                 with open(path, "rb") as f:
-                    head = f.read(16)
-                if ext == ".doc" and (head.lstrip()[:5].lower() in (b"<html", b"<!doc", b"<htm") or head.lstrip()[:5] == b"<?xml"):
-                    # HTML 伪装的 .doc：按 HTML 提取
+                    head = f.read(512)
+                low = head.lstrip()[:5].lower()
+                if low in (b"<html", b"<!doc", b"<htm") or head.lstrip()[:5] == b"<?xml":
+                    # HTML 伪装的 .doc：剥标签取正文
                     return TextExtractor.extract_plaintext(path)
-                if ext == ".doc" and head[:4] != b"PK\x03\x04" and head[:4] != b"\xd0\xcf\x11\xe0":
-                    # 非 zip 非 OLE2：尝试按纯文本提取
-                    return TextExtractor.extract_plaintext(path)
-                return TextExtractor.extract_docx(path)
+                if TextExtractor._looks_rfc822(head):
+                    # Confluence 导出 quoted-printable HTML 邮件
+                    return TextExtractor._extract_rfc822(path)
+                if head[:8] == b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1":
+                    # OLE2 旧版 .doc：python-docx 不支持，soffice 权威转换
+                    return TextExtractor._convert_via_soffice(path, "txt:Text")
+                if head[:4] == b"PK\x03\x04":
+                    return TextExtractor.extract_docx(path)
+                # 其余（纯文本/未知）：走纯文本提取（仍受二进制/密文守卫约束）
+                return TextExtractor.extract_plaintext(path)
             elif ext == ".xlsx":
                 return TextExtractor.extract_xlsx(path)
+            elif ext == ".xls":
+                return TextExtractor.extract_xls(path)
             elif ext in (".pptx", ".ppt"):
+                if ext == ".ppt":
+                    with open(path, "rb") as f:
+                        _h = f.read(8)
+                    if _h[:8] == b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1":
+                        return TextExtractor._convert_via_soffice(path, "txt:Text")
                 return TextExtractor.extract_pptx(path)
             elif ext == ".pdf":
                 return TextExtractor.extract_pdf(path)
@@ -600,6 +614,132 @@ class TextExtractor:
         h = _html.unescape(h)
         h = re.sub(r"\n{3,}", "\n\n", h)
         return h.strip()
+
+    @staticmethod
+    def _soffice_bin() -> Optional[str]:
+        """soffice 绝对路径兜底（AGENTS 外部 CLI 红线：不靠裸 PATH）。"""
+        found = shutil.which("soffice") or shutil.which("libreoffice")
+        for cand in (found, "/opt/homebrew/bin/soffice", "/usr/bin/soffice",
+                     "/Applications/LibreOffice.app/Contents/MacOS/soffice"):
+            if cand and os.path.exists(cand):
+                return cand
+        return None
+
+    @staticmethod
+    def _convert_via_soffice(path: str, to_filter: str) -> str:
+        """OLE2 旧版 .doc/.xls/.ppt 经 LibreOffice/soffice 权威转换为 txt/csv。
+
+        - 仅在调用方已确认文件头（OLE2）后进入；输出落到 mktemp 临时目录，读完即删。
+        - soffice 不可用/转换失败/空结果一律返回 ""（fail-closed，绝不造假文本）。
+        """
+        soffice = TextExtractor._soffice_bin()
+        if not soffice:
+            print(f"  soffice 不可用，无法权威转换: {os.path.basename(path)}")
+            return ""
+        target_ext = "csv" if to_filter.startswith("csv") else "txt"
+        tmpdir = tempfile.mkdtemp(prefix="soffice_conv_")
+        try:
+            # --convert-to <filter>:<infilter>，--outdir 临时目录；文件名与源同名换后缀
+            r = subprocess.run(
+                [soffice, "--headless", "--convert-to", to_filter,
+                 "--outdir", tmpdir, path],
+                capture_output=True, timeout=180,
+            )
+            if r.returncode != 0:
+                print(f"  soffice 转换失败 rc={r.returncode}: {os.path.basename(path)}")
+                return ""
+            stem = os.path.splitext(os.path.basename(path))[0]
+            out = os.path.join(tmpdir, stem + "." + target_ext)
+            if not os.path.exists(out):
+                # 某些 filter 命名差异：取目录里唯一新文件
+                cands = [os.path.join(tmpdir, f) for f in os.listdir(tmpdir)]
+                out = cands[0] if len(cands) == 1 else ""
+            if not out or not os.path.exists(out):
+                return ""
+            raw = open(out, "rb").read()
+        except subprocess.TimeoutExpired:
+            print(f"  soffice 转换超时: {os.path.basename(path)}")
+            return ""
+        except Exception as e:
+            print(f"  soffice 转换异常: {e}")
+            return ""
+        finally:
+            shutil.rmtree(tmpdir, ignore_errors=True)
+        for enc in ("utf-8", "gbk", "latin-1"):
+            try:
+                text = raw.decode(enc)
+                break
+            except UnicodeDecodeError:
+                continue
+        else:
+            return ""
+        return text[:200_000].strip()
+
+    @staticmethod
+    def _looks_rfc822(head: bytes) -> bool:
+        """识别 Confluence 导出的 RFC822/MIME 邮件（quoted-printable HTML）。"""
+        low = head[:512].lower()
+        markers = (b"message-id:", b"mime-version", b"content-type: multipart/",
+                   b"content-transfer-encoding: quoted-printable", b"x-")
+        return sum(1 for m in markers if m in low) >= 2 or low.startswith(b"from ")
+
+    @staticmethod
+    def _extract_rfc822(path: str) -> str:
+        """解析 RFC822/MIME 邮件：取正文 part，HTML 走 _html_to_text，纯文本直取。"""
+        import email
+        from email import policy
+        try:
+            with open(path, "rb") as f:
+                msg = email.message_from_binary_file(f, policy=policy.default)
+        except Exception as e:
+            print(f"  RFC822 解析失败: {e}")
+            return ""
+        html_parts, text_parts = [], []
+        if msg.is_multipart():
+            parts = msg.walk()
+        else:
+            parts = [msg]
+        for part in parts:
+            if part.is_multipart():
+                continue
+            ctype = (part.get_content_type() or "").lower()
+            disp = (part.get("Content-Disposition") or "").lower()
+            if "attachment" in disp:
+                continue
+            try:
+                payload = part.get_content()  # policy.default 自动解码 quoted-printable/base64
+            except Exception:
+                payload = part.get_payload(decode=True)
+                if isinstance(payload, bytes):
+                    payload = payload.decode("utf-8", "ignore")
+            if not payload:
+                continue
+            if ctype == "text/html":
+                html_parts.append(str(payload))
+            elif ctype == "text/plain":
+                text_parts.append(str(payload))
+        body = "\n".join(html_parts) if html_parts else "\n".join(text_parts)
+        if html_parts:
+            body = TextExtractor._html_to_text(body)
+        return body[:200_000].strip()
+
+    @staticmethod
+    def extract_xls(path: str) -> str:
+        """旧版 .xls：先试 openpyxl（兼容实为 zip/xlsx 的伪装），空再用 soffice 转 csv。"""
+        # zip(OOXML) 伪装：openpyxl 可直接读
+        try:
+            with open(path, "rb") as f:
+                _h = f.read(8)
+            if _h[:4] == b"PK\x03\x04":
+                text = TextExtractor.extract_xlsx(path)
+                if text.strip():
+                    return text
+            if _h[:8] == b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1":
+                return TextExtractor._convert_via_soffice(path, "csv:Text - txt - csv (StarCalc)")
+        except Exception as e:
+            print(f"  xls 路由异常: {e}")
+        # 兜底再试 xlsx 解析
+        return TextExtractor.extract_xlsx(path)
 
     @staticmethod
     def extract_docx(path: str) -> str:

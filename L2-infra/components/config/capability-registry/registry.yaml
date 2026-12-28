@@ -812,9 +812,12 @@ capabilities:
     domain: product
     authority: authoritative
     interfaces: [product, kb, query, match, oa, sync]
+    # 混合：查询/标的匹配=on_demand（CLI/skill 触发）；OA 增量同步=scheduled
+    scheduling: scheduled
+    schedule_label: ai.openclaw.oa-sync
     entry:
       - "python3 -m product_kb.cli query <关键词>"
-    notes: "OA 产品中心文档增量同步（水位过滤）"
+    notes: "查询=on_demand；OA 产品中心文档增量同步=scheduled（每天08:30 scripts/oa_sync_pipeline.sh，水位过滤）"
     supersedes: []
 
   - id: revenue-recognition
