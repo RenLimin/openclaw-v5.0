@@ -37,7 +37,7 @@
     </div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:nowrap;">
       <button class="btn btn-primary" id="fc-repredict-btn" onclick="repredict()"
-              title="用当前已落盘财报快照 + 最新 ONES 全量重跑预测（幂等）">重新预测</button>
+              title="全量刷新 ONES（签约项目统计+合同分项）后再重算 #3/#4/#5；财报 #1/#2 不变（幂等）">重新预测</button>
       <button class="btn" onclick="exportReport()"
               title="导出财报口径（锁定/动态）数据">导出财报口径</button>
       <button class="btn" onclick="exportCombined()"
@@ -278,8 +278,11 @@ async function repredict() {
     });
     if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.detail || '预测失败'); }
     const d = await r.json();
-    alert('预测完成（' + (d.last_predicted_at || '-') + '）：ONES 补充 '
-      + (d.supplement_count || 0) + ' 行 / 调整 ' + (d.adjust_count || 0) + ' 行');
+    alert('预测完成（落盘 ' + (d.last_predicted_at || '-') + '）：ONES 补充 '
+      + (d.supplement_count || 0) + ' 行 / 调整 ' + (d.adjust_count || 0) + ' 行。'
+      + '\n本次基于 ONES 实时导出（' + (d.ones_fetched_at || '-') + '，'
+      + (d.ones_row_count || 0) + ' 条履约义务 / '
+      + (d.contract_items_count || 0) + ' 条合同分项）；#1/#2 财报段不受影响。');
     await loadPeriods(curPeriod);
     await loadAll();
   } catch (e) {

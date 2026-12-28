@@ -581,9 +581,17 @@ class ForecastService:
         from .ones_adjust import OnesRow, ReportLine, adjust_report
 
         period = self._require_period(period)
-        ones_csv = _latest_ones_items_csv()
-        ones_json = Path("/Users/bangcle/.openclaw/data/oa_exports/ones_202612_obligations.json")
-        raw_json = _latest_contract_items_raw()
+
+        # ── 步骤 0：全量实时刷新 ONES（owner 2026-12-28 决策 3；失败即停，不静默用旧快照）──
+        from .ones_refresh import refresh_ones
+        try:
+            fetch_meta = refresh_ones(period)
+        except Exception as e:
+            raise ForecastServiceError(
+                f"ONES 实时刷新失败，已中止（不使用旧快照）: {e}") from e
+        ones_csv = Path(fetch_meta["ones_source_files"]["csv"])
+        ones_json = Path(fetch_meta["ones_source_files"]["obligations"])
+        raw_json = Path(fetch_meta["ones_source_files"]["contract_items"])
         missing = [p for p in (ones_csv, ones_json, raw_json) if not p.exists()]
         if missing:
             raise ForecastServiceError(f"ONES 数据源缺失: {[str(p) for p in missing]}")
@@ -710,6 +718,10 @@ class ForecastService:
         return {
             "period": period,
             "last_predicted_at": last_predicted_at,
+            "ones_fetched_at": fetch_meta["ones_fetched_at"],
+            "ones_row_count": fetch_meta["ones_row_count"],
+            "contract_items_count": fetch_meta["contract_items_count"],
+            "ones_source_files": fetch_meta["ones_source_files"],
             "supplement_count": sup_stats["inserted"],
             "supplement_due_total": sup_stats["supplement_due_total"],
             "adjust_count": adj_stats["inserted"],
