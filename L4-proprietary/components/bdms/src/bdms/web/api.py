@@ -866,6 +866,24 @@ async def forecast_combined_monthly(period: Optional[str] = None):
         raise HTTPException(400, str(e))
 
 
+@router.get("/forecast/recognition-rules")
+async def forecast_recognition_rules(
+    period: Optional[str] = None,
+    only_flagged: bool = False,
+    page: int = 1,
+    page_size: int = 50,
+):
+    """确收公式实例穿透（§2）：时点法/时段法公式、派生应确认、与财报 AD 差异。"""
+    from bdms.modules.revenue_forecast.service import (
+        ForecastService, ForecastServiceError,
+    )
+    try:
+        return ForecastService().get_recognition_rules(
+            period, only_flagged=only_flagged, page=page, page_size=page_size)
+    except ForecastServiceError as e:
+        raise HTTPException(400, str(e))
+
+
 @router.get("/forecast/supplement-lines")
 async def forecast_supplement_lines(
     period: Optional[str] = None,

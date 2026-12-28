@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-28 19:10 UTC+08:00
+最后生成：2026-12-28 20:50 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -329,8 +329,8 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `e8083fe` |
-| Commit 数 | 1185 |
+| HEAD | `09f4cb3` |
+| Commit 数 | 1188 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -364,7 +364,7 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | `office-generation` | 16 | 0 | 6 | `L2-infra/components/office-generation` |
 | `persistence` | 8 | 0 | 1 | `L2-infra/components/persistence` |
 | `sandbox` | 9 | 0 | 1 | `L2-infra/components/sandbox` |
-| `scheduler-guard` | 5 | 0 | 3 | `L2-infra/components/scheduler-guard` |
+| `scheduler-guard` | 6 | 1 | 4 | `L2-infra/components/scheduler-guard` |
 | `session-boundary-guard` | 0 | 0 | 0 | `L2-infra/components/session-boundary-guard` |
 | `session-isolation` | 17 | 0 | 6 | `L2-infra/components/session-isolation` |
 | `session-recovery` | 13 | 0 | 5 | `L2-infra/components/session-recovery` |
@@ -394,7 +394,7 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | `.deprecated` | 24 | 0 | 0 | `L4-proprietary/components/.deprecated` |
 | `bangcle-contract` | 156 | 77 | 3 | `L4-proprietary/components/bangcle-contract` |
 | `bangcle-ppt` | 32 | 0 | 6 | `L4-proprietary/components/bangcle-ppt` |
-| `bdms` | 190 | 33 | 51 | `L4-proprietary/components/bdms` |
+| `bdms` | 192 | 33 | 52 | `L4-proprietary/components/bdms` |
 | `cissp-trainer` | 24 | 0 | 9 | `L4-proprietary/components/cissp-trainer` |
 | `customer-delivery-intelligence` | 28 | 9 | 5 | `L4-proprietary/components/customer-delivery-intelligence` |
 | `customer-project-register` | 29 | 0 | 8 | `L4-proprietary/components/customer-project-register` |

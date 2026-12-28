@@ -148,6 +148,34 @@ CREATE TABLE IF NOT EXISTS forecast_pipeline_decision (
     UNIQUE(period, source, obligation_id)
 );
 CREATE INDEX IF NOT EXISTS idx_fpd_period ON forecast_pipeline_decision(period, source);
+
+-- 履约义务确收公式实例（DESIGN-FORECAST-SOURCETRACE-RECOGFORMULA-v1.0 §2）
+-- 一行 = 一个合同/履约义务在某账期的确收公式派生（只读引用财报，不复制原始数据）
+CREATE TABLE IF NOT EXISTS revenue_recognition_rule (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    period TEXT NOT NULL,
+    contract_no TEXT,
+    perf_id TEXT NOT NULL,
+    category_group TEXT,
+    method TEXT,
+    formula_type TEXT NOT NULL,           -- point | over_time_straight
+    amount_contract REAL NOT NULL,        -- R 义务合同额(I)
+    prior_recognized REAL NOT NULL DEFAULT 0,  -- P 截止上年已确(J)
+    ytd_recognized REAL NOT NULL DEFAULT 0,    -- AD 本年已确
+    service_start TEXT,
+    service_end TEXT,
+    service_months INTEGER,               -- N
+    monthly_amount REAL NOT NULL DEFAULT 0,    -- R/N
+    formula_expr TEXT,
+    calc_expected REAL NOT NULL DEFAULT 0,    -- 公式派生本年应确
+    calc_actual REAL NOT NULL DEFAULT 0,      -- 财报 AD
+    variance REAL NOT NULL DEFAULT 0,
+    variance_flag INTEGER NOT NULL DEFAULT 0,
+    variance_note TEXT,
+    created_at TEXT NOT NULL,
+    UNIQUE(period, perf_id)
+);
+CREATE INDEX IF NOT EXISTS idx_rrr_period ON revenue_recognition_rule(period);
 """
 
 
@@ -237,6 +265,89 @@ class ForecastRepository:
         self._conn.commit()
 
     # ─── 写入 ───
+    # ─── 确收公式落盘（§2）───
+
+    def save_recognition_rules(self, period: str, rows: Sequence[dict]) -> dict:
+        """同期重建 revenue_recognition_rule（幂等，调用方事务内调用）。
+
+        rows：recognition_rule.build_rules 产物。返回 {deleted, inserted, flagged}。
+        同 perf_id 去重保留首条。
+        """
+        conn = self._conn
+        deleted = conn.execute(
+            "DELETE FROM revenue_recognition_rule WHERE period=?", (period,)
+        ).rowcount
+        seen: set = set()
+        inserted = flagged = 0
+        for r in rows:
+            key = r.get("perf_id") or f"__no_pid__{r.get('contract_no','')}#{inserted}"
+            if key in seen:
+                continue
+            seen.add(key)
+            conn.execute(
+                """INSERT INTO revenue_recognition_rule
+                   (period, contract_no, perf_id, category_group, method, formula_type,
+                    amount_contract, prior_recognized, ytd_recognized,
+                    service_start, service_end, service_months, monthly_amount,
+                    formula_expr, calc_expected, calc_actual, variance,
+                    variance_flag, variance_note, created_at)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,
+                           datetime('now','localtime'))""",
+                (period, r.get("contract_no"), key, r.get("category_group"),
+                 r.get("method"), r.get("formula_type"),
+                 float(r.get("amount_contract") or 0.0),
+                 float(r.get("prior_recognized") or 0.0),
+                 float(r.get("ytd_recognized") or 0.0),
+                 r.get("service_start") or None, r.get("service_end") or None,
+                 r.get("service_months"), float(r.get("monthly_amount") or 0.0),
+                 r.get("formula_expr"), float(r.get("calc_expected") or 0.0),
+                 float(r.get("calc_actual") or 0.0), float(r.get("variance") or 0.0),
+                 int(r.get("variance_flag") or 0), r.get("variance_note") or ""),
+            )
+            inserted += 1
+            if int(r.get("variance_flag") or 0):
+                flagged += 1
+        return {"deleted": deleted, "inserted": inserted, "variance_flagged": flagged}
+
+    def recognition_rule_reconcile(self, period: str) -> dict:
+        """公式派生 Σcalc_expected 与财报 AD 对账（容差由派生行 variance_flag 承载）。"""
+        row = self._conn.execute(
+            """SELECT COUNT(*) AS n,
+                      COALESCE(SUM(calc_expected),0) AS exp,
+                      COALESCE(SUM(calc_actual),0) AS act,
+                      COALESCE(SUM(variance_flag),0) AS flagged,
+                      COALESCE(SUM(CASE WHEN formula_type='point' THEN 1 ELSE 0 END),0) AS n_point,
+                      COALESCE(SUM(CASE WHEN formula_type='over_time_straight' THEN 1 ELSE 0 END),0) AS n_over
+               FROM revenue_recognition_rule WHERE period=?""",
+            (period,),
+        ).fetchone()
+        exp, act = float(row["exp"]), float(row["act"])
+        return {
+            "period": period, "row_count": row["n"],
+            "n_point": row["n_point"], "n_over_time": row["n_over"],
+            "sum_calc_expected": exp, "sum_calc_actual": act,
+            "sum_variance": act - exp,
+            "variance_flagged": row["flagged"],
+        }
+
+    def query_recognition_rules(self, period: str, only_flagged: bool = False,
+                                page: int = 1, page_size: int = 50) -> dict:
+        """公式实例明细分页（可只看超差异常行）。"""
+        page = max(int(page), 1); page_size = max(int(page_size), 1)
+        where = "period=?" + (" AND variance_flag=1" if only_flagged else "")
+        params: list = [period]
+        total = self._conn.execute(
+            f"SELECT COUNT(*) AS c FROM revenue_recognition_rule WHERE {where}",
+            params).fetchone()["c"]
+        rows = self._conn.execute(
+            f"SELECT * FROM revenue_recognition_rule WHERE {where} "
+            f"ORDER BY variance_flag DESC, ABS(variance) DESC "
+            f"LIMIT ? OFFSET ?",
+            params + [page_size, (page - 1) * page_size],
+        ).fetchall()
+        return {"total": int(total), "items": [dict(r) for r in rows],
+                "reconcile": self.recognition_rule_reconcile(period)}
+
 
     def save_result(
         self,

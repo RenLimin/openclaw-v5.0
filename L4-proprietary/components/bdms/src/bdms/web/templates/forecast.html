@@ -192,8 +192,9 @@
     </div>{# /tabs-panel fc-overview #}
 
     <div class="tabs-panel" role="tabpanel" data-panel="fc-drill" hidden>
-      <div style="margin:2px 0 10px;font-size:.86rem;">
-        <span class="tip-i" data-tip="点击「预测总览」中任一段金额或 Pipeline 卡片，明细会在此 Tab 内打开（合同级）。" onclick="toggleTip(event)">ⓘ</span>
+      <div style="margin:2px 0 10px;font-size:.86rem;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-sm" onclick="openRecognitionRules()">∑ 确收公式对账（时点法/时段法）</button>
+        <span class="tip-i" data-tip="点击「预测总览」中任一段金额或 Pipeline 卡片，明细会在此 Tab 内打开（合同级）。「确收公式对账」按设计稿 §2 把每个履约义务套用时点法（验收当月全额）或时段法（服务期直线 R/N）公式，与财报 AD 逐行对账，超 ±1% 且 ±5 万元的差异行标红待人工复核；需先执行一次「重新预测」落盘。" onclick="toggleTip(event)">ⓘ</span>
       </div>
 
 
@@ -622,6 +623,53 @@ const DECISIONS = [
 const _esc = v => String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
 const _srcCell = x => "<td style=\"font-size:.76rem;color:var(--c-text-muted,#666);\" title=\""
   + _esc((x.source_field||'') + '｜' + (x.include_rule||'')) + "\">" + _esc(x.source_system||'') + "</td>";
+function openRecognitionRules(onlyFlagged) {
+  activateDrillTab();
+  document.getElementById("fc-dock-title").textContent = "∑ 确收公式对账（时点法 / 时段法，设计稿 §2）";
+  const body = document.getElementById("fc-dock-body");
+  body.innerHTML = "<p style=\"color:var(--c-text-muted,#888);\">加载中…</p>";
+  const flagged = onlyFlagged ? "&only_flagged=true" : "";
+  fetch("/api/forecast/recognition-rules?period=" + encodeURIComponent(curPeriod)
+    + "&page=1&page_size=300" + flagged)
+    .then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(d => {
+      const money = v => Number(v || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+      const rc = d.reconcile || {};
+      const delta = Number(rc.sum_variance || 0);
+      const banner = '<div style="margin-bottom:8px;font-size:.86rem;">'
+        + '公式实例 <b>' + (rc.row_count||0) + '</b> 行（时点法 ' + (rc.n_point||0)
+        + ' / 时段法 ' + (rc.n_over_time||0) + '）｜ 公式派生应确认 <b>' + money(rc.sum_calc_expected)
+        + '</b> 元 ｜ 财报 AD <b>' + money(rc.sum_calc_actual) + '</b> 元 ｜ 差额 <b style="color:'
+        + (Math.abs(delta)>0?'#b91c1c':'#047857') + ';">' + money(delta) + '</b> 元'
+        + ' ｜ <a href="javascript:openRecognitionRules(true)" style="color:var(--c-primary,#2d74bb);">仅看超差异常 '
+        + (rc.variance_flagged||0) + ' 行</a>'
+        + (onlyFlagged ? ' ｜ <a href="javascript:openRecognitionRules(false)" style="color:var(--c-primary,#2d74bb);">返回全部</a>' : '')
+        + '</div>';
+      let html = banner + '<table class="table table-sm table-striped"><thead><tr>'
+        + '<th>方法</th><th>合同编号</th><th>履约ID</th><th>公式类型</th>'
+        + '<th style="text-align:right;">义务额R</th><th>N</th><th style="text-align:right;">月额R/N</th>'
+        + '<th style="text-align:right;">公式应确</th><th style="text-align:right;">财报AD</th>'
+        + '<th style="text-align:right;">差异</th><th>差异归因</th></tr></thead><tbody>';
+      for (const x of (d.items||[])) {
+        const bad = x.variance_flag === 1;
+        html += '<tr' + (bad ? ' style="background:var(--c-danger-soft,#fde8ea);"' : '') + '>'
+          + '<td>' + _esc(x.method||'') + '</td><td>' + _esc(x.contract_no||'') + '</td>'
+          + '<td>' + _esc(x.perf_id||'') + '</td>'
+          + '<td style="font-size:.76rem;" title="' + _esc(x.formula_expr||'') + '">'
+          + (x.formula_type==='point' ? '时点' : '时段直线') + '</td>'
+          + '<td style="text-align:right;">' + money(x.amount_contract) + '</td>'
+          + '<td>' + (x.service_months==null?'—':x.service_months) + '</td>'
+          + '<td style="text-align:right;">' + money(x.monthly_amount) + '</td>'
+          + '<td style="text-align:right;">' + money(x.calc_expected) + '</td>'
+          + '<td style="text-align:right;">' + money(x.calc_actual) + '</td>'
+          + '<td style="text-align:right;color:' + (bad?'#b91c1c':'inherit') + ';">' + money(x.variance) + '</td>'
+          + '<td style="font-size:.78rem;">' + _esc(x.variance_note||'') + '</td></tr>';
+      }
+      html += '</tbody></table>';
+      body.innerHTML = html;
+    })
+    .catch(() => { body.innerHTML = '<p style="color:#b91c1c;">确收公式对账加载失败。请确认已执行一次「重新预测」生成本期公式实例。</p>'; });
+}
 function openPipelineDrill() {
   pipePage = 1; pipeKw = "";
   document.getElementById("fc-dock-title").textContent = "＋ 已签约未排定 Pipeline · 合同级明细（人工排月/审核）";

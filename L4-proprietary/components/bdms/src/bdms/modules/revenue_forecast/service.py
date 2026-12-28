@@ -669,6 +669,29 @@ class ForecastService:
                 history_methods=history_methods)
             sup_stats = repo.save_supplement_result(period, confirmed + review)
 
+            # ── 2.5) 确收公式落盘（§2：从预算执行表派生时点/时段公式实例，与 AD 对账）──
+            from .recognition_rule import build_rules, load_ones_service_dates
+            try:
+                svc_dates = load_ones_service_dates(str(ones_json))
+            except Exception:
+                svc_dates = {}
+            rule_rows = build_rules(repo.conn, period, svc_dates)
+            rule_stats = repo.save_recognition_rules(period, rule_rows)
+            repo.conn.commit()
+            rule_recon = repo.recognition_rule_reconcile(period)
+            try:
+                from bdms.core.change_log import log_change
+                log_change(
+                    "forecast", "revenue_recognition_rule", "rebuild",
+                    reason="repredict 派生确收公式实例并与财报 AD 对账（DESIGN §2）",
+                    rows_before=rule_stats.get("deleted"),
+                    rows_after=rule_stats.get("inserted"),
+                    detail={"period": period, **rule_recon},
+                    conn=repo.conn)
+                repo.conn.commit()
+            except Exception:
+                pass
+
             # ── 3) 持续规则：重算后对人工裁决做条件对账 ──
             # 规则固定、数据每次重判：active 裁决若底层条件指纹变化（或行进出调整层）
             # 即置 stale，回归自动规则并要求重核，绝不静默沿用过期裁决。
@@ -783,6 +806,19 @@ class ForecastService:
         if raw and _re.search(r"(20\d{2}|\d{1,2}\s*月)", raw):
             return "med"
         return "low"
+
+    def get_recognition_rules(self, period: Optional[str] = None,
+                                only_flagged: bool = False,
+                                page: int = 1, page_size: int = 50) -> dict:
+        """确收公式实例（§2）：分页 + 与财报 AD 对账汇总。"""
+        period = self._require_period(period)
+        repo = self._repository()
+        try:
+            repo.ensure_schema()
+            return repo.query_recognition_rules(
+                period, only_flagged=only_flagged, page=page, page_size=page_size)
+        finally:
+            repo.close()
 
     def get_pipeline_detail(
         self, period: Optional[str] = None, source: str = "report",
