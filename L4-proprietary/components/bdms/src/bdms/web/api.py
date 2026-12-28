@@ -767,6 +767,18 @@ async def forecast_actual_adj_detail(period: Optional[str] = None):
         raise HTTPException(400, str(e))
 
 
+@router.get("/forecast/expect-adj-detail")
+async def forecast_expect_adj_detail(period: Optional[str] = None):
+    """④ONES调整-预计确收 穿透明细（ones_adjust 逐行：跨年移出/年内重排/提前调入）。"""
+    from bdms.modules.revenue_forecast.service import (
+        ForecastService, ForecastServiceError,
+    )
+    try:
+        return ForecastService().get_expect_adj_detail(period)
+    except ForecastServiceError as e:
+        raise HTTPException(400, str(e))
+
+
 @router.get("/forecast/combined-overview")
 async def forecast_combined_overview(period: Optional[str] = None):
     """合并预算总览（财报 report + ONES ones_supplement）。"""
