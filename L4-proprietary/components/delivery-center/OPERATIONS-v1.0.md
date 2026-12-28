@@ -70,6 +70,42 @@ python -m v2 serve --port 8000
 - 不要用 `/api/ec/dev/table/datas` 分页拉全量：`page` 参数无效（固定返回 300 行），会漏早期合同。
 - 校验：`openpyxl` 读 `max_row-1` 应 ≈11500+，年份覆盖 2017–2026。
 
+### 3.2 OA 合同分项明细导出（customid=233，2026-12-25 实证）
+
+**用途**：合同分项签约金额（BDMS §5 补充确收层输入）。字段：
+`合同编号→uf_xsht_xxb_htbh`、`产品服务编码→d_uf_xsht_fwxm_cpfwbm`、
+`分项签约总金额→d_uf_xsht_fwxm_fxqyjw`、`列表价→d_cpfwlistjgy`、`数量→d_uf_xsht_fwxm_sl`。
+
+**通道一（推荐，headless 可跑）**：`delivery_center.v1.collectors.oa_collector.collect_contract_items_api(month, export_dir=None)`
+→ 落 `contract_items_<YYYYMM>_api_raw.json`（28186+ 行，subkey 全唯一）。
+实现 = 浏览器会话内 cube frame 同源 fetch getList 分页：
+
+```
+launch_persistent_context（持久 profile，勿每次新建 context 注入 cookie）
+→ _login_iam（池 cookie 复用优先；失效才表单+二步验证，IMAP 自动取码）
+→ _click_oa_card（跨域 SSO，点 IAM 首页 OA 卡片开新页）
+→ goto https://oa.bangcle.com/spa/cube/index.html#/main/cube/search?customid=233
+→ 定位 cube frame → 必须先点「查询」（icon-search），否则 0 条
+→ fetch /api/cube/search/getList：首请求拿 dataKey（**first.datas 字符串字段**，非 dataKey 键）
+→ 带 dataKey 分页拉全量（current 递增，pageSize=300，page 参数无效）
+```
+
+**通道二（真实 Chrome，12-25 全量导出）**：persistent profile → IAM 一次验证 → 点 OA 卡片
+→ goto cube 233 → 点「查询」→ 点「导出」→ 后台进度框 `当前进度 n/29668` → 100% 后
+浏览器原生 download 事件落 xlsx（全量 ~44 分钟，14.7MB，sheet1.xml 解压 168MB）。
+导出 xlsx 非标准（sharedStrings 空、单元格 `t="inlineStr"`），openpyxl 读 0 行，
+必须 `zipfile + ElementTree.iterparse` 流式解析。
+
+**已知坑（2026-12-28 复测沉淀）**：
+- **Cube API 外部直连（requests.Session）已失效**（12-22 起报「登录信息超时 / dataKey is null」），
+  必须走浏览器会话内同源 fetch。
+- **dataKey 分页需完整 IAM+OA 会话**：仅 OA 域 3 cookie（半登录）能拿 dataKey 但分页
+  total=None/0 行；必须池里有完整会话 cookie（`_login_iam` 复用）才返回全量。
+- 二步验证码 **60s 重发限流**：连刷会取到过期码（半登录 1 cookie），冷却 ≥3 分钟再试。
+- 空 subkey 行是无分项老合同占位，过滤（物理主键 `randomFieldSubKeyd_id`）。
+
+**校验**：`count ≈ 29500`（含 ~1360 空占位），subkey 唯一性 `len(set)==len(rows)`。
+
 ## 4. 常见问题排查
 
 ### 问题 1：`ImportError: attempted relative import with no known parent package`

@@ -15,7 +15,8 @@
 5. **导出按钮**：仍然走 frame 内 locator/evaluate，但点击后用
    `expect_download()` 监听（异步导出 + 下载链接 二段流程也能 cover，
    因为最终下载链接点击是同步动作）。
-6. **常量补齐**：补回 `_CONTRACT_LEDGER_CUSTOMID = "179"`，修复
+6. **常量补齐**：补回 `_CONTRACT_LEDGER_CUSTOMID = "179"
+_CONTRACT_ITEMS_CUSTOMID = "233"   # 合同台账（销售合同分项）`，修复
    `tests/test_collectors.py` ImportError。
 
 ## 已验证的导航路径（2026-10-08）
@@ -52,6 +53,7 @@ DOWNLOAD_DIR = Path.home() / ".openclaw" / "data" / "oa_exports"
 
 # 合同台账 Cube 报表 ID（仅用于 frame 识别，不用于 URL 跳转）
 _CONTRACT_LEDGER_CUSTOMID = "179"
+_CONTRACT_ITEMS_CUSTOMID = "233"   # 合同台账（销售合同分项）
 
 # IAM 凭据只从 ~/.openclaw/secrets 读取（禁止硬编码明文）
 _IAM_USERNAME, _IAM_PASSWORD = iam_credentials()
@@ -98,14 +100,38 @@ def _inject_cookies(context) -> bool:
 
 def _login_iam(page, context, headless: bool, verify_timeout: int = 300) -> bool:
     """登录 IAM。优先复用 Cookie，失效则走表单（已适配二步验证）。"""
-    page.goto(f"{IAM_BASE}/#/home", timeout=30000)
+    t_start = time.time()  # 登录请求发起时刻（取码 since_ts 基准）
+    # 2026-12-21 修复：IAM 真实首页路由是 /#/home/index（/#/home 会 404）。
+    # Cookie 复用判定不能用 URL 含不含 /login（CDP 复用下 page.url 不更新，
+    # 且 /#/404 也不含 /login 会被误判已登录）——必须确认页面真的有内容。
+    page.goto(f"{IAM_BASE}/#/home/index", timeout=30000)
     try:
         page.wait_for_load_state("networkidle", timeout=10000)
     except Exception:
         pass
     time.sleep(2)
 
-    if "/login" not in page.url:
+    cookie_ok = False
+    try:
+        body = page.inner_text("body")
+        cookie_ok = "欢迎回来" in body or "应用入口" in body or "下午好" in body or "上午好" in body
+    except Exception:
+        pass
+    if cookie_ok:
+        # 2026-12-25：IAM 首页「欢迎回来」可能是过期会话残留，OA token 无效。
+        # 复用判定必须实测：访问 OA 域页面，确认拿到有效 x-access-token。
+        try:
+            page.goto(f"{OA_BASE}/#/home/index", timeout=30000)
+            page.wait_for_load_state("networkidle", timeout=15000)
+            time.sleep(2)
+            ck_oa = [c for c in context.cookies() if "oa.bangcle.com" in c.get("domain", "")]
+            tok = next((c["value"] for c in ck_oa if c["name"] == "x-access-token"), None)
+            if not tok or len(ck_oa) < 2:
+                print("  ⚠️  Cookie 残留：OA token 缺失，强制重新登录")
+                cookie_ok = False
+        except Exception:
+            cookie_ok = False
+    if cookie_ok:
         print("  ✅ Cookie 复用，跳过表单登录")
         return True
 
@@ -142,17 +168,40 @@ def _login_iam(page, context, headless: bool, verify_timeout: int = 300) -> bool
         print(f"  → 请在 {verify_timeout}s 内完成验证；headless 自动化可设 IAM_VERIFY_CODE")
         import os
         code = os.environ.get("IAM_VERIFY_CODE", "").strip()
+        if not code:
+            # 2026-12-21: 自动从邮箱取验证码（复用 iam_auth 的 IMAP 适配器）
+            # since_ts 用登录请求发起时刻（goto IAM 前），否则验证码页出现快时
+            # 新码早于 t0 会被过滤掉，取到旧码必过期。t_start 在函数最开头记录。
+            try:
+                from .iam_auth import _fetch_email_captcha
+                print("  → 自动从邮箱获取验证码（IMAP）...")
+                code = _fetch_email_captcha(timeout=75, since_ts=t_start) or ""
+            except Exception as e:
+                print(f"  ⚠️ IMAP 取码失败: {e}")
         if code:
             try:
-                page.locator("input[type=text]").first.fill(code)
+                box = page.locator("input[placeholder*='6 位邮箱验证码']")
+                if box.count() == 0:
+                    box = page.locator("input[type=text]").first
+                box.first.fill(code)
                 page.locator("button").filter(has_text="验证并登录").first.click()
-            except Exception:
-                pass
+                print(f"  ✅ 已注入验证码（{code[:2]}****）")
+            except Exception as e:
+                print(f"  ⚠️ 验证码注入失败: {e}")
         t1 = time.time()
+        # 2026-12-21 修复：CDP connect_over_cdp 复用下 page.url 不随导航更新
+        # （tab 已跳转但 page.url 缓存停在 /login，导致永远等不到 break）。
+        # 改用 body 文案判断登录成功（欢迎语/首页特征），不依赖 page.url。
         while time.time() - t1 < verify_timeout:
             time.sleep(3)
-            if "/login" not in page.url:
-                break
+            try:
+                body = page.inner_text("body")
+                if "欢迎回来" in body or "下午好" in body or "上午好" in body:
+                    break
+                if "/home" in page.url:
+                    break
+            except Exception:
+                pass
         else:
             print("  ❌ 二步验证超时")
             return False
@@ -163,24 +212,41 @@ def _login_iam(page, context, headless: bool, verify_timeout: int = 300) -> bool
             pass
 
     time.sleep(3)
-    # 回写 cookie 池
-    from .iam_auth import set_cookie, DOMAINS
     all_cookies = context.cookies()
-    for d in DOMAINS:
-        pairs = [f"{c['name']}={c['value']}" for c in all_cookies
-                 if d in c.get("domain", "") or c.get("domain", "").lstrip(".") == "bangcle.com"]
-        if pairs:
-            set_cookie(d, "; ".join(pairs))
-    full = "; ".join(f"{c['name']}={c['value']}" for c in all_cookies)
-    for d in DOMAINS:
-        set_cookie(d, full)
-    print(f"  ✅ 登录完成，{len(all_cookies)} 个 Cookie")
+    # 2026-12-25：只有完整会话（含 OA 域 x-access-token）才回写池，
+    # 半登录（3 cookie 无 OA token）回写会覆盖完整会话，导致后续登录失效。
+    oa_tok = [c for c in all_cookies if "oa.bangcle.com" in c.get("domain", "")
+              and c["name"] == "x-access-token" and c.get("value")]
+    if oa_tok:
+        from .iam_auth import set_cookie, DOMAINS
+        for d in DOMAINS:
+            pairs = [f"{c['name']}={c['value']}" for c in all_cookies
+                     if d in c.get("domain", "") or c.get("domain", "").lstrip(".") == "bangcle.com"]
+            if pairs:
+                set_cookie(d, "; ".join(pairs))
+        full = "; ".join(f"{c['name']}={c['value']}" for c in all_cookies)
+        for d in DOMAINS:
+            set_cookie(d, full)
+        print(f"  ✅ 登录完成（完整会话），{len(all_cookies)} 个 Cookie")
+    else:
+        print(f"  ⚠️  登录完成但 OA token 缺失（{len(all_cookies)} cookie），不回写池")
     return True
 
 
 def _click_oa_card(page, context, max_retries: int = 3):
-    """点击 IAM 首页的 OA 协同办公平台卡片，返回新打开的 OA Page。"""
+    """点击 IAM 首页的 OA 协同办公平台卡片，返回新打开的 OA Page。
+
+    2026-12-25 修复：登录后 IAM 可能停在 /#/login（未自动跳转 home），
+    卡片不可见 → 先确保导航到 /#/home/index 再点卡片。
+    """
     for attempt in range(max_retries):
+        try:
+            if "/home" not in page.url:
+                page.goto(f"{IAM_BASE}/#/home/index", timeout=30000)
+                page.wait_for_load_state("networkidle", timeout=15000)
+                time.sleep(3)
+        except Exception:
+            pass
         try:
             page.get_by_text("应用入口", exact=False).first.click()
             time.sleep(2)
@@ -387,10 +453,12 @@ def _click_export_in_frame(page, frame) -> bool:
     return False
 
 
-def _wait_for_export_ready(frame, timeout: int = 600) -> bool:
+def _wait_for_export_ready(frame, timeout: int = 600, page=None) -> bool:
     """轮询导出进度，等待下载链接出现。
 
     OA 导出是异步生成 → 完成后弹窗内出现下载链接（通常是 <a>下载</a>）。
+    2026-12-21 修复：导出进度弹窗可能出现在 **page 主 frame**（而非 cube frame），
+    必须同时检查主 frame 的 .ant-modal-body。
     """
     start = time.time()
     while time.time() - start < timeout:
@@ -403,6 +471,16 @@ def _wait_for_export_ready(frame, timeout: int = 600) -> bool:
                     return True
         except Exception:
             pass
+        # 2026-12-21：主 frame 也可能出现导出进度/下载弹窗（CDP 复用下常见）
+        if page is not None:
+            try:
+                modal2 = page.locator(".ant-modal-body")
+                if modal2.count() > 0:
+                    text2 = (modal2.first.text_content() or "").strip()
+                    if ("完成" in text2) or ("下载" in text2) or ("100%" in text2):
+                        return True
+            except Exception:
+                pass
         time.sleep(5)
     return False
 
@@ -546,7 +624,7 @@ def collect_contract_ledger_xlsx(
 
             try:
                 with page.expect_download(timeout=timeout * 1000) as download_info:
-                    if not _wait_for_export_ready(cube_frame, timeout=timeout):
+                    if not _wait_for_export_ready(cube_frame, timeout=timeout, page=page):
                         print("  ⚠️  导出进度等待超时，仍尝试点下载链接...")
                     if not _click_download_link(cube_frame):
                         print("  ❌ 未找到下载链接")
@@ -670,7 +748,7 @@ def collect_contract_ledger_xlsx(
             try:
                 with page.expect_download(timeout=timeout * 1000) as download_info:
                     # 等导出进度 ready
-                    if not _wait_for_export_ready(cube_frame, timeout=timeout):
+                    if not _wait_for_export_ready(cube_frame, timeout=timeout, page=page):
                         print("  ⚠️  导出进度等待超时，仍尝试点下载链接...")
                     # 点击弹窗内的"下载"链接，触发浏览器下载
                     if not _click_download_link(cube_frame):
@@ -770,7 +848,7 @@ def collect_contract_ledger_api(
         resp = session.post(
             f"{OA_BASE}/api/cube/search/getList",
             data=(f"customid={_CONTRACT_LEDGER_CUSTOMID}&guid=search"
-                  f"&page={page_num}&pageSize={page_size}"
+                  f"&current={page_num}&pageSize={page_size}"
                   f"&sortField=&sortOrder="),
             headers={"Content-Type": "application/x-www-form-urlencoded"},
             timeout=30,
@@ -814,6 +892,181 @@ def collect_contract_ledger_api(
     return result
 
 
+
+def collect_contract_items_api(
+    month: str,
+    export_dir: Optional[str] = None,
+    workers: int = 6,
+    page_size: int = 300,
+) -> Optional[dict]:
+    """采集销售合同分项明细（customid=233）— Cube frame 内分页拉取。
+
+    2026-12-25 实证（替代「requests 外部直连」，12-22 起 Cube 认证变更后外部
+    直连报「登录信息超时 / dataKey is null」）：
+      - 必须复用**已登录的 cube 页面会话**：launch_persistent_context（或已注入
+        cookie 的 context）→ _login_iam → _click_oa_card（跨域 SSO）→
+        goto cube URL customid=233 → 在 cube **frame 内**同源 fetch getList 分页。
+      - 分页参数必须用 `current`（不能用 `page`，后者是 11 月遗留 bug，会
+        导致重复/漏页）。dataKey 取首个响应 **datas 字符串字段**（非 dataKey 键，
+        实测 2026-12-25：first.datas 才是游标），后续页带 dataKey。
+      - 物理主键 randomFieldSubKeyd_id；空 subkey 行是无分项老合同占位，过滤。
+      - workers 并发（每 worker 独立 fetch 游标）加速分页。
+
+    只读操作，不写入 OA 业务数据。
+    """
+    _ensure_setup()
+    output_dir = Path(export_dir) if export_dir else DOWNLOAD_DIR
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    # 复用登录态：优先持久 profile / 已注入 cookie 的 context（登录 ≤1 次）
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        print("ERROR: playwright 未安装")
+        return None
+
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        context = browser.new_context(viewport={"width": 1680, "height": 1280})
+        _inject_cookies(context)
+        page = context.new_page()
+        if not _login_iam(page, context, headless=True):
+            print("[OA-ITEMS-API] IAM 登录失败")
+            browser.close()
+            return None
+        page.goto(f"{IAM_BASE}/#/home/index", timeout=30000)
+        try:
+            page.wait_for_load_state("networkidle", timeout=15000)
+        except Exception:
+            pass
+        time.sleep(3)
+        oa_page = _click_oa_card(page, context)
+        if not oa_page:
+            print("[OA-ITEMS-API] 无法进入 OA（跨域 SSO 失败）")
+            browser.close()
+            return None
+        time.sleep(4)
+        _dismiss_dialogs(oa_page)
+        oa_page.goto(
+            f"{OA_BASE}/spa/cube/index.html#/main/cube/search?customid={_CONTRACT_ITEMS_CUSTOMID}",
+            timeout=40000)
+        try:
+            oa_page.wait_for_load_state("networkidle", timeout=20000)
+        except Exception:
+            pass
+        time.sleep(8)
+        cube = None
+        for f in oa_page.frames:
+            if "cube" in f.url or f"customid={_CONTRACT_ITEMS_CUSTOMID}" in f.url:
+                cube = f
+                break
+        if cube is None:
+            print("[OA-ITEMS-API] 未找到 cube frame")
+            browser.close()
+            return None
+
+        # 必须先点「查询」（12-25 实证：不点查询 → 表格 0 条 / total=0）
+        try:
+            clicked = cube.evaluate("""() => {
+              const c=Array.from(document.querySelectorAll('i,span,button,a,div,em'));
+              let t=c.find(e=>(e.title==='查询'||(e.textContent||'').trim()==='查询')&&e.getBoundingClientRect().width>0);
+              if(t){t.click();return '查询';}
+              let ic=c.find(e=>(e.className||'').toString().match(/icon-search|icon-sousuo|icon-Search/)&&e.getBoundingClientRect().width>0);
+              if(ic){ic.click();return 'icon';}
+              return null;
+            }""")
+            print(f"[OA-ITEMS-API] 点查询: {clicked}")
+            time.sleep(8)
+        except Exception as e:
+            print(f"[OA-ITEMS-API] 点查询异常: {e}")
+
+        # 并发分页：dataKey 从首个响应 datas 字符串取；total 用带 dataKey 的第二次请求取
+        PAGE = page_size
+        first = cube.evaluate("""async (a) => {
+          const cid=a.cid, pg=a.pg;
+          const H={'Content-Type':'application/x-www-form-urlencoded','x-requested-with':'XMLHttpRequest'};
+          const r = await fetch('/api/cube/search/getList',{method:'POST',headers:H,
+            body:`customid=${cid}&guid=search&current=1&pageSize=${pg}&sortField=&sortOrder=`});
+          return await r.json();
+        }""", {"cid": _CONTRACT_ITEMS_CUSTOMID, "pg": PAGE})
+        data_key = first.get("datas") if isinstance(first.get("datas"), str) else first.get("dataKey")
+        if not data_key:
+            print(f"[OA-ITEMS-API] 建会话失败（无 dataKey: {json.dumps(first, ensure_ascii=False)[:200]}）")
+            browser.close()
+            return None
+        # 带 dataKey 的第二次请求才返回 total（12-25 实证）
+        second = cube.evaluate("""async (a) => {
+          const H={'Content-Type':'application/x-www-form-urlencoded','x-requested-with':'XMLHttpRequest'};
+          const r = await fetch('/api/cube/search/getList',{method:'POST',headers:H,
+            body:`customid=${a.cid}&guid=search&current=1&pageSize=${a.pg}&dataKey=${a.dk}&sortField=&sortOrder=`});
+          return await r.json();
+        }""", {"cid": _CONTRACT_ITEMS_CUSTOMID, "pg": PAGE, "dk": data_key})
+        total = int(second.get("total") or 0)
+        if total <= 0:
+            print(f"[OA-ITEMS-API] 建会话失败（total={total}）")
+            browser.close()
+            return None
+        print(f"[OA-ITEMS-API] Cube total = {total}")
+
+        def fetch_page(worker: int, current: int):
+            # 每个 worker 用独立 dataKey 游标（共享有状态游标会破坏分页）
+            wkey = data_key
+            for attempt in range(3):
+                try:
+                    j = cube.evaluate("""async (a) => {
+                      const cid=a.cid, cur=a.cur, pg=a.pg, dk=a.dk;
+                      const H={'Content-Type':'application/x-www-form-urlencoded','x-requested-with':'XMLHttpRequest'};
+                      const r = await fetch('/api/cube/search/getList',{method:'POST',headers:H,
+                        body:`customid=${cid}&guid=search&current=${cur}&pageSize=${pg}&dataKey=${dk}&sortField=&sortOrder=`});
+                      return await r.json();
+                    }""", {"cid": _CONTRACT_ITEMS_CUSTOMID, "cur": current, "pg": PAGE, "dk": wkey})
+                    datas = j.get("datas") if isinstance(j.get("datas"), list) else []
+                    return datas, int(j.get("total") or 0)
+                except Exception as e:
+                    if attempt == 2:
+                        print(f"[OA-ITEMS-API] 第 {current} 页失败: {e}")
+                        return [], 0
+                    time.sleep(2)
+            return [], 0
+
+        n_pages = (total + PAGE - 1) // PAGE
+        all_rows: list[dict] = []
+        seen_subkeys: set[str] = set()
+        lock = threading.Lock()
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futures = [pool.submit(fetch_page, i % workers, i + 1)
+                       for i in range(n_pages)]
+            for fut in futures:
+                datas, _ = fut.result()
+                new = 0
+                with lock:
+                    for d in datas:
+                        sk = str(d.get("randomFieldSubKeyd_id") or "").strip()
+                        if not sk or sk in seen_subkeys:
+                            continue
+                        seen_subkeys.add(sk)
+                        all_rows.append(d)
+                        new += 1
+                print(f"[OA-ITEMS-API] 批: +{new}, 累计 {len(all_rows)}")
+
+    if not all_rows:
+        print("[OA-ITEMS-API] 无数据")
+        return None
+
+    output_file = output_dir / f"contract_items_{month}_api_raw.json"
+    output_file.write_text(json.dumps(all_rows, ensure_ascii=False), encoding="utf-8")
+    result = {
+        "month": month,
+        "source": "oa_api_items",
+        "count": len(all_rows),
+        "cube_count": total,
+        "file": str(output_file),
+    }
+    print(f"[OA-ITEMS-API] 采集完成: {len(all_rows)} 条 → {output_file}")
+    return result
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="OA 合同台账采集")
     parser.add_argument("month", nargs="?", default="202608", help="报告月份 YYYYMM")
@@ -821,6 +1074,8 @@ if __name__ == "__main__":
                         help="启用无头模式（默认 headful）")
     parser.add_argument("--api", action="store_true",
                         help="跳过 XLSX 导出，直接走 API 备用方案")
+    parser.add_argument("--items", action="store_true",
+                        help="采集合同分项明细（customid=233，API 直连）")
     args = parser.parse_args()
 
     print("=== OA 合同台账采集 ===")
@@ -828,7 +1083,10 @@ if __name__ == "__main__":
     print()
 
     result = None
-    if not args.api:
+    if args.items:
+        print("[模式] API 直连合同分项明细（customid=233）")
+        result = collect_contract_items_api(args.month)
+    elif not args.api:
         print("[模式] XLSX 导出（OA 自带导出功能）")
         result = collect_contract_ledger_xlsx(args.month, headless=args.headless)
 

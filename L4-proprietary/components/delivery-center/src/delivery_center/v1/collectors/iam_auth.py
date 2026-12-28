@@ -155,34 +155,46 @@ def _fetch_email_captcha(timeout: int = 90, since_ts: Optional[float] = None) ->
 
     try:
         ctx = ssl.create_default_context()
-        mail = imaplib.IMAP4_SSL(host=host, port=port, ssl_context=ctx)
-        mail.login(username, password)
-        mail.select("INBOX")
-        status, data = mail.search(None, "ALL")
-        ids = data[0].split() if status == "OK" else []
-        # 最近 10 封里找验证码邮件
-        for mid in ids[-10:]:
-            st, raw = mail.fetch(mid, "(RFC822)")
-            if st != "OK" or not raw or not raw[0]:
-                continue
-            msg = message_from_bytes(raw[0][1])
-            subj = _dec(msg.get("Subject", ""))
-            frm = _dec(msg.get("From", ""))
-            if sender not in frm or keyword not in subj:
-                continue
-            if since_ts is not None:
-                try:
-                    from email.utils import parsedate_to_datetime
-                    if parsedate_to_datetime(msg.get("Date")).timestamp() <= since_ts:
+        # 2026-12-21 修复：轮询每次重连 + socket 超时，避免长连接阻塞导致取码卡死
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            # 连接阶段也带超时：IMAP4_SSL 构造可能阻塞（DNS/握手）
+            mail = imaplib.IMAP4_SSL(host=host, port=port, ssl_context=ctx, timeout=10)
+            mail.socket().settimeout(15)
+            try:
+                mail.login(username, password)
+                mail.select("INBOX")
+                status, data = mail.search(None, "ALL")
+                ids = data[0].split() if status == "OK" else []
+                # 最近 20 封里找验证码邮件（从最新倒序匹配）
+                for mid in reversed(ids[-20:]):
+                    st, raw = mail.fetch(mid, "(RFC822)")
+                    if st != "OK" or not raw or not raw[0]:
                         continue
+                    msg = message_from_bytes(raw[0][1])
+                    subj = _dec(msg.get("Subject", ""))
+                    frm = _dec(msg.get("From", ""))
+                    if sender not in frm or keyword not in subj:
+                        continue
+                    # since_ts 仅用于跳过「本次登录前」的旧码；宽松 5s 窗口防时钟偏差
+                    if since_ts is not None:
+                        try:
+                            from email.utils import parsedate_to_datetime
+                            dt = parsedate_to_datetime(msg.get("Date")).timestamp()
+                            if dt <= since_ts - 5:
+                                continue
+                        except Exception:
+                            pass
+                    text = _body(msg)
+                    m = re.search(r"(?:验证码|code)[^0-9]{0,20}(\d{6,8})", text, re.I) or re.search(r"(?<!\d)(\d{6})(?!\d)", text)
+                    if m:
+                        return m.group(1)
+            finally:
+                try:
+                    mail.logout()
                 except Exception:
                     pass
-            text = _body(msg)
-            m = re.search(r"(?:验证码|code)[^0-9]{0,20}(\d{6,8})", text, re.I) or re.search(r"(?<!\d)(\d{6})(?!\d)", text)
-            if m:
-                mail.logout()
-                return m.group(1)
-        mail.logout()
+            time.sleep(5)
     except Exception as e:
         print(f"  ⚠️ IMAP 取码失败: {e}")
     return None
