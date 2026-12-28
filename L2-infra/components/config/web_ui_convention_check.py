@@ -14,6 +14,9 @@ R2 阻断：禁硬编码颜色——style 属性 / <style> / JS cssText 里出�
          （应走 var(--c-*) 主题变量）。
 R3 阻断：禁引用未定义 CSS 变量——var(--xxx) 的 xxx 在全仓【已跟踪】CSS 定义并集中不存在。
 R4 告警：穿透/提示类交互只挂原生 title 而无 data-tip（不阻断，仅打印）。
+R5 阻断：说明性质文字须收进 ⓘ 悬停提示（owner 2026-12-28：BDMS 全系统）。
+        可见标签文本若含中文且长度 ≥12、且既不在 .tip-i 内也无 data-tip 兄弟，
+        判为裸露说明文字。短标签（"合同编号"）与纯数字不受影响。
 
 存量：web_ui_baseline.yaml 登记 file+rule+签名(规范化违规片段 sha12)，
       仅豁免精确匹配；新增/改动引入的新签名必拦。
@@ -38,8 +41,8 @@ CONFIG_DIR = Path(__file__).resolve().parent
 REPO_ROOT = Path(__file__).resolve().parents[3]
 BASELINE_FILE = CONFIG_DIR / "web_ui_baseline.yaml"
 
-BLOCKING = {"R1", "R2", "R3"}
-ALL_RULES = ("R1", "R2", "R3", "R4")
+BLOCKING = {"R1", "R2", "R3", "R5"}
+ALL_RULES = ("R1", "R2", "R3", "R4", "R5")
 
 # 仅审模板/组件库 html；examples 是文档演示，单独可被 --include-examples 打开。
 TEMPLATE_RE = re.compile(r"(/templates/|/macros/)")
@@ -148,6 +151,39 @@ def scan_html(text: str, defined: set[str]) -> dict[str, list[tuple[int, str, st
                     snip = f"var({m.group(1)})"
                     hits["R3"].append((i, snip, _sig("R3", snip)))
 
+    # R5：裸露说明文字（owner 2026-12-28：数据/口径说明收进 ⓘ）。
+    # 只扫 <body> 静态 HTML；排除 <script>/<style>；排除加载失败/空状态提示
+    # （"加载中/暂无数据/请确认…/请重新…"）；要求"句子型"（≥12 中文字且含 。；！？）。
+    def _han_len(t: str) -> int:
+        return len(re.findall(r"[\u4e00-\u9fff]", t))
+    body_m = re.search(r"<body\b[^>]*>([\s\S]*)</body>", text, re.I)
+    body_text = body_m.group(1) if body_m else text
+    body_text = re.sub(r"<script\b[^>]*>[\s\S]*?</script>", " ", body_text, flags=re.I)
+    body_text = re.sub(r"<style\b[^>]*>[\s\S]*?</style>", " ", body_text, flags=re.I)
+    skip_hint = re.compile(r"^(加载中|暂无数据|暂无|无数据|请确认|请重新|请确保|请先|等待处理|正在)")
+    b_lines = body_text.splitlines()
+    for m in re.finditer(r">([^<>{}]+)<", body_text):
+        t = m.group(1).strip()
+        if _han_len(t) < 12:
+            continue
+        if not re.search(r"[。；！？]", t):
+            continue
+        if skip_hint.match(t):
+            continue
+        ln = body_text[:m.start()].count("\n") + 1
+        line = b_lines[ln - 1] if ln - 1 < len(b_lines) else ""
+        if ".tip-i" in line or "data-tip" in line:
+            continue
+        head = body_text[:m.start()]
+        opens = list(re.finditer(r"<\w+[^>]*>$", head))
+        if opens and "data-tip" in opens[-1].group(0):
+            continue
+        if "{{" in t or "}}" in t or "${" in t:
+            continue
+        if allowed("R5", line):
+            continue
+        hits["R5"].append((ln, "裸露说明: " + t[:40], _sig("R5", t)))
+
     # R4 告警：可见交互元素挂 title 但无 data-tip（穿透/提示语义）。
     for i, line in enumerate(lines, 1):
         if ("title=" in line and "data-tip" not in line
@@ -182,6 +218,8 @@ def main(argv=None) -> int:
                  if TEMPLATE_RE.search(f) or args.include_examples]
         sigs: set[str] = set()
         for rel in files:
+            if rel.startswith("backups/") or "/archive" in rel:
+                continue  # 历史备份/归档不计入活代码技术债
             p = REPO_ROOT / rel
             if p.is_file():
                 for rule, lst in scan_html(p.read_text(errors="ignore"), defined).items():
@@ -223,7 +261,7 @@ def main(argv=None) -> int:
 
     print(f"=== 前端规范静态门（{len(files)} 个模板，模式 {args.mode}）===")
     rc = 0
-    for rule in ("R1", "R2", "R3"):
+    for rule in ("R1", "R2", "R3", "R5"):
         if rule in disabled:
             print(f"⏭️  {rule} 已临时关闭")
             continue

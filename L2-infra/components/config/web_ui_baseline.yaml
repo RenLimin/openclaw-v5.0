@@ -2,13 +2,18 @@
 # 仅豁免精确签名；新增违规签名不在此列即被静态门阻断。
 # 重生成本：清债后 python3 web_ui_convention_check.py --mode all --update-baseline
 exempt_signatures:
-- 0f0e2a1d674d
+- 0aef5c007340
+- 11b03fdcfe92
+- 1497065e3071
 - 30d75a4eecb2
-- 33c25da34131
+- 494017233c77
+- 4a921f104f4e
+- 7919ed1fbbba
+- 992e33bb7d6e
 - 9d3a405c0b9f
-- a6bf63350687
 - b668f36d2fa0
-- d5e8029a71dd
+- dc203cf642ab
+- e27b16a01baf
 - e7b764486e9f
-- f1013ce4022d
+- f5da7dee4f11
 - fee5cbf191c3

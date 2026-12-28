@@ -5,7 +5,7 @@
 {% block content %}
 <div class="card-header" style="border:none;padding:0;margin-bottom:12px;">
   <h2 style="margin:0;font-size:1.25rem;">📈 收入预估</h2>
-  <div class="text-muted" style="margin-top:4px;">上传财报生成双口径（锁定预算 / 动态预估）确认收入预估，支持账期切换、月度分布与履约明细；ONES 补充确收（当前 ONES 系统数据）自动并入「合并口径」</div>
+  <div style="margin-top:4px;"><span class="tip-i" data-tip="上传财报生成双口径（锁定预算 / 动态预估）确认收入预估，支持账期切换、月度分布与履约明细；ONES 补充确收（当前 ONES 系统数据）自动并入「合并口径」" onclick="toggleTip(event)">ⓘ</span></div>
 </div>
 
 {# 页内 Tab：预测总览（默认）｜穿透明细（独立 Tab，避免页面整体过长）。结构遵循 web-common tabs.js 约定 #}
@@ -65,10 +65,9 @@
     <div class="text-muted" id="fc-fivepart-meta" style="font-size:.85rem;"></div>
   </div>
   <div class="text-muted" style="font-size:.8rem;margin-top:6px;">
-    单位：万元（保留 2 位小数）；金额基准为元，归一后折万元。
-    <span id="fc-unit-tip" class="tip-i" data-tip="确认收入预算＝①+②+③+④+⑤。各段源系统原始单位：① 财报·汇总sheet＝万元；②③④⑤＝元；表内已按元归一后折万元（2 位小数）展示。" onclick="toggleTip(event)">ⓘ</span>
+    单位：万元
+    <span id="fc-unit-tip" class="tip-i" data-tip="确认收入预算＝①+②+③+④+⑤。各段源系统原始单位：① 财报·汇总sheet＝万元；②③④⑤＝元；表内已按元归一后折万元（2 位小数）展示。点击任一段金额或下方 Pipeline 卡片，可在「穿透明细」Tab 查看合同级穿透明细。" onclick="toggleTip(event)">ⓘ</span>
     <span id="fc-ones-coverage" style="font-weight:600;"></span>
-    <span style="margin-left:8px;color:var(--c-primary,#2d74bb);font-weight:600;">💡 点击任一段金额或下方 Pipeline 卡片，可在<b>「穿透明细」Tab</b>查看合同级穿透明细</span>
   </div>
   <div id="fc-calib-note"></div>
   <div style="overflow-x:auto;margin-top:10px;">
@@ -182,7 +181,7 @@
             style="background:none;border:none;color:#fff;font-size:1.1rem;cursor:pointer;line-height:1;">+</button>
   </div>
   <div id="fc-ai-msgs" style="flex:1;overflow-y:auto;padding:8px 12px;font-size:.85rem;min-height:120px;">
-    <div class="text-muted">我是 BDMS 收入预估助手。可问：某合同为何调整？预计确收怎么算？五段口径是什么？<br>⚠ 变更操作仅本机可用。</div>
+    <div style="font-size:.85rem;"><span class="tip-i" data-tip="我是 BDMS 收入预估助手。可问：某合同为何调整？预计确收怎么算？五段口径是什么？&#10;⚠ 变更操作仅本机可用。" onclick="toggleTip(event)">ⓘ</span></div>
   </div>
   <div style="display:flex;gap:6px;padding:8px 12px;border-top:1px solid rgba(127,127,127,.15);">
     <input id="fc-ai-input" class="input" placeholder="问 BDMS 数据问题…" style="flex:1;"
@@ -193,8 +192,8 @@
     </div>{# /tabs-panel fc-overview #}
 
     <div class="tabs-panel" role="tabpanel" data-panel="fc-drill" hidden>
-      <div class="text-muted" style="margin:2px 0 10px;font-size:.86rem;">
-        点击「预测总览」中任一段金额或 Pipeline 卡片，明细会在此 Tab 内打开（合同级）。
+      <div style="margin:2px 0 10px;font-size:.86rem;">
+        <span class="tip-i" data-tip="点击「预测总览」中任一段金额或 Pipeline 卡片，明细会在此 Tab 内打开（合同级）。" onclick="toggleTip(event)">ⓘ</span>
       </div>
 
 
@@ -363,11 +362,11 @@ async function loadFivepart() {
     const tr = document.createElement('tr');
     // 来源图标化（owner 2026-12-28）：只留短源名 + ⓘ，完整口径/原始单位进悬停或点击提示
     const srcTip = (seg.source_name || '') + '｜' + (seg.logic || '') + '（原始单位：' + (seg.source_unit || '元') + '）';
+    const segExtra = (seg.key === 'actual_adj' ? '｜财报汇总无此项：③为预算执行表 AR「2026消失金额」冲减'
+      : seg.key === 'expect_adj' ? '｜财报汇总无此项：④为 ONES 交付日重排/跨年调整'
+      : seg.key === 'ones' ? '｜财报汇总无此项：⑤为 ONES 增量合同' : '');
     const srcLogic = '<span style="font-size:.82rem;color:#555;">' + esc(seg.source_name || '')
-      + '</span> <span class="tip-i" data-tip="' + esc(srcTip) + '" onclick="toggleTip(event)">ⓘ</span>'
-      + (seg.key === 'actual_adj' ? ' <span style="font-size:.78rem;color:#8a6d3b;">｜财报汇总无此项：③为预算执行表 AR「2026消失金额」冲减</span>' : '')
-      + (seg.key === 'expect_adj' ? ' <span style="font-size:.78rem;color:#8a6d3b;">｜财报汇总无此项：④为 ONES 交付日重排/跨年调整</span>' : '')
-      + (seg.key === 'ones' ? ' <span style="font-size:.78rem;color:#8a6d3b;">｜财报汇总无此项：⑤为 ONES 增量合同</span>' : '');
+      + '</span> <span class="tip-i" data-tip="' + esc(srcTip + segExtra) + '" onclick="toggleTip(event)">ⓘ</span>';
     tr.style.cursor = 'pointer';
     tr.onclick = () => drillFivepart(seg.key);
     tr.innerHTML = `
@@ -392,8 +391,8 @@ async function loadFivepart() {
           （新签 ${fmtWan(g['新签']||0)} / 递延 ${fmtWan(g['递延']||0)}）
           － 抵扣提前确收 <b style="color:#b45309;">${fmtWan(seg.already_total)}</b>
           （新签 ${fmtWan(a['新签']||0)} / 递延 ${fmtWan(a['递延']||0)}）
-          ＝ <b style="color:var(--c-primary,#2d74bb);">${fmtWan(seg.total)}</b> 万元；
-          毛额与财报「汇总」${futureMonthLabel}预计确收合同额逐格一致。
+          ＝ <b style="color:var(--c-primary,#2d74bb);">${fmtWan(seg.total)}</b> 万元
+          <span class="tip-i" data-tip="净额（剩余义务法）＝账期月后未来月毛额 − 抵扣提前确收；毛额与财报「汇总」${futureMonthLabel}预计确收合同额逐格一致。" onclick="toggleTip(event)">ⓘ</span>
         </td>`;
       tb.appendChild(sub);
     }
@@ -436,11 +435,11 @@ async function loadFivepart() {
     const d1 = actualY - expectM11;                        // 实际vs预计
     const d2 = m12Net - m12Gross;                          // 12月净vs毛
     const d3 = adjNet;                                     // ONES调整
-    el.innerHTML = `<div class="text-muted" style="font-size:.8rem;margin-top:8px;border-top:1px dashed var(--c-border,#e7e6e6);padding-top:6px;">
-      口径对照：财报「汇总」预计确收合计（全年）＝ <b>${fmtWan(lockedY)} 万元</b>（1-11预计 ${fmtWan(expectM11)} ＋ 12月毛 ${fmtWan(m12Gross)}）；
-      页面合计 <b>${fmtWan(pageY)} 万元</b> ＝ 已确收实际 ${fmtWan(actualY)} ＋ 12月净 ${fmtWan(m12Net)} ＋ ONES调整③④⑤ ${fmtWan(adjNet)}；
-      差额 <b>${fmtWan(delta)} 万元</b> ＝（实际vs预计 ${fmtWan(d1)}）＋（12月净vs毛 ${fmtWan(d2)}）＋（ONES ${fmtWan(d3)}）——「含12月净额与ONES调整的全口径」与「财报全年预计」之差，非数据错误。
-    </div>`;
+    const calibTip = '口径对照（页面合计 ≠ 财报合计的差异构成）：\n'
+      + '财报「汇总」预计确收合计（全年）＝ ' + fmtWan(lockedY) + ' 万元（1-11预计 ' + fmtWan(expectM11) + ' ＋ 12月毛 ' + fmtWan(m12Gross) + '）；\n'
+      + '页面合计 ' + fmtWan(pageY) + ' 万元 ＝ 已确收实际 ' + fmtWan(actualY) + ' ＋ 12月净 ' + fmtWan(m12Net) + ' ＋ ONES调整③④⑤ ' + fmtWan(adjNet) + '；\n'
+      + '差额 ' + fmtWan(delta) + ' 万元 ＝（实际vs预计 ' + fmtWan(d1) + '）＋（12月净vs毛 ' + fmtWan(d2) + '）＋（ONES ' + fmtWan(d3) + '）——「含12月净额与ONES调整的全口径」与「财报全年预计」之差，非数据错误。';
+    el.innerHTML = '<span class="tip-i" data-tip="' + esc(calibTip) + '" onclick="toggleTip(event)">ⓘ</span>';
   }
 }
 
