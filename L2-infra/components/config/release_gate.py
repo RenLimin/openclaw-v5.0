@@ -158,12 +158,17 @@ def _template_files(c: dict) -> list[Path]:
 
 
 def check_js_syntax(c: dict, rep: Report):
+    # 契约显式声明无 Web UI（web_ui: false）：纯库/纯引擎组件，无模板可查，
+    # 记 PASS 并注明（避免 fail-closed 误报；声明即显式可见）。
+    if c.get("web_ui") is False:
+        rep.ck("L0 模板内联 JS 语法", True, "契约声明 web_ui=false（无 Web 层，跳过）")
+        return
     node = subprocess.run(["which", "node"], capture_output=True, text=True).stdout.strip()
     if not node:
         rep.ck("L0 node 可用", False, "未找到 node"); return
     tpls = _template_files(c)
     if not tpls:
-        rep.ck("L0 模板发现", False, "未找到任何模板（检查 template_dirs）"); return
+        rep.ck("L0 模板发现", False, "未找到任何模板（检查 template_dirs，或声明 web_ui: false）"); return
     bad = 0
     for t in tpls:
         html = t.read_text(encoding="utf-8", errors="replace")
@@ -234,6 +239,9 @@ def _path_matches_route(path: str, route: str) -> bool:
 
 
 def check_route_reconcile(c: dict, rep: Report):
+    if c.get("web_ui") is False:
+        rep.ck("L0 前端fetch↔后端路由", True, "契约声明 web_ui=false（无 Web 层，跳过）")
+        return
     rc = c.get("route_check")
     if not rc:
         return  # 契约未声明则跳过（注册义务在 lifecycle 门禁把关）

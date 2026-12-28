@@ -942,3 +942,14 @@ td.r, th.r {
   z-index: 1000; box-shadow: var(--sh-md, 0 4px 14px rgba(0,0,0,.08));
 }
 [data-tip]:hover::after { opacity: 1; }
+
+/* ⓘ 信息图标（owner 2026-12-28：数据来源/口径长文收进悬停提示，业界标准图标） */
+.tip-i {
+  display: inline-block; cursor: help; font-style: normal;
+  color: var(--c-primary, #2d74bb); font-weight: 700;
+  font-size: .85em; line-height: 1; padding: 0 2px;
+  border: 1px solid currentColor; border-radius: 50%;
+  width: 14px; height: 14px; text-align: center; vertical-align: baseline;
+}
+.tip-i::after { left: auto; right: 0; transform: none; }  /* 图标 tooltip 右对齐防溢出 */
+[data-tip].tip-i:hover::after { opacity: 1; }

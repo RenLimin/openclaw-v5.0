@@ -619,7 +619,8 @@ capabilities:
     entry:
       - "python3 -c \"from finance_engine import *; print('OK')\""
     notes: "AccountingEngine/LoanEngine/InsuranceEngine"
-    release_gate_exempt: "Web 层当前损坏（2026-12-28 门禁补扫实证）：web/__init__.py 与 run_web.py 均 import finance_engine.core.web.main，但 core/ 下无 web/ 模块 → 任何 web 启动直接 ModuleNotFoundError；契约无法覆盖坏 Web 层。核心引擎（fin001-006）正常，待修 Web 层后补 L0 契约。"
+    release_gate: L3-business/components/finance-engine/release-gate.yaml
+    notes: "纯函数引擎（fin001-006），无 Web/CLI/服务层。2026-12-28 已移除 5ce9869 拆分时误留本层的错位 Web 副本（web/run_web/cli/config/services/integration，import 指向不存在的 core.web → 断链根因）；Web/CLI/服务归 L4 fin-l4（ADR-202609-030）。"
     supersedes: []
 
   - id: health-engine

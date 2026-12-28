@@ -1,0 +1,16 @@
+# finance-engine 发布门禁契约（L0 静态层）
+# 设计：L2-infra/components/config/DESIGN-RELEASE-GATE-v1.0.md
+#
+# 本组件是**纯函数计算引擎**（fin001~fin006），无 Web UI、无常驻服务、无模板、无路由。
+# 2026-12-28 已移除 2026-09-08 拆分（5ce9869）误留的错位 Web/CLI/服务副本（断链根因），
+# Web/CLI/服务归 L4 fin-l4（ADR-202609-030），不在本组件覆盖范围。
+# 故本契约不声明 template_dirs / route_check（引擎对未声明项跳过，不做 fail-closed 误报）。
+#
+# 引擎正确性由 pytest tests/ 覆盖（92 passed，见 VERIFICATION-v1.0.md）。
+web_ui: false      # 显式声明：无 Web 层（引擎据此跳过模板/路由检查）
+template_dirs: []
+route_check: {}
+pages: []
+api_get: []
+cache:
+  html: no-store

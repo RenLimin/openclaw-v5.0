@@ -410,7 +410,11 @@ class ForecastService:
         }
         return {
             "period": period,
-            "generated_at": period_row["created_at"] if period_row else None,
+            # 五段表头「最近预估生成」改用真实预测时刻；created_at 仅作兜底
+            "generated_at": (period_row.get("last_predicted_at")
+                             or period_row["created_at"]) if period_row else None,
+            "period_created_at": period_row["created_at"] if period_row else None,
+            "last_predicted_at": period_row.get("last_predicted_at") if period_row else None,
             "segments": segments,
             "total": total,
             "bridge": bridge,
@@ -632,11 +636,14 @@ class ForecastService:
             # 即置 stale，回归自动规则并要求重核，绝不静默沿用过期裁决。
             fingerprints = repo.adjust_basis_fingerprints(period)
             verdict_recon = repo.reconcile_verdicts_after_repredict(period, fingerprints)
+            # 「上次预测日期」语义修正：记录本次预测落盘时刻（不动 created_at）
+            last_predicted_at = repo.mark_predicted(period)
         finally:
             repo.close()
 
         return {
             "period": period,
+            "last_predicted_at": last_predicted_at,
             "supplement_count": sup_stats["inserted"],
             "supplement_due_total": sup_stats["supplement_due_total"],
             "adjust_count": adj_stats["inserted"],

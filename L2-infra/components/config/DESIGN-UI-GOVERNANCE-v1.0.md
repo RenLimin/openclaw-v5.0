@@ -155,5 +155,5 @@ owner 批准"全部做，按 ③→①→②"，已全量落地，5 个提交（
    现用例与 7 条真实路由对齐。
 3. bdms 旧 golden 截于 2026-11-02，未随 12-18/12-20 演进更新（陈旧基准，非回归）。
 
-**遗留（非本次，已显式登记/上报）**：finance-engine Web 修复（另立任务）；
+**遗留（已闭环，2026-12-28）**：finance-engine Web 修复 → 已立任务 `task-20261228-finance-web-and-bdms-forecast` 并按 `ADR-202609-030` 根治：L3 侧错位 Web/CLI/服务副本（`5ce9869` 拆分残留，import 指向不存在的 `core.web`）已移除，Web/CLI/服务归 L4 `fin-l4`；registry 已解除 `release_gate_exempt` 并补 L0 契约。详见 `DESIGN-FINANCE-WEB-FIX-v1.0.md`；
 存量前端技术债 10 个签名在 `web_ui_baseline.yaml`，清债后 `--update-baseline` 收敛。

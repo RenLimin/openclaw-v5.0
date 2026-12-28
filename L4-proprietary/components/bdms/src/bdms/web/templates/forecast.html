@@ -47,14 +47,15 @@
   </div>
 </div>
 
-<!-- 2.5 五段式确认收入预算汇总主表（owner 2026-12-24 确认） -->
+<!-- 2.5 五段式确认收入预算汇总 + 全口径桥接（owner 2026-12-24 确认；2026-12-28 两卡合并） -->
 <div class="card" id="fc-fivepart-card">
   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-    <div class="card-title" style="margin:0;">确认收入预算 · 五段式汇总</div>
+    <div class="card-title" style="margin:0;">确认收入预算 · 五段式汇总 + 全口径桥接</div>
     <div class="text-muted" id="fc-fivepart-meta" style="font-size:.85rem;"></div>
   </div>
   <div class="text-muted" style="font-size:.8rem;margin-top:6px;">
-    金额基准一律「元」，下表按「万元」展示；各列源系统原始单位见表内标注。最右「确认收入预算」= ①+②+③+④+⑤。
+    金额基准一律「元」，下表按「万元」展示；最右「确认收入预算」= ①+②+③+④+⑤。
+    <span id="fc-unit-tip" class="tip-i" data-tip="各段源系统原始单位：① 财报·汇总sheet＝万元；②③④⑤＝元。表内数值已按元归一后折万元展示。">ⓘ</span>
     <span id="fc-ones-coverage" style="font-weight:600;"></span>
   </div>
   <div style="overflow-x:auto;margin-top:10px;">
@@ -73,6 +74,15 @@
       <tfoot id="fc-fivepart-foot"></tfoot>
     </table>
   </div>
+
+  <!-- 全口径桥接（2026-12-28 并入本卡：原独立卡已删，首行＝上表五段合计） -->
+  <div style="margin-top:14px;padding-top:10px;border-top:1px dashed rgba(127,127,127,.25);">
+    <div style="font-size:.9rem;font-weight:600;">截止统计当天 · 预计确收全口径</div>
+    <div class="text-muted" style="font-size:.8rem;margin-top:2px;">
+      五段合计＝本年「确认」口径；已签约但未排定确收月的 Pipeline 单列；跨年金额仅备注、不重复计入本年。
+    </div>
+    <div id="fc-bridge-body" style="margin-top:8px;font-size:.9rem;"></div>
+  </div>
 </div>
 
 <!-- 五段穿透明细：正式 Modal 组件（复用 web-common modal.js，替代手写原生弹窗） -->
@@ -85,15 +95,6 @@
     </div>
     <div class="modal-body" id="fc-drill-body" style="overflow:auto;"></div>
   </div>
-</div>
-
-<!-- 2.6 截止统计当天·全口径桥接（owner 2026-12-26 点4） -->
-<div class="card" id="fc-bridge-card" style="background:var(--c-surface-secondary,#f5f7fa);">
-  <div class="card-title" style="margin:0;font-size:1rem;">截止统计当天 · 预计确收全口径</div>
-  <div class="text-muted" style="font-size:.8rem;margin-top:4px;">
-    五段合计＝本年「确认」口径；已签约但未排定确收月的 Pipeline 单列；跨年金额仅备注、不重复计入本年。
-  </div>
-  <div id="fc-bridge-body" style="margin-top:10px;font-size:.9rem;"></div>
 </div>
 
 <!-- 3. 月度图 -->
@@ -227,12 +228,15 @@ async function loadPeriods(selectPeriod) {
     : '<option value="">（暂无账期，请先上传）</option>';
   curPeriod = selectPeriod || d.current || periods[0] || null;
   if (curPeriod) sel.value = curPeriod;
-  // 财报月度 = 当前账期；上次预测日期 = 当前账期 created_at（动态生成时间戳）
+  // 财报月度 = 当前账期；上次预测日期 = 当前账期「最近预测落盘时刻」last_predicted_at
+  // （2026-12-28 语义修正：created_at 是账期载入时刻，repredict 不更新它，
+  //   故改用 last_predicted_at；老库该列为 NULL 时兜底 created_at）
   const cur = (d.periods || []).find(p => (typeof p === 'object' ? p.period : p) === curPeriod);
   document.getElementById('fc-report-month').textContent =
     curPeriod ? `${curPeriod.slice(0,4)}年${curPeriod.slice(4)}月` : '-';
-  document.getElementById('fc-last-predicted').textContent =
-    (cur && typeof cur === 'object' && cur.created_at) ? cur.created_at : '-';
+  const _lp = (cur && typeof cur === 'object' && cur.last_predicted_at)
+    ? cur.last_predicted_at : (cur && typeof cur === 'object' ? cur.created_at : null);
+  document.getElementById('fc-last-predicted').textContent = _lp || '-';
 }
 
 // ── 预测 / 重新预测（owner 2026-12-24：仅此操作按钮，财报数据取自已落盘确收汇总） ──
@@ -248,7 +252,8 @@ async function repredict() {
     });
     if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.detail || '预测失败'); }
     const d = await r.json();
-    alert('预测完成：ONES 补充 ' + (d.supplement_count || 0) + ' 行 / 调整 ' + (d.adjust_count || 0) + ' 行');
+    alert('预测完成（' + (d.last_predicted_at || '-') + '）：ONES 补充 '
+      + (d.supplement_count || 0) + ' 行 / 调整 ' + (d.adjust_count || 0) + ' 行');
     await loadPeriods(curPeriod);
     await loadAll();
   } catch (e) {
@@ -367,7 +372,11 @@ async function loadFivepart() {
     const tip = FIVEPART_TIP[seg.key] || '点击穿透查看同源明细';
     const isOnes = seg.key === 'ones';
     const tr = document.createElement('tr');
-    const srcLogic = esc(seg.source_name || '') + '｜' + esc(seg.logic || '');
+    // 数据来源图标化（owner 2026-12-28）：单元格只留源名 + ⓘ，完整口径进悬停提示
+    const srcLogic = esc(seg.source_name || '')
+      + ' <span class="tip-i" data-tip="'
+      + esc((seg.source_name || '') + '｜' + (seg.logic || '') + '（原始单位：' + (seg.source_unit || '元') + '）')
+      + '">ⓘ</span>';
     tr.style.cursor = 'pointer';
     tr.setAttribute('data-tip', tip);
     tr.title = tip;  // 兜底（不支持 ::after 的环境）

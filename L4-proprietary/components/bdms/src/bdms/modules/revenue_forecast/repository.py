@@ -44,7 +44,8 @@ CREATE TABLE IF NOT EXISTS forecast_period (
     period TEXT PRIMARY KEY, forecast_year INTEGER NOT NULL,
     source_file TEXT NOT NULL, is_current INTEGER NOT NULL DEFAULT 0,
     locked_total REAL NOT NULL, dynamic_total REAL NOT NULL,
-    actual_ytd REAL NOT NULL, line_count INTEGER NOT NULL, created_at TEXT NOT NULL
+    actual_ytd REAL NOT NULL, line_count INTEGER NOT NULL, created_at TEXT NOT NULL,
+    last_predicted_at TEXT
 );
 CREATE TABLE IF NOT EXISTS forecast_line (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -173,6 +174,12 @@ class ForecastRepository:
         ("stale_reason", "TEXT"),
     )
 
+    # forecast_period 扩展列（老库 ALTER 增量升级；新库已在 CREATE 内）
+    # last_predicted_at：最近一次「预测/重新预测」落盘时刻，与 created_at（账期载入时刻）分离
+    _PERIOD_COLS = (
+        ("last_predicted_at", "TEXT"),
+    )
+
     _SUPPLEMENT_COLS = (
         ("bi_obligation_id", "TEXT"), ("product_code", "TEXT"),
         ("archive_month", "TEXT"), ("match_key", "TEXT"),
@@ -191,6 +198,12 @@ class ForecastRepository:
             if col not in existing:
                 self._conn.execute(
                     f"ALTER TABLE forecast_line ADD COLUMN {col} {decl}")
+        pcols = {r[1] for r in self._conn.execute(
+            "PRAGMA table_info(forecast_period)")}
+        for col, decl in self._PERIOD_COLS:
+            if col not in pcols:
+                self._conn.execute(
+                    f"ALTER TABLE forecast_period ADD COLUMN {col} {decl}")
         vcols = {r[1] for r in self._conn.execute(
             "PRAGMA table_info(forecast_verdict)")}
         for col, decl in self._VERDICT_COLS:
@@ -229,8 +242,10 @@ class ForecastRepository:
                 """
                 INSERT INTO forecast_period
                     (period, forecast_year, source_file, is_current,
-                     locked_total, dynamic_total, actual_ytd, line_count, created_at)
-                VALUES (?, ?, ?, 1, ?, ?, ?, ?, datetime('now','localtime'))
+                     locked_total, dynamic_total, actual_ytd, line_count, created_at,
+                     last_predicted_at)
+                VALUES (?, ?, ?, 1, ?, ?, ?, ?, datetime('now','localtime'),
+                     datetime('now','localtime'))
                 ON CONFLICT(period) DO UPDATE SET
                     forecast_year = excluded.forecast_year,
                     source_file   = excluded.source_file,
@@ -657,6 +672,24 @@ class ForecastRepository:
             "SELECT * FROM forecast_period WHERE period = ?", (period,)
         ).fetchone()
         return dict(row) if row else None
+
+    def mark_predicted(self, period: str) -> str:
+        """写 last_predicted_at=当前时刻（不动 created_at）。返回写入的时间串。
+
+        「上次预测日期」语义修正：created_at 是账期载入时刻，repredict 不更新它；
+        本方法单独记录最近一次预测落盘时刻。
+        """
+        with self._conn:
+            self._conn.execute(
+                "UPDATE forecast_period "
+                "SET last_predicted_at=datetime('now','localtime') WHERE period=?",
+                (period,),
+            )
+            row = self._conn.execute(
+                "SELECT last_predicted_at FROM forecast_period WHERE period=?",
+                (period,),
+            ).fetchone()
+        return row[0] if row else ""
 
     def get_current_period(self) -> Optional[dict]:
         """返回当前 period 行；无 current 返回 None。"""

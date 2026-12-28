@@ -15,6 +15,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import sqlite3
+
 import pytest
 
 from bdms.modules.revenue_forecast import (
@@ -462,3 +464,49 @@ def test_real_persist_lines_filter_and_count(real_repo):
     # DUE_2026 明细金额合计 = dynamic_due_total
     q = r.query_lines("202609", category=DUE_2026, page=1, page_size=1)
     assert q["total"] == sum(1 for x in rep.rows if x.dyn_category == DUE_2026)
+
+
+# ─────────────────────── last_predicted_at（2026-12-28 语义修正）───────────────────────
+# owner 2026-12-28：图2「重新预测后上次预测日期不变」根因——created_at 只在账期载入时写，
+# repredict 不更新任何时间戳。修正：新增 last_predicted_at，repredict 落盘时写。
+
+def test_last_predicted_at_migration_on_legacy_schema():
+    """老库（无 last_predicted_at）ensure_schema 幂等补列，可重复执行。"""
+    conn = sqlite3.connect(":memory:")
+    conn.executescript(
+        "CREATE TABLE forecast_period (period TEXT PRIMARY KEY, forecast_year INTEGER NOT NULL,"
+        " source_file TEXT NOT NULL, is_current INTEGER NOT NULL DEFAULT 0,"
+        " locked_total REAL NOT NULL, dynamic_total REAL NOT NULL,"
+        " actual_ytd REAL NOT NULL, line_count INTEGER NOT NULL, created_at TEXT NOT NULL);"
+    )
+    r = ForecastRepository(conn)
+    r.ensure_schema()
+    cols = {row[1] for row in conn.execute("PRAGMA table_info(forecast_period)")}
+    assert "last_predicted_at" in cols
+    r.ensure_schema()  # 幂等
+    cols2 = {row[1] for row in conn.execute("PRAGMA table_info(forecast_period)")}
+    assert "last_predicted_at" in cols2
+
+
+def test_mark_predicted_does_not_touch_created_at(repo, saved):
+    """mark_predicted 只写 last_predicted_at，created_at 保持账期载入时刻。"""
+    before = repo.get_period("202609")
+    created = before["created_at"]
+    assert before.get("last_predicted_at")
+    ts = repo.mark_predicted("202609")
+    after = repo.get_period("202609")
+    assert after["created_at"] == created
+    assert after["last_predicted_at"] == ts
+    assert ts >= created  # 本次预测不早于账期载入（同秒时为等值）
+    # 语义分离：created_at 是载入时刻、last_predicted_at 是预测时刻，两者独立可不同
+    assert "last_predicted_at" in after and "created_at" in after
+
+
+def test_save_result_writes_last_predicted_at_once(repo, saved):
+    """账期首次载入（save_result）即视为一次预测，写入 last_predicted_at。"""
+    row = repo.get_period("202609")
+    assert row["last_predicted_at"]
+    # 重复载入同一账期：last_predicted_at 不覆盖（ON CONFLICT 不含该列）
+    rows = _sample_rows()
+    repo.save_result("202609", rows, forecast(rows, period="202609"), "f.xlsx")
+    assert repo.get_period("202609")["last_predicted_at"] == row["last_predicted_at"]

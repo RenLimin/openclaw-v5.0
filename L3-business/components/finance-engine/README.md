@@ -37,6 +37,16 @@ sys.path.insert(0, os.path.normpath(os.path.join(os.path.dirname(__file__),
 
 然后在 service 文件开头也添加了正确路径，每个 service/external 模块可以正常导入 L3 引擎。
 
+## 分层归属（2026-12-28 清理）
+
+本组件**只含纯函数计算引擎**。以下 L4 层能力**不在本组件**，由 L4 `fin-l4` 唯一实现：
+Web UI（`web/` + `run_web.py`）、CLI（`cli.py`）、配置（`config.py`）、
+服务层（`services/`）、外部集成（`integration/`）、演示数据（`load_demo_data.py`）。
+
+历史：2026-09-08 提交 `5ce9869` 做 L3/L4 拆分时上述文件被误留在 L3，且 import 指向
+`core.web` / `core.services` / `core.config` 等不存在模块 → Web 层断链。
+2026-12-28 已按 `ADR-202609-030`（Web/CLI/服务归 L4）移除错位副本；L4 fin-l4 版本为权威实现。
+
 ## 分层关系
 
 ```

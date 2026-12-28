@@ -37,15 +37,10 @@ finance-engine/
 │   ├── external/fx_source.py   # 外汇数据源
 │   ├── external/base.py        # 外部数据源基类
 │   └── security/               # 安全模块
-├── web/                        # 独立 Web 演示
-│   ├── main.py                 # Flask 入口
-│   ├── api.py                  # REST API
-│   └── templates/              # Jinja2 模板（12 页面）
-├── integration/                # L4 集成
-│   └── links.py                # L4 → L3 链接管理
-├── config.py                   # 全局配置
-├── load_demo_data.py           # 演示数据加载
 └── tests/                      # 单元测试
+
+> L4 层能力（Web UI / CLI / 服务层 / 集成 / 配置）不在本组件，由 L4 `fin-l4` 实现。
+> 2026-12-28：清理 2026-09-08 拆分（`5ce9869`）误留本层的错位副本（断链根因）。
 ```
 
 ## 关键接口/数据结构
