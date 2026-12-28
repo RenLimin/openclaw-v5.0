@@ -151,22 +151,41 @@ def apply_financial_calibration(
     ③ 已确收调整：在 ONES 异常取消之上，叠加财报 AR「2026消失金额」（负值）。
     幂等：同一 segs 只调用一次。
     """
-    from .summary_expect import load_summary_expect, get_disappeared
+    from .summary_expect import (
+        load_summary_expect, get_disappeared, get_actual_groups,
+    )
 
-    # ①
+    # ① 已确收分组：优先用预算执行表 AD 列权威分组（与财报「汇总」实际确收逐格一致，
+    # owner 2026-12-28）。AD 合计即 actual_ytd；明细缺失时回退到旧的总额比例缩放。
     if actual_ytd:
-        ta = sum(segs[SEG_ACTUAL]["by_group"].values())
-        scale = actual_ytd / ta if ta else 0.0
-        for g in segs[SEG_ACTUAL]["by_group"]:
-            segs[SEG_ACTUAL]["by_group"][g] *= scale
+        ag = get_actual_groups(conn, period)
+        if ag and (ag.get("新签") or ag.get("递延")):
+            segs[SEG_ACTUAL]["by_group"]["新签"] = float(ag["新签"])
+            segs[SEG_ACTUAL]["by_group"]["递延"] = float(ag["递延"])
+        else:
+            ta = sum(segs[SEG_ACTUAL]["by_group"].values())
+            scale = actual_ytd / ta if ta else 0.0
+            for g in segs[SEG_ACTUAL]["by_group"]:
+                segs[SEG_ACTUAL]["by_group"][g] *= scale
         segs[SEG_ACTUAL]["total"] = float(actual_ytd)
 
-    # ② 净预计确收
+    # ② 净预计确收（剩余义务法：未来月毛额 − 已提前确收抵扣）
     expect = load_summary_expect(conn, period)
     if expect and (expect.get("expect_new") or expect.get("expect_defer")):
         segs[SEG_EXPECT]["by_group"]["新签"] = float(expect["expect_new"])
         segs[SEG_EXPECT]["by_group"]["递延"] = float(expect["expect_defer"])
         segs[SEG_EXPECT]["total"] = float(expect["expect_new"]) + float(expect["expect_defer"])
+        # 毛额 / 抵扣提前确收（owner 2026-12-28：显示抵扣汇总金额）
+        segs[SEG_EXPECT]["gross_by_group"] = {
+            "新签": float(expect.get("gross_new", 0.0)),
+            "递延": float(expect.get("gross_defer", 0.0)),
+        }
+        segs[SEG_EXPECT]["already_by_group"] = {
+            "新签": float(expect.get("already_new", 0.0)),
+            "递延": float(expect.get("already_defer", 0.0)),
+        }
+        segs[SEG_EXPECT]["gross_total"] = float(expect.get("gross_total", 0.0))
+        segs[SEG_EXPECT]["already_total"] = float(expect.get("already_total", 0.0))
 
     # ③ 财报终止消失（AR）叠加到 ONES 取消冲减之上
     disp = get_disappeared(conn, period)

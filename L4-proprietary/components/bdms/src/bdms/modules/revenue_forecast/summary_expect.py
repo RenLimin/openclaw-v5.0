@@ -169,6 +169,22 @@ def aggregate_disappeared_ar(rows: List[Any]) -> dict:
     }
 
 
+def aggregate_actual_ytd(rows: List[Any]) -> dict:
+    """① 已确收权威分组：预算执行表 AD「202601-账期月已确收」按 A 列分组。
+
+    财报「汇总」实际确收合同额分组与此逐格一致（owner 2026-12-28 要求 BDMS 与财报完全一致）。
+    返回 {新签,递延,合计}（元）。
+    """
+    grp = {g: 0.0 for g in GROUPS}
+    for r in rows:
+        d = _as_dict(r)
+        cat = d.get("A")
+        if cat not in GROUPS:
+            continue
+        grp[cat] += _to_float(d.get(COL_YTD_RECOG))
+    return {"新签": grp["新签"], "递延": grp["递延"], "合计": grp["新签"] + grp["递延"]}
+
+
 # ─── 直接读库（主路径：实时同源聚合）───
 
 def _detail_rows(conn: sqlite3.Connection, period: str) -> List[str]:
@@ -195,10 +211,22 @@ def get_summary_expect(conn: sqlite3.Connection, period: str) -> Optional[dict]:
         "expect_total": agg["合计"],
         "gross_total": agg["gross_合计"],
         "already_total": agg["already_合计"],
+        "gross_new": agg["gross_新签"],
+        "gross_defer": agg["gross_递延"],
+        "already_new": agg["already_新签"],
+        "already_defer": agg["already_递延"],
         "source_row_count": agg["row_count"],
         "source_sheet": SHEET_DETAIL,
         "caliber": "remaining_obligation_net",
     }
+
+
+def get_actual_groups(conn: sqlite3.Connection, period: str) -> Optional[dict]:
+    """① 已确收按新签/递延的权威分组（预算执行表 AD 列实时聚合）。无明细返回 None。"""
+    rows = _detail_rows(conn, period)
+    if not rows:
+        return None
+    return aggregate_actual_ytd(rows)
 
 
 def get_disappeared(conn: sqlite3.Connection, period: str) -> Optional[dict]:

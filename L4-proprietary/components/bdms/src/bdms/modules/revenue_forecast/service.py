@@ -383,7 +383,7 @@ class ForecastService:
         segments = []
         for key in FIVEPART_KEYS:
             meta = FIVEPART_META.get(key, {})
-            segments.append({
+            seg_out = {
                 "key": key,
                 "name": FIVEPART_ORDER[FIVEPART_KEYS.index(key)],
                 "total": segs[key]["total"],
@@ -392,7 +392,12 @@ class ForecastService:
                 "source_unit": meta.get("source_unit"),
                 "source_name": meta.get("source_name"),
                 "logic": meta.get("logic"),
-            })
+            }
+            # ② 毛额/抵扣提前确收（剩余义务法）透传给前端展示（owner 2026-12-28）
+            for _k in ("gross_total", "already_total", "gross_by_group", "already_by_group"):
+                if _k in segs[key]:
+                    seg_out[_k] = segs[key][_k]
+            segments.append(seg_out)
         total = sum(seg["total"] for seg in segments)
         # Pipeline 人工决策分桶：未排定 / 已人工排定（by 月）/ 已剔除。
         # 全口径 = 五段 + 未排定 + 已排定（剔除移出本年；守恒见 pipeline_buckets）。

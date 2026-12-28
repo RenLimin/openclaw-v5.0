@@ -368,6 +368,25 @@ async function loadFivepart() {
       <td style="text-align:right;font-weight:600;cursor:pointer;" onclick="drillFivepart('${seg.key}')">${fmtWan(seg.total)}</td>
       <td style="text-align:left;">${srcLogic}${isOnes ? ' <span id="fc-ones-cnt-note"></span>' : ''}</td>`;
     tb.appendChild(tr);
+    // ② 财报预计确收：展示「12月毛额 − 抵扣提前确收 = 净额」汇总（owner 2026-12-28）
+    if (seg.key === 'expect' && seg.gross_total) {
+      const g = seg.gross_by_group || {}, a = seg.already_by_group || {};
+      const _pm = curPeriod ? parseInt(curPeriod.slice(4,6),10) : null;
+      const futureMonthLabel = _pm && _pm < 12 ? (_pm + 1) + '月' : '无未来月';
+      const sub = document.createElement('tr');
+      sub.style.background = 'var(--c-surface-secondary,#f7f9fc)';
+      sub.innerHTML = `
+        <td colspan="5" style="text-align:left;font-size:.78rem;color:var(--c-text-muted,#666);padding:6px 12px;">
+          ② 净额（剩余义务法）＝ 账期月后未来月（${futureMonthLabel}）毛额
+          <b style="color:var(--c-text,#333);">${fmtWan(seg.gross_total)}</b>
+          （新签 ${fmtWan(g['新签']||0)} / 递延 ${fmtWan(g['递延']||0)}）
+          － 抵扣提前确收 <b style="color:#b45309;">${fmtWan(seg.already_total)}</b>
+          （新签 ${fmtWan(a['新签']||0)} / 递延 ${fmtWan(a['递延']||0)}）
+          ＝ <b style="color:var(--c-primary,#2d74bb);">${fmtWan(seg.total)}</b> 万元；
+          毛额与财报「汇总」${futureMonthLabel}预计确收合同额逐格一致。
+        </td>`;
+      tb.appendChild(sub);
+    }
   });
   // 第⑥列：确认收入预算合计（tfoot）
   const foot = document.getElementById('fc-fivepart-foot');
