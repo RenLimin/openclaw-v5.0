@@ -8,7 +8,8 @@ owner 2026-12-28 决策 3：每次「重新预测」前全量刷新 ONES 记录�
      （含 40 列：BI-履约ID/验收时点/验收方式/交付服务起止/实际服务授权起止/
        履约类型/状态/预估交付/预算预估交付/异常备注 等）
   2. contract_items JSON ← oa_collector.collect_contract_items_api(month)
-     （OA Cube API 直连，合同分项金额，customid=233）
+     （OA cube frame 内同源 fetch getList 分页，合同分项金额，customid=233；
+      外部 requests 直连 12-22 起已失效，详见 delivery-center OPERATIONS §3.2）
   3. obligations JSON    ← 从最新 CSV 构造（字段同源，对齐 service 消费映射）
 
 刷新成功判定：CSV 非空且行数>0、contract_items 非空；任一失败 → 抛
