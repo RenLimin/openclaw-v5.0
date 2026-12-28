@@ -48,3 +48,18 @@
 - 改动：`audit.py`（+find_failed_jobs +汇总+输出+blocking）、`tests/test_last_exit.py`（新）。
 - 不改：manifest/plist/registry、其他组件。
 - 上线后预期：oa-sync（修复前）会被该门禁捕获——正是设计目的。
+
+---
+
+## 7. 口径修订（真实 audit 验证后，2026-12-28）
+
+初版把 `service-guardian-daemon`（KeepAlive 常驻，当前正跑 PID 32810）的 `last_exit=143`
+误报为故障——143=SIGTERM 是常驻 daemon 被重启时的正常退出。门禁一上线就误报常驻服务，
+会被 `--no-verify` 绕过，失去权威性。
+
+**修订口径**：仅报 **pid="-"（launchd 未在运行该 job）且 last_exit 非 0 非 "-"**。
+即「本应运行却已死并带非零码」才算假接线；正在运行（pid 非 "-"）的 job 不查其遗留退出码。
+
+**修订后真实 audit 命中**（对照修订前 4 个）：
+- ✅ 保留：`ai.openclaw.oa-sync`(1)、`ai.openclaw.scheduler-guard`(1)、`com.bdms.bclass-daily`(2)
+- ✅ 排除：`ai.openclaw.service-guardian-daemon`(143) —— 误报已消除

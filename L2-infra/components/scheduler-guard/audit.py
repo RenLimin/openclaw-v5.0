@@ -322,6 +322,11 @@ def find_failed_jobs(manifest: dict | None = None, loaded: dict | None = None) -
         if not job:
             continue
         last_exit = str(job.get("last_exit", "-")).strip()
+        # 仅报「本应运行却已死」：pid 为 "-" 表示 launchd 未在跑该 job；
+        # 若 pid 非 "-"（如 KeepAlive 常驻 daemon 正运行），last_exit 只是上次退出
+        # 的遗留码，不能当故障（否则 SIGTERM=143 等良性重启会被误报，门禁被 --no-verify 绕过）。
+        if str(job.get("pid", "-")).strip() != "-":
+            continue
         if last_exit in ("-", "", "0"):
             continue
         problems.append({

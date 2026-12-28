@@ -88,3 +88,14 @@ def test_multiple_failed_all_captured():
     }
     probs = sg.find_failed_jobs(manifest=m, loaded=loaded)
     assert {p["label"] for p in probs} == {"ai.openclaw.a", "ai.openclaw.b"}
+
+
+# ⑦ KeepAlive 常驻 daemon 正在运行（pid 非 "-"）→ 不报（防 SIGTERM=143 误报）
+def test_keepalive_running_not_reported():
+    m = _manifest([{
+        "script": "/x/components/guard/scripts/service_guardian.sh",
+        "plist": "/Users/x/Library/LaunchAgents/ai.openclaw.service-guardian-daemon.plist",
+        "status": "scheduled",
+    }])
+    loaded = {"ai.openclaw.service-guardian-daemon": {"pid": "32810", "last_exit": "143"}}
+    assert sg.find_failed_jobs(manifest=m, loaded=loaded) == []
