@@ -5,7 +5,7 @@ BDMS 页面视觉回归测试用例
 import pytest
 import sys
 import os
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+sys.path.insert(0, os.path.abspath('/Users/bangcle/.openclaw/workspace/L2-infra/components/web-common/tests/visual'))
 from base import VisualTestBase
 
 
@@ -100,3 +100,34 @@ class TestBDMSError(VisualTestBase):
 
     def test_error(self, page):
         self.assert_visual_match(page, "error")
+
+
+class TestBDMSForecast(VisualTestBase):
+    """BDMS 收入预估页面测试（五段式主表 + 穿透 modal）
+
+    owner 2026-12-28：此前 bdms 视觉用例缺 /forecast，五段 UI 多次被指出
+    按钮乱/白底/无独立窗体等问题却无回归兜底。此用例补齐覆盖缺口。
+    动态内容（五段金额、月度图、AI 窗）用 mask + settle 抑制渲染随机性。
+    """
+    url = "http://127.0.0.1:8000/forecast"
+    viewport = (1440, 900)
+    threshold = 0.001
+    wait_for_selector = "#fc-fivepart-body tr"
+    settle_time = 2.0
+    mask_selectors = ["canvas", "#fc-fivepart-body", "#fc-bridge-body", "#fc-lines-card", "#fc-ai-chat"]
+
+    def test_forecast(self, page):
+        self.assert_visual_match(page, "forecast")
+
+
+class TestBDMSRevenueAnalysis(VisualTestBase):
+    """BDMS 确收分析页面测试（补覆盖缺口）"""
+    url = "http://127.0.0.1:8000/revenue-analysis"
+    viewport = (1440, 900)
+    threshold = 0.001
+    wait_for_selector = "body"
+    settle_time = 1.5
+    mask_selectors = ["canvas"]
+
+    def test_revenue_analysis(self, page):
+        self.assert_visual_match(page, "revenueanalysis")

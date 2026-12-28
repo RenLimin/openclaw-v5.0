@@ -24,10 +24,13 @@
       <label class="field-label">查看账期</label>
       <select id="fc-view-period" class="input" onchange="loadAll()" style="min-width:160px;"></select>
     </div>
-    <div style="display:flex;gap:8px;align-items:flex-end;">
-      <button class="btn btn-primary" id="fc-repredict-btn" onclick="repredict()">预测 / 重新预测</button>
-      <button class="btn" onclick="exportReport()">导出财报口径</button>
-      <button class="btn btn-primary" onclick="exportCombined()">下载确认收入预算 Excel（含 ONES 调整后口径）</button>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:nowrap;">
+      <button class="btn btn-primary" id="fc-repredict-btn" onclick="repredict()"
+              title="用当前已落盘财报快照 + 最新 ONES 全量重跑预测（幂等）">重新预测</button>
+      <button class="btn" onclick="exportReport()"
+              title="导出财报口径（锁定/动态）数据">导出财报口径</button>
+      <button class="btn" onclick="exportCombined()"
+              title="下载确认收入预算 Excel：含 ONES 调整后的合并口径">下载 Excel</button>
     </div>
   </div>
 
@@ -58,7 +61,7 @@
     <table class="table" style="min-width:920px;">
       <thead>
         <tr>
-          <th style="text-align:left;">段（光标悬停看口径，点击穿透）</th>
+          <th style="text-align:left;" data-tip="点击任一段：弹同源明细窗（正式 Modal 组件）">段（悬停看口径，点击穿透）</th>
           <th style="text-align:right;">新签(万元)</th>
           <th style="text-align:right;">递延(万元)</th>
           <th style="text-align:right;">合计(万元)</th>
@@ -72,8 +75,20 @@
   </div>
 </div>
 
+<!-- 五段穿透明细：正式 Modal 组件（复用 web-common modal.js，替代手写原生弹窗） -->
+<div class="modal-overlay" id="fc-drill-modal" style="display:none;" data-modal>
+  <div class="modal-content" style="width:1000px;max-width:94vw;max-height:86vh;display:flex;flex-direction:column;">
+    <div class="modal-header" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+      <h3 id="fc-drill-title" style="margin:0;font-size:1rem;font-weight:600;"></h3>
+      <button onclick="closeModal('fc-drill-modal')" data-modal-close
+              style="background:none;border:none;font-size:1.25rem;cursor:pointer;color:var(--c-text-muted,#888);line-height:1;">×</button>
+    </div>
+    <div class="modal-body" id="fc-drill-body" style="overflow:auto;"></div>
+  </div>
+</div>
+
 <!-- 2.6 截止统计当天·全口径桥接（owner 2026-12-26 点4） -->
-<div class="card" id="fc-bridge-card" style="background:var(--c-bg-soft,#f6f8fa);">
+<div class="card" id="fc-bridge-card" style="background:var(--c-surface-secondary,#f5f7fa);">
   <div class="card-title" style="margin:0;font-size:1rem;">截止统计当天 · 预计确收全口径</div>
   <div class="text-muted" style="font-size:.8rem;margin-top:4px;">
     五段合计＝本年「确认」口径；已签约但未排定确收月的 Pipeline 单列；跨年金额仅备注、不重复计入本年。
@@ -86,8 +101,10 @@
   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
     <div class="card-title" style="margin:0;">月度确收分布</div>
     <div>
-      <button class="btn" id="fc-basis-locked" onclick="switchBasis('locked')">锁定口径（财报12月）</button>
-      <button class="btn" id="fc-basis-combined" onclick="switchBasis('combined')">动态口径（财报 + ONES补充/调整）</button>
+      <button class="btn" id="fc-basis-locked" onclick="switchBasis('locked')"
+              title="仅财报 12 月锁定预算口径">锁定口径</button>
+      <button class="btn" id="fc-basis-combined" onclick="switchBasis('combined')"
+              title="财报 + ONES 补充/调整后的动态口径">动态口径</button>
     </div>
   </div>
   <div style="height:340px;margin-top:12px;">
@@ -155,12 +172,13 @@
 
 <!-- AI Agent 对话窗（owner 2026-12-24：BDMS 内置答疑，变更仅本机） -->
 <div id="fc-ai-chat" style="position:fixed;right:16px;bottom:16px;width:340px;max-height:60vh;
-     display:flex;flex-direction:column;background:var(--c-bg,#fff);border:1px solid rgba(127,127,127,.25);
+     display:flex;flex-direction:column;background:var(--c-surface,#fff);border:1px solid var(--c-border,#e7e6e6);
      border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.12);z-index:999;overflow:hidden;">
   <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;
        background:var(--c-primary,#2d74bb);color:#fff;">
     <strong>🤖 BDMS AI 助手</strong>
-    <button onclick="toggleAiChat()" style="background:none;border:none;color:#fff;font-size:1.1rem;cursor:pointer;">—</button>
+    <button id="fc-ai-toggle" onclick="toggleAiChat()" title="展开助手"
+            style="background:none;border:none;color:#fff;font-size:1.1rem;cursor:pointer;line-height:1;">+</button>
   </div>
   <div id="fc-ai-msgs" style="flex:1;overflow-y:auto;padding:8px 12px;font-size:.85rem;min-height:120px;">
     <div class="text-muted">我是 BDMS 收入预估助手。可问：某合同为何调整？预计确收怎么算？五段口径是什么？<br>⚠ 变更操作仅本机可用。</div>
@@ -284,13 +302,18 @@ async function loadOverview() {
 }
 
 // ── AI 对话窗（owner 2026-12-24：BDMS 内置答疑，变更仅本机） ──
-let aiChatMin = false;
-function toggleAiChat() {
-  aiChatMin = !aiChatMin;
+let aiChatMin = true;  // 默认收起：助手为辅助工具，不常驻遮挡（owner 2026-12-28）
+function toggleAiChat(force) {
+  if (force !== undefined) aiChatMin = !!force;   // 初始化/显式指定
+  else aiChatMin = !aiChatMin;                    // 手动点击
   const el = document.getElementById('fc-ai-chat');
   const msgs = document.getElementById('fc-ai-msgs');
+  const input = document.getElementById('fc-ai-input');
+  const btn = document.getElementById('fc-ai-toggle');
   el.style.height = aiChatMin ? '36px' : '';
   msgs.style.display = aiChatMin ? 'none' : '';
+  if (input) input.style.display = aiChatMin ? 'none' : '';
+  if (btn) { btn.textContent = aiChatMin ? '+' : '—'; btn.title = aiChatMin ? '展开助手' : '收起助手'; }
 }
 async function aiChatSend() {
   const input = document.getElementById('fc-ai-input');
@@ -346,14 +369,15 @@ async function loadFivepart() {
     const tr = document.createElement('tr');
     const srcLogic = esc(seg.source_name || '') + '｜' + esc(seg.logic || '');
     tr.style.cursor = 'pointer';
-    tr.title = tip;
+    tr.setAttribute('data-tip', tip);
+    tr.title = tip;  // 兜底（不支持 ::after 的环境）
     tr.onclick = () => drillFivepart(seg.key);
     tr.innerHTML = `
       <td style="text-align:left;color:var(--c-primary,#2d74bb);text-decoration:underline dotted;"
-          title="${tip}" onclick="drillFivepart('${seg.key}')">${i + 1}. ${esc(seg.name)}</td>
-      <td style="text-align:right;cursor:pointer;" title="${tip}" onclick="drillFivepart('${seg.key}')">${fmtMoney((seg.by_group['新签'] || 0) / 1e4)}</td>
-      <td style="text-align:right;cursor:pointer;" title="${tip}" onclick="drillFivepart('${seg.key}')">${fmtMoney((seg.by_group['递延'] || 0) / 1e4)}</td>
-      <td style="text-align:right;font-weight:600;cursor:pointer;" title="${tip}" onclick="drillFivepart('${seg.key}')">${fmtMoney(seg.total / 1e4)}</td>
+          data-tip="${tip}" title="${tip}" onclick="drillFivepart('${seg.key}')">${i + 1}. ${esc(seg.name)}</td>
+      <td style="text-align:right;cursor:pointer;" data-tip="${tip}" title="${tip}" onclick="drillFivepart('${seg.key}')">${fmtMoney((seg.by_group['新签'] || 0) / 1e4)}</td>
+      <td style="text-align:right;cursor:pointer;" data-tip="${tip}" title="${tip}" onclick="drillFivepart('${seg.key}')">${fmtMoney((seg.by_group['递延'] || 0) / 1e4)}</td>
+      <td style="text-align:right;font-weight:600;cursor:pointer;" data-tip="${tip}" title="${tip}" onclick="drillFivepart('${seg.key}')">${fmtMoney(seg.total / 1e4)}</td>
       <td style="text-align:center;font-size:.8rem;">${esc(seg.source_unit || '元')}</td>
       <td style="text-align:left;font-size:.8rem;color:#555;">${srcLogic}${isOnes ? ' <span id="fc-ones-cnt-note"></span>' : ''}</td>`;
     tb.appendChild(tr);
@@ -363,7 +387,7 @@ async function loadFivepart() {
   const newSum = d.segments.reduce((a, s) => a + (s.by_group['新签'] || 0), 0);
   const defSum = d.segments.reduce((a, s) => a + (s.by_group['递延'] || 0), 0);
   foot.innerHTML = `
-    <tr style="background:var(--c-bg-soft,#f6f8fa);font-weight:bold;">
+    <tr style="background:var(--c-surface-secondary,#f5f7fa);font-weight:bold;">
       <td style="text-align:left;">确认收入预算 = ①+②+③+④+⑤</td>
       <td style="text-align:right;">${fmtMoney(newSum / 1e4)}</td>
       <td style="text-align:right;">${fmtMoney(defSum / 1e4)}</td>
@@ -398,7 +422,7 @@ function renderBridge(b) {
           <td style="text-align:right;">${fmtMoney(b.report_pipeline_unsigned)}</td>
           <td style="text-align:left;font-size:.8rem;color:#666;">IN_PIPELINE，尚未排定确收月</td>
         </tr>
-        <tr style="background:#eef4ff;font-weight:bold;">
+        <tr style="background:var(--c-primary-soft,#eef4ff);font-weight:bold;">
           <td style="text-align:left;">＝ 截止统计当天·本年预计确收总额（全口径）</td>
           <td style="text-align:right;color:#1d4ed8;">${fmtMoney(b.full_year_forecast_total)}</td>
           <td></td>
@@ -523,13 +547,32 @@ function drillFivepart(key) {
       .catch(() => showExpectDrill('④ 穿透明细加载失败','<p>请确认已重新预测（repredict）生成本期 ONES 调整层。</p>', null));
     return;
   }
-  // 其余段：穿透到明细表按来源过滤
-  const srcMap = {actual: 'report', actual_adj: 'ones_adjust', ones: 'ones_supplement'};
+  // ① 财报已确收 / ⑤ 预计确收新增：同源明细走正式 Modal（与 ②③④ 口径一致）
+  const srcMap = {actual: 'report', ones: 'ones_supplement'};
   const src = srcMap[key] || 'report';
-  const sel = document.getElementById('fl-source');
-  if (sel) { sel.value = src; loadLines(1); }
-  const linesCard = document.getElementById('fc-lines-card');
-  if (linesCard) linesCard.scrollIntoView({behavior: 'smooth'});
+  const api = src === 'ones_supplement' ? '/api/forecast/supplement-lines' : '/api/forecast/lines';
+  const params = new URLSearchParams({period: curPeriod, page: '1', page_size: '200'});
+  fetch(api + '?' + params)
+    .then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(d => {
+      const items = d.items || [];
+      const money = v => Number(v || 0).toLocaleString(undefined, {maximumFractionDigits: 2});
+      const segName = key === 'actual' ? '① 财报已确收' : '⑤ 预计确收新增（ONES）';
+      let html = '<div style="margin-bottom:8px;font-size:.86rem;">共 <b>' + (d.total != null ? d.total : items.length)
+        + '</b> 行（前 ' + items.length + ' 行，单位：元）</div>';
+      html += '<table class="table table-sm table-striped"><thead><tr>'
+        + '<th>履约ID</th><th>合同编号</th><th>合同名称</th><th>新签/递延</th>'
+        + '<th style="text-align:right;">计入额</th><th>确认月份</th><th>置信度</th></tr></thead><tbody>';
+      for (const x of items) {
+        html += '<tr><td>' + (x.obligation_id||'') + '</td><td>' + (x.contract_no||'') + '</td>'
+          + '<td>' + (x.contract_name||'') + '</td><td>' + (x.category_group||'') + '</td>'
+          + '<td style="text-align:right;">' + money(x.dyn_counted != null ? x.dyn_counted : x.amount) + '</td>'
+          + '<td>' + (x.confirm_month||'') + '</td><td>' + (x.confidence||'') + '</td></tr>';
+      }
+      html += '</tbody></table>';
+      showExpectDrill(segName + ' · 同源明细', html, d);
+    })
+    .catch(() => showExpectDrill('穿透明细加载失败', '<p>请确认账期数据已落盘。</p>', null));
 }
 
 // 人工裁决行内保存（POST /forecast/verdicts，仅本机）
@@ -555,19 +598,11 @@ async function saveVerdict(btn, oid) {
 }
 
 function showExpectDrill(title, bodyHtml, d) {
-  let old = document.getElementById('fc-expect-drill');
-  if (old) old.remove();
-  const div = document.createElement('div');
-  div.id = 'fc-expect-drill';
-  div.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:2000;display:flex;align-items:center;justify-content:center;';
-  const panel = document.createElement('div');
-  panel.style.cssText = 'background:#fff;border-radius:12px;max-width:1000px;width:94%;max-height:86vh;display:flex;flex-direction:column;';
-  panel.innerHTML = '<div style="padding:12px 16px;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center;">'
-    + '<strong>' + title + '</strong>'
-    + '<button class="btn btn-sm btn-outline-secondary" onclick="this.closest(\'#fc-expect-drill\').remove()">关闭</button></div>'
-    + '<div style="padding:12px 16px;overflow:auto;">' + bodyHtml + '</div>';
-  div.appendChild(panel);
-  document.body.appendChild(div);
+  // 复用 web-common 正式 Modal（modal.js 全局）：不再手写原生弹窗
+  document.getElementById('fc-drill-title').innerHTML = title;
+  document.getElementById('fc-drill-body').innerHTML = bodyHtml;
+  if (typeof openModal === 'function') openModal('fc-drill-modal');
+  else document.getElementById('fc-drill-modal').style.display = 'flex';
 }
 
 // ── 月度图 ──
@@ -885,6 +920,7 @@ async function loadAll() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+  toggleAiChat(true);  // 施加默认收起态（高度 36px、内容隐藏）
   initCategoryFilter();
   switchBasis('locked');
   await loadPeriods();

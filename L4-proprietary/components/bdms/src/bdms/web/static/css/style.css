@@ -928,3 +928,17 @@ td.r, th.r {
 .sidebar :focus-visible {
   outline-color: var(--c-primary-light, #3FA1DA);
 }
+
+
+/* ===== 自定义 tooltip（owner 2026-12-28：替代原生 title——移动端可用/样式可控） ===== */
+[data-tip] { position: relative; }
+[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
+  max-width: 280px; width: max-content; padding: 6px 10px; border-radius: 6px;
+  background: var(--c-text, #1A1A1A); color: var(--c-surface, #fff);
+  font-size: .78rem; font-weight: 400; line-height: 1.4; white-space: normal;
+  opacity: 0; pointer-events: none; transition: opacity var(--t-fast, 150ms);
+  z-index: 1000; box-shadow: var(--sh-md, 0 4px 14px rgba(0,0,0,.08));
+}
+[data-tip]:hover::after { opacity: 1; }
