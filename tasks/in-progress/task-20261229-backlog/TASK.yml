@@ -24,8 +24,8 @@ goals:
     description: "B5 deprecated 标记核查（.deprecated/ ↔ registry 一致性）"
     status: pending
   - id: g4
-    description: "B4a 全局临时/备份资产只读盘点（89GB 构成 + 可删性，出报告）"
-    status: pending
+    description: "B4a 全局临时/备份资产只读盘点（89GB 构成 + 可删性，出报告）→ 已完成：盘点 + 清理执行，tmp 35G→529M，释放 ~37G（Rex 授权 00:18）"
+    status: done
   - id: g5
     description: "B3a .git gc --aggressive --prune=now（安全瘦身，不 push 不改历史）"
     status: pending
