@@ -207,9 +207,21 @@ def cmd_build_index(args):
         set_embedding(embedder, expected_dim=args.embed_dim)
     elif get_embedding is None:
         try:
-            from openclaw.memory_search import get_embedding as _runtime_embed
-            set_embedding(_runtime_embed)
-            print("[embedder] 运行时 openclaw.memory_search.get_embedding 注入")
+            # LEV-19：经 L1 适配层获取运行时 embedding（去 openclaw 直依赖）。
+            # 优先级不变：HTTP 端点 → L1 运行时通道 → FTS 降级。
+            import sys as _sys
+            from pathlib import Path as _Path
+
+            _repo_root = str(_Path(__file__).resolve().parents[4])
+            if _repo_root not in _sys.path:
+                _sys.path.insert(0, _repo_root)
+            from L1_runtime.adapters.registry import get_adapter
+
+            _emb = get_adapter("openclaw").get_embedding()
+            if not getattr(_emb, "available", True):
+                raise RuntimeError("L1 embedding 通道不可用")
+            set_embedding(_emb.embed)
+            print("[embedder] L1 适配层 embedding 注入（openclaw 运行时通道）")
         except Exception as e:
             print(f"[embedder] 无可用 embedding 通道（{e}）")
             print("[embedder] 请提供 --embedder <http://host:port/v1> 或设 OPENAI_EMBEDDING_BASE_URL")
@@ -368,9 +380,17 @@ def cmd_query(args):
             searcher = HybridSearch(db, _local_embed)
             results = searcher.search(args.query, args.top)
         else:
-            # Use the memory_search tool's get_embedding from OpenClaw
-            from openclaw.memory_search import get_embedding
-            searcher = HybridSearch(db, get_embedding)
+            # LEV-19：经 L1 适配层获取运行时 embedding（去 openclaw 直依赖）
+            import sys as _sys
+            from pathlib import Path as _Path
+
+            _repo_root = str(_Path(__file__).resolve().parents[4])
+            if _repo_root not in _sys.path:
+                _sys.path.insert(0, _repo_root)
+            from L1_runtime.adapters.registry import get_adapter
+
+            _emb = get_adapter("openclaw").get_embedding()
+            searcher = HybridSearch(db, _emb.embed)
             results = searcher.search(args.query, args.top)
     except (ImportError, RuntimeError):
         # Fallback to pure FTS search

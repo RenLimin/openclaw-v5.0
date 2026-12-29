@@ -970,11 +970,11 @@ capabilities:
     # 混合：查询/标的匹配=on_demand（CLI/skill 触发）；OA 增量同步=scheduled
     scheduling: scheduled
     schedule_label: ai.openclaw.oa-sync
-    runtime_binding: runtime_api
+    runtime_binding: path_cli
     native_deps: [curl, docx, llama-cpp, node, openpyxl, soffice, sqlite3]
     entry:
       - "python3 -m product_kb.cli query <关键词>"
-    notes: "查询=on_demand；OA 产品中心文档增量同步=scheduled（每天08:30 scripts/oa_sync_pipeline.sh，水位过滤）"
+    notes: "查询=on_demand；OA 产品中心文档增量同步=scheduled（每天08:30 scripts/oa_sync_pipeline.sh，水位过滤）。LEV-19：去 openclaw.memory_search 直依赖，embedding 经 L1 EmbeddingInterface 适配层（唯一真移植债已下沉）"
     supersedes: []
 
   - id: revenue-recognition
@@ -1467,6 +1467,7 @@ capabilities:
     native_deps: []
     entry:
       - "L3-business/skills/bangcle-project-summary/SKILL.md"
+    notes: "LEV-18（合并入 LEV-19）确认：唯一取数底座（ONES→交付台账），其余 5 个 bangcle-* 复用不重造；无跨技能重复代码可抽（LEV-12 实测）"
     supersedes: []
 
   - id: skill-contract-approval

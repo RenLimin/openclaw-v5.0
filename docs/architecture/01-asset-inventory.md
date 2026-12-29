@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-29 23:14 UTC+08:00
+最后生成：2026-12-29 23:23 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -37,7 +37,7 @@
 
 | 资产 | 路径 | Python 文件 | 测试 | 状态 |
 |---|---|---|---|---|
-| 运行时适配层（base + openclaw） | `L1_runtime/adapters/` | 15 | — | ✅ 已实现 |
+| 运行时适配层（base + openclaw） | `L1_runtime/adapters/` | 17 | — | ✅ 已实现 |
 | agent-registry | `L1_runtime/components/agent-registry/` | 6 | 1 | ✅ 已实现 |
 | context-bus | `L1_runtime/components/context-bus/` | 6 | 1 | ✅ 已实现 |
 | error-handler | `L1_runtime/components/error-handler/` | 7 | 1 | ✅ 已实现 |
@@ -330,8 +330,8 @@ _自建技能总计: 30 个（L2: 12, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `78c7f3e` |
-| Commit 数 | 1227 |
+| HEAD | `42a530b` |
+| Commit 数 | 1228 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 

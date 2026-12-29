@@ -268,12 +268,18 @@ class OpenClawRuntimeAdapter(RuntimeAdapter):
                 "status": True,
                 "compact": True,
             },
+            "embedding": {
+                "embed": True,
+                "embed_batch": True,
+                "dim": True,
+            },
         }
         # 缓存子系统实例
         self._memory: Dict[str, OpenClawMemory] = {}
         self._channels: Dict[str, OpenClawChannel] = {}
         self._sandbox: Optional[OpenClawSandbox] = None
         self._credentials: Optional[OpenClawCredentials] = None
+        self._embedding = None
 
     # ------------------------------------------------------------------
     # 健康检查
@@ -343,3 +349,15 @@ class OpenClawRuntimeAdapter(RuntimeAdapter):
         if self._credentials is None:
             self._credentials = OpenClawCredentials(self._adapter)
         return self._credentials
+
+    def get_embedding(self):
+        """获取向量嵌入子系统（LEV-19）。
+
+        包装运行时 openclaw.memory_search.get_embedding；未加载时
+        OpenClawEmbedding.available=False，调用方走 FTS 降级。
+        """
+        if self._embedding is None:
+            from .embedding import OpenClawEmbedding
+
+            self._embedding = OpenClawEmbedding()
+        return self._embedding

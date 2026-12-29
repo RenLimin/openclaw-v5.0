@@ -24,6 +24,7 @@ from typing import Any, Dict, List, Optional
 
 from .channel import ChannelInterface
 from .credential import CredentialInterface
+from .embedding import EmbeddingInterface
 from .memory import MemoryInterface
 from .models import HealthStatus, ToolResult
 from .sandbox import SandboxInterface
@@ -159,6 +160,25 @@ class RuntimeAdapter(ABC):
             CredentialInterface 实现实例。
         """
         ...
+
+    # ------------------------------------------------------------------
+    # 向量嵌入（LEV-19：非抽象，默认不支持，子类按需覆盖）
+    # ------------------------------------------------------------------
+
+    def get_embedding(self) -> EmbeddingInterface:
+        """获取向量嵌入子系统接口。
+
+        默认实现抛 NotImplementedError（渐进迁移，不破坏既有子类与
+        「零抽象方法」契约测试）；支持向量能力的运行时（如 OpenClaw）
+        覆盖此方法。
+
+        Returns:
+            EmbeddingInterface 实现实例。
+
+        Raises:
+            NotImplementedError: 运行时未实现向量能力。
+        """
+        raise NotImplementedError(f"{self.name} 未实现 embedding 能力")
 
     # ------------------------------------------------------------------
     # 能力声明

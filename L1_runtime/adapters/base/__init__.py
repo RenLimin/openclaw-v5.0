@@ -14,6 +14,7 @@ from .models import (
 )
 from .runtime import RuntimeAdapter
 from .memory import MemoryInterface
+from .embedding import EmbeddingInterface
 from .channel import ChannelInterface
 from .sandbox import SandboxInterface
 from .credential import CredentialInterface
@@ -31,6 +32,7 @@ __all__ = [
     # 抽象基类
     "RuntimeAdapter",
     "MemoryInterface",
+    "EmbeddingInterface",
     "ChannelInterface",
     "SandboxInterface",
     "CredentialInterface",
