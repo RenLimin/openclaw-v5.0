@@ -31,16 +31,18 @@ goals:
     description: "B4b 清理体系扩展方案（基于 B4a 报告，设计 trash+TTL 覆盖 89GB 大头）"
     status: pending
   - id: g7
-    description: "B6 知识库三件合并决策 → 停等 Rex 拍板"
-    status: blocked
+    description: "B6 知识库合并决策 → 已定（07 报告 A4「不合并」，LEV-04 已落 registry notes）；执行 A3：补知识库架构图文档（通用层→业务层→ai-fde，依据 ADR-202612-039）"
+    status: pending
   - id: g8
-    description: "B7 delivery-center M1 采集层落地 → 停等 Rex 拍板"
-    status: blocked
+    description: "B7 delivery-center M1 采集层 → Rex 已原则拍板「启动」（本批先建任务卡，不启动编码）"
+    status: pending
+  - id: g9
+    description: "B8 触发式重评：三源对账 + registry 自校验 + 绑定度重扫，出结论报告"
+    status: pending
 
 blockers:
-  - B6/B7 需 Rex 架构拍板
-  - B4 删除动作属外向副作用，须 trash + Rex 确认清单
-  - B3 filter-repo 改历史须 Rex 单独授权
+  - B4 实际删除动作属外向副作用，须 trash + Rex 确认清单（本批只做只读盘点 g4 + 设计 g6）
+  - B3 filter-repo 改历史须 Rex 单独授权（本批只做安全 gc g5）
 
 context:
   - path: reports/system-inventory/遗留任务总清单-20261229.md
