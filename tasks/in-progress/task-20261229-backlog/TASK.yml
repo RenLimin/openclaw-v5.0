@@ -36,8 +36,8 @@ goals:
     description: "B6 知识库合并决策 → 已定（07 报告 A4「不合并」，LEV-04 已落 registry notes）；执行 A3：补知识库架构图文档（通用层→业务层→ai-fde，依据 ADR-202612-039）"
     status: pending
   - id: g8
-    description: "B7 delivery-center M1 采集层 → Rex 已原则拍板「启动」（本批先建任务卡，不启动编码）"
-    status: pending
+    description: "B7 delivery-center M1 采集层 → Rex 已授权开工；已建独立任务卡 task-20261230-m1-collector，串行执行 c1→c5"
+    status: in-progress
   - id: g9
     description: "B8 触发式重评：三源对账 + registry 自校验 + 绑定度重扫，出结论报告"
     status: pending

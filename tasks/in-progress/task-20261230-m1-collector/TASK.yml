@@ -1,0 +1,50 @@
+id: task-20261230-m1-collector
+name: delivery-center M1 数据采集层落地（Rex 授权 2026-12-30）
+status: in-progress
+priority: high
+created_at: 2026-12-30T00:35:00+08:00
+updated_at: 2026-12-30T00:35:00+08:00
+owner: main-agent
+
+scope:
+  project: bdms
+  component: delivery-center
+  version: v1.0
+  phase: M1
+
+goals:
+  - id: c1
+    description: IAM 认证（Cookie 池复用，3 系统共享，存储 ~/.openclaw/data/iam_cookies.json）
+    status: pending
+  - id: c2
+    description: ONES 采集器（Playwright + 3 筛选器，CSV，chunksize=1000）
+    status: pending
+  - id: c3
+    description: OA 采集器（Playwright headful 逐级点击，导出 API 调用链，XLSX 64 列）
+    status: pending
+  - id: c4
+    description: 企微采集器（wecom MCP + 本地 CSV 备选）
+    status: pending
+  - id: c5
+    description: 采集结果落库 + 与 DESIGN.md 验收标准对表
+    status: pending
+
+blockers:
+  - c3 OA 采集需真实 Chrome headful + IAM 凭据（Cookie 池），可能需 Rex 在场配合登录
+  - 各采集器需真实环境验证（不能只 mock）
+
+context:
+  - path: docs/architecture/components/l4-delivery-center/DESIGN.md
+  - path: tasks/in-progress/task-20261229-backlog/CONTEXT.md
+
+artifacts:
+  - name: 采集层代码
+    path: scripts/l4/delivery_center/collectors/
+    status: pending
+  - name: 采集数据
+    path: ~/.openclaw/data/{iam_cookies,oa_exports,ones_exports}/
+    status: pending
+
+notes:
+  - 本任务串行执行（c1→c5），每步真实环境验证
+  - 红线：OA/ONES 采集只用浏览器自动化，禁止绕过 IAM 凭据；数据落 ~/.openclaw/data 不入 git
