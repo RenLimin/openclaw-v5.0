@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-29 23:07 UTC+08:00
+最后生成：2026-12-29 23:08 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -330,8 +330,8 @@ _自建技能总计: 30 个（L2: 12, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `d04d914` |
-| Commit 数 | 1224 |
+| HEAD | `9415514` |
+| Commit 数 | 1225 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -385,7 +385,7 @@ _自建技能总计: 30 个（L2: 12, L3: 7, L4: 11, 根目录: 0）_
 | `finance-engine` | 25 | 0 | 8 | `L3-business/components/finance-engine` |
 | `office-business` | 0 | 0 | 0 | `L3-business/components/office-business` |
 | `personal-health-engine` | 0 | 0 | 0 | `L3-business/components/personal-health-engine` |
-| `personal-health-management` | 0 | 0 | 0 | `L3-business/components/personal-health-management` |
+| `personal-health-management` | 30 | 0 | 7 | `L3-business/components/personal-health-management` |
 
 ### L4 专有业务
 
@@ -408,7 +408,7 @@ _自建技能总计: 30 个（L2: 12, L3: 7, L4: 11, 根目录: 0）_
 ## L2 / L3 / L4 已建设完成组件（自动登记）
 
 > 由 `gen_asset_inventory.discover_completed_components()` 全盘扫描，
-> 完成判据：含 OPERATIONS/VERIFICATION/STATUS 证据，或 README + 实质代码。当前 48 个。
+> 完成判据：含 OPERATIONS/VERIFICATION/STATUS 证据，或 README + 实质代码。当前 49 个。
 
 ### L2 基础设施
 
@@ -456,6 +456,7 @@ _自建技能总计: 30 个（L2: 12, L3: 7, L4: 11, 根目录: 0）_
 | health-engine | — | `L3-business/components/health-engine` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 | health-management | — | `L3-business/components/health-management` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 | office-business | — | `L3-business/components/office-business` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
+| personal-health-management | — | `L3-business/components/personal-health-management` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 ### L4 专有业务
 
 | 名称 | 描述 | 路径 | 完成证据 |
