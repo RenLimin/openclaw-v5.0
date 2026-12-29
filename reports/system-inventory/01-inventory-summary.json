@@ -1,0 +1,274 @@
+{
+  "generated_at": "2026-12-29 21:21:36 UTC+08:00",
+  "gateway_version": "OpenClaw 2026.12.1 (6a27c35)",
+  "config_top_keys": [
+    "agents",
+    "gateway",
+    "hooks",
+    "meta",
+    "models",
+    "skills",
+    "tools",
+    "wizard",
+    "plugins",
+    "secrets",
+    "channels",
+    "memory",
+    "commands",
+    "session",
+    "talk",
+    "ui",
+    "telemetry",
+    "cron",
+    "bindings"
+  ],
+  "agents_count": 2,
+  "agents": [
+    "main",
+    "wecom-default-dm-1313"
+  ],
+  "plugins_total": 88,
+  "plugins_enabled": 13,
+  "plugins_disabled": 75,
+  "plugins_by_source": {
+    "config": 3,
+    "bundled": 79,
+    "global": 6
+  },
+  "skills_total": 129,
+  "skills_ready": 117,
+  "skills_by_source": {
+    "openclaw-bundled": 52,
+    "openclaw-custodian": 4,
+    "openclaw-managed": 26,
+    "openclaw-extra": 47
+  },
+  "models_total": 28,
+  "models_local": 3,
+  "models_by_provider": {
+    "model-scheduling": 1,
+    "coding-plan": 10,
+    "coding-plan-2": 10,
+    "deepseek": 4,
+    "llama-cpp": 2,
+    "longcat": 1
+  },
+  "hooks_internal": [
+    "session-memory",
+    "compaction-guard",
+    "answer-contract-guard"
+  ],
+  "workspace_hooks": [
+    "compaction-guard",
+    "answer-contract-guard"
+  ],
+  "launchd_total": 37,
+  "launchd_loaded": 34,
+  "launchd_not_loaded": [
+    "com.google.keystone.agent",
+    "com.google.keystone.xpcservice",
+    "com.microsoft.OneDriveMigrationLauncher"
+  ],
+  "secrets_entries": 7,
+  "databases": [
+    {
+      "name": "contracts.db",
+      "tables": [
+        "approvals",
+        "audit_logs",
+        "contracts",
+        "sqlite_sequence"
+      ]
+    },
+    {
+      "name": "delivery.db",
+      "tables": [
+        "change_logs",
+        "custom_fields",
+        "project_members",
+        "projects",
+        "responsibility_assignments",
+        "schema_version",
+        "sqlite_sequence",
+        "stakeholders",
+        "tenant_config",
+        "tenants",
+        "work_items"
+      ]
+    },
+    {
+      "name": "bdms.db",
+      "tables": [
+        "abnormal_formula_columns",
+        "acceptance_vouchers",
+        "oa_contracts",
+        "ones_projects",
+        "poc_formula_columns",
+        "report_history",
+        "report_statistics",
+        "revenue_vouchers",
+        "sign_formula_columns",
+        "sqlite_sequence",
+        "workhours"
+      ]
+    },
+    {
+      "name": "platform.db",
+      "tables": [
+        "_schema_version",
+        "config",
+        "users"
+      ]
+    },
+    {
+      "name": "bdms_v2.db",
+      "tables": [
+        "import_logs",
+        "report_jobs",
+        "report_summaries",
+        "sqlite_sequence"
+      ]
+    }
+  ],
+  "git_tracked": 3590,
+  "git_untracked": [
+    "L2-infra/skills/system-asset-inventory/SKILL.md",
+    "L2-infra/skills/system-asset-inventory/assets/inventory-best-practices.md",
+    "L2-infra/skills/system-asset-inventory/scripts/deploy_readiness.py",
+    "L2-infra/skills/system-asset-inventory/scripts/self_test.sh",
+    "L2-infra/skills/system-asset-inventory/scripts/system_inventory.py",
+    "reports/system-inventory/01-inventory-summary.json",
+    "reports/system-inventory/01-系统资产全量盘点报告.md",
+    "reports/system-inventory/02-可移植性与部署就绪报告.md",
+    "reports/system-inventory/03-自定义资产官方替代性排查.md",
+    "reports/system-inventory/04-全量系统资产对比清单.md",
+    "reports/system-inventory/05-会话治理家族评估与整改方案.md",
+    "reports/system-inventory/06-全量评估与整改方案.md",
+    "reports/system-inventory/07-全量评估与整改方案-人工审核版.md",
+    "reports/system-inventory/08-系统资产全量评估-重构版.md",
+    "reports/system-inventory/deploy-readiness.json",
+    "reports/system-inventory/system-inventory.json",
+    "reports/交通银行-深度整理-合同义务与升级节奏-20261218.md",
+    "reports/交通银行-移动应用安全监测威胁感知-项目汇总-20261218.md"
+  ],
+  "git_remotes": "origin\thttps://github.com/RenLimin/openclaw-v5.0.git (fetch)\norigin\thttps://github.com/RenLimin/openclaw-v5.0.git (push)\n",
+  "temp_total_human": "90.8GB",
+  "temp_top_items": [
+    {
+      "label": "~/.openclaw/tmp",
+      "size_human": "33.7GB",
+      "files": 24999
+    },
+    {
+      "label": "L4-proprietary/components/bdms/data",
+      "size_human": "28.4GB",
+      "files": 471
+    },
+    {
+      "label": "L4-proprietary/components/bdms/backups",
+      "size_human": "9.5GB",
+      "files": 262
+    },
+    {
+      "label": "L4-proprietary/components/bdms/archive",
+      "size_human": "6.7GB",
+      "files": 48
+    },
+    {
+      "label": "workspace/L3-business/webdisk-kb-capture/downloads",
+      "size_human": "3.2GB",
+      "files": 934
+    },
+    {
+      "label": "~/.openclaw/backups",
+      "size_human": "2.8GB",
+      "files": 2543
+    },
+    {
+      "label": "workspace/analysis_output",
+      "size_human": "2.4GB",
+      "files": 161
+    },
+    {
+      "label": "~/.openclaw/data/product-kb-oa-sync",
+      "size_human": "1.5GB",
+      "files": 164
+    },
+    {
+      "label": "~/.openclaw/data/chrome-profiles",
+      "size_human": "888.2MB",
+      "files": 28922
+    },
+    {
+      "label": "~/.openclaw/data/oa_exports",
+      "size_human": "647.7MB",
+      "files": 35
+    },
+    {
+      "label": "~/.openclaw/data/ones_exports",
+      "size_human": "515.1MB",
+      "files": 45
+    },
+    {
+      "label": "workspace/tmp",
+      "size_human": "375.4MB",
+      "files": 721
+    },
+    {
+      "label": "~/.openclaw/chrome-debug-ones",
+      "size_human": "104.3MB",
+      "files": 830
+    }
+  ],
+  "tempdir_leftovers": 43,
+  "layer_stats": [
+    {
+      "layer": "L0-gateway",
+      "disk_files": 52,
+      "git_tracked": 29,
+      "portable": true
+    },
+    {
+      "layer": "L0-install",
+      "disk_files": 15,
+      "git_tracked": 14,
+      "portable": true
+    },
+    {
+      "layer": "L1_runtime",
+      "disk_files": 90,
+      "git_tracked": 62,
+      "portable": true
+    },
+    {
+      "layer": "L2-infra",
+      "disk_files": 7499,
+      "git_tracked": 981,
+      "portable": true
+    },
+    {
+      "layer": "L3-business",
+      "disk_files": 1843,
+      "git_tracked": 489,
+      "portable": true
+    },
+    {
+      "layer": "L4-proprietary",
+      "disk_files": 10855,
+      "git_tracked": 1237,
+      "portable": true
+    },
+    {
+      "layer": "docs",
+      "disk_files": 533,
+      "git_tracked": 531,
+      "portable": true
+    },
+    {
+      "layer": "memory",
+      "disk_files": 865,
+      "git_tracked": 1,
+      "portable": true
+    }
+  ]
+}

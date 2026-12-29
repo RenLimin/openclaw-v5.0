@@ -1420,6 +1420,24 @@ capabilities:
     notes: "L4 产品统一入口：咨询/方案/检准/标的匹配"
     supersedes: []
 
+  - id: skill-system-asset-inventory
+    lifecycle: stable
+    version: v1.0.0
+    name: 系统资产全量盘点（skill，只读审计）
+    layer: L2
+    domain: governance
+    authority: authoritative
+    scheduling: on_demand
+    interfaces: [inventory, asset, audit, portability, deploy-readiness, skill]
+    entry:
+      - "L2-infra/skills/system-asset-inventory/SKILL.md"
+      - "python3 L2-infra/skills/system-asset-inventory/scripts/system_inventory.py"
+      - "python3 L2-infra/skills/system-asset-inventory/scripts/deploy_readiness.py"
+    health:
+      - "bash L2-infra/skills/system-asset-inventory/scripts/self_test.sh"
+    notes: "纯只读盘点技能：系统层级资产 + 部署就绪维度；输出 reports/system-inventory/；零写操作"
+    supersedes: []
+
   - id: build-rules-ai-capability
     lifecycle: stable
     version: v1.0.0

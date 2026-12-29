@@ -924,3 +924,41 @@ tracked-but-ignored / 伪 UTC。safe_commit 预检已从「手抄 secret+validat
 - Never 复用已知失效路径（如 12-22 后 Cube API 直连）当主通道；查文档确认当前可用路径。
 - 判断标准：一次任务内出现第二个自造探针，即触发自查——停下来查 memory/文档，而不是继续试。
 <!-- observed: 2026-12-28 | status: active -->
+
+### 并发冲突预检红线：执行系统任务前必须先评估并行会话（规则 2026-12-29）
+
+- 背景：盘点/整改类系统任务常与「BDMS系统建设」等并行会话共享同一工作区与 git index；
+  并行会话即使写隔离 sandbox，仍可能在主仓有提交、改 registry、留未暂存改动。
+  若不预检就执行写操作（改 registry、移目录、git add/commit），会撞 index、误采快照、污染对方在途工作。
+- Always **执行任何系统级写任务前（改 registry/配置/代码、移/归档目录、git 提交、批量重命名），第一步必须做并发预检**：
+  1. `sessions_list(kind=agent)` 查有无 `status=running` 的并行会话，记录其 label/key；
+  2. `git status --porcelain` + `git log --oneline -3` 看工作区/HEAD 有无并行改动；
+  3. 对**目标文件/目录**核对 mtime 是否晚于本任务基线（基线在任务开始时快照）；
+  4. 区分并行会话写在哪：隔离 `~/.openclaw/sandboxes/`（不污染主仓）vs 主工作区（有冲突风险）。
+- Always 评估类（只读盘点/扫描）虽不改文件，也要在报告里**标注快照时点 + 标注「建设中」的被评估资产**，
+  其绑定度/计数结论注明「待该资产收敛后复核」，不把动态资产的快照当终态。
+- Never 在并行会话活跃且可能写同一文件/index 时，执行 git 写操作或移动其目标目录；
+  冲突无法排除时停手汇报，等对方收敛（提交/暂停）后再动，绝不擅改并行会话工作区或 index。
+- 判断标准：任务对象是否被另一 running 会话引用/在途建设——是则先快照隔离 + 标注，写动作排到对方收敛后。
+<!-- observed: 2026-12-29 | status: active -->
+
+### 系统资产盘点·整改执行协议（2026-12-29 Rex 指示）
+
+> 背景：系统资产盘点与整改曾因扫描口径不全、并行会话冲突、提交越界等问题反复迭代；Rex 要求「收尾后通知你，牢记这个执行过程」。以下为固化的长期执行协议。
+
+- Always **盘点口径 = 三源合并**，不只用 workspace 仓：
+  1. workspace 仓（git 版本化自建，`L0-L4 + hooks + plugins + scripts + prompts + .github`）
+  2. 全局 `~/.openclaw/` 目录（全局 skills / plugin-skills / plugins / agents / bin / tools）
+  3. `openclaw.json` 配置（启用的 plugins / skills.entries / hooks.internal / agents / bindings）
+  任一源有、他源无的项单独出表，含**配置悬空检测**（enabled=true 但全局/仓内无落点 → `config_dangling`）。
+- Always **官方/第三方 vs 自建分口径**：arkcli-*、npm 插件自带 skill、provider 插件标 `kind: native-runtime|third-party`，不混入自建资产统计；纯自建能力只计数 workspace 仓内我们自己的实现。
+- Always **整改在「冻结窗口」连续串行执行**，前置条件四件套缺一不开窗：
+  1. 无 running 状态的建设类并行会话（如 BDMS 等已提交/暂停）；
+  2. `git status --porcelain` 干净，不属本整改的文件一律不碰；
+  3. 共享文件（registry/01-asset-inventory/AGENTS.md）锁可获取、baseBlob=开窗基线；
+  4. 记录开窗基线 commit 与时间，整改期间唯一写源。
+- Always **值守分级，不一刀切**：Wave 1（元数据/文档 LEV-01~10）可自动连续；Wave 2（实测验证 LEV-11~16）在预定义决策点停等人；Wave 3（改名/重构 LEV-17~24）必须人工。形态 = 自动连续 + 预定义检查点暂停，不是全程无人也不是全程有人。
+- Always **并行建设会话收敛 = 整改重评触发点**：BDMS 等在途会话收尾后，须先跑三源重对账 + 该组件绑定度重扫 + 覆盖率重跑，结论更新后再开窗，不带旧快照推进。
+- Always 全程只用 `safe_commit.py`（隔离临时 index），逐条显式列路径，禁止 `git add -A` / `--no-verify`；每个 LEV 独立提交、独立可回滚，提交信息带 LEV 编号。
+- Never 在并行会话未收敛时执行含共享文件改动的系统整改；Never 把仓内盘点当「全量」（必有盲区）；Never 跳过配置-落点对账（必有悬空项）。
+<!-- observed: 2026-12-29 | status: active | source: Rex webchat 2026-12-29 17:58「我收尾后通知你，请牢记这个执行过程」 -->

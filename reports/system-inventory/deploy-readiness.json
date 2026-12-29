@@ -1,0 +1,658 @@
+{
+  "generated_at": "2026-12-29 13:59:23 UTC+08:00",
+  "generator": "L2-infra/skills/system-asset-inventory/scripts/deploy_readiness.py",
+  "git_ignore_audit": {
+    "gitignore_present": true,
+    "checks": [
+      {
+        "path": "L4-proprietary/components/bdms/data",
+        "ignored": true,
+        "ignored_ratio": 1.0,
+        "sample_files": [
+          "L4-proprietary/components/bdms/data/bdms.db.bak-20261224-154854",
+          "L4-proprietary/components/bdms/data/revenue.db.bak-20260916-123449",
+          "L4-proprietary/components/bdms/data/bdms.db.bak-month-fix",
+          "L4-proprietary/components/bdms/data/bdms.db.backup-pre-accept-20261201-134032",
+          "L4-proprietary/components/bdms/data/bdms.db.bak.20261015181801"
+        ],
+        "sample_ignored": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "path": "L4-proprietary/components/bdms/backups",
+        "ignored": true,
+        "ignored_ratio": 1.0,
+        "sample_files": [
+          "L4-proprietary/components/bdms/backups/bdms_pre_purge_20261214_120238.db.bak",
+          "L4-proprietary/components/bdms/backups/bdms_pre_purge_20261214_120238.db",
+          "L4-proprietary/components/bdms/backups/bdms_pre_pob_recut_20261218_153936.db",
+          "L4-proprietary/components/bdms/backups/bdms_pre_cleanup_20261218_164434.db",
+          "L4-proprietary/components/bdms/backups/purged_exports_20261214/2026年计划确收&实际确收对比表202601-06 - 差异分析.xlsx"
+        ],
+        "sample_ignored": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "path": "L4-proprietary/components/bdms/archive",
+        "ignored": true,
+        "ignored_ratio": 0.8,
+        "sample_files": [
+          "L4-proprietary/components/bdms/archive/backup_20261016_113741_pre_restart.db",
+          "L4-proprietary/components/bdms/archive/README.md",
+          "L4-proprietary/components/bdms/archive/backup_20261212_215056_pre_import_202611/bdms.db",
+          "L4-proprietary/components/bdms/archive/backup_20261212_215056_pre_import_202611/revenue.db",
+          "L4-proprietary/components/bdms/archive/backup_20261212_215056_pre_import_202611/revenue.db-shm"
+        ],
+        "sample_ignored": [
+          true,
+          false,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "path": "L3-business/webdisk-kb-capture/downloads",
+        "ignored": true,
+        "ignored_ratio": 1.0,
+        "sample_files": [
+          "L3-business/webdisk-kb-capture/downloads/staging_manifest.json",
+          "L3-business/webdisk-kb-capture/downloads/files/修复漏洞操作手册.md",
+          "L3-business/webdisk-kb-capture/downloads/files/移动应用安全监测产品V5.1.3.SP1版本Android客户端合规测试报告.docx",
+          "L3-business/webdisk-kb-capture/downloads/files/everisk-public-sdk-release-75e41e286-953-sec(1).aar",
+          "L3-business/webdisk-kb-capture/downloads/files/建设银行-探针版本对应关系.xlsx"
+        ],
+        "sample_ignored": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "path": "analysis_output",
+        "ignored": true,
+        "ignored_ratio": 1.0,
+        "sample_files": [
+          "analysis_output/山东城商行联盟-合同条款级交付物清单.md",
+          "analysis_output/华夏银行信用卡中心-合同项目与硬件交付受阻分析-20261203.md",
+          "analysis_output/资产展示-bangcle-project-summary-20261224.md",
+          "analysis_output/中关村银行-ONES巡检记录梳理-20261119.md",
+          "analysis_output/.DS_Store"
+        ],
+        "sample_ignored": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "path": "tmp",
+        "ignored": true,
+        "ignored_ratio": 1.0,
+        "sample_files": [
+          "tmp/iam_wecom_qr.png",
+          "tmp/oa_download_202612_final.py",
+          "tmp/oa_ledger3.log",
+          "tmp/ones_batch.log",
+          "tmp/oa_ledger2.log"
+        ],
+        "sample_ignored": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "path": "tmp-ui",
+        "ignored": true,
+        "ignored_ratio": 1.0,
+        "sample_files": [
+          "tmp-ui/v5cmp/content_check6.py",
+          "tmp-ui/v5cmp/diff_coords7.py",
+          "tmp-ui/v5cmp/diff_x6.py",
+          "tmp-ui/v5cmp/diff_coords6.py",
+          "tmp-ui/v5cmp/cmp_055_A.png"
+        ],
+        "sample_ignored": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "path": "backups",
+        "ignored": true,
+        "ignored_ratio": 0.6,
+        "sample_files": [
+          "backups/audit-remediation-20261111T151108/root-model-scheduling.tgz",
+          "backups/audit-remediation-20261111T151108/src-bdms.tgz",
+          "backups/audit-remediation-20261111T151108/untracked.tgz",
+          "backups/docs-archive/README.md",
+          "backups/2026-09-08-merge-sandbox/pre-merge-uncommitted.diff"
+        ],
+        "sample_ignored": [
+          true,
+          true,
+          true,
+          false,
+          false
+        ]
+      },
+      {
+        "path": "recovered",
+        "ignored": true,
+        "ignored_ratio": 1.0,
+        "sample_files": [
+          "recovered/山东省城商行联盟/RECOVERY-HANDOFF.md",
+          "recovered/山东省城商行联盟/原始transcript-1ef2937b.jsonl"
+        ],
+        "sample_ignored": [
+          true,
+          true
+        ]
+      },
+      {
+        "path": "node_modules",
+        "ignored": true,
+        "ignored_ratio": 1.0,
+        "sample_files": [
+          "node_modules/.DS_Store",
+          "node_modules/.package-lock.json",
+          "node_modules/pkce-challenge/LICENSE",
+          "node_modules/pkce-challenge/CHANGELOG.md",
+          "node_modules/pkce-challenge/README.md"
+        ],
+        "sample_ignored": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "path": "memory",
+        "ignored": true,
+        "ignored_ratio": 1.0,
+        "sample_files": [
+          "memory/2026-10-22-0349-2.md",
+          "memory/2026-11-02-1605.md",
+          "memory/2026-09-10.md",
+          "memory/2026-10-30-1307.md",
+          "memory/rb_01_home.png"
+        ],
+        "sample_ignored": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "path": "MEMORY.md",
+        "ignored": true
+      },
+      {
+        "path": "DREAMS.md",
+        "ignored": true
+      },
+      {
+        "path": "*.db",
+        "ignored": true
+      }
+    ],
+    "sub_gitignores": [
+      ".gitignore",
+      ".pytest_cache/.gitignore",
+      "backups/contract-approval-legacy-20261027/l3-component-contract-approval/.pytest_cache/.gitignore",
+      "backups/contract-approval-legacy-20261027/l4-office-contract/.pytest_cache/.gitignore",
+      "backups/contract-approval-legacy-20261027/l3-skill-contract-approval/.pytest_cache/.gitignore",
+      "L3-business/webdisk-kb-capture/.gitignore",
+      "L3-business/skills/customer-rectification-report/.pytest_cache/.gitignore",
+      "L3-business/skills/contract-approval/.pytest_cache/.gitignore",
+      "L3-business/skills/contract-approval/scripts/.pytest_cache/.gitignore",
+      "L3-business/components/contract-approval/.gitignore",
+      "L3-business/components/contract-management/.pytest_cache/.gitignore",
+      "L3-business/components/dms-framework/.pytest_cache/.gitignore",
+      "L3-business/components/delivery-management-framework/.pytest_cache/.gitignore",
+      "L3-business/components/office-business/.pytest_cache/.gitignore",
+      "L3-business/components/contract-approval/.pytest_cache/.gitignore",
+      "L3-business/components/health-management/.pytest_cache/.gitignore",
+      "L4-proprietary/components/customer-project-register/.gitignore",
+      "L4-proprietary/components/bdms/.gitignore",
+      "L4-proprietary/components/bangcle-contract/.gitignore",
+      "L4-proprietary/components/customer-delivery-intelligence/.gitignore",
+      "L4-proprietary/components/customer-delivery-intelligence/.pytest_cache/.gitignore",
+      "L4-proprietary/components/fin-l4/.pytest_cache/.gitignore",
+      "L4-proprietary/components/fin-l4/engine/.gitignore",
+      "L4-proprietary/components/office-contract/.pytest_cache/.gitignore",
+      "L4-proprietary/components/revenue-recognition/.pytest_cache/.gitignore",
+      "L4-proprietary/components/revenue-recognition/src/.pytest_cache/.gitignore",
+      "L4-proprietary/components/revenue-recognition/src/revenue_recognition/v1/.pytest_cache/.gitignore",
+      "L4-proprietary/components/product-kb/.pytest_cache/.gitignore",
+      "L4-proprietary/components/cissp-trainer/.pytest_cache/.gitignore",
+      "L4-proprietary/components/bangcle-ppt/.pytest_cache/.gitignore",
+      "L4-proprietary/components/delivery-center/.pytest_cache/.gitignore",
+      "L4-proprietary/components/bangcle-contract/.pytest_cache/.gitignore",
+      "L4-proprietary/components/bangcle-contract/data/.gitignore",
+      "L4-proprietary/components/bdms/.pytest_cache/.gitignore",
+      "L2-infra/skills/system-health-check/.pytest_cache/.gitignore",
+      "L2-infra/scripts/error_handler/.pytest_cache/.gitignore",
+      "L2-infra/components/memory-promotion-gate/.gitignore",
+      "L2-infra/components/scheduler-guard/.gitignore",
+      "L2-infra/components/ai-knowledge-base/.gitignore",
+      "L2-infra/components/wecom-ax-collector/.gitignore",
+      "L2-infra/components/delivery-quality/reviews/.gitignore",
+      "L2-infra/components/wecom-ax-collector/.pytest_cache/.gitignore",
+      "L2-infra/components/system-governor/.pytest_cache/.gitignore",
+      "L2-infra/components/web-common/.pytest_cache/.gitignore",
+      "L2-infra/components/web-common/tests/visual/.pytest_cache/.gitignore",
+      "L2-infra/components/model-scheduling/.pytest_cache/.gitignore",
+      "L2-infra/components/office-generation/tests/output/.gitignore",
+      "L2-infra/components/context-management/.pytest_cache/.gitignore",
+      "L2-infra/components/ocr-digitalization/.pytest_cache/.gitignore",
+      "L2-infra/components/observability/.pytest_cache/.gitignore",
+      "L2-infra/components/ai-knowledge-base/.pytest_cache/.gitignore",
+      "L2-infra/components/workspace-temp-cleanup/.pytest_cache/.gitignore",
+      "L2-infra/components/workspace-temp-cleanup/scripts/.pytest_cache/.gitignore",
+      "L2-infra/components/session-recovery/.pytest_cache/.gitignore"
+    ]
+  },
+  "hardcoded_paths": {
+    "hardcoded_abs_path_files": [
+      "L2-infra/scripts/error_handler/scan_errors.py",
+      "L2-infra/scripts/error_handler/tests/test_scan_functions.py",
+      "L2-infra/components/config/upgrade_baseline.py",
+      "L2-infra/components/config/git_tree_status.py",
+      "L2-infra/components/browser-automation/tests/test_ensure_chrome.py",
+      "L2-infra/components/system-governor/src/audit_flow.py",
+      "L2-infra/components/system-governor/src/ledger.py",
+      "L2-infra/components/system-governor/src/lanes/lane_d_tasks.py",
+      "L2-infra/components/system-governor/src/lanes/lane_c_files.py",
+      "L2-infra/components/system-governor/src/lanes/lane_b_assets.py",
+      "L2-infra/components/system-governor/src/lanes/lane_a_issues.py",
+      "L2-infra/components/web-common/tests/visual/base.py",
+      "L2-infra/components/web-common/tests/visual/bdms/test_bdms.py",
+      "L2-infra/components/web-common/tests/visual/cissp/test_cissp.py",
+      "L2-infra/components/web-common/tests/visual/delivery-center/test_dc.py",
+      "L2-infra/components/web-common/tests/visual/examples/test_example.py",
+      "L2-infra/components/web-common/tests/visual/bangcle-ppt/test_ppt.py",
+      "L2-infra/components/web-common/tests/visual/office-contract/test_oc.py",
+      "L2-infra/components/web-common/tests/visual/fin-l4/test_fin_l4.py",
+      "L2-infra/components/observability/scripts/net_probe.py",
+      "L2-infra/components/observability/scripts/logging.py",
+      "L2-infra/components/observability/scripts/channel_recovery.py",
+      "L2-infra/components/observability/cron/provider-health-check.py",
+      "L2-infra/components/observability/cron/daily-summary-delivery.py",
+      "L2-infra/components/ai-knowledge-base/tests/test_pdf_fallback_reload.py",
+      "L2-infra/components/scheduler-guard/tests/test_plist_hygiene.py",
+      "L2-infra/components/config/tests/test_gen_asset_inventory.py",
+      "L2-infra/components/session-recovery/scripts/check_and_retry.py",
+      "L2-infra/components/session-recovery/scripts/task_tracker.py",
+      "L3-business/components/contract-management/tests/test_party_extraction.py",
+      "L4-proprietary/components/revenue-recognition/scripts/run_e2e_202605.py",
+      "L4-proprietary/components/revenue-recognition/scripts/compare_full.py",
+      "L4-proprietary/components/revenue-recognition/src/revenue_recognition/v1/config.py",
+      "L4-proprietary/components/revenue-recognition/src/revenue_recognition/v1/exporter.py",
+      "L4-proprietary/components/delivery-center/src/delivery_center/v2/compare_sheet.py",
+      "L4-proprietary/components/delivery-center/src/delivery_center/v2/delivery_report_generator.py",
+      "L4-proprietary/components/delivery-center/src/delivery_center/v2/apply_exact_format.py",
+      "L4-proprietary/components/delivery-center/src/delivery_center/v2/compare_all_summary.py",
+      "L4-proprietary/components/delivery-center/src/delivery_center/v2/utils/poc_hours.py",
+      "L4-proprietary/components/delivery-center/src/delivery_center/v2/generators/build_stat_sheets.py",
+      "L4-proprietary/components/delivery-center/src/delivery_center/v2/generators/build_v2_report.py",
+      "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/ones_pyautogui.py",
+      "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/ones_explore.py",
+      "L4-proprietary/components/bangcle-contract/tests/unit/test_oa_approval.py",
+      "L4-proprietary/components/bdms/tools/probe_manual.py",
+      "L4-proprietary/components/bdms/tools/compare_report.py",
+      "L4-proprietary/components/bdms/tools/compare_delivery_report.py",
+      "L4-proprietary/components/bdms/tests/test_forecast_repository.py",
+      "L4-proprietary/components/bdms/tests/test_ones_refresh.py",
+      "L4-proprietary/components/bdms/tests/test_revenue_year_routing.py",
+      "L4-proprietary/components/bdms/tests/test_revenue_analysis_web_api.py",
+      "L4-proprietary/components/bdms/tests/test_forecast_core.py",
+      "L4-proprietary/components/bdms/tests/test_revenue_analysis_service.py",
+      "L4-proprietary/components/bdms/tests/test_revenue_analysis_p1_pivot.py",
+      "L4-proprietary/components/bdms/tests/test_revenue_analysis_p0_import_unit.py",
+      "L4-proprietary/components/bdms/tests/test_master_data.py",
+      "L4-proprietary/components/bdms/tests/test_forecast_export.py",
+      "L4-proprietary/components/bdms/tests/test_revenue_analysis_p7_forecast.py",
+      "L4-proprietary/components/bdms/tests/test_forecast_api.py",
+      "L4-proprietary/components/bdms/tests/test_revenue_analysis_p6_legend_export.py",
+      "L4-proprietary/components/bdms/tests/test_forecast_e2e.py",
+      "L4-proprietary/components/bdms/tests/test_revenue_analysis_p2_trend_attribution.py",
+      "L4-proprietary/components/bdms/tests/test_revenue_analysis_p3_inherit_golden.py",
+      "L4-proprietary/components/bdms/scripts/persist_ones_adjust.py",
+      "L4-proprietary/components/bdms/scripts/persist_ones_supplement.py",
+      "L4-proprietary/components/bdms/scripts/gen_ra_layout_spec.py",
+      "L4-proprietary/components/bdms/src/bdms/core/paths.py",
+      "L4-proprietary/components/bdms/src/bdms/core/browser.py",
+      "L4-proprietary/components/bdms/src/bdms/modules/revenue_forecast/service.py"
+    ],
+    "count": 69
+  },
+  "deployment_deps": {
+    "launchd_plists": [
+      {
+        "label": "ai.openclaw.agent-observer",
+        "script": "/Users/bangcle/.openclaw/workspace/L2-infra/components/observability/scripts/agent_observer.py",
+        "interval": 900
+      },
+      {
+        "label": "ai.openclaw.asset-audit",
+        "script": "/Users/bangcle/.openclaw/workspace/L2-infra/scripts/system_full_audit.py",
+        "interval": ""
+      },
+      {
+        "label": "ai.openclaw.auto-recovery",
+        "script": "/Users/bangcle/.openclaw/workspace/L2-infra/components/context-management/auto_recovery.py",
+        "interval": 600
+      },
+      {
+        "label": "ai.openclaw.backup",
+        "script": "/Users/bangcle/.openclaw/workspace/L2-infra/components/backup/backup.sh",
+        "interval": ""
+      },
+      {
+        "label": "ai.openclaw.colima-check",
+        "script": "/Users/bangcle/.openclaw/workspace/L2-infra/components/maintenance/colima-docker-check.py",
+        "interval": 1800
+      },
+      {
+        "label": "ai.openclaw.compaction-gate",
+        "script": "/Users/bangcle/.openclaw/workspace/L2-infra/components/context-management/compaction_gate.py",
+        "interval": 900
+      },
+      {
+        "label": "ai.openclaw.daily-summary",
+        "script": "/Users/bangcle/.openclaw/workspace/L2-infra/components/observability/cron/daily-summary-delivery.py",
+        "interval": ""
+      },
+      {
+        "label": "ai.openclaw.error-scan",
+        "script": "/Users/bangcle/.openclaw/workspace/L2-infra/scripts/error_handler/scan_errors.py",
+        "interval": 7200
+      },
+      {
+        "label": "ai.openclaw.gateway-watchdog",
+        "script": "/Users/bangcle/.openclaw/workspace/L2-infra/components/observability/gateway_watchdog.sh",
+        "interval": 300
+      },
+      {
+        "label": "ai.openclaw.gateway",
+        "script": "/Users/bangcle/.openclaw/service-env/ai.openclaw.gateway-env-wrapper.sh",
+        "interval": ""
+      },
+      {
+        "label": "ai.openclaw.ledger-view",
+        "script": "",
+        "interval": ""
+      },
+      {
+        "label": "ai.openclaw.memory-promotion",
+        "script": "/Users/bangcle/.openclaw/workspace/L2-infra/components/memory-promotion-gate/scripts/scheduled_promote.sh",
+        "interval": ""
+      },
+      {
+        "label": "ai.openclaw.model-scheduling",
+        "script": "/Users/bangcle/.openclaw/workspace/L2-infra/components/model-scheduling/scripts/proxy.py",
+        "interval": ""
+      },
+      {
+        "label": "ai.openclaw.net-probe",
+        "script": "/Users/bangcle/.openclaw/workspace/L2-infra/components/observability/scripts/net_probe.py",
+        "interval": 900
+      },
+      {
+        "label": "ai.openclaw.oa-sync",
+        "script": "/Users/bangcle/.openclaw/workspace/L4-proprietary/components/product-kb/scripts/oa_sync_pipeline.sh",
+        "interval": ""
+      },
+      {
+        "label": "ai.openclaw.personal-kb",
+        "script": "/Users/bangcle/.openclaw/workspace/L2-infra/components/ai-knowledge-base/scripts/serve_personal_kb.sh",
+        "interval": ""
+      },
+      {
+        "label": "ai.openclaw.provider-health",
+        "script": "/Users/bangcle/.openclaw/workspace/L2-infra/components/observability/cron/provider-health-check.py",
+        "interval": 3600
+      },
+      {
+        "label": "ai.openclaw.quota-restore",
+        "script": "/Users/bangcle/.openclaw/workspace/L2-infra/components/model-scheduling/scripts/check_quota_and_restore.py",
+        "interval": 21600
+      },
+      {
+        "label": "ai.openclaw.scheduler-guard",
+        "script": "/Users/bangcle/.openclaw/workspace/L2-infra/components/scheduler-guard/audit.py",
+        "interval": 21600
+      },
+      {
+        "label": "ai.openclaw.scheduling-health",
+        "script": "/Users/bangcle/.openclaw/workspace/L2-infra/scripts/maintenance/scheduling_health_check.sh",
+        "interval": 3600
+      },
+      {
+        "label": "ai.openclaw.service-guardian-daemon",
+        "script": "/Users/bangcle/.openclaw/workspace/L2-infra/components/model-scheduling/scripts/service_guardian.sh",
+        "interval": ""
+      },
+      {
+        "label": "ai.openclaw.service-guardian",
+        "script": "/Users/bangcle/.openclaw/workspace/L2-infra/components/model-scheduling/scripts/service_guardian.py",
+        "interval": 300
+      },
+      {
+        "label": "ai.openclaw.session-cleanup",
+        "script": "/Users/bangcle/.openclaw/workspace/L2-infra/components/session-recovery/scripts/session_cleanup.py",
+        "interval": ""
+      },
+      {
+        "label": "ai.openclaw.session-recovery",
+        "script": "/Users/bangcle/.openclaw/workspace/L2-infra/components/session-recovery/scripts/check_and_retry.py",
+        "interval": 600
+      },
+      {
+        "label": "ai.openclaw.system-audit",
+        "script": "/Users/bangcle/.openclaw/workspace/L2-infra/scripts/system_full_audit.py",
+        "interval": ""
+      },
+      {
+        "label": "com.bdms.backup-retention",
+        "script": "/Users/bangcle/.openclaw/workspace/L4-proprietary/components/bdms/scripts/backup_retention.py",
+        "interval": ""
+      },
+      {
+        "label": "com.bdms.bclass-daily",
+        "script": "/Users/bangcle/.openclaw/workspace/L4-proprietary/components/bdms/scripts/bclass_daily.py",
+        "interval": ""
+      },
+      {
+        "label": "com.bdms.server",
+        "script": "",
+        "interval": ""
+      }
+    ],
+    "plist_scripts": [
+      "/Users/bangcle/.openclaw/workspace/L2-infra/components/observability/scripts/agent_observer.py",
+      "/Users/bangcle/.openclaw/workspace/L2-infra/scripts/system_full_audit.py",
+      "/Users/bangcle/.openclaw/workspace/L2-infra/components/context-management/auto_recovery.py",
+      "/Users/bangcle/.openclaw/workspace/L2-infra/components/backup/backup.sh",
+      "/Users/bangcle/.openclaw/workspace/L2-infra/components/maintenance/colima-docker-check.py",
+      "/Users/bangcle/.openclaw/workspace/L2-infra/components/context-management/compaction_gate.py",
+      "/Users/bangcle/.openclaw/workspace/L2-infra/components/observability/cron/daily-summary-delivery.py",
+      "/Users/bangcle/.openclaw/workspace/L2-infra/scripts/error_handler/scan_errors.py",
+      "/Users/bangcle/.openclaw/workspace/L2-infra/components/observability/gateway_watchdog.sh",
+      "/Users/bangcle/.openclaw/service-env/ai.openclaw.gateway-env-wrapper.sh",
+      "/Users/bangcle/.openclaw/workspace/L2-infra/components/memory-promotion-gate/scripts/scheduled_promote.sh",
+      "/Users/bangcle/.openclaw/workspace/L2-infra/components/model-scheduling/scripts/proxy.py",
+      "/Users/bangcle/.openclaw/workspace/L2-infra/components/observability/scripts/net_probe.py",
+      "/Users/bangcle/.openclaw/workspace/L4-proprietary/components/product-kb/scripts/oa_sync_pipeline.sh",
+      "/Users/bangcle/.openclaw/workspace/L2-infra/components/ai-knowledge-base/scripts/serve_personal_kb.sh",
+      "/Users/bangcle/.openclaw/workspace/L2-infra/components/observability/cron/provider-health-check.py",
+      "/Users/bangcle/.openclaw/workspace/L2-infra/components/model-scheduling/scripts/check_quota_and_restore.py",
+      "/Users/bangcle/.openclaw/workspace/L2-infra/components/scheduler-guard/audit.py",
+      "/Users/bangcle/.openclaw/workspace/L2-infra/scripts/maintenance/scheduling_health_check.sh",
+      "/Users/bangcle/.openclaw/workspace/L2-infra/components/model-scheduling/scripts/service_guardian.sh",
+      "/Users/bangcle/.openclaw/workspace/L2-infra/components/model-scheduling/scripts/service_guardian.py",
+      "/Users/bangcle/.openclaw/workspace/L2-infra/components/session-recovery/scripts/session_cleanup.py",
+      "/Users/bangcle/.openclaw/workspace/L2-infra/components/session-recovery/scripts/check_and_retry.py",
+      "/Users/bangcle/.openclaw/workspace/L2-infra/scripts/system_full_audit.py",
+      "/Users/bangcle/.openclaw/workspace/L4-proprietary/components/bdms/scripts/backup_retention.py",
+      "/Users/bangcle/.openclaw/workspace/L4-proprietary/components/bdms/scripts/bclass_daily.py"
+    ],
+    "venvs": [
+      "L4-proprietary/components/delivery-center/.venv",
+      "L2-infra/components/ai-knowledge-base/.venv"
+    ],
+    "databases": [
+      {
+        "path": "/Users/bangcle/.openclaw/workspace/contracts.db",
+        "size": "52.0KB"
+      },
+      {
+        "path": "/Users/bangcle/.openclaw/workspace/delivery.db",
+        "size": "208.0KB"
+      },
+      {
+        "path": "/Users/bangcle/.openclaw/data/bdms.db",
+        "size": "88.5MB"
+      },
+      {
+        "path": "/Users/bangcle/.openclaw/data/bdms_v2.db",
+        "size": "48.0KB"
+      },
+      {
+        "path": "/Users/bangcle/.openclaw/data/platform.db",
+        "size": "32.0KB"
+      }
+    ],
+    "secret_providers": [
+      {
+        "provider": "coding-plan",
+        "has_api_key_ref": true,
+        "base_url": "https://ark.cn-beijing.volces.com/api/coding/v3"
+      },
+      {
+        "provider": "model-scheduling",
+        "has_api_key_ref": false,
+        "base_url": "http://127.0.0.1:3000"
+      },
+      {
+        "provider": "llama-cpp",
+        "has_api_key_ref": true,
+        "base_url": "http://127.0.0.1:19433/v1"
+      },
+      {
+        "provider": "deepseek",
+        "has_api_key_ref": true,
+        "base_url": "https://api.deepseek.com/v1"
+      },
+      {
+        "provider": "longcat",
+        "has_api_key_ref": true,
+        "base_url": "https://api.longcat.chat/openai/v1"
+      },
+      {
+        "provider": "coding-plan-2",
+        "has_api_key_ref": true,
+        "base_url": "https://ark.cn-beijing.volces.com/api/coding/v3"
+      }
+    ],
+    "env_var_refs": []
+  },
+  "install_pipeline": {
+    "design_doc": true,
+    "installer_scripts": {
+      "00_env_probe.sh": true,
+      "01_select.sh": true,
+      "02_install.sh": true,
+      "03_init_adapter.sh": true,
+      "04_verify.sh": true,
+      "05_snapshot.sh": true
+    },
+    "install_sh": true,
+    "manifests": {
+      "deployment-map.yaml": true,
+      "system-assets.yaml": true
+    },
+    "registries": {
+      "openclaw.yaml": true,
+      "claude-code.yaml": true,
+      "crewai.yaml": true
+    },
+    "contract_test": true,
+    "completeness": 13
+  },
+  "git_repo_health": {
+    "repo_size": {
+      "bytes": 1857399614,
+      "human": "1.7GB"
+    },
+    "largest_blobs": [
+      {
+        "path": "AGENTS.md",
+        "size_human": "82.5KB"
+      },
+      {
+        "path": "L2-infra/components/ai-knowledge-base/ai_kb/db.py",
+        "size_human": "56.2KB"
+      },
+      {
+        "path": "L2-infra/components/ai-knowledge-base/ai_kb/ontology/proposal.py",
+        "size_human": "44.3KB"
+      },
+      {
+        "path": "L2-infra/components/ai-knowledge-base/cli/main.py",
+        "size_human": "34.7KB"
+      },
+      {
+        "path": "L0-install/contract/test_contract.py",
+        "size_human": "20.0KB"
+      },
+      {
+        "path": "L2-infra/components/ai-knowledge-base/docs/DESIGN-DETAIL-operational-ontology-p5-v1.0.md",
+        "size_human": "19.6KB"
+      },
+      {
+        "path": "L2-infra/components/ai-knowledge-base/ai_kb/ontology/actions.py",
+        "size_human": "19.6KB"
+      },
+      {
+        "path": "L2-infra/components/ai-knowledge-base/ai_kb/guardrails/output_guard.py",
+        "size_human": "17.1KB"
+      },
+      {
+        "path": "L2-infra/components/ai-knowledge-base/docs/DESIGN-DETAIL-服务层-v1.0.md",
+        "size_human": "16.9KB"
+      },
+      {
+        "path": "L2-infra/components/ai-knowledge-base/docs/OPERATIONS-v1.0.md",
+        "size_human": "16.5KB"
+      }
+    ],
+    "sensitive_tracked": [],
+    "history_issues": []
+  }
+}

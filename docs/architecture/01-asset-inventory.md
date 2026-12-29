@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-29 21:15 UTC+08:00
+最后生成：2026-12-29 21:24 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -70,13 +70,13 @@
 
 ## L2 — 技能资产 (Skills)
 
-**总计** 128 个（可用 116）
+**总计** 129 个（可用 117）
 
 | 来源 | 数量 | 说明 |
 |---|---|---|
 | `openclaw-bundled` | 52 | OpenClaw 内置（随版本升级） |
 | `openclaw-custodian` | 4 | — |
-| `openclaw-extra` | 46 | 插件附带技能 |
+| `openclaw-extra` | 47 | 插件附带技能 |
 | `openclaw-managed` | 26 | 已安装的托管技能 |
 
 ### 自建技能（按层分布）
@@ -109,11 +109,12 @@
 | L2 基础设施 | `ontology-identity-gate` | 为 Agent 运营本体（Proposal Gate）提供 run-scoped 身份令牌（HMAC-SHA256，零第三方依赖）+ ... | `L2-infra/skills/ontology-identity-gate` |
 | L2 基础设施 | `pdf-toolkit` | Page-level PDF operations: merge multiple PDFs into one, split into... | `L2-infra/skills/pdf-toolkit` |
 | L2 基础设施 | `role-library` | 标准化 Agent 角色库。支持按角色执行任务，覆盖数据分析、报告生成、系统运维、文档管理等场景。 | `L2-infra/skills/role-library` |
+| L2 基础设施 | `system-asset-inventory` | 系统资产全量盘点技能（L2 基础设施层）。按 AI Agent 官方术语盘点系统层级资产：Gateway 基座 / Agent 实例 ... | `L2-infra/skills/system-asset-inventory` |
 | L2 基础设施 | `system-governor` | 系统治理工作流技能入口（L2 基础设施层，薄编排层）。把既有 scan_errors / full_audit / tempclean... | `L2-infra/skills/system-governor` |
 | L2 基础设施 | `system-health-check` | 系统全量检测技能（L2 基础设施层）。一键运行健康检查并输出结构化报告：含系统全量检查（配置完整性 / 组件健康，8 大类约 30 项... | `L2-infra/skills/system-health-check` |
 | L2 基础设施 | `web-ui-design` | Web UI 设计开发系统级最佳实践沉淀（L2 基础设施层）。覆盖内容分层、视觉层次、一致性、简化任务等通用现代 Web UI 设计原... | `L2-infra/skills/web-ui-design` |
 
-_自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
+_自建技能总计: 30 个（L2: 12, L3: 7, L4: 11, 根目录: 0）_
 
 ## L2 — Agent 资产
 
@@ -329,8 +330,8 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `3131bc8` |
-| Commit 数 | 1214 |
+| HEAD | `94ee5ac` |
+| Commit 数 | 1215 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -496,7 +497,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 > 维护：`L2-infra/components/config/capability-registry/registry.yaml`
 > 门禁：pre-commit `--check --staged`（重复家族脚本命中即阻断并指出权威入口）
 
-**共 103 项能力**（更新于 2026-12-07）
+**共 104 项能力**（更新于 2026-12-07）
 
 | 能力 ID | 名称 | 类型 | 层 | 权威入口 |
 |---|---|---|---|---|
@@ -593,6 +594,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 | `skill-wecomcli-contact` | 企业微信通讯录查询（skill） | — | L4 | `python3 L4-proprietary/skills/wecomcli-contact/scripts/wecom_contact.py --name <姓名>` |
 | `skill-product-kb` | 产品知识库（skill） | — | L4 | `L4-proprietary/skills/product-kb/SKILL.md` |
 | `skill-product-manager-expert` | 产品管理专家（skill，统一入口） | — | L4 | `L4-proprietary/skills/product-manager-expert/SKILL.md` |
+| `skill-system-asset-inventory` | 系统资产全量盘点（skill，只读审计） | — | L2 | `L2-infra/skills/system-asset-inventory/SKILL.md` |
 | `build-rules-ai-capability` | 资产建设统一规则（Ontology×Harness×FDE 三支柱） | — | L2 | `docs/architecture/BUILD-RULES-asset-construction-v2.0.md` |
 | `run-rules-agent-operation` | 运行与应答统一规则 v2.1（P0-P3 体系 + 生命周期反馈 + 分级体量 + 交付质量闭环） | — | L2 | `docs/architecture/RUN-RULES-agent-operation-v2.1.md` |
 | `incident-redlines-index` | 事故红线索引（族 C 工程纪律，16 条） | — | L2 | `docs/architecture/INCIDENT-REDLINES-index-v1.0.md` |
