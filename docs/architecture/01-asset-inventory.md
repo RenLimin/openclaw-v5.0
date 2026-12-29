@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-29 22:49 UTC+08:00
+最后生成：2026-12-29 22:52 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -330,8 +330,8 @@ _自建技能总计: 30 个（L2: 12, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `b599342` |
-| Commit 数 | 1219 |
+| HEAD | `ca25a6d` |
+| Commit 数 | 1220 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -343,7 +343,6 @@ _自建技能总计: 30 个（L2: 12, L3: 7, L4: 11, 根目录: 0）_
 
 | 组件 | Python 模块 | 文档 | 测试 | 路径 |
 |---|---|---|---|---|
-| `.deprecated` | 0 | 0 | 0 | `L2-infra/components/.deprecated` |
 | `ai-knowledge-base` | 119 | 38 | 28 | `L2-infra/components/ai-knowledge-base` |
 | `backup` | 0 | 0 | 0 | `L2-infra/components/backup` |
 | `browser-automation` | 5 | 0 | 3 | `L2-infra/components/browser-automation` |
@@ -392,7 +391,6 @@ _自建技能总计: 30 个（L2: 12, L3: 7, L4: 11, 根目录: 0）_
 
 | 组件 | Python 模块 | 文档 | 测试 | 路径 |
 |---|---|---|---|---|
-| `.deprecated` | 24 | 0 | 0 | `L4-proprietary/components/.deprecated` |
 | `bangcle-contract` | 156 | 77 | 3 | `L4-proprietary/components/bangcle-contract` |
 | `bangcle-ppt` | 32 | 0 | 6 | `L4-proprietary/components/bangcle-ppt` |
 | `bdms` | 195 | 34 | 54 | `L4-proprietary/components/bdms` |

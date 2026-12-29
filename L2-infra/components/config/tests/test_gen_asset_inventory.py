@@ -227,7 +227,7 @@ def test_component_table_excludes_symlink_alias():
     mod = _load_module()
     out = "\n".join(mod.render_components())
     assert "| `finance_engine` |" not in out, "symlink 别名组件不应出现"
-    assert "| `finance-engine` | 51" in out, "真实组件 finance-engine 应保留"
+    assert "| `finance-engine` | 25" in out, "真实组件 finance-engine 应保留（顶层 py 口径，2026-12-29 LEV-15 校准 51→25）"
 
 
 def test_render_skills_lists_only_tracked_custom_skills():

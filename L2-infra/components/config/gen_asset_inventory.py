@@ -909,7 +909,9 @@ def render_components() -> list:
                   "|---|---|---|---|---|"]
         # 跳过 symlink 组件别名（如 finance_engine -> finance-engine）：真实目录已
         # 单独成行，别名按字面路径计数只会是 0 或重复（旧 rglob 会跟随链接数两遍）。
-        for comp in sorted(p for p in base_path.iterdir() if p.is_dir() and not p.is_symlink()):
+        # 同时跳过隐藏目录（.deprecated 归档区等），避免把归档目录当组件计数。
+        for comp in sorted(p for p in base_path.iterdir()
+                           if p.is_dir() and not p.is_symlink() and not p.name.startswith(".")):
             rel = f"{base}/{comp.name}"
             py = _tracked_py(rel)
             docs = _tracked_docs(rel)
