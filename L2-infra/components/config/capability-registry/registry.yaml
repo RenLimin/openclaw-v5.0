@@ -660,6 +660,7 @@ capabilities:
 
   - id: memory-promotion-gate
     domain: infra
+    authority: authoritative
     lifecycle: stable
     version: v1.0.0
     scheduling: scheduled
