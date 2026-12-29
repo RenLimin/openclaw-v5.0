@@ -82,3 +82,59 @@ def test_oa_collector_returns_none_when_no_browser():
     # 实际采集测试需要 SSO 凭据，在 CI 中跳过
     from delivery_center.v1.collectors.oa_collector import collect_contract_ledger_xlsx
     assert callable(collect_contract_ledger_xlsx)
+
+
+def test_oa_collector_items_api_constants():
+    """customid=233 分项采集：常量与分页参数契约。"""
+    from delivery_center.v1.collectors.oa_collector import (
+        _CONTRACT_ITEMS_CUSTOMID,
+        collect_contract_items_api,
+    )
+    assert _CONTRACT_ITEMS_CUSTOMID == "233"
+    assert callable(collect_contract_items_api)
+
+
+def test_oa_collector_ledger_api_uses_current_not_page():
+    """11 月遗留 bug 回归：台账 API 分页必须用 current，不能用 page。"""
+    from delivery_center.v1.collectors import oa_collector
+    src = open(oa_collector.__file__, encoding="utf-8").read()
+    # 分页参数必须是 current=
+    assert "&current={page_num}" in src
+    assert "&page={page_num}" not in src
+    assert "&current={current}" in src or "&current=" in src
+
+
+def test_parse_items_xlsx_inlineStr(tmp_path):
+    """_parse_items_xlsx：OA 非标准 xlsx（inlineStr 单元格）→ 中文列映射 OA 键。
+
+    12-29 修复资产：OA 导出的 xlsx sharedStrings 空、单元格 t="inlineStr"，
+    openpyxl 读 0 行，必须 zipfile+iterparse 流式解析；表头中文列需映射回
+    OA 原始 schema 供 normalize_items 消费。
+    """
+    import zipfile
+    from delivery_center.v1.collectors.oa_collector import _parse_items_xlsx
+
+    # 构造一个最小 inlineStr xlsx
+    xlsx = tmp_path / "mini.xlsx"
+    sheet_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        '<sheetData>'
+        '<row r="1"><c r="A1" t="inlineStr"><is><t>合同编号！</t></is></c>'
+        '<c r="B1" t="inlineStr"><is><t>分项签约总金额（元）</t></is></c>'
+        '<c r="C1" t="inlineStr"><is><t>产品服务编码</t></is></c></row>'
+        '<row r="2"><c r="A2" t="inlineStr"><is><t>XSZS2611270945</t></is></c>'
+        '<c r="B2" t="inlineStr"><is><t>25500.00</t></is></c>'
+        '<c r="C2" t="inlineStr"><is><t>SS-CA-2024-PICASPJC</t></is></c></row>'
+        '</sheetData></worksheet>'
+    )
+    with zipfile.ZipFile(xlsx, "w") as zf:
+        zf.writestr("xl/worksheets/sheet1.xml", sheet_xml)
+
+    items = _parse_items_xlsx(xlsx)
+    assert len(items) == 1
+    row = items[0]
+    assert row["uf_xsht_xxb_htbh"] == "XSZS2611270945"
+    assert row["d_uf_xsht_fwxm_fxqyjw"] == "25500.00"
+    assert row["d_uf_xsht_fwxm_cpfwbm"] == "SS-CA-2024-PICASPJC"
+    assert "合同编号" not in row  # 已映射为 OA 键，不留中文键

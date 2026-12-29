@@ -1157,6 +1157,8 @@ if __name__ == "__main__":
                         help="跳过 XLSX 导出，直接走 API 备用方案")
     parser.add_argument("--items", action="store_true",
                         help="采集合同分项明细（customid=233，API 直连）")
+    parser.add_argument("--items-export", action="store_true",
+                        help="采集合同分项明细（customid=233，OA 原生导出，推荐）")
     args = parser.parse_args()
 
     print("=== OA 合同台账采集 ===")
@@ -1164,7 +1166,10 @@ if __name__ == "__main__":
     print()
 
     result = None
-    if args.items:
+    if args.items_export:
+        print("[模式] OA 原生导出合同分项明细（customid=233，持久会话）")
+        result = collect_contract_items_export(args.month)
+    elif args.items:
         print("[模式] API 直连合同分项明细（customid=233）")
         result = collect_contract_items_api(args.month)
     elif not args.api:
@@ -1185,6 +1190,289 @@ if __name__ == "__main__":
             print(f"条数: {result['count']}")
     else:
         print("\n=== 采集失败 ===")
+
+
+def collect_contract_items_export(
+    month: str,
+    export_dir: Optional[str] = None,
+    timeout: int = 3600,
+) -> Optional[dict]:
+    """采集销售合同分项明细（customid=233）——OA 原生导出（2026-12-29 修复）。
+
+    根因（2026-12-28/29 实证，见 OPERATIONS-v1.0.md）：
+      - cube getList 第一层只返回 dataKey 游标（datas 为 str），第二层数组请求
+        校验 **OA 域自身 OAuth2 JWT**；全新 headless context + 直跳 cube URL 的
+        SSO 只换发 ecology_JSessionid，拿不到 OA token → 第二层恒空壳。
+      - 成功链路（12-25/29 两日复现）：持久 profile 登录 IAM → **点 OA 卡片**
+        触发跨域 SSO（OA 前端 OAuth2 客户端换 token）→ cube 233 → 点「查询」→
+        点「导出」→ 服务端异步导出（进度 n/29745）→ 完成后下载链接 → xlsx。
+
+    本函数复用 L2 专用 Chrome 实例（CDP 9333 / oa-live 持久 profile），
+    登录态与 SSO 会话由 profile 持久化，避免每次新建 context（USER.md 红线）。
+
+    Args:
+        month: 报告月份（YYYYMM）
+        export_dir: 导出目录（默认 ~/.openclaw/data/oa_exports）
+        timeout: 导出超时秒数（默认 3600；全量 ~3 万行约 44 分钟）
+
+    Returns:
+        {"file": xlsx, "json": normalized_json, "size", "count", "source":"oa_export"} 或 None
+    """
+    import datetime
+    _ensure_setup()
+    out_dir = Path(export_dir) if export_dir else DOWNLOAD_DIR
+    out_dir.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
+    xlsx_path = out_dir / f"contract_items_{month}_{stamp}.xlsx"
+    json_path = out_dir / f"contract_items_{month}_export_raw.json"
+
+    from playwright.sync_api import sync_playwright
+    try:
+        from browser_session import BrowserBatch
+    except ImportError:
+        import sys
+        from pathlib import Path as _P
+        sys.path.insert(0, str(_P(__file__).resolve().parents[7] / "L2-infra" / "components" / "browser-automation" / "scripts"))
+        from browser_session import BrowserBatch
+
+    batch = BrowserBatch()
+    adapter = batch.acquire()
+    if adapter is None:
+        print("[OA-ITEMS-EXPORT] ❌ 无法获取批处理会话（Chrome/CDP/单飞）")
+        return None
+    try:
+        context = getattr(adapter, "context", None) or getattr(adapter, "_context", None)
+        page = getattr(adapter, "page", None) or getattr(adapter, "_page", None)
+        if context is None or page is None:
+            print("[OA-ITEMS-EXPORT] ❌ adapter 未提供 context/page")
+            return None
+        # 清理残留新 tab（_click_oa_card 会开新页）
+        for pg in list(context.pages):
+            if pg is not page and pg.url != "about:blank":
+                try: pg.close()
+                except Exception: pass
+
+        def log(*a):
+            print("[OA-ITEMS-EXPORT]", datetime.datetime.now().strftime("%H:%M:%S"), *a, flush=True)
+
+        # Step 1: 登录态（profile 持久；失效才登录）
+        _inject_cookies(context)
+        if not _login_iam(page, context, headless=False):
+            log("❌ IAM 登录失败")
+            return None
+        log("✅ IAM 登录态确认")
+
+        # Step 2: 点 OA 卡片跨域 SSO（关键：直跳 cube 拿不到 OA token）
+        oa_page = _click_oa_card(page, context)
+        if not oa_page:
+            log("❌ 无法进入 OA（卡片 SSO 失败）")
+            return None
+        page = oa_page
+        log("✅ OA 落地:", page.url[:80])
+
+        # Step 3: 导航到 cube 233
+        page.goto(f"{OA_BASE}/spa/cube/index.html#/main/cube/search?customid={_CONTRACT_ITEMS_CUSTOMID}",
+                  wait_until="networkidle", timeout=40000)
+        page.wait_for_timeout(3000)
+        # 点「查询」（12-25 铁律：不点则表格 0 条）
+        try:
+            q = page.get_by_text("查 询", exact=False).first
+            if q.count(): q.click()
+        except Exception: pass
+        page.wait_for_timeout(5000)
+        log("✅ cube 233 已加载并点查询")
+
+        # Step 4: 点导出（toolbar）
+        clicked = page.evaluate(
+            """() => {
+                const cands = [...document.querySelectorAll('button')];
+                for (const b of cands) {
+                    const x = (b.innerText || '').replace(/\s/g, '');
+                    if (x === '导出') { b.click(); return { ok: true }; }
+                }
+                return { ok: false };
+            }"""
+        )
+        if not clicked.get("ok"):
+            log("❌ 未找到导出按钮")
+            return None
+        log("✅ 已点导出（服务端异步）")
+
+        # Step 5: 等导出进度 100% → 下载
+        dl = {"v": None}
+        page.on("download", lambda d: dl.__setitem__("v", d))
+        deadline = time.time() + timeout
+        last = ""
+        while time.time() < deadline:
+            try:
+                info = page.evaluate(
+                    """() => {
+                        let modalText = '';
+                        const els = [...document.querySelectorAll('.ant-modal-body,.ant-modal-content')];
+                        for (const m of els) {
+                            const t = (m.innerText || '').trim();
+                            if (t.includes('导出进度')) { modalText = t; break; }
+                        }
+                        let dlHref = null;
+                        const as = document.querySelectorAll('a');
+                        for (const a of as) {
+                            const tx = (a.innerText || '').trim();
+                            const h = a.getAttribute('href') || '';
+                            if (tx.includes('下载') || h.includes('download') || h.includes('.xlsx')) { dlHref = h; break; }
+                        }
+                        return { modalText: modalText.replace(/\s+/g, ' ').slice(0, 120), dlHref };
+                    }"""
+                )
+                mt = info["modalText"]
+                if mt and mt != last:
+                    log("进度:", mt); last = mt
+                if info["dlHref"] or (mt and ("100%" in mt or "29745/29745" in mt)):
+                    log("✅ 导出完成，点下载链接")
+                    with page.expect_download(timeout=60000) as di:
+                        page.evaluate(
+                            """() => {
+                                const as = document.querySelectorAll('a');
+                                for (const a of as) {
+                                    const tx = (a.innerText || '').trim();
+                                    const h = a.getAttribute('href') || '';
+                                    if (tx.includes('下载') || h.includes('download') || h.includes('.xlsx')) { a.click(); return true; }
+                                }
+                                return false;
+                            }"""
+                        )
+                    d = di.value
+                    d.save_as(str(xlsx_path))
+                    log("✅ 已保存:", xlsx_path)
+                    break
+            except Exception as e:
+                log("轮询异常(继续):", str(e)[:100])
+            time.sleep(15)
+        else:
+            log("❌ 导出超时")
+            return None
+        if not xlsx_path.exists():
+            log("❌ 下载文件不存在")
+            return None
+
+        # Step 6: 归一化 xlsx -> JSON（inlineStr 流式解析）
+        items = _parse_items_xlsx(xlsx_path)
+        if not items:
+            log("❌ xlsx 解析为空")
+            return None
+        json_path.write_text(
+            json.dumps(items, ensure_ascii=False, separators=(",", ":")),
+            encoding="utf-8")
+        log(f"✅ 归一化 {len(items)} 条 -> {json_path.name}")
+        return {
+            "file": str(xlsx_path),
+            "json": str(json_path),
+            "size": xlsx_path.stat().st_size,
+            "count": len(items),
+            "month": month,
+            "source": "oa_export",
+        }
+    finally:
+        batch.release()
+
+
+def _parse_items_xlsx(xlsx_path: Path) -> list[dict]:
+    """解析 OA 导出的非标准 xlsx → 归一化 raw 列表。
+
+    OA 导出 xlsx 特殊：sharedStrings 空、单元格 t="inlineStr"，
+    openpyxl 读成 0 行 → 必须 zipfile + ElementTree.iterparse 流式解析。
+    返回与 contract_items_*_api_raw.json 相同 schema 的 dict 列表
+    （字段名用 OA 原始键；span 配对字段保留原键，供下游 normalize_items 用）。
+    """
+    import zipfile
+    import xml.etree.ElementTree as ET
+    ns = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+    rows: list[dict] = []
+    with zipfile.ZipFile(xlsx_path) as zf:
+        sheet_name = None
+        for n in zf.namelist():
+            if n.startswith("xl/worksheets/sheet") and n.endswith(".xml"):
+                sheet_name = n
+                break
+        if sheet_name is None:
+            return []
+        with zf.open(sheet_name) as fh:
+            context = ET.iterparse(fh, events=("end",))
+            cur_row: dict = {}
+            row_idx = 0
+            for event, elem in context:
+                if elem.tag == f"{{{ns['m']}}}row":
+                    if cur_row:
+                        rows.append(cur_row)
+                    cur_row = {}
+                    row_idx = int(elem.attrib.get("r", row_idx + 1))
+                    elem.clear()
+                elif elem.tag == f"{{{ns['m']}}}c":
+                    ref = elem.attrib.get("r", "")
+                    # 列字母
+                    col = "".join(ch for ch in ref if ch.isalpha())
+                    cell_type = elem.attrib.get("t", "")
+                    val = ""
+                    for child in elem:
+                        if child.tag == f"{{{ns['m']}}}v":
+                            val = child.text or ""
+                        elif child.tag == f"{{{ns['m']}}}is":
+                            # inlineStr: 拼接所有 <t>
+                            val = "".join(
+                                (t.text or "") for t in child.iter(f"{{{ns['m']}}}t"))
+                    cur_row[col] = val
+                    elem.clear()
+    # 表头行 = 第 1 行；数据行从第 2 行起
+    if not rows:
+        return []
+    header = rows[0]
+
+    # 中文列名 -> OA 原始 schema（12-25 实证映射，供 normalize_items 消费）
+    _COL_MAP = {
+        "合同编号": "uf_xsht_xxb_htbh",
+        "合同名称": "uf_xsht_xxb_htmc",
+        "产品服务编码": "d_uf_xsht_fwxm_cpfwbm",
+        "产品服务名称": "d_cpfwmcll",
+        "产品服务类别": "d_cpfwlb",
+        "分项签约总金额（元）": "d_uf_xsht_fwxm_fxqyjw",
+        "产品服务LIST价格（元）": "d_cpfwlistjgy",
+        "产品服务数量": "d_uf_xsht_fwxm_sl",
+        "签约金额（元）": "uf_xsht_xxb_qyje",
+        "合同模板类别": "uf_xsht_xxb_htlb",
+        "合同起始日期": "uf_xsht_xxb_htqsrq",
+        "合同终止日期": "uf_xsht_xxb_htzzrq",
+        "服务开始时间": "fwkssj",
+        "服务结束时间": "fwjssj",
+        "客户名称": "uf_xsht_xxb_zzyhmc",
+        "数据ID": "randomFieldSubKeyd_id",
+        "ID": "randomFieldId",
+    }
+    # 中文表头可能带「！（主键标记）」后缀；全角/半角括号归一
+    def _norm(h: str) -> str:
+        return (h or "").replace("！", "").replace("（", "(").replace("）", ")").strip()
+
+    header_norm = {col: _norm(h) for col, h in header.items()}
+
+    def _map(hname: str) -> str:
+        # 先精确匹配（去掉括号后缀差异），再前缀匹配
+        base = hname.split("(")[0].strip()
+        for k, v in _COL_MAP.items():
+            kbase = k.split("（")[0].split("(")[0].strip()
+            if hname == k or base == kbase or hname.startswith(k):
+                return v
+        return hname
+
+    out = []
+    for r in rows[1:]:
+        d = {}
+        for col, hname in header_norm.items():
+            if not hname:
+                continue
+            key = _map(hname)
+            val = r.get(col, "")
+            d[key] = val
+        if d:
+            out.append(d)
+    return out
 
 
 def collect_months_batch(months: list[str], export_dir: Optional[str] = None,

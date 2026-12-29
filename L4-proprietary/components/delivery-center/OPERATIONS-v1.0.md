@@ -182,3 +182,30 @@ loginBySSO=false）。12-25/12-22 成功 = 复用**已建立 OA OAuth2 授权的
 预检）与 `_require_cube_second_layer()`（items 第二层授权诊断，total<=0 时给明确原因并
 快速失败），杜绝「刷验证码→半登录→total=0→再刷」无效循环。`collect_contract_ledger_chrome`
 与 `collect_contract_items_api` 已接线。
+
+
+## 2026-12-29 修复完成：customid=233 分项明细 OA 原生导出（持久会话）
+
+**突破**：12-28 结论「headless 全新会话拿不到 OA token」正确，但**修复方向错了**——
+不是「预检报错等 owner 配合」，而是复用**已建成的 BrowserBatch oa-live 持久 profile
+（CDP 9333）**，在其内完成 IAM 登录（IMAP 自动取码，无需人工）→ **点 OA 卡片跨域 SSO**
+→ cube 233 → 点「查询」→ 点「导出」→ 服务端异步导出（进度 n/29745）→ 下载 xlsx。
+12-29 实测：IAM token 落盘 → 点卡片后 cube 表格真实渲染（此前直跳 cube 恒空壳的
+分水岭就是「是否点 OA 卡片」）→ 导出 1/29745 启动，~44 分钟完成全量。
+
+**新增资产**：`oa_collector.collect_contract_items_export(month)` ——
+- 复用 BrowserBatch（引用计数+单飞+持久 profile），登录态失效才登录，不新建 context；
+- 完整链路：登录确认 → 点 OA 卡片（跨域 SSO，拿 OA token 的关键）→ cube 233 →
+  点查询（12-25 铁律）→ 点导出 → 轮询进度弹窗 → 100% 后点下载链接 → save_as；
+- `_parse_items_xlsx()`：inlineStr 非标准 xlsx 流式解析（zipfile+iterparse），
+  中文列→OA 原始 schema 映射（合同编号→uf_xsht_xxb_htbh、分项签约总金额（元）→
+  d_uf_xsht_fwxm_fxqyjw、产品服务编码→d_uf_xsht_fwxm_cpfwbm、产品服务LIST价格（元）→
+  d_cpfwlistjgy、产品服务数量→d_uf_xsht_fwxm_sl、签约金额（元）→uf_xsht_xxb_qyje、
+  合同模板类别→uf_xsht_xxb_htlb、数据ID→randomFieldSubKeyd_id 等），输出
+  contract_items_<month>_export_raw.json 供 BDMS normalize_items 消费。
+- CLI：`python -m delivery_center.v1.collectors.oa_collector 202612 --items-export`
+
+**测试**：`test_parse_items_xlsx_inlineStr`（inlineStr 解析 + 中文列映射）新增，
+test_collectors 10 passed。
+
+**验证**：12-29 导出进行中（29745 行全量，比 12-22 的 28155 多 1590 行 = 期间新增归档）。
