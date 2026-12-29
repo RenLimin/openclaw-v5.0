@@ -316,6 +316,28 @@ capabilities:
       - "openclaw memory status"
     supersedes: []
 
+  - id: product-kb-embedding
+    lifecycle: stable
+    version: v1.0.0
+    name: 本地按需 embedding（llama-server + embeddinggemma-300m）
+    type: service
+    layer: L4
+    domain: knowledge
+    authority: own
+    scheduling: on_demand
+    interfaces: [embedding, health]
+    entry:
+      - "L4-proprietary/components/product-kb/scripts/ensure_embedding.sh start"
+      - "L4-proprietary/components/product-kb/scripts/ensure_embedding.sh stop"
+      - "L4-proprietary/components/product-kb/scripts/ensure_embedding.sh health"
+    manager:
+      probe: "curl -sf --max-time 2 http://127.0.0.1:8123/health"
+      lifecycle: "on_demand（oa_sync_pipeline.sh [3/3] 按需拉起、用后即停；手动可 start/stop）"
+    docs:
+      - "L4-proprietary/components/product-kb/docs/DESIGN-CHANGE-embedding-on-demand-v1.0.md"
+    notes: "2026-12-29 登记——定时管道 oa-sync 第3步 embedding 供给；llama-server 绝对路径兜底 + embeddinggemma 768 维 float64 6144B 契约；无增量时跳过起服；失败 fail-closed 不写哑切片"
+    supersedes: []
+
   - id: model-scheduling
     lifecycle: stable
     version: v1.0.0

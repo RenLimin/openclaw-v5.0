@@ -185,7 +185,20 @@ def cmd_build_index(args):
         return [rows_sorted[i]["embedding"] for i in range(len(rows_sorted))]
 
     def _http_embed_one(text):
-        return _http_embed([text])[0]
+        # 通用防线：embedder 有单请求 token 上限（llama.cpp batch、OpenAI 8k 等）。
+        # chunk 按字符切分，中文 1 字≈1 token，英文≈0.3 token；此处按字符粗估
+        # 每段 ≤1500 字符（<2048 token），超过则分多次请求并平均合并。
+        # 这样 build-index 不依赖端点的 batch 配置，任何 embedder 都可用。
+        MAX_CHARS = 1500
+        if len(text) <= MAX_CHARS:
+            return _http_embed([text])[0]
+        segs = [text[i:i + MAX_CHARS] for i in range(0, len(text), MAX_CHARS)]
+        vecs = []
+        for seg in segs:
+            vecs.append(_http_embed([seg])[0])
+        # 平均合并：对每个维度取均值（多段长文档的语义近似）
+        import statistics
+        return [statistics.mean(v) for v in zip(*vecs)]
 
     embedder = None
     if embedder_url:

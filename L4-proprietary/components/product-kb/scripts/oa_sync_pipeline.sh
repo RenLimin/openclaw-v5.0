@@ -34,8 +34,17 @@ echo "===== [2/3] 扫描入库 ====="
 python3 -m product_kb.cli --db "$DB_PATH" scan --root "$KB_ROOT" || exit 1
 
 echo
-echo "===== [3/3] 重建索引（增量） ====="
-python3 -m product_kb.cli --db "$DB_PATH" build-index || exit 1
+echo "===== [3/3] 重建索引（增量 + 按需 embedding） ====="
+EMBEDDER_URL="$($SCRIPT_DIR/ensure_embedding.sh start)" || EMBEDDER_URL=""
+if [ -n "$EMBEDDER_URL" ]; then
+  echo "embedding 端点就绪: $EMBEDDER_URL"
+  python3 -m product_kb.cli --db "$DB_PATH" build-index \
+    --embedder "$EMBEDDER_URL" --embed-model embeddinggemma --embed-dim 768 \
+    || { echo "[3/3] build-index 失败（exit $?）"; $SCRIPT_DIR/ensure_embedding.sh stop; exit 1; }
+  $SCRIPT_DIR/ensure_embedding.sh stop   # A2 用后即停（owner 拍板）
+else
+  echo "[3/3] embedding 端点不可用 → 跳过 build-index（fail-closed，不写哑切片）"
+fi
 
 echo
 echo "===== [4/4] 备份轮转 ====="
