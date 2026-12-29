@@ -3,7 +3,7 @@ name: 遗留任务持续无人值守执行（LEV-01~24 之后的下一批）
 status: in-progress
 priority: medium
 created_at: 2026-12-29T23:56:00+08:00
-updated_at: 2026-12-30T01:07:22+08:00
+updated_at: 2026-12-30T01:08:21+08:00
 owner: main-agent
 
 scope:
@@ -37,7 +37,9 @@ goals:
     note: "gc 完成：.git 1.8G→133M（释放≈1.67G，含 unreachable 866MB/565MB 大 blob 回收），packs 4→1，历史完好（HEAD 不变），工作树仅 owner 2 报告未跟踪"
   - id: g6
     description: "B4b 清理体系扩展方案（基于 B4a 报告，设计 trash+TTL 覆盖 89GB 大头）"
-    status: pending
+    status: done
+    completed_at: 2026-12-30T01:08:21+08:00
+    note: "设计完成：tempcleanctl v2 扩展（--roots 多根配置 + keep_latest/file_patterns + 主库白名单保护），覆盖 ~/.openclaw/tmp/bdms 备份/product-kb legacy/ccb_attachments，可回收≈27.5G；仅设计不删文件；文档 reports/system-inventory/backlog-b4b-清理体系扩展-设计.md"
   - id: g7
     description: "B6 知识库合并决策 → 已定（07 报告 A4「不合并」，LEV-04 已落 registry notes）；执行 A3：补知识库架构图文档（通用层→业务层→ai-fde，依据 ADR-202612-039）"
     status: pending
