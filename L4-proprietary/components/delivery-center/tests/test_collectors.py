@@ -200,3 +200,60 @@ def test_parse_items_xlsx_subkey_synthesis(tmp_path):
     norm = normalize_items(items)
     assert len(norm) == 2
     assert {it.contract_no for it in norm} == {"HT001", "HT002"}
+
+
+def test_export_full_columns_constant_covers_revenue_forecast_consumption():
+    """回归：全量导出列必须覆盖 repredict 实际消费的字段（owner 2026-12-29）。
+
+    背景：视图「导出工作项」配置可被改坏（实测被重置为系统默认 11 列），导致
+    repredict 拿到的 CSV 缺 BI-履约ID/验收时点 等关键列而静默失真。
+    ones_collector.EXPORT_FULL_COLUMNS 是修复后的显式列清单，此测试锁定其完整性。
+    """
+    import csv as _csv
+    from pathlib import Path
+    import sys
+
+    root = Path(__file__).resolve().parents[1]
+    src = root / "src"
+    if str(src) not in sys.path:
+        sys.path.insert(0, str(src))
+    from delivery_center.v1.collectors.ones_collector import (
+        EXPORT_FULL_COLUMNS,
+        EXPORT_EXTRA_COLUMNS,
+    )
+
+    # repredict 实际消费（ones_refresh.FIELD_MAP + service.OnesRow）
+    consumed = [
+        "BI-履约ID", "销售合同编号", "标准产品/服务序号", "标题", "履约类型",
+        "验收时点", "实际服务/授权开始日期", "交付服务开始日期",
+        "实际服务/授权结束日期", "交付服务结束日期", "预估交付完成日期",
+        "预算-预估交付完成日期", "状态", "履约项异常/变更备注", "ID",
+        "合同名称", "客户名称", "所属产线", "备注", "PMO备注",
+        "合同归档日期", "合同开始日期", "合同结束日期", "验收方式",
+        "预估验收完成日期", "预算-预估验收完成日期", "交付邮件发送日期",
+        "实际结项日期", "基线-预估结项日期",
+    ]
+    have = set(EXPORT_FULL_COLUMNS) | set(EXPORT_EXTRA_COLUMNS)
+    lack = [c for c in consumed if c not in have]
+    assert not lack, f"全量导出列缺失 repredict 消费字段: {lack}"
+
+    # 服务级「创建时间」必须显式加入（owner 2026-12-29：判定新增履约项的依据）
+    assert "创建时间" in EXPORT_EXTRA_COLUMNS
+
+
+def test_export_full_columns_no_duplicates():
+    """全量列清单不得重复（重复会导致左栏计数虚高/点击错位）。"""
+    import sys
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    src = root / "src"
+    if str(src) not in sys.path:
+        sys.path.insert(0, str(src))
+    from delivery_center.v1.collectors.ones_collector import (
+        EXPORT_FULL_COLUMNS,
+        EXPORT_EXTRA_COLUMNS,
+    )
+    cols = EXPORT_FULL_COLUMNS + EXPORT_EXTRA_COLUMNS
+    dup = [c for c in set(cols) if cols.count(c) > 1]
+    assert not dup, f"全量列清单重复: {dup}"
+    assert len(EXPORT_FULL_COLUMNS) == 40, "参考报表原始列应为 40 列"

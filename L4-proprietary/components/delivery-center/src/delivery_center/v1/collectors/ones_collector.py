@@ -39,6 +39,25 @@ FILTERS = [
     {"name": "2026-签约项目异常处置", "filter_id": ""},
 ]
 
+# 导出全量列（owner 2026-12-29：预测需全量 ONES 数据，不得因视图导出配置缺列而失真）。
+# 该视图「导出工作项」可选属性共 1075 个；视图默认导出列可被人为改坏（如被重置为
+# 系统默认 11 列），导致 repredict 拿到的 CSV 缺 BI-履约ID/验收时点/验收方式 等关键列。
+# 因此采集时显式逐列勾选，与视图保存配置解耦（只变更本次导出，不保存共享视图）。
+# 顺序 = 参考报表「原始列 0-39」（compute_columns.get_sign_column_order）。
+EXPORT_FULL_COLUMNS = [
+    "BI-履约ID", "最终用户名称", "客户名称", "责任销售（履约项）", "责任销售所属团队",
+    "负责人", "所属项目", "项目类型(概览)", "项目状态", "立项日期",
+    "基线-预估结项日期", "实际结项日期", "销售合同编号", "合同名称", "直签或代理",
+    "合同归档日期", "合同开始日期", "合同结束日期", "交付服务开始日期", "交付服务结束日期",
+    "合同验收条款", "验收时点", "验收方式", "标题", "标准产品/服务序号",
+    "履约类型", "所属产线", "状态", "履约项异常/变更备注", "履约项优先级",
+    "预估交付完成日期", "预算-预估交付完成日期", "交付邮件发送日期",
+    "实际服务/授权开始日期", "实际服务/授权结束日期", "预估验收完成日期",
+    "预算-预估验收完成日期", "备注", "PMO备注", "ID",
+]
+# 额外关键字段：服务级「创建时间」（用于判定履约项是否在上次预测之后新增）
+EXPORT_EXTRA_COLUMNS = ["创建时间"]
+
 
 def _ensure_setup():
     EXPORT_DIR.mkdir(parents=True, exist_ok=True)
@@ -316,6 +335,104 @@ def _navigate_to_filter(page, filter_name: str) -> bool:
     return True
 
 
+def _selected_count(page) -> int:
+    """读取「已选属性（共 N 个）」的 N（左栏=实际导出列，唯一可靠依据）。"""
+    import re
+    t = page.evaluate("() => {const m=document.querySelector('.ones-modal-wrap');return m?m.innerText:''}")
+    m = re.search(r"已选属性\s*\n?\s*（共\s*(\d+)\s*个）", t)
+    return int(m.group(1)) if m else -1
+
+
+def _select_full_export_columns(page, timeout: int = 30) -> dict:
+    """在「选择表头导出内容」弹窗中把全量列加入左栏「已选属性」（只改本次导出，不保存视图）。
+
+    ONES 导出弹窗结构（2026-12-29 实测）：
+      - 可选属性搜索框：input[placeholder='搜索可选属性']（结果区在**上部**）
+      - 已选属性面板：**下部**，标题「已选属性（共 N 个）」，N = 实际导出列数
+      - 可选区每行 = <label class=ones-checkbox-wrapper> 内含 <input type=checkbox>
+      - 点击可选行即把该属性加入左栏（+1）；再点则取消（-1）
+    判定依据用**左栏计数变化**（可选区 checked 状态不可靠，视图配置可能被污染而残留假 checked）。
+
+    Returns:
+        {"selected": [...已加入...], "missing": [...未找到/点击未生效...], "added": int}
+    """
+    targets = list(EXPORT_FULL_COLUMNS) + list(EXPORT_EXTRA_COLUMNS)
+    search = page.locator("input[placeholder='搜索可选属性']").first
+    selected, missing, added = [], [], 0
+    for col in targets:
+        ok = False
+        for attempt in range(2):
+            try:
+                before = _selected_count(page)
+                search.click(timeout=8000)
+                search.fill("")
+                time.sleep(0.4)
+                search.fill(col)
+                time.sleep(1.3)
+                items = page.evaluate(r"""() => {
+      const out=[];
+      document.querySelectorAll('input[type=checkbox]').forEach(c=>{
+        const l=c.closest('label')||c.parentElement;
+        const t=(l?(l.innerText||''):'').trim();
+        const r=c.getBoundingClientRect();
+        if(r.width||r.height) out.push({txt:t, checked:c.checked, disabled:c.disabled,
+                                     x:Math.round(r.x), y:Math.round(r.y)});
+      });
+      return out;
+    }""")
+                match = [i for i in items if i["txt"] == col]
+                if not match:
+                    break
+                t = match[0]
+                page.mouse.click(t["x"] + 7, t["y"] + 7)
+                time.sleep(1.0)
+                after = _selected_count(page)
+                # 点击生效判定：左栏计数 +1（若 -1 说明点成了取消，回补一次）
+                if after == before + 1:
+                    ok = True
+                    break
+                if after == before - 1:
+                    page.mouse.click(t["x"] + 7, t["y"] + 7)
+                    time.sleep(1.0)
+                    if _selected_count(page) == before:
+                        ok = True
+                        break
+            except Exception:
+                continue
+        if ok:
+            selected.append(col)
+            added += 1
+        else:
+            missing.append(col)
+    try:
+        search.fill("")
+        time.sleep(0.3)
+    except Exception:
+        pass
+    # 权威校验：左栏计数必须 >= 目标数（左栏 DOM 字段名提取不可靠，计数为准）
+    cnt = _selected_count(page)
+    if cnt < len(targets):
+        missing = sorted(set(missing) | set(targets[len(selected):]))
+    return {"selected": selected, "missing": missing, "added": added, "left_count": cnt}
+
+
+def _open_export_dialog(page) -> bool:
+    """打开「导出工作项」→「选择表头导出内容」弹窗。返回是否成功。"""
+    try:
+        page.locator('.more-menu-icon').first.click()
+        time.sleep(1.2)
+        item = page.locator('.ones-dropdown-menu-item-content').filter(has_text='导出工作项').first
+        if item.count() == 0:
+            item = page.locator('.ones-dropdown-menu-item-content').filter(has_text='导出').first
+        if item.count() == 0:
+            return False
+        item.click()
+        time.sleep(2.5)
+        return page.locator('.ones-modal-wrap').count() > 0
+    except Exception:
+        return False
+
+
 def _click_export(page, timeout: int = 30, filename_prefix: str = "") -> Optional[str]:
     """点击导出按钮并等待下载
 
@@ -352,74 +469,72 @@ def _click_export(page, timeout: int = 30, filename_prefix: str = "") -> Optiona
     except Exception:
         pass
 
-    print("  [导出] 点击 '导出原始数据'...")
-
-    # 尝试多种方式找到导出按钮
-    export_selectors = [
-        'text=导出原始数据',
-        'text=导出',
-        '[class*=export]',
-        '[class*=Export]',
-        'button:has-text("导出")',
-        'span:has-text("导出")',
-        'div:has-text("导出")',
-    ]
-
-    for selector in export_selectors:
-        try:
-            btn = page.locator(selector).first
-            if btn.count() > 0 and btn.is_visible():
-                print(f"  [导出] 找到按钮: {selector}")
-                with page.expect_download(timeout=timeout * 1000) as download_info:
-                    btn.click()
-                download = download_info.value
-                suggested = download.suggested_filename
-                if filename_prefix:
-                    # 用筛选器前缀区分（ONES 默认同名的 "项目交付管理.csv"）
-                    download_path = EXPORT_DIR / f"{filename_prefix}_{suggested}"
-                else:
-                    download_path = EXPORT_DIR / suggested
-                download.save_as(str(download_path))
-                print(f"  [导出] 下载完成: {download_path}")
-                return str(download_path)
-        except Exception:
-            continue
-
-    # 如果上面的选择器都没找到，尝试通过功能菜单
-    print("  [导出] 尝试通过功能菜单导出...")
+    print("  [导出] 打开功能菜单 → 导出工作项（全量列）...")
     try:
-        # 点击更多菜单图标（精确选择器，避免匹配到顶栏 tabs-more）
         menu_btn = page.locator('.more-menu-icon').first
-        if menu_btn.count() > 0:
-            menu_btn.click()
-            time.sleep(1)
-            # 2026-12-21 修复：优先「导出工作项」（导出当前表格行=履约项级 40 列，
-            # 与旧资产 ones_export_auto/v2 一致）；「导出原始数据」是底层工作项 11 列。
-            export_btn = page.locator('.ones-dropdown-menu-item-content').filter(has_text='导出工作项').first
-            if export_btn.count() == 0:
-                export_btn = page.locator('.ones-dropdown-menu-item-content').filter(has_text='导出').first
-            if export_btn.count() == 0:
-                export_btn = page.locator('text=导出原始数据, text=导出').first
-            if export_btn.count() > 0:
-                with page.expect_download(timeout=timeout * 1000) as download_info:
-                    export_btn.click()
-                    time.sleep(1)
-                    # ONES 导出弹确认框：点"确认"/"确定"才开始下载
-                    try:
-                        confirm = page.locator('button').filter(has_text='确认').first
-                        if confirm.count() == 0:
-                            confirm = page.locator('button').filter(has_text='确定').first
-                        if confirm.count() > 0:
-                            confirm.click()
-                    except Exception:
-                        pass
-                download = download_info.value
-                if filename_prefix:
-                    save_path = EXPORT_DIR / f"{filename_prefix}_{download.suggested_filename}"
-                else:
-                    save_path = EXPORT_DIR / download.suggested_filename
-                download.save_as(str(save_path))
-                return str(save_path)
+        menu_btn.click()
+        time.sleep(1.5)
+        item = page.locator('.ones-dropdown-menu-item-content').filter(has_text='导出工作项').first
+        if item.count() == 0:
+            item = page.locator('.ones-dropdown-menu-item-content').filter(has_text='导出').first
+        if item.count() == 0:
+            print("  [导出] ❌ 未找到「导出工作项」菜单项")
+            return None
+        # 用真实坐标点击（避免 Playwright 命中隐藏同名节点）
+        box = item.bounding_box()
+        if box:
+            page.mouse.click(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
+        else:
+            item.click()
+        time.sleep(2.5)
+        if page.locator('.ones-modal-wrap').count() == 0:
+            print("  [导出] ❌ 「选择表头导出内容」弹窗未打开")
+            return None
+
+        info = _select_full_export_columns(page, timeout=timeout)
+        _total = len(EXPORT_FULL_COLUMNS) + len(EXPORT_EXTRA_COLUMNS)
+        _cnt = info.get("left_count", -1)
+        print(f"  [导出] 全量列选择: 左栏计数 {_cnt}/{_total}，"
+              f"本次新增 {info['added']}，未生效 {info['missing'] or '无'}")
+        if _cnt < _total:
+            print(f"  [导出] ❌ 左栏计数不足（{_cnt}<{_total}），中止导出")
+            return None
+
+        # 确定下载（primary 按钮精确匹配）
+        with page.expect_download(timeout=timeout * 1000) as download_info:
+            confirm = page.locator('button.ones-button-primary').filter(has_text='确定').first
+            if confirm.count() == 0:
+                confirm = page.locator('button').filter(has_text='确定').first
+            if confirm.count() == 0:
+                confirm = page.locator('button').filter(has_text='确认').first
+            cbox = confirm.bounding_box()
+            if cbox:
+                page.mouse.click(cbox['x'] + cbox['width'] / 2, cbox['y'] + cbox['height'] / 2)
+            else:
+                confirm.click()
+        download = download_info.value
+        if filename_prefix:
+            save_path = EXPORT_DIR / f"{filename_prefix}_{download.suggested_filename}"
+        else:
+            save_path = EXPORT_DIR / download.suggested_filename
+        download.save_as(str(save_path))
+        # 哨兵校验：下载文件必须含全量关键列，否则删除残表并判失败（防静默失真）
+        try:
+            import csv as _csv
+            with open(save_path, newline="", encoding="utf-8-sig") as f:
+                header = next(_csv.reader(f))
+            lack = [c for c in ("BI-履约ID", "验收时点", "验收方式", "创建时间") if c not in header]
+            if lack:
+                print(f"  [导出] ❌ 下载文件缺关键列 {lack}，判定失败并删除残表: {save_path}")
+                try:
+                    save_path.unlink()
+                except Exception:
+                    pass
+                return None
+        except Exception as e:
+            print(f"  [导出] ⚠️ 下载文件列校验异常: {e}")
+        print(f"  [导出] 下载完成: {save_path}")
+        return str(save_path)
     except Exception as e:
         print(f"  [导出] 导出失败: {e}")
 

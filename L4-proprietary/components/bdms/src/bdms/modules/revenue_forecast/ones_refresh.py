@@ -77,7 +77,14 @@ def refresh_ones(month: str) -> dict:
     import shutil
     today = datetime.now().strftime("%Y%m%d")
     bdms_csv = ONES_EXPORTS / f"签约项目统计_{today}.csv"
-    shutil.copyfile(csv_path, bdms_csv)
+    # 内容一致则不重写；否则覆盖。无论哪种都刷新 mtime——
+    # 因为 service._latest_ones_items_csv() 按 mtime 取最新，
+    # 否则跨日重跑（或同日覆盖）会取到旧快照。
+    same = bdms_csv.exists() and bdms_csv.read_bytes() == csv_path.read_bytes()
+    if not same:
+        shutil.copyfile(csv_path, bdms_csv)
+    import os
+    os.utime(bdms_csv, None)
 
     # 2) contract_items JSON（OA Cube API）
     # 2026-12-28：OA 采集器当前受环境 gate 阻塞（headless 全新会话拿不到 OA 域
