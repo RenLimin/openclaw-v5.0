@@ -893,6 +893,17 @@ tracked-but-ignored / 伪 UTC。safe_commit 预检已从「手抄 secret+validat
 - 上报「能力故障」必须附「已查资产清单 + 各自状态」证据，否则视为拍脑袋。
 <!-- observed: 2026-12-28 | status: active -->
 
+### OA Cube 通道铁律：禁止 headless 直跳 cube，必须复用 oa-live 点 OA 卡片 SSO（事故 2026-12-29）
+
+- 现象：12-28 排查 OA 分项采集失败，误判「headless 通道不可用、需 owner 配合」；实际根因是**绕开已建成的 BrowserBatch oa-live 持久会话（CDP 9333），用 headless 全新 context 直跳 cube**，拿不到 OA 域 OAuth2 token → cube 表格恒空壳。12-29 复用 oa-live 走「IAM 登录（IMAP 自动取码）→ **点 OA 卡片跨域 SSO** → cube 233 → 点查询 → 点导出」后，全量 29748 行导出成功。
+- 根因：① 把「headless 新 context 建不起 SSO」误当「通道不可用」，而非「必须复用持久 profile」；② 未先查 OPERATIONS-v1.0.md/memory 成功记录就自造探针。
+- Always OA cube 采集/导出**必须复用 BrowserBatch oa-live 持久 profile（CDP 9333）**，链路固定为：
+  `_login_iam` → **IAM 首页点「OA协同办公平台」应用卡片完成跨域 SSO**（拿 OA token 的关键步骤，缺此步 cube 恒空壳）→ `goto cube customid=233` → **点「查询」**（12-25 铁律，不点则 0 条）→ 点「导出」→ 轮询进度弹窗 → 下载。
+- Never **禁止 headless 全新 context 直跳 cube** 取数/导出；禁止仅凭 Cube REST API 直连当主通道（12-22 起已失效：`dataKey is null`）。
+- Always 导出必须**独占同一 page 句柄 + 保活轮询**（`watch_v2` 式）；关闭 cube tab 会中断服务端导出任务（第一次 29745 行任务因 tab 回收丢失，重导为 29747）。
+- Always 解析 OA 非标准 xlsx 用 `_parse_items_xlsx()`（sharedStrings 空、单元格 `t="inlineStr"`，openpyxl 读 0 行）；真分项判据 = **产品服务编码非空 OR 分项金额非空**，合成 subkey `X{head_id}-{rowIdx}`（仅按编码会漏 12-22 的 23 行无编码有金额）。
+<!-- observed: 2026-12-29 | status: active -->
+
 ### 复用资产红线：动手前必须查证已建成资产/历史记录/文档（事故 2026-12-28 二次）
 
 - 现象：§3 OA 通道失败后，未查 memory/2026-12-25.md（当天成功链路记录就在那里）与
