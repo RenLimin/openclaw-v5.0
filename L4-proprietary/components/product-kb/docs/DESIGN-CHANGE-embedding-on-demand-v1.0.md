@@ -88,3 +88,27 @@ python3 -m product_kb.cli --db "$DB_PATH" build-index || exit 1
 - 改动：`scripts/oa_sync_pipeline.sh`、新增 `scripts/ensure_embedding.sh`、
   capability-registry 增 embedding 服务条目、pllist 可选加日志路径。
 - 不改：io.py 提取器、DB schema、向量契约、chunk 既有数据。
+
+## 7. 实现验证记录（2026-12-29 线上实测）
+
+### 7.1 llama.cpp batch 参数（该版本不支持 --ubatch）
+
+实测 `llama-server --help`：**正确参数是 `-b`/`--batch-size` 与 `-ub`/`--ubatch-size`**；
+`--ubatch` 参数名不存在（报 `error: invalid argument: --ubatch`）。
+默认 `-b 2048 -ub 512`：单请求 token 上限 = ubatch（512），
+大 chunk（如 2691/7802 tokens）直接 `HTTP 500`：
+`input (N tokens) is too large ... (current batch size: 512)`。
+调 `-b 2048 -ub 2048` 可提升到 2048，但仍有上限。
+
+### 7.2 结论：任何 embedder 都有请求长度上限，调用方必须切分
+
+不能只靠扩大 batch（治标不治本）。最终修复在**调用方通用层**：
+`cli.py _http_embed_one` 对超长文本按 ≤1500 字符分段请求、逐段取向量后按维平均合并
+（对 embedder 无感知，OpenAI 兼容端点同样适用）。`ensure_embedding.sh` 使用 `-b 2048 -ub 2048` 启动。
+
+### 7.3 线上验收（launchd kickstart 实测）
+
+- 8123 停服态 → kickstart oa-sync → `ensure_embedding.sh start` 2s 就绪 → build-index 167 文档全成功
+  → `stop` 用后即停 → 管道 exit 0，`last-exit=0`。
+- 全库 18719 chunks、0 空向量、768 维 float64 blob 6144B 契约不变。
+- 新增 5 文档（Android 加固 V8.5.0 系列）chunk 全部带向量（5/16/3/5/7）。
