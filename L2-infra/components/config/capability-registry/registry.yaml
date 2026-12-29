@@ -932,6 +932,24 @@ capabilities:
     notes: "权威路径=真实 Chrome 导出（落 ~/.openclaw/data/oa_exports/）；headless 下导出按钮不触发，禁用 headless；勿用 /api/ec/dev/table/datas 分页（固定 300 行会漏）"
     supersedes: []
 
+  - id: oa-contract-items-export
+    lifecycle: stable
+    version: v1.1.0
+    name: OA 合同分项明细导出（customid=233）
+    layer: L4
+    domain: oa
+    authority: overlap
+    interfaces: [oa, export, contract, items, cube, browser]
+    entry:
+      - "delivery_center.v1.collectors.oa_collector::collect_contract_items_export(month)"
+      - "python3 -m delivery_center.v1.collectors.oa_collector 202612 --items-export"
+    cdp: "http://127.0.0.1:9333"
+    profile: "~/.openclaw/data/chrome-profiles/oa-live"
+    scheduling: on_demand
+    state_file: "~/.openclaw/data/oa_exports/"
+    notes: "分项明细导出（cube customid=233）。必须复用 BrowserBatch oa-live 持久会话（CDP 9333）：IAM 登录后**点「OA协同办公平台」卡片完成跨域 SSO**（缺此步 OA token 拿不到、cube 恒空壳）；禁止 headless 全新 context 直跳 cube，禁止 Cube REST API 直连当主通道（12-22 起 dataKey is null）。导出链路：goto cube 233 → **点「查询」**（不点则 0 条）→ 点「导出」→ 独占 page 句柄保活轮询 → 浏览器下载。解析用 _parse_items_xlsx()（OA 非标准 xlsx：sharedStrings 空、单元格 t=inlineStr，openpyxl 直接读 0 行）；真分项判据=**产品服务编码非空 OR 分项金额非空**，合成 subkey X{head_id}-{rowIdx}（仅按编码会漏 12-22 的 23 行无编码有金额，含 612 万大额）。实测 2026-12-29 全量导出 29748 行 → 28383 真分项。"
+    supersedes: []
+
   - id: oa-workflow-ones
     lifecycle: stable
     version: v1.0.0

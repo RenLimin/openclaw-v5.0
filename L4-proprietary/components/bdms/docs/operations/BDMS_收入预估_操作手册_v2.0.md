@@ -84,3 +84,14 @@ python3 scripts/persist_ones_supplement.py
 python3 scripts/persist_ones_adjust.py
 # 页面实时从 DB 聚合，无需重启；如需刷新 Excel 点击下载即可。
 ```
+
+> **隔离库预演（2026-12-29 起标准流程）**：重算前先在隔离库验证，生产零写入：
+> ```bash
+> export BDMS_DB=/tmp/bdms_repredict/test.db   # 隔离库
+> python3 scripts/persist_ones_supplement.py   # ONES 实时导入（filter 5wY9X4m8，19220 行）
+> python3 scripts/persist_ones_adjust.py       # 调整层
+> # repredict → 五段金额：①②③④ 与生产逐分不差，⑤新增段 = ONES 补充（20261229 实测 11,845.11 万，总计 26,327.79 万）
+> ```
+> 核对无误后再对生产库执行同样命令（生产库操作前先备份 `data/bdms.db.bak-<日期>`）。
+> 数据源刷新失败即停，禁止静默使用旧快照；ONES obligations 必须来自当次刷新数据。
+

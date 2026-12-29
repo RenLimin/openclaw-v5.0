@@ -72,3 +72,67 @@
 **遗留任务**：无（ONES 覆盖率 49.2% 的历史匹配规则扩展属可选项，非缺陷，待 owner 需要时另行立项）。
 
 **后续例行**：ONES 数据刷新后依次跑 `scripts/persist_ones_supplement.py` / `scripts/persist_ones_adjust.py`（或页面「重新预测」等价执行）。
+
+
+---
+
+# BDMS 收入预估 · 测试验证报告（v3.2 五段式 · 隔离库端到端）
+
+> 2026-12-29 更新 · 账期 202611 · 隔离库 repredict 端到端验收 + 全量回归 + E2E 动态断言修复
+> 环境：BDMS_DB=/tmp/bdms_repredict/test.db（隔离库），**生产 data/bdms.db 零写入**（last_predicted_at 仍为 12-28 22:10:16）
+
+## 1. 隔离库 repredict 端到端（2026-12-29 12:31）
+
+| 步骤 | 数据 | 结果 |
+|---|---|---|
+| ONES 实时导入 | 2026周报-签约项目统计（filter 5wY9X4m8） | 19220 行 |
+| OA contract_items 分项 | 当天新导出 xlsx（29748 行） | 28383 真分项（编码非空 OR 金额非空） |
+| normalize_items | 真分项归一化 | 28383 行 |
+| aggregate_items | 聚合键 | 27714 键 / 10478 合同，分项金额合计 1,706,659,695.94 元，空合同号 0 |
+| repredict 重算 | 隔离库 | 53.6s 完成，五段金额如下 |
+
+### 五段金额（隔离库 vs 生产库对照）
+
+| 段 | 金额 | 与生产库差异 |
+|---|---:|---:|
+| ① 财报已确收 | 12,987.25 万 | 0.00 万 |
+| ② 财报预计确收 | 2,071.14 万 | 0.00 万 |
+| ③ 已确收调整 | -54.79 万 | 0.00 万 |
+| ④ 预计确收调整 | -520.92 万 | 0.00 万 |
+| ⑤ ONES 补充（新增段） | **11,845.11 万** | 新数据只在新增段体现 |
+| **总计** | **26,327.79 万** | ①②③④ 逐分不差（0.00 万） |
+
+- 结论：重算稳定，新数据（ONES 补充 + OA 分项）只体现在 ⑤ 新增段，不污染财报/调整口径。
+- 生产库零写入：`last_predicted_at` 未变、`integrity_check=ok`、journal=delete。
+
+## 2. 全量回归（2026-12-29 12:14–12:45）
+
+```
+607 passed, 1 deselected, 26 warnings in 1852.94s (0:30:52)
+```
+
+- 0 failed / 0 error；26 warnings 为既有警告（非本次引入）。
+- 重型用例期间出现高 CPU / uvicorn 子进程 = 既有真实 HTTP、大财报、weekly importer 测试，非卡死。
+- RA 专项：`test_revenue_analysis_a3_gate.py`、`test_revenue_analysis_p2_trend_attribution.py`、`test_revenue_analysis_p3_bucket_rules.py` 合计 **29 passed**。
+
+## 3. E2E 动态断言修复（同类问题不再复发）
+
+**背景**：原 3 个 E2E 失败（#fc-file / A2 归因 / A1 分桶）定性为**验收脚本陈旧硬编码断言，非产品缺陷**：
+
+| 用例 | 旧断言问题 | 修复 |
+|---|---|---|
+| `#fc-file` 上传控件 | 上传 UI 已于 2026-12-24 移除，页面改为「预测总览」tab/账期切换 | 断言当前页面结构 |
+| A2 归因 | 硬编码 `conflict==3`；当前 202611 实际归因 348 行 / auto_filled=0 / pending=348 / conflict=0 | 查询服务当前值自洽断言 |
+| A1 分桶 | 文本片段 `1074` 是 `10745` 截断显示，非产品值；服务权威值 total=10772 / needs_review=33 / budget_trend_dist=(空)10745·已下单但无法交付27 | 断言服务返回值一致 |
+
+**规则固化（提交 6a582d2）**：E2E/验收断言不得硬编码随账期变化的行数、冲突数、桶名或已下线控件；必须查询/断言当前服务数据的自洽性。真实服务 + Playwright E2E **16/16**。
+
+## 4. 相关提交
+
+| 提交 | 内容 |
+|---|---|
+| `77bc68f` | OA xlsx 分项解析补齐 randomFieldSubKeyd_id 合成（真分项判据=编码非空 OR 金额非空） |
+| `6a582d2` | E2E 断言改动态一致（3 处陈旧硬编码） |
+| `0c87c2a` | 消除 oa_collector 内嵌 JS 正则 \s SyntaxWarning（test_collectors 11 passed） |
+| `955ae31` | OPERATIONS-v1.0.md 补 12-29 最终态与 subkey 口径 |
+| `153f550` | AGENTS.md OA Cube 通道铁律（禁止 headless 直跳 cube） |
