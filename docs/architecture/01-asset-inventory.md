@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-29 23:08 UTC+08:00
+最后生成：2026-12-29 23:14 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -330,8 +330,8 @@ _自建技能总计: 30 个（L2: 12, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `9415514` |
-| Commit 数 | 1225 |
+| HEAD | `78c7f3e` |
+| Commit 数 | 1227 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -408,7 +408,7 @@ _自建技能总计: 30 个（L2: 12, L3: 7, L4: 11, 根目录: 0）_
 ## L2 / L3 / L4 已建设完成组件（自动登记）
 
 > 由 `gen_asset_inventory.discover_completed_components()` 全盘扫描，
-> 完成判据：含 OPERATIONS/VERIFICATION/STATUS 证据，或 README + 实质代码。当前 49 个。
+> 完成判据：含 OPERATIONS/VERIFICATION/STATUS 证据，或 README + 实质代码。当前 47 个。
 
 ### L2 基础设施
 
@@ -453,8 +453,6 @@ _自建技能总计: 30 个（L2: 12, L3: 7, L4: 11, 根目录: 0）_
 | delivery-management-framework | — | `L3-business/components/delivery-management-framework` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 | DMS-Framework | L3 通用交付管理框架 — 框架引擎 + 通用模块 + 知识库 + L4 继承机制。 | `L3-business/components/dms-framework` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 | Finance Engine — L3 通用理财引擎 | L3 通用业务层组件：纯函数式理财计算引擎，不持有数据、不访问 DB、不做持久化。 | `L3-business/components/finance-engine` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
-| health-engine | — | `L3-business/components/health-engine` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
-| health-management | — | `L3-business/components/health-management` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 | office-business | — | `L3-business/components/office-business` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 | personal-health-management | — | `L3-business/components/personal-health-management` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 ### L4 专有业务
