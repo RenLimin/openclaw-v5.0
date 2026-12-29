@@ -49,7 +49,7 @@ class GovernanceReport:
 class AuditItem:
     """资产审计单项（v1.1，DETAIL §2.4）。"""
 
-    id: str                # 稳定标识，如 "P3-health-engine"
+    id: str                # 稳定标识，如 "P3-personal-health-engine"
     category: str          # 残留 | 重复 | 空壳 | 口径漂移 | 断链
     evidence: str          # 证据（file:line / 命令输出摘要）
     suggestion: str        # 处置建议（归位/合并/降级/删除/补实现）

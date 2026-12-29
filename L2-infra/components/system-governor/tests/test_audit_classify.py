@@ -38,11 +38,11 @@ def test_classify_p2_broken():
 
 
 def test_classify_p3_skeleton():
-    items = ac.classify(_audit("P3 空壳组件", "⚠️", "1 个: health-engine（README.md: 0 py）"))
+    items = ac.classify(_audit("P3 空壳组件", "⚠️", "1 个: personal-health-engine（README.md: 0 py）"))
     assert len(items) == 1
     assert items[0].category == "空壳"
     assert items[0].tier == "L2"
-    assert items[0].detail["component"] == "health-engine"
+    assert items[0].detail["component"] == "personal-health-engine"
 
 
 def test_classify_p4_untracked():

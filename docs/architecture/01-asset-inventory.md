@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-29 22:54 UTC+08:00
+最后生成：2026-12-29 23:07 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -330,8 +330,8 @@ _自建技能总计: 30 个（L2: 12, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `8c54d76` |
-| Commit 数 | 1222 |
+| HEAD | `d04d914` |
+| Commit 数 | 1224 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -383,9 +383,9 @@ _自建技能总计: 30 个（L2: 12, L3: 7, L4: 11, 根目录: 0）_
 | `delivery-management-framework` | 40 | 0 | 10 | `L3-business/components/delivery-management-framework` |
 | `dms-framework` | 50 | 0 | 17 | `L3-business/components/dms-framework` |
 | `finance-engine` | 25 | 0 | 8 | `L3-business/components/finance-engine` |
-| `health-engine` | 0 | 0 | 0 | `L3-business/components/health-engine` |
-| `health-management` | 30 | 0 | 7 | `L3-business/components/health-management` |
 | `office-business` | 0 | 0 | 0 | `L3-business/components/office-business` |
+| `personal-health-engine` | 0 | 0 | 0 | `L3-business/components/personal-health-engine` |
+| `personal-health-management` | 0 | 0 | 0 | `L3-business/components/personal-health-management` |
 
 ### L4 专有业务
 
@@ -408,7 +408,7 @@ _自建技能总计: 30 个（L2: 12, L3: 7, L4: 11, 根目录: 0）_
 ## L2 / L3 / L4 已建设完成组件（自动登记）
 
 > 由 `gen_asset_inventory.discover_completed_components()` 全盘扫描，
-> 完成判据：含 OPERATIONS/VERIFICATION/STATUS 证据，或 README + 实质代码。当前 47 个。
+> 完成判据：含 OPERATIONS/VERIFICATION/STATUS 证据，或 README + 实质代码。当前 48 个。
 
 ### L2 基础设施
 
@@ -453,6 +453,7 @@ _自建技能总计: 30 个（L2: 12, L3: 7, L4: 11, 根目录: 0）_
 | delivery-management-framework | — | `L3-business/components/delivery-management-framework` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 | DMS-Framework | L3 通用交付管理框架 — 框架引擎 + 通用模块 + 知识库 + L4 继承机制。 | `L3-business/components/dms-framework` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 | Finance Engine — L3 通用理财引擎 | L3 通用业务层组件：纯函数式理财计算引擎，不持有数据、不访问 DB、不做持久化。 | `L3-business/components/finance-engine` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
+| health-engine | — | `L3-business/components/health-engine` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 | health-management | — | `L3-business/components/health-management` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 | office-business | — | `L3-business/components/office-business` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 ### L4 专有业务
@@ -536,8 +537,8 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 | `delivery-management-framework` | 交付管理框架（DMS CLI） | — | L3 | `python3 L3-business/components/delivery-management-framework/dms_cli.py --help` |
 | `dms-framework` | DMS 框架（成员/项目/Web UI） | — | L3 | `python3 L3-business/components/dms-framework/dms.py --help` |
 | `finance-engine` | 财务引擎（记账/贷款/保险） | — | L3 | `python3 -c "from finance_engine import *; print('OK')"` |
-| `health-engine` | 健康引擎（评分/生命体征） | — | L3 | `python3 -c "from health_engine import *; print('OK')"` |
-| `health-management` | 健康管理（档案/体检/仓储） | — | L3 | `python3 -c "from health_management import *; print('OK')"` |
+| `personal-health-engine` | 健康引擎（评分/生命体征） | — | L3 | `python3 -c "from personal_health_engine import *; print('OK')"` |
+| `personal-health-management` | 健康管理（档案/体检/仓储） | — | L3 | `python3 -c "from personal_health_management import *; print('OK')"` |
 | `office-business` | 办公业务（模板/角色/知识库） | — | L3 | `cat L3-business/components/office-business/templates/index.json \| python3 -m json.tool` |
 | `bangcle-contract` | 合同智能审查（contractctl） | workflow | L4 | `python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py --help` |
 | `bangcle-ppt` | Bangcle PPT 模板系统 | — | L4 | `node L4-proprietary/components/bangcle-ppt/pptx-automizer/build_final.cjs` |

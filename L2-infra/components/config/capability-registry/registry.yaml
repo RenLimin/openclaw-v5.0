@@ -753,7 +753,7 @@ capabilities:
     notes: "纯函数引擎（fin001-006），无 Web/CLI/服务层。2026-12-28 已移除 5ce9869 拆分时误留本层的错位 Web 副本（web/run_web/cli/config/services/integration，import 指向不存在的 core.web → 断链根因）；Web/CLI/服务归 L4 fin-l4（ADR-202609-030）。"
     supersedes: []
 
-  - id: health-engine
+  - id: personal-health-engine
     lifecycle: stable
     version: v1.0.0
     name: 健康引擎（评分/生命体征）
@@ -764,11 +764,11 @@ capabilities:
     runtime_binding: none
     native_deps: []
     entry:
-      - "python3 -c \"from health_engine import *; print('OK')\""
+      - "python3 -c \"from personal_health_engine import *; print('OK')\""
     notes: "ScoreEngine/VitalsEngine（部分待设计）"
     supersedes: []
 
-  - id: health-management
+  - id: personal-health-management
     lifecycle: stable
     version: v1.0.0
     name: 健康管理（档案/体检/仓储）
@@ -779,7 +779,7 @@ capabilities:
     runtime_binding: none
     native_deps: []
     entry:
-      - "python3 -c \"from health_management import *; print('OK')\""
+      - "python3 -c \"from personal_health_management import *; print('OK')\""
     notes: "BaseRepository/HealthProfile/Checkup。LEV-07 命名注记：L3 业务健康（个人档案/体检），与 L2 skill-system-health-check（系统健康）同名不同域，LEV-17 评估改名"
     supersedes: []
 
@@ -1365,7 +1365,7 @@ capabilities:
       - "python3 L2-infra/skills/system-health-check/scripts/service_health_check.py --list"
     health:
       - "python3 L2-infra/skills/system-health-check/scripts/service_health_check.py --list"
-    notes: "LEV-07 命名注记：L2 系统健康检查（组件探针），与 L3 业务 health-engine/management 同名不同域，L2 为系统健康权威"
+    notes: "LEV-07 命名注记：L2 系统健康检查（组件探针），与 L3 业务 personal-health-engine/management 同名不同域，L2 为系统健康权威"
     supersedes: []
 
   - id: skill-web-ui-design
