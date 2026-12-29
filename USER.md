@@ -164,3 +164,8 @@ SOUL.md · AGENTS.md · MEMORY.md · docs/knowledge-base/
 
 ## 文件链接默认直开（2026-12-15 Rex 明确）
 - Always 向 Rex 提供本机文件时，默认附上**可直接打开的文件链接/绝对路径**（如 `/Users/bangcle/.openclaw/workspace/...`），不要只给相对路径或纯文档名；设计/规范类交付物尤甚。 <!-- observed: 2026-12-15 | status: active -->
+
+## CPR 真实接线授权边界（2026-12-17 Rex 授权，仅信息备注，无实际操作）
+- Always CPR（客户项目汇总台账引擎）真实 ONES/OA 接线与 CDI 四实例回归：Rex **已授权推进**（含真实系统读取），但 **2026-12-17 本轮只做信息备注/整理，不做任何实际操作**；后续任何真实数据抓取/回归执行前，先复述「目标系统 + 读取范围 + 是否写」并等 Rex 确认。
+- Always CPR 真实 ONES transport：token 只从已登录 Chrome ONES 标签的 `localStorage['_ones_json_login_info'].token` 读取（**2026-12-17 实测：裸 `ct` 键是失效旧值，返回 401 InvalidToken；真 token 在 `_ones_json_login_info.token`**，user_id 同页取），每次调用现取现用、仅存进程内存，**禁止**打印/写入任何文件/仓库/记忆；仍受「已登录 IM/客户端只读」红线约束。
+- Always CDI 接线采用 `cdi.use_cpr` feature flag 灰度两步切换，切换即真实系统生效前必须再经 Rex 确认。 <!-- observed: 2026-12-17 | status: active --> <!-- project: github.com/RenLimin/openclaw-v5.0 -->
