@@ -88,7 +88,8 @@ def main():
             open("/forecast")
             h2=pg.locator("h2").first
             ck("收入预估 标题", h2.count()>0 and "收入预估" in h2.inner_text(), h2.inner_text()[:16] if h2.count() else "无h2")
-            ck("收入预估 上传控件", pg.locator("#fc-file").is_visible(), "#fc-file")
+            ck("收入预估 预测总览Tab", pg.locator('[data-tab="fc-overview"]').count()>0
+               and pg.locator('[data-panel="fc-overview"]').count()>0, "预测总览 tab/panel")
             pg.screenshot(path=str(SHOT/"05_forecast.png"))
 
             # 6 确收分析（新功能）：交付口径确收分析=按需生成；测试库已清空 RA 数据，
@@ -128,10 +129,23 @@ def main():
                 conflict=pg.locator("#ra-stat-conflict").inner_text() if pg.locator("#ra-stat-conflict").count() else ""
                 auto=pg.locator("#ra-stat-auto").inner_text() if pg.locator("#ra-stat-auto").count() else ""
                 pend=pg.locator("#ra-stat-pending").inner_text() if pg.locator("#ra-stat-pending").count() else ""
-                ck("确收分析 归因面板(A2)", attr_rows>0 and conflict=="3",
+                # 动态一致：归因行=自动+待人工；冲突数=标⚠️行数；全部非负整数
+                try:
+                    a,p,c = int(auto),int(pend),int(conflict)
+                    ok_attr = attr_rows>0 and a+p==attr_rows and c>=0
+                except ValueError:
+                    ok_attr = False
+                ck("确收分析 归因面板(A2)", ok_attr,
                    f"归因行={attr_rows} 自动={auto} 待人工={pend} 冲突={conflict}")
                 bkt=pg.locator("#ra-buckets").inner_text()
-                ck("确收分析 分桶面板(A1)", "之前年度已确收" in bkt, bkt[:60].replace(chr(10),' '))
+                import re as _re
+                m=_re.search(r"共\s*(\d+)\s*行[^\d]*(\d+)\s*行标记须人工审核", bkt.replace("\n"," "))
+                # 面板渲染的是 budget_trend_dist（列名「预算趋势桶」），含「已下单但无法交付」；
+                # total 与 needs_review 须自洽为正。不写死具体桶名（随账期数据变化）。
+                ok_bkt = bool(m) and int(m.group(1))>0 and int(m.group(2))>0 \
+                         and "已下单但无法交付" in bkt
+                ck("确收分析 分桶面板(A1)", ok_bkt,
+                   (f"total={m.group(1)} needs_review={m.group(2)}" if m else bkt[:60].replace(chr(10),' ')))
             else:
                 ck("确收分析 双口径金额(无数据态跳过)", True, "未生成态，跳过金额/归因/分桶断言")
             pg.screenshot(path=str(SHOT/"06_ra.png"), full_page=True)
