@@ -72,7 +72,7 @@
 #       policy_calc   — 策略计算平面（context-management：token 预算纯计算）
 #     缺省不填=未声明（非阻断）；仅会话治理家族 5 件需填。
 version: 1
-updated: 2026-12-07
+updated: 2026-12-29  # LEV-14：schema 实质更新（runtime_binding/plane/release_gate 补齐）
 
 # ── 重复建设高危目录（门禁扫描范围） ──
 high_risk_dirs:
@@ -887,6 +887,7 @@ capabilities:
     entry:
       - "PYTHONPATH=src python3 -m cissp_trainer.cli init --sample"
       - "PYTHONPATH=src python3 -m cissp_trainer.web.main"
+    release_gate: L4-proprietary/components/cissp-trainer/release-gate.yaml  # LEV-14 补登记
     supersedes: []
 
   - id: customer-delivery-intelligence
