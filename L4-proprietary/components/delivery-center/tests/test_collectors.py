@@ -193,7 +193,7 @@ def test_parse_items_xlsx_subkey_synthesis(tmp_path):
 
     # BDMS normalize_items 端到端消费：占位行被过滤，2 行真分项保留
     import sys
-    bdms_src = __import__("pathlib").Path(__file__).resolve().parents[3] / "bdms" / "src"
+    bdms_src = __import__("pathlib").Path(__file__).resolve().parents[2] / "bdms" / "src"
     if str(bdms_src) not in sys.path:
         sys.path.insert(0, str(bdms_src))
     from bdms.modules.revenue_forecast.ones_supplement import normalize_items
