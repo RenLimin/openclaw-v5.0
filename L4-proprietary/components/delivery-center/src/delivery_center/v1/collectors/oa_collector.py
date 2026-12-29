@@ -1287,7 +1287,7 @@ def collect_contract_items_export(
             """() => {
                 const cands = [...document.querySelectorAll('button')];
                 for (const b of cands) {
-                    const x = (b.innerText || '').replace(/\s/g, '');
+                    const x = (b.innerText || '').replace(/\\s/g, '');
                     if (x === '导出') { b.click(); return { ok: true }; }
                 }
                 return { ok: false };
@@ -1320,7 +1320,7 @@ def collect_contract_items_export(
                             const h = a.getAttribute('href') || '';
                             if (tx.includes('下载') || h.includes('download') || h.includes('.xlsx')) { dlHref = h; break; }
                         }
-                        return { modalText: modalText.replace(/\s+/g, ' ').slice(0, 120), dlHref };
+                        return { modalText: modalText.replace(/\\s+/g, ' ').slice(0, 120), dlHref };
                     }"""
                 )
                 mt = info["modalText"]
