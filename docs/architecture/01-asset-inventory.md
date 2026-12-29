@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-29 18:24 UTC+08:00
+最后生成：2026-12-29 19:49 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -70,13 +70,13 @@
 
 ## L2 — 技能资产 (Skills)
 
-**总计** 129 个（可用 117）
+**总计** 128 个（可用 116）
 
 | 来源 | 数量 | 说明 |
 |---|---|---|
 | `openclaw-bundled` | 52 | OpenClaw 内置（随版本升级） |
 | `openclaw-custodian` | 4 | — |
-| `openclaw-extra` | 47 | 插件附带技能 |
+| `openclaw-extra` | 46 | 插件附带技能 |
 | `openclaw-managed` | 26 | 已安装的托管技能 |
 
 ### 自建技能（按层分布）
@@ -329,8 +329,8 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `0746375` |
-| Commit 数 | 1211 |
+| HEAD | `416bad4` |
+| Commit 数 | 1213 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -496,7 +496,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 > 维护：`L2-infra/components/config/capability-registry/registry.yaml`
 > 门禁：pre-commit `--check --staged`（重复家族脚本命中即阻断并指出权威入口）
 
-**共 104 项能力**（更新于 2026-12-07）
+**共 103 项能力**（更新于 2026-12-07）
 
 | 能力 ID | 名称 | 类型 | 层 | 权威入口 |
 |---|---|---|---|---|
@@ -593,7 +593,6 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 | `skill-wecomcli-contact` | 企业微信通讯录查询（skill） | — | L4 | `python3 L4-proprietary/skills/wecomcli-contact/scripts/wecom_contact.py --name <姓名>` |
 | `skill-product-kb` | 产品知识库（skill） | — | L4 | `L4-proprietary/skills/product-kb/SKILL.md` |
 | `skill-product-manager-expert` | 产品管理专家（skill，统一入口） | — | L4 | `L4-proprietary/skills/product-manager-expert/SKILL.md` |
-| `skill-system-asset-inventory` | 系统资产全量盘点（skill，只读审计） | — | L2 | `L2-infra/skills/system-asset-inventory/SKILL.md` |
 | `build-rules-ai-capability` | 资产建设统一规则（Ontology×Harness×FDE 三支柱） | — | L2 | `docs/architecture/BUILD-RULES-asset-construction-v2.0.md` |
 | `run-rules-agent-operation` | 运行与应答统一规则 v2.1（P0-P3 体系 + 生命周期反馈 + 分级体量 + 交付质量闭环） | — | L2 | `docs/architecture/RUN-RULES-agent-operation-v2.1.md` |
 | `incident-redlines-index` | 事故红线索引（族 C 工程纪律，16 条） | — | L2 | `docs/architecture/INCIDENT-REDLINES-index-v1.0.md` |
