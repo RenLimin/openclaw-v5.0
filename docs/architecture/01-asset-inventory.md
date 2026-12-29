@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-29 22:52 UTC+08:00
+最后生成：2026-12-29 22:54 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -330,8 +330,8 @@ _自建技能总计: 30 个（L2: 12, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `ca25a6d` |
-| Commit 数 | 1220 |
+| HEAD | `8c54d76` |
+| Commit 数 | 1222 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -495,7 +495,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 > 维护：`L2-infra/components/config/capability-registry/registry.yaml`
 > 门禁：pre-commit `--check --staged`（重复家族脚本命中即阻断并指出权威入口）
 
-**共 104 项能力**（更新于 2026-12-29）
+**共 109 项能力**（更新于 2026-12-29）
 
 | 能力 ID | 名称 | 类型 | 层 | 权威入口 |
 |---|---|---|---|---|
@@ -603,4 +603,9 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 | `research-harness-reliable-execution` | 调研：AI Agent Harness 可靠流程执行 | — | L2 | `docs/research/RESEARCH-harness-reliable-execution-v1.0.md` |
 | `project-delivery-ledger` | 交付台账方法论（PDL 契约+纯校验器） | — | L3 | `python3 -m pytest L3-business/skills/project-delivery-ledger/tests -q` |
 | `customer-project-register` | 客户项目汇总台账引擎（CPR，OA×ONES 事实引擎） | — | L4 | `python3 L4-proprietary/components/customer-project-register/cpr/health.py` |
+| `answer-contract-guard` | 回复契约守护（hook，openclaw.json 加载 + pre-commit 接线） | — | L2 | `node --test hooks/answer-contract-guard/test.mjs` |
+| `compaction-guard` | 压缩守护（hook，openclaw.json 加载） | — | L2 | `node hooks/compaction-guard/handler.js --help 2>/dev/null \|\| true` |
+| `answer-contract-spec` | 回复契约规范体系（L2 prompts 检查器 + L3/L4 业务 answer-spec） | — | L2 | `python3 L2-infra/prompts/tools/check_answer_contract.py --help 2>/dev/null \|\| true` |
+| `system-full-audit` | 系统全量审计（system_full_audit，双 launchd 实调） | — | L2 | `python3 L2-infra/scripts/system_full_audit.py --mode asset --report` |
+| `archive-doc` | 文档版本归档工具（M5 在役手动工具） | — | L2 | `python3 L2-infra/scripts/archive_doc.py` |
 

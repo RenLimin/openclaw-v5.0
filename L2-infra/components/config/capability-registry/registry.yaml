@@ -1826,6 +1826,85 @@ capabilities:
       - "docs/architecture/ACCEPTANCE-customer-project-register-v1.0.md"
     notes: "口径A有效合同=已归档且非无效；gate0/1不可跳；cdi.use_cpr 三态flag默认off，on需owner二次授权；真实ONES只读transport已通（token仅进程内存不落盘）"
     supersedes: []
+  - id: answer-contract-guard
+    lifecycle: stable
+    version: v1.0.0
+    name: 回复契约守护（hook，openclaw.json 加载 + pre-commit 接线）
+    layer: L2
+    domain: governance
+    authority: authoritative
+    scheduling: event
+    interfaces: [answer-contract, hook, guard, prompt-contract, pre-commit]
+    runtime_binding: plugin
+    native_deps: [node]
+    entry:
+      - "node --test hooks/answer-contract-guard/test.mjs"
+    notes: "LEV-20 登记补漏：openclaw.json hooks.internal 加载（在役）+ pre-commit 接线；调 L2 prompts 契约检查器 check_answer_contract.py"
+    supersedes: []
+
+  - id: compaction-guard
+    lifecycle: stable
+    version: v1.0.0
+    name: 压缩守护（hook，openclaw.json 加载）
+    layer: L2
+    domain: governance
+    authority: authoritative
+    scheduling: event
+    interfaces: [compaction, hook, guard, context]
+    runtime_binding: plugin
+    native_deps: [node]
+    entry:
+      - "node hooks/compaction-guard/handler.js --help 2>/dev/null || true"
+    notes: "LEV-20 登记补漏：openclaw.json hooks.internal 加载（在役）；压缩健康门禁 hook"
+    supersedes: []
+
+  - id: answer-contract-spec
+    lifecycle: stable
+    version: v1.0.0
+    name: 回复契约规范体系（L2 prompts 检查器 + L3/L4 业务 answer-spec）
+    layer: L2
+    domain: governance
+    authority: authoritative
+    scheduling: on_demand
+    interfaces: [answer-contract, spec, prompt, check]
+    runtime_binding: path_cli
+    native_deps: [python3]
+    entry:
+      - "python3 L2-infra/prompts/tools/check_answer_contract.py --help 2>/dev/null || true"
+    notes: "LEV-20 登记补漏：L2 answer-spec-base/format-spec-base + tools/check_answer_contract.py（被 answer-contract-guard hook 与 pre-commit 调用）+ L3 contract/project-answer-spec.md + L4 product-answer-spec.md；tests/run_tests.sh 自测"
+    supersedes: []
+  - id: system-full-audit
+    lifecycle: stable
+    version: v2.0.0
+    name: 系统全量审计（system_full_audit，双 launchd 实调）
+    layer: L2
+    domain: governance
+    authority: authoritative
+    scheduling: scheduled
+    schedule_label: ai.openclaw.asset-audit + ai.openclaw.system-audit
+    interfaces: [audit, health, asset, governance, report]
+    runtime_binding: path_cli
+    native_deps: [python3]
+    entry:
+      - "python3 L2-infra/scripts/system_full_audit.py --mode asset --report"
+      - "python3 L2-infra/scripts/system_full_audit.py --mode health --report"
+    notes: "LEV-21 登记补漏：2 个 launchd 实调（asset-audit 每周日 03:00 / system-audit 每天 09:00）；manifest.yaml 已登记（2026-12-13 v2.0 M4）；scheduler-guard 孤儿检测覆盖"
+    supersedes: []
+  - id: archive-doc
+    lifecycle: stable
+    version: v1.0.0
+    name: 文档版本归档工具（M5 在役手动工具）
+    layer: L2
+    domain: governance
+    authority: authoritative
+    scheduling: on_demand
+    interfaces: [archive, doc, version, governance]
+    runtime_binding: path_cli
+    native_deps: [python3]
+    entry:
+      - "python3 L2-infra/scripts/archive_doc.py"
+    notes: "LEV-22 判定在役：system-governance M5 归档机制（主版本升级一键归档旧版，backups/docs-archive/）；手动工具，无调度"
+    supersedes: []
 
 # 已登记的合法一次性脚本（门禁白名单；用完即归档/清理）
 allow:
