@@ -43,6 +43,7 @@ def test_create_time_column_available_in_full_export():
     加入 EXPORT_FULL_COLUMNS + 创建时间，本测试锁定消费链可用该字段。
     """
     import csv as _csv
+    orf._add_delivery_center_path()
     from delivery_center.v1.collectors.ones_collector import (
         EXPORT_FULL_COLUMNS, EXPORT_EXTRA_COLUMNS,
     )
