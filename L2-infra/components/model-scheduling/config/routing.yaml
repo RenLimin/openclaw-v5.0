@@ -36,12 +36,27 @@ compress_rules:
     tools:
     - exec
     truncate_to: 50
+concurrency_cap:
+  all_full_wait_seconds: 20
+  default_cap: 3
+  enabled: true
+  on_full: spillover
 health_thresholds:
   cooldown_seconds: 60
   error_rate_crit: 0.3
   error_rate_warn: 0.1
   latency_crit_ms: 15000
   latency_warn_ms: 5000
+session_spread:
+  enabled: true
+  least_busy_window_ratio: 0.5
+  min_chain_length: 3
+  mode: sticky_hash_least_busy
+  sticky_key_sources:
+  - header: traceparent
+  - header: X-OpenClaw-Session-Id
+  - body_field: user
+  - header: X-Forwarded-For
 task_routing:
   chat:
     description: 日常对话、简单问答、状态查询
@@ -101,44 +116,16 @@ task_routing:
     - coding-plan-2/deepseek-v4-flash-ga-260731
     - longCat/LongCat-2.0
     preferred_context: 200000
+throttle:
+  burst_backoff:
+    base_seconds: 1.0
+    enabled: true
+    inflight_ratio_threshold: 0.7
+    max_seconds: 10.0
+  enabled: true
+  jitter_ratio: 0.25
+  max_concurrent_chat: 16
+  min_interval_seconds: 0.2
 usage_thresholds:
   daily_token_limit: 1000000
   monthly_cost_limit: 50
-
-# ── v1.1 跨会话错峰与突发限流治理（KI-01/KI-02）──────────────────────
-# 设计: DESIGN-DETAIL-v1.1-throttle.md ｜ 关闭即热更新旁路，无需重启
-throttle:
-  enabled: true
-  max_concurrent_chat: 16        # 全局并发闸门（chat in-flight 上限）
-  min_interval_seconds: 0.2      # 平滑最小发送间隔（锁内执行，避免出口扎堆）
-  jitter_ratio: 0.25             # 抖动比例：uniform(0, min_interval * ratio)
-  burst_backoff:                 # KI-02：突发限流时按当前并发度退让
-    enabled: true
-    inflight_ratio_threshold: 0.7
-    base_seconds: 1.0
-    max_seconds: 10.0
-
-# ── v1.2 会话感知分散路由（多会话并发限流治理）──────────────────────
-# 设计: DESIGN-DETAIL-v1.2-session-spread.md ｜ 关闭即热更新旁路，无需重启
-# 粘性 key 用 traceparent 头 trace-id（OpenAI/JS SDK 自动携带，已实测 2026-12-07）
-# 同回合请求流同 trace-id → 同起点；不同回合/会话 → 自动分散到不同模型
-session_spread:
-  enabled: true                    # 总开关，false 则完全旁路 = v1.1 行为
-  mode: "sticky_hash_least_busy"   # 策略：sticky_hash | sticky_hash_least_busy
-  sticky_key_sources:              # key 提取优先级（按顺序取第一个非空）
-  - header: traceparent           # W3C Trace Context（已实测，SDK 自动带）
-  - header: X-OpenClaw-Session-Id
-  - body_field: user
-  - header: X-Forwarded-For
-  least_busy_window_ratio: 0.5     # least-busy 扫描窗口占链长比例（0 = 纯粘性，1 = 全局）
-  min_chain_length: 3              # 链长 < 此值时不做分散（模型太少分散无意义）
-
-# ── v1.3 主次模型 per-provider 并发上限与溢出 ──────────────────────
-# 设计: DESIGN-DETAIL-v1.3-concurrency-cap.md ｜ 关闭即热更新旁路，无需重启
-# 业务：商用模型有主次；主账号优先吃流量，但每账号在途达阈值（默认3）后溢出到次账号。
-# 粒度 = provider/API key（同一 key 下模型共享 cap）；硬信号量保证绝不超卖。
-concurrency_cap:
-  enabled: true                    # 总开关，false 则完全旁路 = v1.2 行为
-  default_cap: 3                   # 账号未单独配 max_concurrent 时的默认阈值
-  on_full: spillover               # 满则溢出到链上下一可用 provider
-  all_full_wait_seconds: 20        # 所有账号都满：在最高优先级账号上有界排队，超时返 429+Retry-After
