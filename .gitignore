@@ -130,3 +130,7 @@ L4-proprietary/components/bdms/backups/build_stat_sheets.py
 L4-proprietary/components/bdms/backups/delivery_report_connector_v3_pre_rewrite.py
 L4-proprietary/components/bdms/backups/delivery_report_generator.py
 L4-proprietary/components/bdms/backups/delivery_report_generator.py.20261012120950
+
+# 采集器备份与排查截图（12-29 收尾，磁盘保留不入库）
+**/*.py.bak
+/oa_cube_check.png
