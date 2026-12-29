@@ -1,0 +1,1585 @@
+[
+  {
+    "id": "ai-knowledge-base",
+    "layer": "L2",
+    "entry": "python3 L2-infra/components/ai-knowledge-base/cli/main.py",
+    "dir": "L2-infra/components/ai-knowledge-base",
+    "binding": "path_cli",
+    "native_deps": [
+      "docx",
+      "git",
+      "llama-cpp",
+      "node",
+      "openpyxl",
+      "pandas",
+      "sqlite3",
+      "wecom"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "test_ontology_feedback_o6.py:3: sqlite3",
+      "test_ontology_feedback_o6.py:41: sqlite3",
+      "test_pdf_fallback_reload.py:3: sqlite3",
+      "test_ontology_identity_adapter.py:4: sqlite3"
+    ]
+  },
+  {
+    "id": "backup",
+    "layer": "L2",
+    "entry": "bash L2-infra/components/backup/backup.sh --daily",
+    "dir": "L2-infra/components/backup",
+    "binding": "path_cli",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": [
+      "backup.sh:70: openclaw",
+      "backup.sh:72: openclaw",
+      "backup.sh:114: openclaw",
+      "backup.sh:115: openclaw"
+    ]
+  },
+  {
+    "id": "browser-automation",
+    "layer": "L2",
+    "entry": "python3 L2-infra/components/browser-automation/scripts/ensure_chrome.py ensure",
+    "dir": "L2-infra/components/browser-automation",
+    "binding": "path_cli",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": [
+      "test_ensure_chrome.py:111:subprocess",
+      "ensure_chrome.py:34:subprocess",
+      "ensure_chrome.py:61:shutil.which",
+      "ensure_chrome.py:61:shutil.which"
+    ]
+  },
+  {
+    "id": "config",
+    "layer": "L2",
+    "entry": "bash L2-infra/components/config/config.sh apply",
+    "dir": "L2-infra/components/config",
+    "binding": "path_cli",
+    "native_deps": [
+      "curl",
+      "git",
+      "node",
+      "npm",
+      "sqlite3",
+      "tavily",
+      "wecom"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "change_management_check.py:20:subprocess",
+      "change_management_check.py:40:subprocess",
+      "change_management_check.py:41:subprocess",
+      "change_management_check.py:115:subprocess"
+    ]
+  },
+  {
+    "id": "context-guardian",
+    "layer": "L2",
+    "entry": "node --test L2-infra/components/context-guardian/tests/test_core.js",
+    "dir": "L2-infra/components/context-guardian",
+    "binding": "plugin",
+    "native_deps": [
+      "node"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "index.js:1:\"openclaw",
+      "test_core.js:1:\"node",
+      "test_core.js:2:\"node"
+    ]
+  },
+  {
+    "id": "feedback-guard",
+    "layer": "L2",
+    "entry": "node --test L2-infra/plugins/feedback-guard/tests/",
+    "dir": null,
+    "binding": "plugin",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "context-management",
+    "layer": "L2",
+    "entry": "python3 L2-infra/components/context-management/probe_context_window.py",
+    "dir": "L2-infra/components/context-management",
+    "binding": "path_cli",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": [
+      "compaction_gate.py:34:subprocess",
+      "compaction_gate.py:75:shutil.which",
+      "compaction_gate.py:273:subprocess",
+      "auto_recovery.py:17:subprocess"
+    ]
+  },
+  {
+    "id": "credentials",
+    "layer": "L2",
+    "entry": "bash L2-infra/components/credentials/credentials.sh audit",
+    "dir": "L2-infra/components/credentials",
+    "binding": "path_cli",
+    "native_deps": [
+      "git",
+      "node"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "scan_secrets.sh:69: git",
+      "credentials.sh:69: openclaw",
+      "credentials.sh:153: openclaw",
+      "cred_scan.py:80: node"
+    ]
+  },
+  {
+    "id": "delivery-quality",
+    "layer": "L2",
+    "entry": "python3 L2-infra/components/delivery-quality/record.py --domain <d> --dimension <d> --severity <s>",
+    "dir": "L2-infra/components/delivery-quality",
+    "binding": "path_cli",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": [
+      "record.py:90:subprocess",
+      "record.py:91:subprocess"
+    ]
+  },
+  {
+    "id": "gateway-safety",
+    "layer": "L2",
+    "entry": "bash L2-infra/components/gateway-safety/scripts/safe_restart.sh",
+    "dir": "L2-infra/components/gateway-safety",
+    "binding": "path_cli",
+    "native_deps": [
+      "git"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "safe_restart.sh:63: openclaw",
+      "pre_restart_guard.py:81:subprocess",
+      "pre_restart_guard.py:82:subprocess"
+    ]
+  },
+  {
+    "id": "knowledge-base",
+    "layer": "L2",
+    "entry": "python3 L2-infra/components/knowledge-base/kb_index.py --query <关键词>",
+    "dir": "L2-infra/components/knowledge-base",
+    "binding": "path_cli",
+    "native_deps": [
+      "llama-cpp",
+      "node"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "test_kb_adr_audit.py:252:subprocess",
+      "test_kb_adr_audit.py:255:subprocess"
+    ]
+  },
+  {
+    "id": "logs",
+    "layer": "L2",
+    "entry": "L2-infra/components/logs/ (骨架；日志收集走 observability)",
+    "dir": "L2-infra/components/logs",
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "maintenance",
+    "layer": "L2",
+    "entry": "bash L2-infra/scripts/maintenance/memory_maintenance.sh",
+    "dir": "L2-infra/components/maintenance",
+    "binding": "path_cli",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": [
+      "colima-docker-check.py:12:subprocess",
+      "colima-docker-check.py:24:shutil.which",
+      "colima-docker-check.py:26:subprocess",
+      "colima-docker-check.py:38:shutil.which"
+    ]
+  },
+  {
+    "id": "memory-embedding",
+    "layer": "L2",
+    "entry": "openclaw memory search <关键词>",
+    "dir": "L2-infra/components/memory-embedding",
+    "binding": "path_cli",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": [
+      "kb_index.py:24:subprocess",
+      "kb_index.py:25:subprocess"
+    ]
+  },
+  {
+    "id": "product-kb-embedding",
+    "layer": "L4",
+    "entry": "L4-proprietary/components/product-kb/scripts/ensure_embedding.sh start",
+    "dir": "L4-proprietary/components/product-kb",
+    "binding": "runtime_api",
+    "native_deps": [
+      "curl",
+      "docx",
+      "llama-cpp",
+      "node",
+      "openpyxl",
+      "soffice",
+      "sqlite3"
+    ],
+    "evidence_api": [
+      "cli.py:372:from openclaw.memory_search",
+      "cli.py:210:from openclaw.memory_search"
+    ],
+    "evidence_cli": [
+      "db.py:4: sqlite3",
+      "db.py:16: sqlite3",
+      "db.py:17: sqlite3",
+      "db.py:265: sqlite3"
+    ]
+  },
+  {
+    "id": "model-scheduling",
+    "layer": "L2",
+    "entry": "python3 L2-infra/components/model-scheduling/scripts/check_quota_and_restore.py --detail",
+    "dir": "L2-infra/components/model-scheduling",
+    "binding": "runtime_api",
+    "native_deps": [
+      "curl",
+      "git",
+      "llama-cpp",
+      "node",
+      "wecom"
+    ],
+    "evidence_api": [
+      "setup_agents.sh:216:sessions_send"
+    ],
+    "evidence_cli": [
+      "setup.sh:39: openclaw",
+      "setup.sh:107: openclaw",
+      "setup.sh:109: openclaw",
+      "setup.sh:110: openclaw"
+    ]
+  },
+  {
+    "id": "observability",
+    "layer": "L2",
+    "entry": "bash L2-infra/components/observability/gateway_watchdog.sh",
+    "dir": "L2-infra/components/observability",
+    "binding": "path_cli",
+    "native_deps": [
+      "curl",
+      "node",
+      "wecom"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "net_probe.py:27:subprocess",
+      "net_probe.py:74:subprocess",
+      "net_probe.py:78:subprocess",
+      "agent_observer.py:24:subprocess"
+    ]
+  },
+  {
+    "id": "ocr-digitalization",
+    "layer": "L2",
+    "entry": "python3 L2-infra/components/ocr-digitalization/scripts/ocr_main.py --help",
+    "dir": "L2-infra/components/ocr-digitalization",
+    "binding": "path_cli",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": [
+      "document.py:91:subprocess",
+      "document.py:92:subprocess"
+    ]
+  },
+  {
+    "id": "office-generation",
+    "layer": "L2",
+    "entry": "python3 -c \"from office_engine import OfficeDocument; print('OK')\"  # 库接口，工作目录需含 L2-infra/components/office-generation/src",
+    "dir": "L2-infra/components/office-generation",
+    "binding": "path_cli",
+    "native_deps": [
+      "docx",
+      "openpyxl",
+      "pandas",
+      "soffice"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "converter.py:9:subprocess",
+      "converter.py:18:shutil.which",
+      "converter.py:87:subprocess"
+    ]
+  },
+  {
+    "id": "persistence",
+    "layer": "L2",
+    "entry": "python3 -c \"import L2-infra.components.persistence.migration as m; print('OK')\"  # 或 python3 L2-infra/components/persistence/migration.py",
+    "dir": "L2-infra/components/persistence",
+    "binding": "path_cli",
+    "native_deps": [
+      "sqlite3"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "connection.py:7: sqlite3",
+      "connection.py:17: sqlite3",
+      "connection.py:22: sqlite3",
+      "connection.py:23: sqlite3"
+    ]
+  },
+  {
+    "id": "sandbox",
+    "layer": "L2",
+    "entry": "python3 L2-infra/components/sandbox/scripts/cli.py --help",
+    "dir": "L2-infra/components/sandbox",
+    "binding": "runtime_api",
+    "native_deps": [
+      "curl"
+    ],
+    "evidence_api": [
+      "service.py:24:dynamic import_module('adapters.openclaw.openclaw.adapter'",
+      "sandbox.py:22:dynamic import_module('adapters.openclaw.openclaw.adapter'"
+    ],
+    "evidence_cli": []
+  },
+  {
+    "id": "scheduler-guard",
+    "layer": "L2",
+    "entry": "python3 L2-infra/components/scheduler-guard/audit.py",
+    "dir": "L2-infra/components/scheduler-guard",
+    "binding": "path_cli",
+    "native_deps": [
+      "node"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "audit.py:23:subprocess",
+      "audit.py:55:subprocess",
+      "audit.py:76:subprocess",
+      "audit.py:107:subprocess"
+    ]
+  },
+  {
+    "id": "session-boundary-guard",
+    "layer": "L2",
+    "entry": "node --test L2-infra/components/session-boundary-guard/tests/",
+    "dir": "L2-infra/components/session-boundary-guard",
+    "binding": "plugin",
+    "native_deps": [
+      "node",
+      "wecom"
+    ],
+    "evidence_api": [
+      "core.js:70:sessions_spawn",
+      "core.js:76:sessions_spawn",
+      "core.js:90:sessions_send",
+      "core.js:94:sessions_send"
+    ],
+    "evidence_cli": [
+      "core.js:8:\"node",
+      "core.js:9:\"node",
+      "core.js:10:\"node",
+      "index.js:1:\"openclaw"
+    ]
+  },
+  {
+    "id": "session-isolation",
+    "layer": "L2",
+    "entry": "python3 L2-infra/components/session-isolation/scripts/cli.py --health",
+    "dir": "L2-infra/components/session-isolation",
+    "binding": "runtime_api",
+    "native_deps": [],
+    "evidence_api": [
+      "cli.py:128:from L1_runtime.adapters.openclaw",
+      "spawner.py:16:from L1_runtime.adapters.base",
+      "spawner.py:17:from L1_runtime.adapters.openclaw",
+      "spawner.py:57:from openclaw.tools"
+    ],
+    "evidence_cli": [
+      "spawner.py:57: openclaw"
+    ]
+  },
+  {
+    "id": "session-recovery",
+    "layer": "L2",
+    "entry": "python3 L2-infra/components/session-recovery/scripts/task_tracker.py current --json",
+    "dir": "L2-infra/components/session-recovery",
+    "binding": "path_cli",
+    "native_deps": [
+      "sqlite3",
+      "wecom"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "integration_task_tracker_v12.py:11:subprocess",
+      "integration_task_tracker_v12.py:24:subprocess",
+      "integration_task_tracker_v12.py:10: sqlite3",
+      "integration_task_tracker_v12.py:124: sqlite3"
+    ]
+  },
+  {
+    "id": "system-governor",
+    "layer": "L2",
+    "entry": "python3 L2-infra/components/system-governor/scripts/governor.py audit",
+    "dir": "L2-infra/components/system-governor",
+    "binding": "path_cli",
+    "native_deps": [
+      "git",
+      "sqlite3"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "test_asset_consistency.py:10:subprocess",
+      "test_asset_consistency.py:228:subprocess",
+      "test_asset_consistency.py:229:subprocess",
+      "test_asset_consistency.py:230:subprocess"
+    ]
+  },
+  {
+    "id": "tool-policy",
+    "layer": "L2",
+    "entry": "bash L2-infra/components/tool-policy/tool_policy_audit.sh",
+    "dir": "L2-infra/components/tool-policy",
+    "binding": "path_cli",
+    "native_deps": [
+      "curl",
+      "git",
+      "llama-cpp",
+      "node",
+      "sqlite3"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "tool_policy_audit.sh:103:subprocess",
+      "tool_policy_audit.sh:106:subprocess",
+      "tool_policy_audit.sh:123:subprocess",
+      "tool_policy_audit.sh:133:subprocess"
+    ]
+  },
+  {
+    "id": "web-common",
+    "layer": "L2",
+    "entry": "python3 -m uvicorn bdms.web.main:app --host 127.0.0.1 --port 8000",
+    "dir": "L2-infra/components/web-common",
+    "binding": "none",
+    "native_deps": [
+      "git"
+    ],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "workspace-temp-cleanup",
+    "layer": "L2",
+    "entry": "python3 L2-infra/components/workspace-temp-cleanup/scripts/tempcleanctl.py dry-run",
+    "dir": "L2-infra/components/workspace-temp-cleanup",
+    "binding": "path_cli",
+    "native_deps": [
+      "git"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "test_clean_engine.py:3:subprocess",
+      "test_clean_engine.py:15:subprocess",
+      "tempcleanctl.py:8:subprocess",
+      "tempcleanctl.py:44:shutil.which"
+    ]
+  },
+  {
+    "id": "wecom-ax-collector",
+    "layer": "L2",
+    "entry": "python3 L2-infra/components/wecom-ax-collector/scripts/wecom_collector.py --config L2-infra/components/wecom-ax-collector/config.example.json --check",
+    "dir": "L2-infra/components/wecom-ax-collector",
+    "binding": "path_cli",
+    "native_deps": [
+      "wecom"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "test_04_crash_safety.py:12:subprocess",
+      "test_04_crash_safety.py:115:subprocess",
+      "test_04_crash_safety.py:116:subprocess",
+      "test_04_crash_safety.py:116:subprocess"
+    ]
+  },
+  {
+    "id": "memory-promotion-gate",
+    "layer": "L2",
+    "entry": "python3 L2-infra/components/memory-promotion-gate/scripts/promote.py --dry-run",
+    "dir": "L2-infra/components/memory-promotion-gate",
+    "binding": "path_cli",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": [
+      "promote.py:19:subprocess",
+      "promote.py:103:shutil.which",
+      "promote.py:290:subprocess",
+      "promote.py:297:subprocess"
+    ]
+  },
+  {
+    "id": "capability-router",
+    "layer": "L2",
+    "entry": "python3 L2-infra/components/capability-router/scripts/router.py",
+    "dir": "L2-infra/components/capability-router",
+    "binding": "path_cli",
+    "native_deps": [
+      "wecom"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "test_index_builder.py:12:subprocess",
+      "dag_bridge.py:16:subprocess",
+      "dag_bridge.py:68:shutil.which",
+      "dag_bridge.py:74:subprocess"
+    ]
+  },
+  {
+    "id": "contract-approval",
+    "layer": "L3",
+    "entry": "python3 -c \"from contract_approval import *; print('OK')\"",
+    "dir": "L3-business/components/contract-approval",
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "contract-management",
+    "layer": "L3",
+    "entry": "python3 L3-business/components/contract-management/contract_management/contract_auditor.py",
+    "dir": "L3-business/components/contract-management",
+    "binding": "path_cli",
+    "native_deps": [
+      "docx",
+      "node",
+      "sqlite3"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "test_purity.py:36: node",
+      "test_purity.py:38: node",
+      "test_purity.py:41: node",
+      "test_purity.py:41: node"
+    ]
+  },
+  {
+    "id": "delivery-management-framework",
+    "layer": "L3",
+    "entry": "python3 L3-business/components/delivery-management-framework/dms_cli.py --help",
+    "dir": "L3-business/components/delivery-management-framework",
+    "binding": "path_cli",
+    "native_deps": [
+      "sqlite3"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "assignment_model.py:42: sqlite3",
+      "work_item_model.py:65: sqlite3",
+      "stakeholder_model.py:37: sqlite3",
+      "change_log_model.py:37: sqlite3"
+    ]
+  },
+  {
+    "id": "dms-framework",
+    "layer": "L3",
+    "entry": "python3 L3-business/components/dms-framework/dms.py --help",
+    "dir": "L3-business/components/dms-framework",
+    "binding": "path_cli",
+    "native_deps": [
+      "sqlite3"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "phase4_e2e_test.py:15:subprocess",
+      "phase4_e2e_test.py:36:subprocess",
+      "database.py:10: sqlite3",
+      "database.py:16: sqlite3"
+    ]
+  },
+  {
+    "id": "finance-engine",
+    "layer": "L3",
+    "entry": "python3 -c \"from finance_engine import *; print('OK')\"",
+    "dir": "L3-business/components/finance-engine",
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "health-engine",
+    "layer": "L3",
+    "entry": "python3 -c \"from health_engine import *; print('OK')\"",
+    "dir": "L3-business/components/health-engine",
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "health-management",
+    "layer": "L3",
+    "entry": "python3 -c \"from health_management import *; print('OK')\"",
+    "dir": "L3-business/components/health-management",
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "office-business",
+    "layer": "L3",
+    "entry": "cat L3-business/components/office-business/templates/index.json | python3 -m json.tool",
+    "dir": "L3-business/components/office-business",
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "bangcle-contract",
+    "layer": "L4",
+    "entry": "python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py --help",
+    "dir": "L4-proprietary/components/bangcle-contract",
+    "binding": "path_cli",
+    "native_deps": [
+      "docx",
+      "node",
+      "openpyxl",
+      "sqlite3",
+      "wecom"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "db.py:17: sqlite3",
+      "db.py:79: sqlite3",
+      "db.py:82: sqlite3",
+      "db.py:83: sqlite3"
+    ]
+  },
+  {
+    "id": "bangcle-ppt",
+    "layer": "L4",
+    "entry": "node L4-proprietary/components/bangcle-ppt/pptx-automizer/build_final.cjs",
+    "dir": "L4-proprietary/components/bangcle-ppt",
+    "binding": "path_cli",
+    "native_deps": [
+      "node"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "test_cli.py:277:subprocess",
+      "test_cli.py:280:subprocess",
+      "test_cli.py:292:subprocess",
+      "test_cli.py:295:subprocess"
+    ]
+  },
+  {
+    "id": "bdms",
+    "layer": "L4",
+    "entry": "python3 -m uvicorn bdms.web.main:app --host 127.0.0.1 --port 8000",
+    "dir": "L4-proprietary/components/bdms",
+    "binding": "path_cli",
+    "native_deps": [
+      "curl",
+      "git",
+      "node",
+      "npm",
+      "openpyxl",
+      "pandas",
+      "sqlite3",
+      "wecom"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "verify_revenue_source.py:15: sqlite3",
+      "verify_revenue_source.py:85: sqlite3",
+      "test_summary_period_isolation.py:8: sqlite3",
+      "test_summary_period_isolation.py:23: sqlite3"
+    ]
+  },
+  {
+    "id": "bdms-cockpit",
+    "layer": "L4",
+    "entry": "PYTHONPATH=src python3 -m uvicorn bdms.modules.cockpit.web.app:app --host 127.0.0.1 --port 8391",
+    "dir": null,
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "cissp-trainer",
+    "layer": "L4",
+    "entry": "PYTHONPATH=src python3 -m cissp_trainer.cli init --sample",
+    "dir": "L4-proprietary/components/cissp-trainer",
+    "binding": "path_cli",
+    "native_deps": [
+      "node"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "test_cli_v2.py:7:subprocess",
+      "test_cli_v2.py:22:subprocess",
+      "knowledge_graph.py:448: node",
+      "knowledge_graph.py:450: node"
+    ]
+  },
+  {
+    "id": "customer-delivery-intelligence",
+    "layer": "L4",
+    "entry": "python3 -m runner.main decide",
+    "dir": "L4-proprietary/components/customer-delivery-intelligence",
+    "binding": "path_cli",
+    "native_deps": [
+      "docx",
+      "node",
+      "pandas",
+      "sqlite3"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "models.py:103: node",
+      "models.py:310: node",
+      "engine.py:52: node",
+      "state.py:3: sqlite3"
+    ]
+  },
+  {
+    "id": "delivery-center",
+    "layer": "L4",
+    "entry": "python3 -c \"from delivery_center.v1.collectors import oa_collector, ones_collector\"",
+    "dir": "L4-proprietary/components/delivery-center",
+    "binding": "path_cli",
+    "native_deps": [
+      "git",
+      "llama-cpp",
+      "node",
+      "openpyxl",
+      "pandas",
+      "sqlite3",
+      "wecom"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "test_v2_web_api.py:10: sqlite3",
+      "test_v2_migration.py:8: sqlite3",
+      "test_v2_migration.py:49: sqlite3",
+      "db.py:7: sqlite3"
+    ]
+  },
+  {
+    "id": "fin-l4",
+    "layer": "L4",
+    "entry": "python3 -m fin_l4.cli --help",
+    "dir": "L4-proprietary/components/fin-l4",
+    "binding": "path_cli",
+    "native_deps": [
+      "curl",
+      "docx",
+      "node",
+      "npm",
+      "openpyxl",
+      "sqlite3"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "test_dashboard_api.py:42: sqlite3",
+      "test_dashboard_api.py:43: sqlite3",
+      "test_dashboard_api.py:44: sqlite3",
+      "deploy.sh:123: curl"
+    ]
+  },
+  {
+    "id": "office-contract",
+    "layer": "L4",
+    "entry": "python3 -m cli.contractctl init",
+    "dir": "L4-proprietary/components/office-contract",
+    "binding": "path_cli",
+    "native_deps": [
+      "docx",
+      "sqlite3"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "contract_service.py:9: sqlite3",
+      "contract_service.py:27: sqlite3",
+      "contract_service.py:28: sqlite3"
+    ]
+  },
+  {
+    "id": "product-kb",
+    "layer": "L4",
+    "entry": "python3 -m product_kb.cli query <关键词>",
+    "dir": "L4-proprietary/components/product-kb",
+    "binding": "runtime_api",
+    "native_deps": [
+      "curl",
+      "docx",
+      "llama-cpp",
+      "node",
+      "openpyxl",
+      "soffice",
+      "sqlite3"
+    ],
+    "evidence_api": [
+      "cli.py:372:from openclaw.memory_search",
+      "cli.py:210:from openclaw.memory_search"
+    ],
+    "evidence_cli": [
+      "db.py:4: sqlite3",
+      "db.py:16: sqlite3",
+      "db.py:17: sqlite3",
+      "db.py:265: sqlite3"
+    ]
+  },
+  {
+    "id": "revenue-recognition",
+    "layer": "L4",
+    "entry": "python3 -m revenue_recognition.v1.main",
+    "dir": "L4-proprietary/components/revenue-recognition",
+    "binding": "path_cli",
+    "native_deps": [
+      "openpyxl",
+      "sqlite3"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "db.py:3: sqlite3",
+      "db.py:10: sqlite3",
+      "db.py:14: sqlite3",
+      "db.py:15: sqlite3"
+    ]
+  },
+  {
+    "id": "oa-session",
+    "layer": "L4",
+    "entry": "python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py oa-login",
+    "dir": "L4-proprietary/components/bangcle-contract",
+    "binding": "path_cli",
+    "native_deps": [
+      "docx",
+      "node",
+      "openpyxl",
+      "sqlite3",
+      "wecom"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "db.py:17: sqlite3",
+      "db.py:79: sqlite3",
+      "db.py:82: sqlite3",
+      "db.py:83: sqlite3"
+    ]
+  },
+  {
+    "id": "oa-contract-fetch",
+    "layer": "L4",
+    "entry": "python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py oa-fetch --oa-billid <id>",
+    "dir": "L4-proprietary/components/bangcle-contract",
+    "binding": "path_cli",
+    "native_deps": [
+      "docx",
+      "node",
+      "openpyxl",
+      "sqlite3",
+      "wecom"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "db.py:17: sqlite3",
+      "db.py:79: sqlite3",
+      "db.py:82: sqlite3",
+      "db.py:83: sqlite3"
+    ]
+  },
+  {
+    "id": "oa-attach-ui-download",
+    "layer": "L4",
+    "entry": "python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py oa-dl-attach <requestid> <out_dir> [--name-contains <子串>] [--expect-contract-no <合同号>] [--list]",
+    "dir": "L4-proprietary/components/bangcle-contract",
+    "binding": "path_cli",
+    "native_deps": [
+      "docx",
+      "node",
+      "openpyxl",
+      "sqlite3",
+      "wecom"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "db.py:17: sqlite3",
+      "db.py:79: sqlite3",
+      "db.py:82: sqlite3",
+      "db.py:83: sqlite3"
+    ]
+  },
+  {
+    "id": "jira-rest-readonly",
+    "layer": "L4",
+    "entry": "python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py jira-search --ping",
+    "dir": "L4-proprietary/components/bangcle-contract",
+    "binding": "path_cli",
+    "native_deps": [
+      "docx",
+      "node",
+      "openpyxl",
+      "sqlite3",
+      "wecom"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "db.py:17: sqlite3",
+      "db.py:79: sqlite3",
+      "db.py:82: sqlite3",
+      "db.py:83: sqlite3"
+    ]
+  },
+  {
+    "id": "oa-ledger-export",
+    "layer": "L4",
+    "entry": "delivery_center.v1.collectors.oa_collector::collect_contract_ledger_chrome(month)",
+    "dir": null,
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "oa-contract-items-export",
+    "layer": "L4",
+    "entry": "delivery_center.v1.collectors.oa_collector::collect_contract_items_export(month)",
+    "dir": null,
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "oa-workflow-ones",
+    "layer": "L4",
+    "entry": "python3 L4-proprietary/skills/ones-browser-export/scripts/oa_workflow_ones.py --code <OA编码>",
+    "dir": "L4-proprietary/skills/ones-browser-export",
+    "binding": "path_cli",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": [
+      "oa_workflow_ones.py:21:subprocess",
+      "oa_workflow_ones.py:130:subprocess"
+    ]
+  },
+  {
+    "id": "oa-todo-dist",
+    "layer": "L4",
+    "entry": "python3 L4-proprietary/skills/ones-browser-export/scripts/oa_todo_dist.py --save",
+    "dir": "L4-proprietary/skills/ones-browser-export",
+    "binding": "path_cli",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": [
+      "oa_workflow_ones.py:21:subprocess",
+      "oa_workflow_ones.py:130:subprocess"
+    ]
+  },
+  {
+    "id": "oa-project-mgmt",
+    "layer": "L4",
+    "entry": "python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py oa-project-mgmt --requestid <rid> --workflow wf_916|wf_815|wf_820",
+    "dir": "L4-proprietary/components/bangcle-contract",
+    "binding": "path_cli",
+    "native_deps": [
+      "docx",
+      "node",
+      "openpyxl",
+      "sqlite3",
+      "wecom"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "db.py:17: sqlite3",
+      "db.py:79: sqlite3",
+      "db.py:82: sqlite3",
+      "db.py:83: sqlite3"
+    ]
+  },
+  {
+    "id": "ones-export",
+    "layer": "L4",
+    "entry": "delivery_center.v1.collectors.ones_collector::collect(filter_name)",
+    "dir": null,
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "ones-auth",
+    "layer": "L4",
+    "entry": "delivery_center.v1.collectors.iam_auth::get_cookie/set_cookie/is_cookie_valid",
+    "dir": null,
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "browser-isolated-chrome",
+    "layer": "L2",
+    "entry": "~/.openclaw/data/chrome-profiles/oa-live + CDP http://127.0.0.1:9333",
+    "dir": null,
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "github-credential",
+    "layer": "L2",
+    "entry": "python3 L2-infra/components/credentials/github_credential_sync.py",
+    "dir": "L2-infra/components/credentials",
+    "binding": "path_cli",
+    "native_deps": [
+      "git",
+      "node"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "scan_secrets.sh:69: git",
+      "credentials.sh:69: openclaw",
+      "credentials.sh:153: openclaw",
+      "cred_scan.py:80: node"
+    ]
+  },
+  {
+    "id": "skill-dag-orchestrator",
+    "layer": "L2",
+    "entry": "L2-infra/skills/dag-orchestrator/SKILL.md",
+    "dir": "L2-infra/skills/dag-orchestrator",
+    "binding": "path_cli",
+    "native_deps": [
+      "node"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "runner.py:12:subprocess",
+      "runner.py:87:subprocess",
+      "dispatch.py:20:subprocess",
+      "dispatch.py:41:shutil.which"
+    ]
+  },
+  {
+    "id": "skill-git-index-misalignment-diagnosis",
+    "layer": "L2",
+    "entry": "L2-infra/skills/git-index-misalignment-diagnosis/SKILL.md",
+    "dir": "L2-infra/skills/git-index-misalignment-diagnosis",
+    "binding": "path_cli",
+    "native_deps": [
+      "git"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "test_git_index_diagnose.py:7:subprocess",
+      "test_git_index_diagnose.py:29:subprocess",
+      "git_index_diagnose.py:35:subprocess",
+      "git_index_diagnose.py:60:subprocess"
+    ]
+  },
+  {
+    "id": "skill-meeting-minutes",
+    "layer": "L2",
+    "entry": "L2-infra/skills/meeting-minutes/SKILL.md",
+    "dir": "L2-infra/skills/meeting-minutes",
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "skill-model-scheduling",
+    "layer": "L2",
+    "entry": "L2-infra/skills/model-scheduling/SKILL.md",
+    "dir": "L2-infra/skills/model-scheduling",
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "skill-ocr-digitalization",
+    "layer": "L2",
+    "entry": "L2-infra/skills/ocr-digitalization/SKILL.md",
+    "dir": "L2-infra/skills/ocr-digitalization",
+    "binding": "path_cli",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": [
+      "ocr_engine.py:784:subprocess",
+      "ocr_engine.py:818:subprocess",
+      "ocr_backends.py:26:subprocess"
+    ]
+  },
+  {
+    "id": "skill-ontology-identity-gate",
+    "layer": "L2",
+    "entry": "L2-infra/skills/ontology-identity-gate/SKILL.md",
+    "dir": "L2-infra/skills/ontology-identity-gate",
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "skill-pdf-toolkit",
+    "layer": "L2",
+    "entry": "python3 L2-infra/skills/pdf-toolkit/scripts/pdf_ops.py merge a.pdf b.pdf -o out.pdf",
+    "dir": "L2-infra/skills/pdf-toolkit",
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "skill-role-library",
+    "layer": "L2",
+    "entry": "L2-infra/skills/role-library/SKILL.md",
+    "dir": "L2-infra/skills/role-library",
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "skill-system-governor",
+    "layer": "L2",
+    "entry": "L2-infra/skills/system-governor/SKILL.md",
+    "dir": "L2-infra/skills/system-governor",
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "skill-system-health-check",
+    "layer": "L2",
+    "entry": "python3 L2-infra/skills/system-health-check/scripts/health_check.py",
+    "dir": "L2-infra/skills/system-health-check",
+    "binding": "path_cli",
+    "native_deps": [
+      "curl",
+      "git",
+      "llama-cpp",
+      "wecom"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "service_health_check.py:32:subprocess",
+      "service_health_check.py:57:subprocess",
+      "service_health_check.py:63:subprocess",
+      "health_check.py:13:subprocess"
+    ]
+  },
+  {
+    "id": "skill-web-ui-design",
+    "layer": "L2",
+    "entry": "L2-infra/skills/web-ui-design/SKILL.md",
+    "dir": "L2-infra/skills/web-ui-design",
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "skill-bangcle-customer-profile",
+    "layer": "L3",
+    "entry": "L3-business/skills/bangcle-customer-profile/SKILL.md",
+    "dir": "L3-business/skills/bangcle-customer-profile",
+    "binding": "path_cli",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": [
+      "test_customer_profile_template_contract.py:12:subprocess",
+      "test_customer_profile_template_contract.py:43:subprocess"
+    ]
+  },
+  {
+    "id": "skill-bangcle-obligation-summary",
+    "layer": "L3",
+    "entry": "L3-business/skills/bangcle-obligation-summary/SKILL.md",
+    "dir": "L3-business/skills/bangcle-obligation-summary",
+    "binding": "path_cli",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": [
+      "test_obligation_template_contract.py:12:subprocess",
+      "test_obligation_template_contract.py:43:subprocess"
+    ]
+  },
+  {
+    "id": "skill-bangcle-project-report",
+    "layer": "L3",
+    "entry": "L3-business/skills/bangcle-project-report/SKILL.md",
+    "dir": "L3-business/skills/bangcle-project-report",
+    "binding": "path_cli",
+    "native_deps": [
+      "docx"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "test_render_fail_closed.py:10:subprocess",
+      "test_render_fail_closed.py:33:subprocess",
+      "test_render_fail_closed.py:34:subprocess",
+      "fetch_project_tasks.py:31:subprocess"
+    ]
+  },
+  {
+    "id": "skill-bangcle-project-retrospective",
+    "layer": "L3",
+    "entry": "L3-business/skills/bangcle-project-retrospective/SKILL.md",
+    "dir": "L3-business/skills/bangcle-project-retrospective",
+    "binding": "path_cli",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": [
+      "test_report_skeleton_contract.py:15:subprocess",
+      "test_report_skeleton_contract.py:79:subprocess"
+    ]
+  },
+  {
+    "id": "skill-customer-rectification-report",
+    "layer": "L3",
+    "entry": "L3-business/skills/customer-rectification-report/SKILL.md",
+    "dir": "L3-business/skills/customer-rectification-report",
+    "binding": "path_cli",
+    "native_deps": [
+      "docx"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "test_validate_report.py:6:subprocess",
+      "test_validate_report.py:19:subprocess",
+      "test_validate_report.py:23:subprocess"
+    ]
+  },
+  {
+    "id": "skill-bangcle-project-summary",
+    "layer": "L3",
+    "entry": "L3-business/skills/bangcle-project-summary/SKILL.md",
+    "dir": "L3-business/skills/bangcle-project-summary",
+    "binding": "path_cli",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": [
+      "test_ledger_template_contract.py:5:subprocess",
+      "test_ledger_template_contract.py:41:subprocess",
+      "test_ledger_template_contract.py:49:subprocess",
+      "test_summary_format_contract.py:9:subprocess"
+    ]
+  },
+  {
+    "id": "skill-contract-approval",
+    "layer": "L3",
+    "entry": "L3-business/skills/contract-approval/SKILL.md",
+    "dir": "L3-business/skills/contract-approval",
+    "binding": "path_cli",
+    "native_deps": [
+      "docx",
+      "node",
+      "openpyxl",
+      "sqlite3"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "test_l3_contract.py:85:subprocess",
+      "test_l3_contract.py:98:subprocess",
+      "test_l3_contract.py:379:subprocess",
+      "test_l3_contract.py:392:subprocess"
+    ]
+  },
+  {
+    "id": "skill-bangcle-ppt",
+    "layer": "L4",
+    "entry": "L4-proprietary/skills/bangcle-ppt/SKILL.md",
+    "dir": "L4-proprietary/skills/bangcle-ppt",
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "skill-bangcle-project-manager-expert",
+    "layer": "L4",
+    "entry": "L4-proprietary/skills/bangcle-project-manager-expert/SKILL.md",
+    "dir": "L4-proprietary/skills/bangcle-project-manager-expert",
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "skill-bdms-revenue-forecast",
+    "layer": "L4",
+    "entry": "L4-proprietary/skills/bdms-revenue-forecast/SKILL.md",
+    "dir": "L4-proprietary/skills/bdms-revenue-forecast",
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "skill-bdms-web-ui-design",
+    "layer": "L4",
+    "entry": "L4-proprietary/skills/bdms-web-ui-design/SKILL.md",
+    "dir": "L4-proprietary/skills/bdms-web-ui-design",
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "skill-contract-manager-expert",
+    "layer": "L4",
+    "entry": "L4-proprietary/skills/contract-manager-expert/SKILL.md",
+    "dir": "L4-proprietary/skills/contract-manager-expert",
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "skill-customer-delivery-intelligence",
+    "layer": "L4",
+    "entry": "L4-proprietary/skills/customer-delivery-intelligence/SKILL.md",
+    "dir": "L4-proprietary/skills/customer-delivery-intelligence",
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "skill-fin-l4",
+    "layer": "L4",
+    "entry": "L4-proprietary/skills/fin-l4/SKILL.md",
+    "dir": "L4-proprietary/skills/fin-l4",
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "skill-ones-browser-export",
+    "layer": "L4",
+    "entry": "L4-proprietary/skills/ones-browser-export/SKILL.md",
+    "dir": "L4-proprietary/skills/ones-browser-export",
+    "binding": "path_cli",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": [
+      "oa_workflow_ones.py:21:subprocess",
+      "oa_workflow_ones.py:130:subprocess"
+    ]
+  },
+  {
+    "id": "skill-wecomcli-contact",
+    "layer": "L4",
+    "entry": "python3 L4-proprietary/skills/wecomcli-contact/scripts/wecom_contact.py --name <姓名>",
+    "dir": "L4-proprietary/skills/wecomcli-contact",
+    "binding": "none",
+    "native_deps": [
+      "wecom"
+    ],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "skill-product-kb",
+    "layer": "L4",
+    "entry": "L4-proprietary/skills/product-kb/SKILL.md",
+    "dir": "L4-proprietary/skills/product-kb",
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "skill-product-manager-expert",
+    "layer": "L4",
+    "entry": "L4-proprietary/skills/product-manager-expert/SKILL.md",
+    "dir": "L4-proprietary/skills/product-manager-expert",
+    "binding": "path_cli",
+    "native_deps": [
+      "docx",
+      "llama-cpp",
+      "node",
+      "sqlite3"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "audit_kb.py:15: sqlite3",
+      "audit_kb.py:26: sqlite3",
+      "audit_kb.py:27: sqlite3",
+      "rebuild_embeddings.py:15: sqlite3"
+    ]
+  },
+  {
+    "id": "skill-system-asset-inventory",
+    "layer": "L2",
+    "entry": "L2-infra/skills/system-asset-inventory/SKILL.md",
+    "dir": "L2-infra/skills/system-asset-inventory",
+    "binding": "path_cli",
+    "native_deps": [
+      "git",
+      "llama-cpp",
+      "node",
+      "npm",
+      "sqlite3",
+      "wecom"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "deploy_readiness.py:25:subprocess",
+      "deploy_readiness.py:38:subprocess",
+      "deploy_readiness.py:249: git",
+      "system_inventory.py:38:subprocess"
+    ]
+  },
+  {
+    "id": "build-rules-ai-capability",
+    "layer": "L2",
+    "entry": "docs/architecture/BUILD-RULES-asset-construction-v2.0.md",
+    "dir": "docs/architecture",
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "run-rules-agent-operation",
+    "layer": "L2",
+    "entry": "docs/architecture/RUN-RULES-agent-operation-v2.1.md",
+    "dir": "docs/architecture",
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "incident-redlines-index",
+    "layer": "L2",
+    "entry": "docs/architecture/INCIDENT-REDLINES-index-v1.0.md",
+    "dir": "docs/architecture",
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "isolation-test-safety",
+    "layer": "L2",
+    "entry": "L2-infra/components/config/isolation_test_safety_check.py",
+    "dir": "L2-infra/components/config",
+    "binding": "path_cli",
+    "native_deps": [
+      "curl",
+      "git",
+      "node",
+      "npm",
+      "sqlite3",
+      "tavily",
+      "wecom"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "change_management_check.py:20:subprocess",
+      "change_management_check.py:40:subprocess",
+      "change_management_check.py:41:subprocess",
+      "change_management_check.py:115:subprocess"
+    ]
+  },
+  {
+    "id": "rules-map-system-norms",
+    "layer": "L2",
+    "entry": "docs/architecture/RULES-MAP-system-norms-v1.0.md",
+    "dir": "docs/architecture",
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "research-ontology-enterprise-semantics",
+    "layer": "L2",
+    "entry": "docs/research/RESEARCH-ontology-enterprise-semantics-v1.0.md",
+    "dir": "docs/research",
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "research-fde-spec-driven",
+    "layer": "L2",
+    "entry": "docs/research/RESEARCH-fde-spec-driven-construction-v1.0.md",
+    "dir": "docs/research",
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "research-harness-reliable-execution",
+    "layer": "L2",
+    "entry": "docs/research/RESEARCH-harness-reliable-execution-v1.0.md",
+    "dir": "docs/research",
+    "binding": "none",
+    "native_deps": [],
+    "evidence_api": [],
+    "evidence_cli": []
+  },
+  {
+    "id": "project-delivery-ledger",
+    "layer": "L3",
+    "entry": "python3 -m pytest L3-business/skills/project-delivery-ledger/tests -q",
+    "dir": "L3-business/skills/project-delivery-ledger",
+    "binding": "path_cli",
+    "native_deps": [
+      "node",
+      "pandas"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "test_import_linter.py:14: node",
+      "test_import_linter.py:16: node",
+      "test_import_linter.py:33: node",
+      "test_import_linter.py:35: node"
+    ]
+  },
+  {
+    "id": "customer-project-register",
+    "layer": "L4",
+    "entry": "python3 L4-proprietary/components/customer-project-register/cpr/health.py",
+    "dir": "L4-proprietary/components/customer-project-register",
+    "binding": "path_cli",
+    "native_deps": [
+      "git",
+      "openpyxl",
+      "pandas",
+      "sqlite3"
+    ],
+    "evidence_api": [],
+    "evidence_cli": [
+      "state.py:9: sqlite3",
+      "state.py:30: sqlite3",
+      "state.py:31: sqlite3",
+      "test_engine_slice6.py:255: sqlite3"
+    ]
+  }
+]

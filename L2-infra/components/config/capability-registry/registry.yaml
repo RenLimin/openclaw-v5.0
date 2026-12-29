@@ -113,6 +113,8 @@ capabilities:
     schedule_label: ai.openclaw.personal-kb
     interfaces: [ai, knowledge, kb, import, instance, ontology, objectify, linkify,
                  reconcile, action, proposal, identity, feedback, report]
+    runtime_binding: path_cli
+    native_deps: [docx, git, llama-cpp, node, openpyxl, pandas, sqlite3, wecom]
     entry:
       - "python3 L2-infra/components/ai-knowledge-base/cli/main.py"
     notes: >-
@@ -137,6 +139,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [backup, sqlite, full, daily, restore]
+    runtime_binding: path_cli
+    native_deps: []
     entry:
       - "bash L2-infra/components/backup/backup.sh --daily"
       - "bash L2-infra/components/backup/backup.sh --full"
@@ -151,6 +155,8 @@ capabilities:
     domain: browser
     authority: overlap
     interfaces: [browser, chrome, cdp, automation, batch, session]
+    runtime_binding: path_cli
+    native_deps: []
     entry:
       - "python3 L2-infra/components/browser-automation/scripts/ensure_chrome.py ensure"
       - "python3 L2-infra/components/browser-automation/scripts/ensure_chrome.py status"
@@ -174,6 +180,8 @@ capabilities:
     authority: authoritative
     version: v1.1.1
     interfaces: [config, snapshot, audit, hooks, install, version, changelog, shared-lock]
+    runtime_binding: path_cli
+    native_deps: [curl, git, node, npm, sqlite3, tavily, wecom]
     entry:
       - "bash L2-infra/components/config/config.sh apply"
       - "bash L2-infra/components/config/config.sh audit"
@@ -195,6 +203,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [context, guardian, plugin, guard]
+    runtime_binding: plugin
+    native_deps: [node]
     entry:
       - "node --test L2-infra/components/context-guardian/tests/test_core.js"
     notes: "OpenClaw 插件形态；17 用例"
@@ -207,6 +217,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [feedback, guard, plugin, run-rules, signature, l0, reply]
+    runtime_binding: plugin
+    native_deps: []
     entry:
       - "node --test L2-infra/plugins/feedback-guard/tests/"
     notes: "reply_payload_sending 钩子校验最终回复：L0 体量/签名完整性/结论先行/失败 5 要素；mode=notify 默认（追加提醒）可切 block（取消发送）；违规 JSONL 落盘；23 用例"
@@ -221,6 +233,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [context, window, probe, subagent, guard, compaction]
+    runtime_binding: path_cli
+    native_deps: []
     entry:
       - "python3 L2-infra/components/context-management/probe_context_window.py"
       - "python3 L2-infra/components/context-management/subagent_ctx_guard.py"
@@ -235,6 +249,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [credential, secret, scan, audit, github, token]
+    runtime_binding: path_cli
+    native_deps: [git, node]
     entry:
       - "bash L2-infra/components/credentials/credentials.sh audit"
       - "bash L2-infra/components/credentials/credentials.sh github-sync"
@@ -253,6 +269,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [quality, feedback, review, record]
+    runtime_binding: path_cli
+    native_deps: []
     entry:
       - "python3 L2-infra/components/delivery-quality/record.py --domain <d> --dimension <d> --severity <s>"
       - "python3 L2-infra/components/delivery-quality/review.py"
@@ -266,6 +284,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [gateway, safety, restart, guard]
+    runtime_binding: path_cli
+    native_deps: [git]
     entry:
       - "bash L2-infra/components/gateway-safety/scripts/safe_restart.sh"
       - "python3 L2-infra/components/gateway-safety/scripts/pre_restart_guard.py"
@@ -281,6 +301,8 @@ capabilities:
     domain: knowledge
     authority: overlap
     interfaces: [kb, knowledge, search, index, rebuild]
+    runtime_binding: path_cli
+    native_deps: [llama-cpp, node]
     entry:
       - "python3 L2-infra/components/knowledge-base/kb_index.py --query <关键词>"
       - "python3 -m knowledge_base.cli search <kw> --mode hybrid -n 10"
@@ -294,6 +316,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [logs, collect, observability]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "L2-infra/components/logs/ (骨架；日志收集走 observability)"
     notes: "骨架阶段，无独立命令"
@@ -308,6 +332,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [maintenance, memory, repo, health]
+    runtime_binding: path_cli
+    native_deps: []
     entry:
       - "bash L2-infra/scripts/maintenance/memory_maintenance.sh"
       - "bash L2-infra/scripts/maintenance/repo_health.sh"
@@ -323,6 +349,8 @@ capabilities:
     domain: knowledge
     authority: overlap
     interfaces: [memory, embedding, search, status]
+    runtime_binding: path_cli
+    native_deps: []
     entry:
       - "openclaw memory search <关键词>"
       - "openclaw memory status"
@@ -338,6 +366,8 @@ capabilities:
     authority: own
     scheduling: on_demand
     interfaces: [embedding, health]
+    runtime_binding: runtime_api
+    native_deps: [curl, docx, llama-cpp, node, openpyxl, soffice, sqlite3]
     entry:
       - "L4-proprietary/components/product-kb/scripts/ensure_embedding.sh start"
       - "L4-proprietary/components/product-kb/scripts/ensure_embedding.sh stop"
@@ -359,6 +389,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [model, scheduling, quota, restore, routing, throttle, rate-limit]
+    runtime_binding: runtime_api
+    native_deps: [curl, git, llama-cpp, node, wecom]
     entry:
       - "python3 L2-infra/components/model-scheduling/scripts/check_quota_and_restore.py --detail"
       - "bash L2-infra/components/model-scheduling/setup.sh"
@@ -376,6 +408,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [observability, watchdog, gateway, monitor, channel, network, probe]
+    runtime_binding: path_cli
+    native_deps: [curl, node, wecom]
     entry:
       - "bash L2-infra/components/observability/gateway_watchdog.sh"
       - "python3 L2-infra/components/observability/scripts/net_probe.py"
@@ -389,6 +423,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [ocr, digitize, scan, contract, signature]
+    runtime_binding: path_cli
+    native_deps: []
     entry:
       - "python3 L2-infra/components/ocr-digitalization/scripts/ocr_main.py --help"
       - "python3 L2-infra/components/ocr-digitalization/scripts/ocr_engine/cli.py --help"
@@ -401,6 +437,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [office, excel, ppt, word, generate]
+    runtime_binding: path_cli
+    native_deps: [docx, openpyxl, pandas, soffice]
     entry:
       - "python3 -c \"from office_engine import OfficeDocument; print('OK')\"  # 库接口，工作目录需含 L2-infra/components/office-generation/src"
       - "python3 -c \"from office_engine import OfficeConverter; print('OK')\"  # 格式转换（LibreOffice headless）"
@@ -414,6 +452,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [persistence, sqlite, migration, schema]
+    runtime_binding: path_cli
+    native_deps: [sqlite3]
     entry:
       - "python3 -c \"import L2-infra.components.persistence.migration as m; print('OK')\"  # 或 python3 L2-infra/components/persistence/migration.py"
       - "L2-infra/components/persistence/schemas/v001_init.py"
@@ -427,6 +467,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [sandbox, exec, health, isolate]
+    runtime_binding: runtime_api
+    native_deps: [curl]
     entry:
       - "python3 L2-infra/components/sandbox/scripts/cli.py --help"
       - "python3 L2-infra/components/sandbox/scripts/sandbox.py --help"
@@ -441,6 +483,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [scheduler, guard, launchd, audit]
+    runtime_binding: path_cli
+    native_deps: [node]
     entry:
       - "python3 L2-infra/components/scheduler-guard/audit.py"
     notes: "审计 agent-observer / auto-recovery LaunchAgent"
@@ -453,6 +497,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [session, boundary, guard, plugin]
+    runtime_binding: plugin
+    native_deps: [node, wecom]
     entry:
       - "node --test L2-infra/components/session-boundary-guard/tests/"
     notes: "OpenClaw 插件形态"
@@ -465,6 +511,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [session, isolation, task, state, event]
+    runtime_binding: runtime_api
+    native_deps: []
     entry:
       - "python3 L2-infra/components/session-isolation/scripts/cli.py --health"
       - "python3 L2-infra/components/session-isolation/scripts/cli.py task-init --id <id>"
@@ -480,6 +528,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [session, recovery, task, tracker, retry]
+    runtime_binding: path_cli
+    native_deps: [sqlite3, wecom]
     entry:
       - "python3 L2-infra/components/session-recovery/scripts/task_tracker.py current --json"
       - "python3 L2-infra/components/session-recovery/scripts/check_and_retry.py"
@@ -493,6 +543,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [governor, audit, policy, P6]
+    runtime_binding: path_cli
+    native_deps: [git, sqlite3]
     entry:
       - "python3 L2-infra/components/system-governor/scripts/governor.py audit"
       - "python3 L2-infra/components/system-governor/scripts/governor.py audit --apply"
@@ -506,6 +558,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [tool, policy, audit, health]
+    runtime_binding: path_cli
+    native_deps: [curl, git, llama-cpp, node, sqlite3]
     entry:
       - "bash L2-infra/components/tool-policy/tool_policy_audit.sh"
       - "bash L2-infra/components/tool-policy/tool_policy_audit.sh --health"
@@ -518,6 +572,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [web, fastapi, uvicorn, common]
+    runtime_binding: none
+    native_deps: [git]
     entry:
       - "python3 -m uvicorn bdms.web.main:app --host 127.0.0.1 --port 8000"
     release_gate_exempt: "纯 Web 组件库/基座（macros+static/js+css），无自有生产 app/路由（examples/templates 为文档演示，examples/demo_app.py 仅示例）；契约由使用方（bdms 等 5 组件）承担，不重复登记。"
@@ -530,6 +586,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [temp, cleanup, workspace, trash]
+    runtime_binding: path_cli
+    native_deps: [git]
     entry:
       - "python3 L2-infra/components/workspace-temp-cleanup/scripts/tempcleanctl.py dry-run"
       - "python3 L2-infra/components/workspace-temp-cleanup/scripts/tempcleanctl.py clean --yes"
@@ -543,6 +601,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [wecom, ax, accessibility, collector, macos, message, 会话, 群消息]
+    runtime_binding: path_cli
+    native_deps: [wecom]
     entry:
       - "python3 L2-infra/components/wecom-ax-collector/scripts/wecom_collector.py --config L2-infra/components/wecom-ax-collector/config.example.json --check"
       - "python3 L2-infra/components/wecom-ax-collector/scripts/wecom_collector.py --config L2-infra/components/wecom-ax-collector/config.example.json --list"
@@ -561,6 +621,8 @@ capabilities:
     name: 记忆晋升门禁（dreaming 死锁旁路 / 召回信号累积）
     layer: L2
     interfaces: [memory, dreaming, promotion, recall, gate]
+    runtime_binding: path_cli
+    native_deps: []
     entry:
       - "python3 L2-infra/components/memory-promotion-gate/scripts/promote.py --dry-run"
       - "python3 L2-infra/components/memory-promotion-gate/scripts/promote.py --apply"
@@ -580,6 +642,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [router, intent, capability, retrieval, inject, orchestrator, registry]
+    runtime_binding: path_cli
+    native_deps: [wecom]
     entry:
       - "python3 L2-infra/components/capability-router/scripts/router.py"
       - "python3 L2-infra/components/capability-router/scripts/index_builder.py"
@@ -598,6 +662,8 @@ capabilities:
     domain: contract
     authority: overlap
     interfaces: [contract, approval, workflow, risk]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "python3 -c \"from contract_approval import *; print('OK')\""
     notes: "L3 纯逻辑；L4 持久化编排见 office-contract"
@@ -611,6 +677,8 @@ capabilities:
     domain: contract
     authority: authoritative
     interfaces: [contract, parser, auditor, risk, ontology]
+    runtime_binding: path_cli
+    native_deps: [docx, node, sqlite3]
     entry:
       - "python3 L3-business/components/contract-management/contract_management/contract_auditor.py"
       - "python3 L3-business/components/contract-management/contract_management/risk_scanner.py"
@@ -625,6 +693,8 @@ capabilities:
     domain: project
     authority: authoritative
     interfaces: [dms, delivery, management, cli, project]
+    runtime_binding: path_cli
+    native_deps: [sqlite3]
     entry:
       - "python3 L3-business/components/delivery-management-framework/dms_cli.py --help"
     supersedes: []
@@ -636,6 +706,8 @@ capabilities:
     layer: L3
     authority: authoritative
     interfaces: [dms, member, project, webui]
+    runtime_binding: path_cli
+    native_deps: [sqlite3]
     entry:
       - "python3 L3-business/components/dms-framework/dms.py --help"
       - "python3 L3-business/components/dms-framework/dms.py webui start"
@@ -650,6 +722,8 @@ capabilities:
     domain: finance
     authority: authoritative
     interfaces: [finance, accounting, loan, insurance, engine]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "python3 -c \"from finance_engine import *; print('OK')\""
     notes: "AccountingEngine/LoanEngine/InsuranceEngine"
@@ -665,6 +739,8 @@ capabilities:
     domain: health
     authority: overlap
     interfaces: [health, score, vitals, engine]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "python3 -c \"from health_engine import *; print('OK')\""
     notes: "ScoreEngine/VitalsEngine（部分待设计）"
@@ -678,6 +754,8 @@ capabilities:
     domain: health
     authority: authoritative
     interfaces: [health, profile, checkup, repository]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "python3 -c \"from health_management import *; print('OK')\""
     notes: "BaseRepository/HealthProfile/Checkup"
@@ -690,6 +768,8 @@ capabilities:
     layer: L3
     authority: authoritative
     interfaces: [office, business, template, role, knowledge]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "cat L3-business/components/office-business/templates/index.json | python3 -m json.tool"
     notes: "src/ 业务逻辑 + templates/ 模板 + roles/ 角色 + knowledge/ 知识；入口按场景走对应 skill"
@@ -705,6 +785,8 @@ capabilities:
     domain: contract
     authority: overlap
     interfaces: [contract, review, oa, ontology, cli, workflow]
+    runtime_binding: path_cli
+    native_deps: [docx, node, openpyxl, sqlite3, wecom]
     entry:
       - "python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py --help"
       - "python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py oa-fetch --oa-billid <id>"
@@ -725,6 +807,8 @@ capabilities:
     layer: L4
     authority: authoritative
     interfaces: [ppt, template, vi, generate]
+    runtime_binding: path_cli
+    native_deps: [node]
     entry:
       - "node L4-proprietary/components/bangcle-ppt/pptx-automizer/build_final.cjs"
       - "L4-proprietary/skills/bangcle-ppt/SKILL.md"
@@ -740,6 +824,8 @@ capabilities:
     domain: finance
     authority: overlap
     interfaces: [bdms, delivery, web, db, report]
+    runtime_binding: path_cli
+    native_deps: [curl, git, node, npm, openpyxl, pandas, sqlite3, wecom]
     entry:
       - "python3 -m uvicorn bdms.web.main:app --host 127.0.0.1 --port 8000"
       - "python3 L4-proprietary/components/bdms/scripts/bdms_release_gate.py --fast   # 发布门禁(无浏览器)"
@@ -758,6 +844,8 @@ capabilities:
     domain: finance
     authority: overlap
     interfaces: [bdms, cockpit, dashboard, delivery, recognition, risk, kpi, web]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "PYTHONPATH=src python3 -m uvicorn bdms.modules.cockpit.web.app:app --host 127.0.0.1 --port 8391"
       - "L4-proprietary/components/bdms/src/bdms/modules/cockpit/ (state_engine/recognition/risk_engine/kpi_registry/importer/manual_input/web)"
@@ -772,6 +860,8 @@ capabilities:
     layer: L4
     authority: authoritative
     interfaces: [cissp, trainer, exam, study]
+    runtime_binding: path_cli
+    native_deps: [node]
     entry:
       - "PYTHONPATH=src python3 -m cissp_trainer.cli init --sample"
       - "PYTHONPATH=src python3 -m cissp_trainer.web.main"
@@ -785,6 +875,8 @@ capabilities:
     domain: project
     authority: overlap
     interfaces: [cdi, delivery, intelligence, workflow, customer]
+    runtime_binding: path_cli
+    native_deps: [docx, node, pandas, sqlite3]
     entry:
       - "python3 -m runner.main decide"
       - "python3 -m runner.main start --customer <name>"
@@ -799,6 +891,8 @@ capabilities:
     domain: project
     authority: overlap
     interfaces: [delivery, center, collector, report, oa, ones]
+    runtime_binding: path_cli
+    native_deps: [git, llama-cpp, node, openpyxl, pandas, sqlite3, wecom]
     entry:
       - "python3 -c \"from delivery_center.v1.collectors import oa_collector, ones_collector\""
       - "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/ (oa/ones/iam_auth/workhour/wecom)"
@@ -814,6 +908,8 @@ capabilities:
     domain: finance
     authority: overlap
     interfaces: [fin, finance, budget, loan, insurance, invest]
+    runtime_binding: path_cli
+    native_deps: [curl, docx, node, npm, openpyxl, sqlite3]
     entry:
       - "python3 -m fin_l4.cli --help"
       - "python3 -m fin_l4.cli account list"
@@ -830,6 +926,8 @@ capabilities:
     domain: contract
     authority: overlap
     interfaces: [contract, create, office, cli]
+    runtime_binding: path_cli
+    native_deps: [docx, sqlite3]
     entry:
       - "python3 -m cli.contractctl init"
       - "python3 -m cli.contractctl create"
@@ -849,6 +947,8 @@ capabilities:
     # 混合：查询/标的匹配=on_demand（CLI/skill 触发）；OA 增量同步=scheduled
     scheduling: scheduled
     schedule_label: ai.openclaw.oa-sync
+    runtime_binding: runtime_api
+    native_deps: [curl, docx, llama-cpp, node, openpyxl, soffice, sqlite3]
     entry:
       - "python3 -m product_kb.cli query <关键词>"
     notes: "查询=on_demand；OA 产品中心文档增量同步=scheduled（每天08:30 scripts/oa_sync_pipeline.sh，水位过滤）"
@@ -862,6 +962,8 @@ capabilities:
     domain: finance
     authority: overlap
     interfaces: [revenue, recognition, accounting]
+    runtime_binding: path_cli
+    native_deps: [openpyxl, sqlite3]
     entry:
       - "python3 -m revenue_recognition.v1.main"
     supersedes: []
@@ -875,6 +977,8 @@ capabilities:
     domain: oa
     authority: authoritative
     interfaces: [oa, session, login, iam, cookie]
+    runtime_binding: path_cli
+    native_deps: [docx, node, openpyxl, sqlite3, wecom]
     entry:
       - "python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py oa-login"
       - "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/iam_auth.py::iam_credentials"
@@ -890,6 +994,8 @@ capabilities:
     domain: oa
     authority: overlap
     interfaces: [oa, contract, fetch, cube]
+    runtime_binding: path_cli
+    native_deps: [docx, node, openpyxl, sqlite3, wecom]
     entry:
       - "python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py oa-fetch --oa-billid <id>"
       - "L4-proprietary/components/bangcle-contract/services/oa::get_contract_with_fallback"
@@ -904,6 +1010,8 @@ capabilities:
     domain: oa
     authority: overlap
     interfaces: [oa, attachment, download, browser, playwright, workflow]
+    runtime_binding: path_cli
+    native_deps: [docx, node, openpyxl, sqlite3, wecom]
     entry:
       - "python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py oa-dl-attach <requestid> <out_dir> [--name-contains <子串>] [--expect-contract-no <合同号>] [--list]"
       - "L4-proprietary/components/bangcle-contract/services/oa/ui_download.py::download_request_attachments"
@@ -920,6 +1028,8 @@ capabilities:
     domain: jira
     authority: overlap
     interfaces: [jira, rest, api, basic-auth, search, readonly]
+    runtime_binding: path_cli
+    native_deps: [docx, node, openpyxl, sqlite3, wecom]
     entry:
       - "python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py jira-search --ping"
       - "python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py jira-search --jql '<JQL>' [--fields <f>] [--json-out <p>]"
@@ -939,6 +1049,8 @@ capabilities:
     domain: oa
     authority: overlap
     interfaces: [oa, export, ledger, contract, browser]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "delivery_center.v1.collectors.oa_collector::collect_contract_ledger_chrome(month)"
     notes: "权威路径=真实 Chrome 导出（落 ~/.openclaw/data/oa_exports/）；headless 下导出按钮不触发，禁用 headless；勿用 /api/ec/dev/table/datas 分页（固定 300 行会漏）"
@@ -952,6 +1064,8 @@ capabilities:
     domain: oa
     authority: overlap
     interfaces: [oa, export, contract, items, cube, browser]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "delivery_center.v1.collectors.oa_collector::collect_contract_items_export(month)"
       - "python3 -m delivery_center.v1.collectors.oa_collector 202612 --items-export"
@@ -970,6 +1084,8 @@ capabilities:
     domain: oa
     authority: overlap
     interfaces: [oa, workflow, ones, export, graphql]
+    runtime_binding: path_cli
+    native_deps: []
     entry:
       - "python3 L4-proprietary/skills/ones-browser-export/scripts/oa_workflow_ones.py --code <OA编码>"
     cdp: "http://127.0.0.1:9333"
@@ -985,6 +1101,8 @@ capabilities:
     domain: oa
     authority: overlap
     interfaces: [oa, todo, distribute]
+    runtime_binding: path_cli
+    native_deps: []
     entry:
       - "python3 L4-proprietary/skills/ones-browser-export/scripts/oa_todo_dist.py --save"
     notes: "落盘 tmp/oa-pif/full_todo_items.json"
@@ -998,6 +1116,8 @@ capabilities:
     domain: oa
     authority: overlap
     interfaces: [oa, project-mgmt, approval]
+    runtime_binding: path_cli
+    native_deps: [docx, node, openpyxl, sqlite3, wecom]
     entry:
       - "python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py oa-project-mgmt --requestid <rid> --workflow wf_916|wf_815|wf_820"
     notes: "只读；Rex 拍板：OA 销售合同审查仅提供建议，不做 OA 操作"
@@ -1012,6 +1132,8 @@ capabilities:
     domain: ones
     authority: deprecated
     interfaces: [ones, export, filter, browser]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "delivery_center.v1.collectors.ones_collector::collect(filter_name)"
       - "delivery_center.v1.collectors.ones_export_auto::run_js/open_ones_page/click_export_item"
@@ -1035,6 +1157,8 @@ capabilities:
     domain: ones
     authority: deprecated
     interfaces: [ones, auth, iam, cookie]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "delivery_center.v1.collectors.iam_auth::get_cookie/set_cookie/is_cookie_valid"
     notes: "二步验证走 IMAP 取 6 位邮箱码（imb@bangcle.com，60s 有效，需「重新发送」后即时取）"
@@ -1056,6 +1180,8 @@ capabilities:
     domain: browser
     authority: overlap
     interfaces: [browser, chrome, cdp, playwright, isolation]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "~/.openclaw/data/chrome-profiles/oa-live + CDP http://127.0.0.1:9333"
       - "Playwright connect_over_cdp"
@@ -1070,6 +1196,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [github, credential, token, gh, git]
+    runtime_binding: path_cli
+    native_deps: [git, node]
     entry:
       - "python3 L2-infra/components/credentials/github_credential_sync.py"
       - "bash L2-infra/components/credentials/credentials.sh github-sync"
@@ -1085,6 +1213,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [dag, workflow, orchestrator, skill]
+    runtime_binding: path_cli
+    native_deps: [node]
     entry:
       - "L2-infra/skills/dag-orchestrator/SKILL.md"
       - "L2-infra/skills/dag-orchestrator/scripts/runner.py"
@@ -1098,6 +1228,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [git, ls-files, untracked, diagnosis, false-premise, skill]
+    runtime_binding: path_cli
+    native_deps: [git]
     entry:
       - "L2-infra/skills/git-index-misalignment-diagnosis/SKILL.md"
       - "python3 L2-infra/skills/git-index-misalignment-diagnosis/scripts/git_index_diagnose.py <path> --claim untracked"
@@ -1110,6 +1242,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [meeting, minutes, transcript, skill]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "L2-infra/skills/meeting-minutes/SKILL.md"
       - "python3 L2-infra/skills/meeting-minutes/scripts/verify_minutes.py --file <md>"
@@ -1122,6 +1256,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [model, scheduling, skill]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "L2-infra/skills/model-scheduling/SKILL.md"
     supersedes: []
@@ -1133,6 +1269,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [ocr, digitize, skill]
+    runtime_binding: path_cli
+    native_deps: []
     entry:
       - "L2-infra/skills/ocr-digitalization/SKILL.md"
     supersedes: []
@@ -1144,6 +1282,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [ontology, identity, gate, hmac, skill]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "L2-infra/skills/ontology-identity-gate/SKILL.md"
     supersedes: []
@@ -1155,6 +1295,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [pdf, merge, split, rotate, skill]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "python3 L2-infra/skills/pdf-toolkit/scripts/pdf_ops.py merge a.pdf b.pdf -o out.pdf"
       - "python3 L2-infra/skills/pdf-toolkit/scripts/pdf_ops.py extract in.pdf -o out.pdf --pages 1,3-5"
@@ -1167,6 +1309,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [role, library, skill]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "L2-infra/skills/role-library/SKILL.md"
     supersedes: []
@@ -1178,6 +1322,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [governor, audit, skill]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "L2-infra/skills/system-governor/SKILL.md"
     supersedes: []
@@ -1189,6 +1335,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [health, check, system, skill]
+    runtime_binding: path_cli
+    native_deps: [curl, git, llama-cpp, wecom]
     entry:
       - "python3 L2-infra/skills/system-health-check/scripts/health_check.py"
       - "python3 L2-infra/skills/system-health-check/scripts/service_health_check.py --list"
@@ -1203,6 +1351,8 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [web, ui, design, skill]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "L2-infra/skills/web-ui-design/SKILL.md"
     supersedes: []
@@ -1216,6 +1366,8 @@ capabilities:
     domain: project
     authority: overlap
     interfaces: [customer, profile, skill]
+    runtime_binding: path_cli
+    native_deps: []
     entry:
       - "L3-business/skills/bangcle-customer-profile/SKILL.md"
     supersedes: []
@@ -1228,6 +1380,8 @@ capabilities:
     domain: project
     authority: overlap
     interfaces: [obligation, summary, skill]
+    runtime_binding: path_cli
+    native_deps: []
     entry:
       - "L3-business/skills/bangcle-obligation-summary/SKILL.md"
     supersedes: []
@@ -1240,6 +1394,8 @@ capabilities:
     domain: project
     authority: overlap
     interfaces: [project, report, skill]
+    runtime_binding: path_cli
+    native_deps: [docx]
     entry:
       - "L3-business/skills/bangcle-project-report/SKILL.md"
       - "python3 L3-business/skills/bangcle-project-report/scripts/aggregate.py"
@@ -1253,6 +1409,8 @@ capabilities:
     domain: project
     authority: overlap
     interfaces: [project, retrospective, skill]
+    runtime_binding: path_cli
+    native_deps: []
     entry:
       - "L3-business/skills/bangcle-project-retrospective/SKILL.md"
     supersedes: []
@@ -1264,6 +1422,8 @@ capabilities:
     layer: L3
     authority: authoritative
     interfaces: [project, rectification, report, word, skill]
+    runtime_binding: path_cli
+    native_deps: [docx]
     entry:
       - "L3-business/skills/customer-rectification-report/SKILL.md"
       - "python3 L3-business/skills/customer-rectification-report/scripts/build_docx.py"
@@ -1279,6 +1439,8 @@ capabilities:
     domain: project
     authority: overlap
     interfaces: [project, summary, skill]
+    runtime_binding: path_cli
+    native_deps: []
     entry:
       - "L3-business/skills/bangcle-project-summary/SKILL.md"
     supersedes: []
@@ -1291,6 +1453,8 @@ capabilities:
     domain: contract
     authority: overlap
     interfaces: [contract, approval, skill]
+    runtime_binding: path_cli
+    native_deps: [docx, node, openpyxl, sqlite3]
     entry:
       - "L3-business/skills/contract-approval/SKILL.md"
       - "python3 L3-business/skills/contract-approval/scripts/approval_engine.py init"
@@ -1304,6 +1468,8 @@ capabilities:
     layer: L4
     authority: authoritative
     interfaces: [ppt, template, skill]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "L4-proprietary/skills/bangcle-ppt/SKILL.md"
     supersedes: []
@@ -1316,6 +1482,8 @@ capabilities:
     domain: project
     authority: overlap
     interfaces: [project, manager, expert, skill, router]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "L4-proprietary/skills/bangcle-project-manager-expert/SKILL.md"
     notes: "L4 项目管理统一入口：交付台账/履约义务/复盘/客户画像/月报/ONES 导出"
@@ -1329,6 +1497,8 @@ capabilities:
     domain: finance
     authority: overlap
     interfaces: [bdms, revenue, forecast, skill]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "L4-proprietary/skills/bdms-revenue-forecast/SKILL.md"
     supersedes: []
@@ -1341,6 +1511,8 @@ capabilities:
     domain: finance
     authority: overlap
     interfaces: [bdms, web, ui, design, skill]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "L4-proprietary/skills/bdms-web-ui-design/SKILL.md"
     supersedes: []
@@ -1353,6 +1525,8 @@ capabilities:
     domain: contract
     authority: overlap
     interfaces: [contract, manager, expert, skill, router]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "L4-proprietary/skills/contract-manager-expert/SKILL.md"
     notes: "L4 合同管理统一入口：审查/标的匹配/OA 拉取/审批"
@@ -1366,6 +1540,8 @@ capabilities:
     domain: project
     authority: overlap
     interfaces: [cdi, delivery, intelligence, skill, router]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "L4-proprietary/skills/customer-delivery-intelligence/SKILL.md"
     supersedes: []
@@ -1378,6 +1554,8 @@ capabilities:
     domain: finance
     authority: overlap
     interfaces: [fin, finance, skill]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "L4-proprietary/skills/fin-l4/SKILL.md"
     supersedes: []
@@ -1389,6 +1567,8 @@ capabilities:
     layer: L4
     authority: authoritative
     interfaces: [ones, export, browser, skill]
+    runtime_binding: path_cli
+    native_deps: []
     entry:
       - "L4-proprietary/skills/ones-browser-export/SKILL.md"
     notes: "权威能力=ones-export/ones-auth/oa-workflow-ones；禁止另写 ONES 导出/登录脚本"
@@ -1401,6 +1581,8 @@ capabilities:
     layer: L4
     authority: authoritative
     interfaces: [wecom, contact, 通讯录, department, org, skill]
+    runtime_binding: none
+    native_deps: [wecom]
     entry:
       - "python3 L4-proprietary/skills/wecomcli-contact/scripts/wecom_contact.py --name <姓名>"
       - "python3 L4-proprietary/skills/wecomcli-contact/scripts/wecom_contact.py --check"
@@ -1415,6 +1597,8 @@ capabilities:
     domain: product
     authority: overlap
     interfaces: [product, kb, skill]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "L4-proprietary/skills/product-kb/SKILL.md"
     supersedes: []
@@ -1427,6 +1611,8 @@ capabilities:
     domain: product
     authority: overlap
     interfaces: [product, manager, expert, skill, router]
+    runtime_binding: path_cli
+    native_deps: [docx, llama-cpp, node, sqlite3]
     entry:
       - "L4-proprietary/skills/product-manager-expert/SKILL.md"
     notes: "L4 产品统一入口：咨询/方案/检准/标的匹配"
@@ -1441,6 +1627,8 @@ capabilities:
     authority: authoritative
     scheduling: on_demand
     interfaces: [inventory, asset, audit, portability, deploy-readiness, skill]
+    runtime_binding: path_cli
+    native_deps: [git, llama-cpp, node, npm, sqlite3, wecom]
     entry:
       - "L2-infra/skills/system-asset-inventory/SKILL.md"
       - "python3 L2-infra/skills/system-asset-inventory/scripts/system_inventory.py"
@@ -1458,6 +1646,8 @@ capabilities:
     domain: build-governance
     authority: authoritative
     interfaces: [build, rules, ontology, harness, fde, capability, governance, construction]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "docs/architecture/BUILD-RULES-asset-construction-v2.0.md"
     notes: "资产建设的唯一权威规则：FDE 五阶段门禁 + Ontology 五要素 MVBO + Harness 可靠执行 + pre-commit 0-11 全量门禁总表 + 提交入库 + 测试验收 7 步法。任何资产建设必须按本规则走。"
@@ -1472,6 +1662,8 @@ capabilities:
     domain: run-governance
     authority: authoritative
     interfaces: [run, rules, answer, spec, prompt, contract, delivery, quality, feedback, P0, P1, P2, P3]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "docs/architecture/RUN-RULES-agent-operation-v2.1.md"
     notes: "Agent 运行时的统一应答与反馈规则：P0 身份宪法 → §一·b P0 反馈行为规范（Agent→Rex 反馈统一口径，2026-12-14 并入原 agent-feedback）→ P1 通用应答契约（answer-spec + format-spec）→ P2 域应答契约 → P3 技能层 + 交付质量反馈闭环。"
@@ -1485,6 +1677,8 @@ capabilities:
     domain: safety
     authority: authoritative
     interfaces: [redline, incident, safety, security, accident, discipline, rules]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "docs/architecture/INCIDENT-REDLINES-index-v1.0.md"
     notes: "16 条事故换来的血泪教训，分 S（安全）/A（数据完整性）/B（流程纪律）三级。优先级高于资产建设和运行应答的常规流程规则。每条红线有事故编号 + 铁律 + 机器门禁。v1.1 新增 C-16 隔离测试防误触红线。"
@@ -1498,6 +1692,8 @@ capabilities:
     domain: safety
     authority: overlap
     interfaces: [isolation, test, safety, cwd, guard, shell]
+    runtime_binding: path_cli
+    native_deps: [curl, git, node, npm, sqlite3, tavily, wecom]
     entry:
       - "L2-infra/components/config/isolation_test_safety_check.py"
     notes: "2026-12-08 事故门禁：自测脚本 cd 失败后在错误 cwd（真实主仓）继续执行，截断 registry.yaml + 删 .gitignore。强制新增/修改的 shell 测试脚本带 set -euo pipefail + cd 保护 + 绝对路径写操作。pre-commit step 12。"
@@ -1511,6 +1707,8 @@ capabilities:
     domain: build-governance
     authority: authoritative
     interfaces: [rules, map, overview, norms, priority, classification]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "docs/architecture/RULES-MAP-system-norms-v1.0.md"
     notes: "全系统规则全景盘点：三族分类（资产建设/运行应答/事故红线）+ 优先级关系 + 冲突仲裁。建设前必读，快速定位规则在哪。"
@@ -1524,6 +1722,8 @@ capabilities:
     domain: research
     authority: overlap
     interfaces: [ontology, research, semantics, object, rule, action, permission]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "docs/research/RESEARCH-ontology-enterprise-semantics-v1.0.md"
     notes: "2026-12-08 三路调研（Palantir/MS/OpenAI/Anthropic/Google + 社区 + GitHub 开源），74 URL"
@@ -1537,6 +1737,8 @@ capabilities:
     domain: research
     authority: overlap
     interfaces: [fde, research, spec, driven, development, gate, discovery, build, verify]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "docs/research/RESEARCH-fde-spec-driven-construction-v1.0.md"
     notes: "2026-12-08 调研（Anthropic/OpenAI/GitHub Spec Kit/Copilot Workspace/AWS Kiro/Palantir + BMad/Superpowers/OpenSpec/ruflo/SPARC/ADR，14 个实测 URL），五阶段门禁流水线的业界依据"
@@ -1550,6 +1752,8 @@ capabilities:
     domain: research
     authority: overlap
     interfaces: [harness, research, reliable, execution, checkpoint, retry, hitl]
+    runtime_binding: none
+    native_deps: []
     entry:
       - "docs/research/RESEARCH-harness-reliable-execution-v1.0.md"
     notes: "2026-12-08 三路调研（OpenAI/Anthropic/Google/AWS/LangGraph/Temporal 等），可靠性机制对照"
@@ -1564,6 +1768,8 @@ capabilities:
     authority: authoritative
     scheduling: on_demand
     interfaces: [ledger, pdl, validate, delivery, ledger-validate]
+    runtime_binding: path_cli
+    native_deps: [node, pandas]
     entry:
       - "python3 -m pytest L3-business/skills/project-delivery-ledger/tests -q"
     health_exempt: "纯文档+纯函数校验器（validate_ledger 零IO），无服务/无稳定入口；由 68 用例测试门禁保障可调用性"
@@ -1583,6 +1789,8 @@ capabilities:
     authority: authoritative
     scheduling: on_demand
     interfaces: [cpr, ledger, oa, ones, project-summary, register]
+    runtime_binding: path_cli
+    native_deps: [git, openpyxl, pandas, sqlite3]
     entry:
       - "python3 L4-proprietary/components/customer-project-register/cpr/health.py"
       - "python3 -m pytest L4-proprietary/components/customer-project-register/tests -q"
