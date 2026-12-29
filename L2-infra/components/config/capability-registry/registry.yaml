@@ -139,6 +139,7 @@ capabilities:
     supersedes: []
 
   - id: backup
+    domain: infra
     lifecycle: stable
     version: v1.0.0
     scheduling: scheduled
@@ -182,6 +183,7 @@ capabilities:
     supersedes: []
 
   - id: config
+    domain: infra
     lifecycle: stable
     name: 配置管理（快照/审计/hook 安装/版本变更门禁）
     layer: L2
@@ -205,6 +207,7 @@ capabilities:
     supersedes: []
 
   - id: context-guardian
+    domain: infra
     lifecycle: stable
     version: v1.0.0
     name: 上下文守护（插件）
@@ -221,6 +224,7 @@ capabilities:
     supersedes: []
 
   - id: feedback-guard
+    domain: governance
     lifecycle: stable
     version: v1.0.0
     name: 反馈规范守护（插件，RUN-RULES v2.1 §一·b 落地）
@@ -235,6 +239,7 @@ capabilities:
     supersedes: []
 
   - id: context-management
+    domain: infra
     lifecycle: stable
     version: v1.0.0
     scheduling: scheduled
@@ -255,6 +260,7 @@ capabilities:
     supersedes: []
 
   - id: credentials
+    domain: infra
     lifecycle: stable
     version: v1.0.0
     name: 凭据管理（扫描 / 审计 / GitHub 同步）
@@ -275,6 +281,7 @@ capabilities:
     supersedes: []
 
   - id: delivery-quality
+    domain: governance
     lifecycle: stable
     version: v1.0.0
     name: 交付质量反馈（记录 / 评审）
@@ -290,6 +297,7 @@ capabilities:
     supersedes: []
 
   - id: gateway-safety
+    domain: infra
     lifecycle: stable
     version: v1.0.0
     name: 网关安全（安全重启 / 预检守卫）
@@ -322,6 +330,7 @@ capabilities:
     supersedes: []
 
   - id: logs
+    domain: infra
     lifecycle: stable
     version: v1.0.0
     name: 日志收集（骨架，由 observability 代理）
@@ -336,6 +345,7 @@ capabilities:
     supersedes: []
 
   - id: maintenance
+    domain: infra
     lifecycle: stable
     version: v1.0.0
     scheduling: scheduled
@@ -394,6 +404,7 @@ capabilities:
     supersedes: []
 
   - id: model-scheduling
+    domain: infra
     lifecycle: stable
     version: v1.0.0
     scheduling: scheduled
@@ -415,6 +426,7 @@ capabilities:
     supersedes: []
 
   - id: observability
+    domain: infra
     lifecycle: stable
     version: v1.0.0
     scheduling: scheduled
@@ -431,6 +443,7 @@ capabilities:
     supersedes: []
 
   - id: ocr-digitalization
+    domain: document
     lifecycle: stable
     version: v1.0.0
     name: OCR 文档数字化（扫描件/图片 → 文本 + 签名印章检测）
@@ -445,6 +458,7 @@ capabilities:
     supersedes: []
 
   - id: office-generation
+    domain: document
     lifecycle: stable
     version: v1.0.0
     name: Office 文档生成（Excel / PPT / Word）
@@ -460,6 +474,7 @@ capabilities:
     supersedes: []
 
   - id: persistence
+    domain: infra
     lifecycle: stable
     version: v1.0.0
     name: 持久化（SQLite 迁移 / schema）
@@ -475,6 +490,7 @@ capabilities:
     supersedes: []
 
   - id: sandbox
+    domain: infra
     lifecycle: stable
     version: v1.0.0
     name: 沙箱（隔离执行 / 健康检查）
@@ -489,6 +505,7 @@ capabilities:
     supersedes: []
 
   - id: scheduler-guard
+    domain: infra
     lifecycle: stable
     version: v1.0.0
     scheduling: scheduled
@@ -505,6 +522,7 @@ capabilities:
     supersedes: []
 
   - id: session-boundary-guard
+    domain: infra
     lifecycle: stable
     version: v1.0.0
     name: 会话边界守卫（插件）
@@ -521,6 +539,7 @@ capabilities:
     supersedes: []
 
   - id: session-isolation
+    domain: infra
     lifecycle: stable
     version: v1.0.0
     name: 会话隔离（task/state/event-log）
@@ -538,6 +557,7 @@ capabilities:
     supersedes: []
 
   - id: session-recovery
+    domain: infra
     lifecycle: stable
     version: v1.0.0
     scheduling: scheduled
@@ -557,6 +577,7 @@ capabilities:
     supersedes: []
 
   - id: system-governor
+    domain: infra
     lifecycle: stable
     version: v1.0.0
     name: 系统治理（审计 P1~P6 / 归位）
@@ -572,6 +593,7 @@ capabilities:
     supersedes: []
 
   - id: tool-policy
+    domain: infra
     lifecycle: stable
     version: v1.0.0
     name: 工具策略（审计 / 健康）
@@ -586,6 +608,7 @@ capabilities:
     supersedes: []
 
   - id: web-common
+    domain: infra
     lifecycle: stable
     version: v1.0.0
     name: Web 通用（FastAPI 应用基座）
@@ -600,6 +623,7 @@ capabilities:
     supersedes: []
 
   - id: workspace-temp-cleanup
+    domain: infra
     lifecycle: stable
     version: v1.0.0
     name: 工作区临时文件清理
@@ -615,6 +639,7 @@ capabilities:
     supersedes: []
 
   - id: wecom-ax-collector
+    domain: wecom
     lifecycle: stable
     version: v1.0.0
     name: 企业微信 macOS AX 采集（只读无障碍，零注入）
@@ -634,6 +659,7 @@ capabilities:
     supersedes: []
 
   - id: memory-promotion-gate
+    domain: infra
     lifecycle: stable
     version: v1.0.0
     scheduling: scheduled
@@ -656,6 +682,7 @@ capabilities:
 
   # ══════════ L3 通用业务组件 ══════════
   - id: capability-router
+    domain: infra
     lifecycle: stable
     version: v1.0.0
     name: 能力路由（意图检索/注入编排，P0→P4 全闭环）
@@ -721,6 +748,7 @@ capabilities:
     supersedes: []
 
   - id: dms-framework
+    domain: project
     lifecycle: stable
     version: v1.0.0
     name: DMS 框架（成员/项目/Web UI）
@@ -789,6 +817,7 @@ capabilities:
     supersedes: []
 
   - id: office-business
+    domain: document
     lifecycle: stable
     version: v1.0.0
     name: 办公业务（模板/角色/知识库）
@@ -828,6 +857,7 @@ capabilities:
     supersedes: []
 
   - id: bangcle-ppt
+    domain: document
     lifecycle: stable
     version: v1.0.0
     name: Bangcle PPT 模板系统
@@ -881,6 +911,7 @@ capabilities:
     supersedes: []
 
   - id: cissp-trainer
+    domain: learning
     lifecycle: stable
     version: v1.0.0
     name: CISSP 训练器
@@ -1218,6 +1249,7 @@ capabilities:
 
   # ══════════ GitHub 凭据 ══════════
   - id: github-credential
+    domain: infra
     lifecycle: stable
     version: v1.0.0
     name: GitHub 凭据链路与自检
@@ -1235,6 +1267,7 @@ capabilities:
 
   # ══════════ Skills（L2） ══════════
   - id: skill-dag-orchestrator
+    domain: agent
     lifecycle: stable
     version: v1.0.0
     name: DAG 工作流编排器（skill）
@@ -1250,6 +1283,7 @@ capabilities:
     supersedes: []
 
   - id: skill-git-index-misalignment-diagnosis
+    domain: infra
     lifecycle: stable
     version: v1.0.0
     name: Git 跟踪状态三连证诊断（skill）
@@ -1264,6 +1298,7 @@ capabilities:
     supersedes: []
 
   - id: skill-meeting-minutes
+    domain: document
     lifecycle: stable
     version: v1.0.0
     name: 会议纪要（skill）
@@ -1278,6 +1313,7 @@ capabilities:
     supersedes: []
 
   - id: skill-model-scheduling
+    domain: infra
     lifecycle: stable
     version: v1.0.0
     name: 模型调度（skill）
@@ -1291,6 +1327,7 @@ capabilities:
     supersedes: []
 
   - id: skill-ocr-digitalization
+    domain: document
     lifecycle: stable
     version: v1.0.0
     name: OCR 数字化（skill）
@@ -1304,6 +1341,7 @@ capabilities:
     supersedes: []
 
   - id: skill-ontology-identity-gate
+    domain: knowledge
     lifecycle: stable
     version: v1.0.0
     name: 本体身份门禁（skill）
@@ -1317,6 +1355,7 @@ capabilities:
     supersedes: []
 
   - id: skill-pdf-toolkit
+    domain: document
     lifecycle: stable
     version: v1.0.0
     name: PDF 工具箱（skill）
@@ -1331,6 +1370,7 @@ capabilities:
     supersedes: []
 
   - id: skill-role-library
+    domain: agent
     lifecycle: stable
     version: v1.0.0
     name: 角色库（skill）
@@ -1344,6 +1384,7 @@ capabilities:
     supersedes: []
 
   - id: skill-system-governor
+    domain: governance
     lifecycle: stable
     version: v1.0.0
     name: 系统治理（skill）
@@ -1357,6 +1398,7 @@ capabilities:
     supersedes: []
 
   - id: skill-system-health-check
+    domain: infra
     lifecycle: stable
     version: v1.0.0
     name: 系统健康检查（skill）
@@ -1374,6 +1416,7 @@ capabilities:
     supersedes: []
 
   - id: skill-web-ui-design
+    domain: design
     lifecycle: stable
     version: v1.0.0
     name: Web UI 设计（skill）
@@ -1445,6 +1488,7 @@ capabilities:
     supersedes: []
 
   - id: skill-customer-rectification-report
+    domain: project
     lifecycle: stable
     version: v1.0.0
     name: 客户整改报告（项目复盘与整改报告 Word 正式件，skill）
@@ -1492,6 +1536,7 @@ capabilities:
 
   # ══════════ Skills（L4） ══════════
   - id: skill-bangcle-ppt
+    domain: document
     lifecycle: stable
     version: v1.0.0
     name: Bangcle PPT 模板（skill）
@@ -1591,6 +1636,7 @@ capabilities:
     supersedes: []
 
   - id: skill-ones-browser-export
+    domain: ones
     lifecycle: stable
     version: v1.0.0
     name: ONES 浏览器导出（skill）
@@ -1605,6 +1651,7 @@ capabilities:
     supersedes: []
 
   - id: skill-wecomcli-contact
+    domain: wecom
     lifecycle: stable
     version: v1.0.0
     name: 企业微信通讯录查询（skill）

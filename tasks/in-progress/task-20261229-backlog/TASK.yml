@@ -3,7 +3,7 @@ name: 遗留任务持续无人值守执行（LEV-01~24 之后的下一批）
 status: in-progress
 priority: medium
 created_at: 2026-12-29T23:56:00+08:00
-updated_at: 2026-12-29T23:56:00+08:00
+updated_at: 2026-12-30T00:05:00+08:00
 owner: main-agent
 
 scope:
@@ -14,7 +14,9 @@ scope:
 goals:
   - id: g1
     description: "B1 registry domain 回填（47 条缺 domain）→ 自校验 109/109"
-    status: pending
+    status: done
+    completed_at: 2026-12-30T00:05:00+08:00
+    note: "47 条全部回填（新增域 infra/document/wecom/learning/design/agent，复用既有域）；validate 109/109 通过"
   - id: g2
     description: "B2 registry authority 回填（memory-promotion-gate 1 条）"
     status: pending
