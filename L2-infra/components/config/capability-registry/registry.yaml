@@ -51,6 +51,18 @@
 #       draft      — 设计/建设中，尚未交付
 #       archived   — 归档下线
 #     必填：注册表自校验门禁会拦缺失或非法值（新资产必须显式声明）。
+#
+# 字段说明（2026-12-29 LEV-01 新增，移植成本预判）：
+#   - runtime_binding: 该能力对 OpenClaw 运行时的**直接依赖级别**，系统迁移前据此
+#       提前判断或重新对标。枚举：
+#       none        — 零直接依赖（纯库/脚本，自包含），移植成本最低
+#       path_cli    — 依赖运行时所在路径或 CLI（openclaw/node/python3/subprocess）
+#       runtime_api — 直接 import/调用 OpenClaw 运行时 API（sessions*/gateway/statedir）
+#       plugin      — 官方/第三方插件件（本分依赖，经 L1 抽象接入，不替换自研逻辑）
+#     必填：validate 拦缺失或非法值（fail-safe 归一 none，不得凭空标高成本）。
+#   - native_deps: 该能力在 OpenClaw 之外依赖的外部运行时/服务/CLI（如 node、sqlite3、
+#       soffice、tavily API、企微 API），字符串列表；无则留空 []。
+#       与 runtime_binding 区别：native_deps 指**外部依赖**，runtime_binding 指**对本基座**。
 version: 1
 updated: 2026-12-07
 

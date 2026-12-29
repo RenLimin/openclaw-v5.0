@@ -100,6 +100,17 @@ class Capability:
     release_gate: str = ""
     # 发布门禁豁免理由（第①道门禁）：确无 Web UI 时可显式豁免，不得留空绕过。
     release_gate_exempt: str = ""
+    # 运行时绑定度（runtime_binding，2026-12-29 LEV-01）：能力对 OpenClaw 运行时
+    # 的直接依赖级别，移植系统前据此预判"换基座成本"。
+    #   none      — 零直接依赖（纯库/脚本，自包含），移植成本最低
+    #   path_cli  — 依赖运行时所在路径或 CLI（openclaw/node/python3/subprocess）
+    #   runtime_api — 直接 import/调用 OpenClaw 运行时 API（sessions*/gateway/statedir）
+    #   plugin    — 官方/第三方插件件（本分依赖，经 L1 抽象接入，不替换自研逻辑）
+    runtime_binding: str = "none"
+    # 原生依赖（native_deps）：该能力在 OpenClaw 之外依赖的外部运行时/服务/CLI
+    # （如 node、sqlite3、soffice、tavily API、企微 API）。无则留空列表。
+    # 与 runtime_binding 的区别：native_deps 指**外部依赖**，runtime_binding 指**对本基座**。
+    native_deps: list = field(default_factory=list)
 
 
 # 合法 authority 取值；加载时非法/缺失一律归一化为 authoritative（fail-safe：
@@ -109,6 +120,10 @@ AUTHORITY_VALUES = ("authoritative", "overlap", "deprecated")
 # 调度意图合法三态；非法/缺失归一 on_demand（fail-safe：未知标签不得凭空
 # 把能力升级成「需定时」而触发误红）。
 SCHEDULING_VALUES = ("on_demand", "scheduled", "event")
+
+# 运行时绑定度合法四态（2026-12-29 LEV-01）；非法/缺失归一 none（fail-safe：
+# 未知标签不得凭空把能力标成"高移植成本"而阻塞盘点）。
+RUNTIME_BINDING_VALUES = ("none", "path_cli", "runtime_api", "plugin")
 
 
 def _normalize_authority(value: object) -> str:
@@ -123,6 +138,11 @@ def _normalize_domain(value: object) -> str:
 def _normalize_scheduling(value: object) -> str:
     s = str(value or "").strip().lower()
     return s if s in SCHEDULING_VALUES else "on_demand"
+
+
+def _normalize_runtime_binding(value: object) -> str:
+    s = str(value or "").strip().lower()
+    return s if s in RUNTIME_BINDING_VALUES else "none"
 
 
 @dataclass
@@ -155,6 +175,18 @@ def load_registry(path: Path = REGISTRY) -> Registry:
         d["schedule_label"] = str(c.get("schedule_label", "") or "").strip()
         d["release_gate"] = str(c.get("release_gate", "") or "").strip()
         d["release_gate_exempt"] = str(c.get("release_gate_exempt", "") or "").strip()
+        # runtime_binding（LEV-01）：归一化，缺失/非法 → none（fail-safe）。
+        d["runtime_binding"] = _normalize_runtime_binding(c.get("runtime_binding"))
+        # native_deps（LEV-01）：统一为字符串列表（兼容标量写法）。
+        nd = c.get("native_deps", [])
+        if nd is None:
+            d["native_deps"] = []
+        elif isinstance(nd, str):
+            d["native_deps"] = [nd] if nd.strip() else []
+        elif isinstance(nd, (list, tuple)):
+            d["native_deps"] = [str(x).strip() for x in nd if str(x).strip()]
+        else:
+            d["native_deps"] = [str(nd).strip()]
         # lifecycle：记录键是否显式出现（存量可能缺，新增资产必须显式声明）。
         d["lifecycle_explicit"] = "lifecycle" in c
         caps.append(Capability(**d))
@@ -612,6 +644,39 @@ def cmd_validate(args, reg: Registry) -> int:
         print("处理: 给 registry.yaml 对应 entry 补齐 lifecycle: <合法值>")
         return 1
     print(f"✅ lifecycle 字段：{len(reg.capabilities)}/{len(reg.capabilities)} 全填写且合法")
+
+    # ── runtime_binding / native_deps 枚举校验（2026-12-29 LEV-01，移植成本预判）──
+    LEGAL_BINDING = {"none", "path_cli", "runtime_api", "plugin"}
+    missing_rb: list[str] = []
+    illegal_rb: list[str] = []
+    for c in reg.capabilities:
+        rb = getattr(c, "runtime_binding", None)
+        if not rb:
+            missing_rb.append(c.id)
+        elif rb not in LEGAL_BINDING:
+            illegal_rb.append(f"{c.id}: {rb}")
+    if missing_rb or illegal_rb:
+        print()
+        print(f"❌ runtime_binding 字段校验失败（缺 {len(missing_rb)} / 非法值 {len(illegal_rb)}）:")
+        for mid in missing_rb[:10]:
+            print(f"  • 缺失: {mid}")
+        if len(missing_rb) > 10:
+            print(f"  …还有 {len(missing_rb) - 10} 个")
+        for ill in illegal_rb[:10]:
+            print(f"  • 非法: {ill}")
+        if len(illegal_rb) > 10:
+            print(f"  …还有 {len(illegal_rb) - 10} 个")
+        print()
+        print(f"合法值: {sorted(LEGAL_BINDING)}")
+        print("处理: 给 registry.yaml 对应 entry 补齐 runtime_binding: <合法值>；")
+        print("      官方/第三方件标 plugin；纯库/脚本标 none；CLI/路径标 path_cli；")
+        print("      直接 import 运行时 API 标 runtime_api。")
+        return 1
+    # 统计分布，供盘点报告引用
+    from collections import Counter
+    dist = Counter(getattr(c, "runtime_binding", "none") for c in reg.capabilities)
+    print(f"✅ runtime_binding 字段：{len(reg.capabilities)}/{len(reg.capabilities)} 合法"
+          f"（分布 {dict(dist)}）")
 
     # ── health 探针：entry 路径存在 ≠ 能力可用（可调用性硬指标）──
     # 只执行显式登记在 `health:` 的离线探针；超时/无法执行均 fail-closed。
