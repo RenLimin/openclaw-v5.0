@@ -5,7 +5,7 @@ Bangcle PPT 页面视觉回归测试用例
 import pytest
 import sys
 import os
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+sys.path.insert(0, os.path.abspath('/Users/bangcle/.openclaw/workspace/L2-infra/components/web-common/tests/visual'))
 from base import VisualTestBase
 
 
