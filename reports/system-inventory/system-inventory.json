@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29 22:58:02 UTC+08:00",
+  "generated_at": "2026-12-29 23:23:41 UTC+08:00",
   "generator": "L2-infra/skills/system-asset-inventory/scripts/system_inventory.py",
   "gateway": {
     "version": "OpenClaw 2026.12.1 (6a27c35)",
@@ -8265,14 +8265,14 @@
             "bestEffort": true
           },
           "state": {
-            "lastRunAtMs": 1798554833885,
+            "lastRunAtMs": 1798556633894,
             "lastRunStatus": "ok",
             "lastStatus": "ok",
-            "lastDurationMs": 224,
+            "lastDurationMs": 249,
             "lastDiagnostics": {
               "entries": [
                 {
-                  "ts": 1798554834109,
+                  "ts": 1798556634142,
                   "source": "exec",
                   "severity": "info",
                   "message": "command ok with no output: \"sh\" \"-lc\" \"python3 /Users/bangcle/.openclaw/workspace/L2-infra/components/session-recovery/scripts/check_and_retry.py --apply\"",
@@ -8288,14 +8288,14 @@
             "consecutiveSkipped": 0,
             "scheduleErrorCount": 0,
             "scheduleActivatedAtMs": 1793158964739,
-            "nextRunAtMs": 1798556633885,
+            "nextRunAtMs": 1798558433894,
             "deliverySuppressionReason": "empty"
           },
-          "updatedAtMs": 1798554834109,
+          "updatedAtMs": 1798556634143,
           "configRevision": "sha256:GCBEXM1Q2XC8ltsz23NWAZ-oPovA9gsoAM-3MFdnXk4",
           "reauthorizationRequired": false,
-          "nextRunAtMs": 1798556633885,
-          "lastRunAtMs": 1798554833885,
+          "nextRunAtMs": 1798558433894,
+          "lastRunAtMs": 1798556633894,
           "lastRunStatus": "ok",
           "lastDelivered": false,
           "lastDeliveryStatus": "not-delivered",
@@ -8334,15 +8334,15 @@
             "bestEffort": true
           },
           "state": {
-            "nextRunAtMs": 1798556837681,
-            "lastRunAtMs": 1798555937681,
+            "nextRunAtMs": 1798558637697,
+            "lastRunAtMs": 1798557737697,
             "lastRunStatus": "ok",
             "lastStatus": "ok",
-            "lastDurationMs": 268,
+            "lastDurationMs": 301,
             "lastDiagnostics": {
               "entries": [
                 {
-                  "ts": 1798555937949,
+                  "ts": 1798557737998,
                   "source": "exec",
                   "severity": "info",
                   "message": "command ok with no output: \"sh\" \"-lc\" \"/opt/homebrew/bin/python3 /Users/bangcle/.openclaw/workspace/L2-infra/components/context-management/compaction_gate.py --fix --exclude agent:main:main --silent-ok\"",
@@ -8358,11 +8358,11 @@
             "consecutiveSkipped": 0,
             "deliverySuppressionReason": "empty"
           },
-          "updatedAtMs": 1798555937949,
+          "updatedAtMs": 1798557737998,
           "configRevision": "sha256:T-6zTXXMw8pWnfNebsj-CjCgRg7sW4fpA1Ji6GBTMbc",
           "reauthorizationRequired": false,
-          "nextRunAtMs": 1798556837681,
-          "lastRunAtMs": 1798555937681,
+          "nextRunAtMs": 1798558637697,
+          "lastRunAtMs": 1798557737697,
           "lastRunStatus": "ok",
           "lastDelivered": false,
           "lastDeliveryStatus": "not-delivered",
@@ -8686,7 +8686,7 @@
           "status": "ok"
         }
       ],
-      "snapshotRevision": "sha256:IEfCjKwTPk9a_VtUVhIQrm0E3E4-2HHpQsnS03fO__0",
+      "snapshotRevision": "sha256:aQLyVWCP79xLZeH_m57TIaYrBSTwmh2qAtL4E0MbuGY",
       "total": 7,
       "offset": 0,
       "limit": 200,
@@ -8836,14 +8836,13 @@
     }
   ],
   "git": {
-    "tracked_files": 3615,
+    "tracked_files": 3621,
     "untracked_files": [
-      "reports/system-inventory/lev23-全局对账判定.md",
       "reports/交通银行-深度整理-合同义务与升级节奏-20261218.md",
       "reports/交通银行-移动应用安全监测威胁感知-项目汇总-20261218.md"
     ],
-    "status_short": " M .gitignore\n M L2-infra/skills/system-asset-inventory/scripts/system_inventory.py\n M reports/system-inventory/01-inventory-summary.json\n M \"reports/system-inventory/01-\\347\\263\\273\\347\\273\\237\\350\\265\\204\\344\\272\\247\\345\\205\\250\\351\\207\\217\\347\\233\\230\\347\\202\\271\\346\\212\\245\\345\\221\\212.md\"\n M \"reports/system-inventory/08-\\347\\263\\273\\347\\273\\237\\350\\265\\204\\344\\272\\247\\345\\205\\250\\351\\207\\217\\350\\257\\204\\344\\274\\260-\\351\\207\\215\\346\\236\\204\\347\\211\\210.md\"\n M reports/system-inventory/system-inventory.json\n?? \"reports/system-inventory/lev23-\\345\\205\\250\\345\\261\\200\\345\\257\\271\\350\\264\\246\\345\\210\\244\\345\\256\\232.md\"\n?? \"reports/\\344\\272\\244\\351\\200\\232\\351\\223\\266\\350\\241\\214-\\346\\267\\261\\345\\272\\246\\346\\225\\264\\347\\220\\206-\\345\\220\\210\\345\\220\\214\\344\\271\\211\\345\\212\\241\\344\\270\\216\\345\\215\\207\\347\\272\\247\\350\\212\\202\\345\\245\\217-20261218.md\"\n?? \"reports/\\344\\272\\244\\351\\200\\232\\351\\223\\266\\350\\241\\214-\\347\\247\\273\\345\\212\\250\\345\\272\\224\\347\\224\\250\\345\\256\\211\\345\\205\\250\\347\\233\\221\\346\\265\\213\\345\\250\\201\\350\\203\\201\\346\\204\\237\\347\\237\\245-\\351\\241\\271\\347\\233\\256\\346\\261\\207\\346\\200\\273-20261218.md\"\n",
-    "recent_commits": "8929a64 feat(registry) LEV-20~22: 登记补漏（在役 hook/审计/规范）+ 沉淀脚本生死判定\n8c54d76 docs(github) LEV-16: GitHub 远端协作制度补齐（分支保护/评审/合并/远端红线）\n76f6607 fix(inventory)+docs LEV-15: 归档治理实测修正（L0-gateway 不物理移动）+ 生成器隐藏目录修复\nca25a6d feat(registry)+docs LEV-11~14: Wave2 实测复核完成\nb599342 docs(registry) LEV-03~10: registry 元数据补全（superseded/层次/职责表/演进图/命名注记/平面归属）\n2823019 feat(registry) LEV-02: 80 资产绑定度回填（runtime_binding/native_deps）+ 扫描器与回填器入库\n87d6ee7 feat(registry) LEV-01: registry schema 新增 runtime_binding + native_deps（含取值约束与自校验）\n7a39fea docs(inventory)+feat(skill): 全量资产评估报告集 v4.3 + 系统资产盘点技能 + 并发预检规范\n",
+    "status_short": " M .gitignore\n?? \"reports/\\344\\272\\244\\351\\200\\232\\351\\223\\266\\350\\241\\214-\\346\\267\\261\\345\\272\\246\\346\\225\\264\\347\\220\\206-\\345\\220\\210\\345\\220\\214\\344\\271\\211\\345\\212\\241\\344\\270\\216\\345\\215\\207\\347\\272\\247\\350\\212\\202\\345\\245\\217-20261218.md\"\n?? \"reports/\\344\\272\\244\\351\\200\\232\\351\\223\\266\\350\\241\\214-\\347\\247\\273\\345\\212\\250\\345\\272\\224\\347\\224\\250\\345\\256\\211\\345\\205\\250\\347\\233\\221\\346\\265\\213\\345\\250\\201\\350\\203\\201\\346\\204\\237\\347\\237\\245-\\351\\241\\271\\347\\233\\256\\346\\261\\207\\346\\200\\273-20261218.md\"\n",
+    "recent_commits": "927184e refactor(l1)+feat(product-kb) LEV-19（含 LEV-18 合并）: embedding 纳入 L1 抽象，product-kb 去运行时直依赖\n42a530b chore(inventory) LEV-17: 资产清单同步 personal-health-* 改名（HEAD 78c7f3e）\n78c7f3e refactor(health) LEV-17: 删除旧路径 health-engine/management（rename 完成，避免新旧并存）\n1097fef refactor(health) LEV-17: L3 health-engine/management → personal-health-* 目录迁移（rename 部分）\n9415514 refactor(health) LEV-17: L3 health-engine/management 改名 personal-health-*（Rex 拍板）\nd04d914 feat(inventory) LEV-23~24: 全局对账判定 + 扫描器三源升级\n8929a64 feat(registry) LEV-20~22: 登记补漏（在役 hook/审计/规范）+ 沉淀脚本生死判定\n8c54d76 docs(github) LEV-16: GitHub 远端协作制度补齐（分支保护/评审/合并/远端红线）\n",
     "remotes": "origin\thttps://github.com/RenLimin/openclaw-v5.0.git (fetch)\norigin\thttps://github.com/RenLimin/openclaw-v5.0.git (push)\n",
     "is_git_repo": true
   },
@@ -8852,7 +8851,7 @@
       {
         "label": "~/.openclaw/tmp",
         "exists": true,
-        "size_bytes": 36234766720,
+        "size_bytes": 36234767278,
         "size_human": "33.7GB",
         "files": 24999
       },
@@ -8908,7 +8907,7 @@
       {
         "label": "~/.openclaw/data/chrome-profiles",
         "exists": true,
-        "size_bytes": 931427439,
+        "size_bytes": 931427874,
         "size_human": "888.3MB",
         "files": 28922
       },
@@ -8950,8 +8949,8 @@
       {
         "label": "~/.openclaw/logs",
         "exists": true,
-        "size_bytes": 19309807,
-        "size_human": "18.4MB",
+        "size_bytes": 19460718,
+        "size_human": "18.6MB",
         "files": 23
       },
       {
@@ -9001,7 +9000,7 @@
         "files": 0
       }
     ],
-    "total_bytes": 97534915368,
+    "total_bytes": 97535067272,
     "total_human": "90.8GB",
     "tempdir_leftovers": 43
   },
@@ -9024,11 +9023,11 @@
     },
     {
       "layer": "L1_runtime",
-      "disk_files": 90,
-      "git_tracked": 62,
+      "disk_files": 96,
+      "git_tracked": 65,
       "git_untracked_unignored": 0,
       "portable": true,
-      "size_human": "474.1KB"
+      "size_human": "509.8KB"
     },
     {
       "layer": "L2-infra",
@@ -9036,7 +9035,7 @@
       "git_tracked": 986,
       "git_untracked_unignored": 0,
       "portable": true,
-      "size_human": "536.9MB"
+      "size_human": "537.0MB"
     },
     {
       "layer": "L3-business",

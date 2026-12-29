@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29 22:58:02 UTC+08:00",
+  "generated_at": "2026-12-29 23:23:41 UTC+08:00",
   "gateway_version": "OpenClaw 2026.12.1 (6a27c35)",
   "config_top_keys": [
     "agents",
@@ -130,9 +130,8 @@
       ]
     }
   ],
-  "git_tracked": 3615,
+  "git_tracked": 3621,
   "git_untracked": [
-    "reports/system-inventory/lev23-全局对账判定.md",
     "reports/交通银行-深度整理-合同义务与升级节奏-20261218.md",
     "reports/交通银行-移动应用安全监测威胁感知-项目汇总-20261218.md"
   ],
@@ -221,8 +220,8 @@
     },
     {
       "layer": "L1_runtime",
-      "disk_files": 90,
-      "git_tracked": 62,
+      "disk_files": 96,
+      "git_tracked": 65,
       "portable": true
     },
     {
