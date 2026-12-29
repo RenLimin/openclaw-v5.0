@@ -1472,6 +1472,21 @@ def _parse_items_xlsx(xlsx_path: Path) -> list[dict]:
             d[key] = val
         if d:
             out.append(d)
+
+    # xlsx 导出不含 randomFieldSubKeyd_id（分项行唯一键，仅 API raw 有）。
+    # 该键在 BDMS normalize_items/SSP 重分中只作「真分项行」非空标记，不参与
+    # 金额聚合或跨期匹配（聚合键 = 合同号 + 产品编码）。
+    # 真分项判据（与 12-22 API 28155 口径对齐）：产品服务编码非空 OR
+    # 分项签约总金额非空。仅编码非空会漏掉「无编码但有金额」的真分项
+    # （12-22 实测 23 行，含 612 万等大额，20 行金额非 0）。
+    # 编码+金额+数量全空 = 无分项合同占位行，应被 normalize 过滤。
+    # 行序在同一导出文件内固定，故合成键可复现；跨期移位无妨（不参与匹配）。
+    for idx, d in enumerate(out):
+        code = str(d.get("d_uf_xsht_fwxm_cpfwbm") or "").strip()
+        amt = str(d.get("d_uf_xsht_fwxm_fxqyjw") or "").strip()
+        if code or amt:
+            head_id = str(d.get("randomFieldId") or "").strip()
+            d["randomFieldSubKeyd_id"] = f"X{head_id or 'H'}-{idx + 1}"
     return out
 
 

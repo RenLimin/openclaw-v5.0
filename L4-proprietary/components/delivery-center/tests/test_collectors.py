@@ -138,3 +138,65 @@ def test_parse_items_xlsx_inlineStr(tmp_path):
     assert row["d_uf_xsht_fwxm_fxqyjw"] == "25500.00"
     assert row["d_uf_xsht_fwxm_cpfwbm"] == "SS-CA-2024-PICASPJC"
     assert "合同编号" not in row  # 已映射为 OA 键，不留中文键
+
+
+def test_parse_items_xlsx_subkey_synthesis(tmp_path):
+    """_parse_items_xlsx 合成 randomFieldSubKeyd_id 的口径（12-29）。
+
+    xlsx 无分项行唯一键，BDMS 仅用它做「真分项行」非空标记：
+      - 有产品编码 OR 有分项金额 → 真分项，合成行级唯一 subkey；
+      - 编码+金额全空（无分项合同占位行）→ 不给 subkey，被 normalize 过滤。
+    回归点：仅按「编码非空」会漏掉 12-22 API 中 23 行「无编码但有金额」
+    （含 612 万等大额，20 行金额非 0）。
+    列位按真实导出：A=ID T=合同编号 AB=分项签约总金额 AG=产品服务编码。
+    """
+    import zipfile
+    from delivery_center.v1.collectors.oa_collector import _parse_items_xlsx
+
+    def cell(ref, text):
+        return f'<c r="{ref}" t="inlineStr"><is><t>{text}</t></is></c>'
+
+    header = (
+        f'<row r="1">{cell("A1","ID")}{cell("T1","合同编号！")}'
+        f'{cell("AB1","分项签约总金额（元）")}{cell("AG1","产品服务编码")}</row>'
+    )
+    # 行2：有编码有金额（常规真分项）
+    r2 = f'<row r="2">{cell("A2","15544")}{cell("T2","HT001")}{cell("AB2","25500.00")}{cell("AG2","SS-CA-001")}</row>'
+    # 行3：无编码但有金额（12-22 的 23 行场景，必须保留）
+    r3 = f'<row r="3">{cell("A3","15545")}{cell("T3","HT002")}{cell("AB3","6124342.60")}{cell("AG3","")}</row>'
+    # 行4：编码+金额全空（占位行，不给 subkey）
+    r4 = f'<row r="4">{cell("A4","15546")}{cell("T4","HT003")}{cell("AB4","")}{cell("AG4","")}</row>'
+    sheet_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        f'<sheetData>{header}{r2}{r3}{r4}</sheetData></worksheet>'
+    )
+    xlsx = tmp_path / "subkey.xlsx"
+    with zipfile.ZipFile(xlsx, "w") as zf:
+        zf.writestr("xl/worksheets/sheet1.xml", sheet_xml)
+
+    items = _parse_items_xlsx(xlsx)
+    assert len(items) == 3
+    # 常规真分项
+    assert items[0]["randomFieldSubKeyd_id"].startswith("X15544-")
+    assert items[0]["d_uf_xsht_fwxm_cpfwbm"] == "SS-CA-001"
+    # 无编码有金额 → 仍给 subkey（关键回归）
+    assert items[1]["randomFieldSubKeyd_id"].startswith("X15545-")
+    assert items[1]["d_uf_xsht_fwxm_cpfwbm"] == ""
+    assert items[1]["d_uf_xsht_fwxm_fxqyjw"] == "6124342.60"
+    # 占位行 → 无 subkey
+    assert "randomFieldSubKeyd_id" not in items[2]
+
+    # subkey 行级唯一
+    keys = {it["randomFieldSubKeyd_id"] for it in items if "randomFieldSubKeyd_id" in it}
+    assert len(keys) == 2
+
+    # BDMS normalize_items 端到端消费：占位行被过滤，2 行真分项保留
+    import sys
+    bdms_src = __import__("pathlib").Path(__file__).resolve().parents[3] / "bdms" / "src"
+    if str(bdms_src) not in sys.path:
+        sys.path.insert(0, str(bdms_src))
+    from bdms.modules.revenue_forecast.ones_supplement import normalize_items
+    norm = normalize_items(items)
+    assert len(norm) == 2
+    assert {it.contract_no for it in norm} == {"HT001", "HT002"}

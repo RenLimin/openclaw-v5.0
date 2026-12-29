@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-28 20:59 UTC+08:00
+最后生成：2026-12-29 12:21 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -329,8 +329,8 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `3a551fa` |
-| Commit 数 | 1189 |
+| HEAD | `55aa3c3` |
+| Commit 数 | 1198 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -401,7 +401,7 @@ _自建技能总计: 29 个（L2: 11, L3: 7, L4: 11, 根目录: 0）_
 | `delivery-center` | 81 | 0 | 16 | `L4-proprietary/components/delivery-center` |
 | `fin-l4` | 56 | 0 | 14 | `L4-proprietary/components/fin-l4` |
 | `office-contract` | 14 | 0 | 3 | `L4-proprietary/components/office-contract` |
-| `product-kb` | 20 | 19 | 7 | `L4-proprietary/components/product-kb` |
+| `product-kb` | 20 | 20 | 7 | `L4-proprietary/components/product-kb` |
 | `revenue-recognition` | 21 | 0 | 0 | `L4-proprietary/components/revenue-recognition` |
 
 ---
@@ -496,7 +496,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 > 维护：`L2-infra/components/config/capability-registry/registry.yaml`
 > 门禁：pre-commit `--check --staged`（重复家族脚本命中即阻断并指出权威入口）
 
-**共 101 项能力**（更新于 2026-12-07）
+**共 102 项能力**（更新于 2026-12-07）
 
 | 能力 ID | 名称 | 类型 | 层 | 权威入口 |
 |---|---|---|---|---|
@@ -514,6 +514,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 | `logs` | 日志收集（骨架，由 observability 代理） | — | L2 | `L2-infra/components/logs/ (骨架；日志收集走 observability)` |
 | `maintenance` | 维护（记忆维护 / 仓库健康） | — | L2 | `bash L2-infra/scripts/maintenance/memory_maintenance.sh` |
 | `memory-embedding` | 记忆与嵌入（openclaw memory） | service | L2 | `openclaw memory search <关键词>` |
+| `product-kb-embedding` | 本地按需 embedding（llama-server + embeddinggemma-300m） | service | L4 | `L4-proprietary/components/product-kb/scripts/ensure_embedding.sh start` |
 | `model-scheduling` | 模型调度（配额 / 恢复 / 路由 / 错峰限流） | — | L2 | `python3 L2-infra/components/model-scheduling/scripts/check_quota_and_restore.py --detail` |
 | `observability` | 可观测性（网关看门狗 / channel 恢复 / 网络定责探针） | — | L2 | `bash L2-infra/components/observability/gateway_watchdog.sh` |
 | `ocr-digitalization` | OCR 文档数字化（扫描件/图片 → 文本 + 签名印章检测） | — | L2 | `python3 L2-infra/components/ocr-digitalization/scripts/ocr_main.py --help` |
