@@ -765,7 +765,9 @@ capabilities:
     native_deps: []
     entry:
       - "python3 -c \"from personal_health_engine import *; print('OK')\""
-    notes: "ScoreEngine/VitalsEngine（部分待设计）"
+    scheduling: on_demand
+    health_exempt: "纯设计态组件（0 个 .py，仅 DESIGN/PRD 文档），无可执行探针；实现落地后补 health"
+    notes: "ScoreEngine/VitalsEngine（部分待设计）。LEV-17 由 health-engine 改名而来"
     supersedes: []
 
   - id: personal-health-management
@@ -780,7 +782,10 @@ capabilities:
     native_deps: []
     entry:
       - "python3 -c \"from personal_health_management import *; print('OK')\""
-    notes: "BaseRepository/HealthProfile/Checkup。LEV-07 命名注记：L3 业务健康（个人档案/体检），与 L2 skill-system-health-check（系统健康）同名不同域，LEV-17 评估改名"
+    scheduling: on_demand
+    health:
+      - "python3 -m pytest L3-business/components/personal-health-management/tests/ -q"
+    notes: "BaseRepository/HealthProfile/Checkup。LEV-07 命名注记：L3 业务健康（个人档案/体检），与 L2 skill-system-health-check（系统健康）同名不同域，LEV-17 由 health-management 改名而来"
     supersedes: []
 
   - id: office-business
