@@ -143,12 +143,78 @@ def _navigate_to_filter(page, filter_name: str) -> bool:
     }
     tab_name = filter_tab_map.get(filter_name, filter_name)
 
-    # Step 0: 幂等短路——已在筛选器视图/列表页则直接返回
+    # Step 0.0: 筛选器视图 ID 直跳（2026-12-21 根治）
+    # 直接从筛选器列表抓到的真实 view ID。URL 直跳绕开 ONES 任务详情 modal
+    # 对 UI 点击链的拦截（task-detail-module-title-text 截获 pointer events），
+    # 也避免批处理复用 page 时 tab 高亮误判。
+    filter_view_ids = {
+        "2026周报-签约项目统计": "5wY9X4m8",
+        "2026周报-POC&提前实施统计": "KxnjPRY7",
+        "2026-签约项目异常处置": "NWPaa48w",
+        "2026-递延合同履约项-签约项目": "CKJdFrxS",
+    }
+    view_id = filter_view_ids.get(filter_name)
+    if view_id:
+        try:
+            target_url = f"{ONES_BASE}/project/#/workspace/team/RZxvwUZ8/filter/view/{view_id}"
+            if "/filter/view/" + view_id not in page.url:
+                print(f"  [导航] 直跳筛选器视图 {filter_name} ({view_id})...")
+                page.goto(target_url, wait_until="domcontentloaded", timeout=30000)
+                time.sleep(5)
+                # 清理任务详情 modal（直跳后仍可能弹出）
+                try:
+                    page.evaluate("""() => {
+                        var modals = document.querySelectorAll('.ones-modal-wrap');
+                        for (var i = 0; i < modals.length; i++) {
+                            var m = modals[i];
+                            if (m.className.indexOf('task-detail-dialog') !== -1
+                                    || m.className.indexOf('table-setting-dialog') !== -1) {
+                                m.remove();
+                            }
+                        }
+                        var masks = document.querySelectorAll('.ones-modal-mask');
+                        for (var i = 0; i < masks.length; i++) { masks[i].remove(); }
+                    }""")
+                    time.sleep(2)
+                except Exception:
+                    pass
+                print(f"  [导航] 已到达 {page.url[-50:]}")
+                return True
+            else:
+                print(f"  [导航] 已在目标视图（{view_id}），跳过")
+                return True
+        except Exception as e:
+            print(f"  [导航] 直跳失败: {e}，回退 UI 导航链")
+
+    # Step 0: 幂等短路——已在**目标筛选器**视图则直接返回
+    # 2026-12-21 修复：原短路只看 URL 含 /filter/，批处理复用同一 page 时
+    # 第 2/3 个筛选器会误判"已在视图"而跳过导航，导致全部导出同一视图。
+    # 现要求当前页面确实处于目标筛选器（URL 视图 ID 或页面标题/高亮 tab 匹配）。
     try:
         current = page.url
         if "/filter" in current and "task/" not in current:
-            print(f"  [导航] 已在筛选器视图（{current[-40:]}），跳过导航")
-            return True
+            # 尝试读当前筛选器名：优先取页面中处于激活态的 tab 文本
+            active_name = None
+            try:
+                active_name = page.evaluate("""() => {
+                    // 常见 ONES 激活 tab 特征：aria-selected/active class + 文本
+                    const cands = document.querySelectorAll('[aria-selected="true"], .ones-tab-active, [class*="active"][class*="tab"], li[class*="selected"]');
+                    for (const el of cands) {
+                        const t = (el.textContent || '').trim();
+                        if (t && t.length > 2 && t.length < 30) return t;
+                    }
+                    return null;
+                }""")
+            except Exception:
+                pass
+            # 归一化后比较（tab 名可能带省略号/前后缀）
+            def norm(x):
+                return re.sub(r"[\s\u2026…]+", "", x or "")
+            if active_name and norm(active_name) and                (norm(tab_name) in norm(active_name) or norm(active_name) in norm(tab_name)):
+                print(f"  [导航] 已在目标筛选器视图（{active_name}），跳过导航")
+                return True
+            # URL 带视图 ID 时无法直接反查名称，保守起见不短路（走导航链，可幂等）
+            print(f"  [导航] 当前视图 {active_name or '未知'} 与目标 {tab_name} 不一致，继续导航")
     except Exception:
         pass
 
@@ -159,6 +225,27 @@ def _navigate_to_filter(page, filter_name: str) -> bool:
         page.goto(f"{ONES_BASE}/project/#/workspace/team/RZxvwUZ8/filter",
                   wait_until="domcontentloaded", timeout=30000)
         time.sleep(5)
+        # 2026-12-21 修复：ONES 打开筛选器列表时默认弹出任务详情 modal，
+        # 会拦截后续 tab 点击（pointer events 被 task-detail-module-title-text 截获）。
+        # goto 后立即清理 modal，避免导航链卡死。
+        try:
+            page.evaluate("""() => {
+                var modals = document.querySelectorAll('.ones-modal-wrap');
+                for (var i = 0; i < modals.length; i++) {
+                    var m = modals[i];
+                    if (m.className.indexOf('task-detail-dialog') !== -1
+                            || m.className.indexOf('table-setting-dialog') !== -1) {
+                        m.remove();
+                    }
+                }
+                var masks = document.querySelectorAll('.ones-modal-mask');
+                for (var i = 0; i < masks.length; i++) {
+                    masks[i].remove();
+                }
+            }""")
+            time.sleep(2)
+        except Exception:
+            pass
     except Exception as e:
         print(f"  [警告] 直接导航筛选器列表失败: {e}")
 
@@ -306,8 +393,11 @@ def _click_export(page, timeout: int = 30, filename_prefix: str = "") -> Optiona
         if menu_btn.count() > 0:
             menu_btn.click()
             time.sleep(1)
-            # 再次查找导出按钮（优先"导出工作项"菜单项，回退"导出原始数据"/"导出"）
-            export_btn = page.locator('.ones-dropdown-menu-item-content').filter(has_text='导出').first
+            # 2026-12-21 修复：优先「导出工作项」（导出当前表格行=履约项级 40 列，
+            # 与旧资产 ones_export_auto/v2 一致）；「导出原始数据」是底层工作项 11 列。
+            export_btn = page.locator('.ones-dropdown-menu-item-content').filter(has_text='导出工作项').first
+            if export_btn.count() == 0:
+                export_btn = page.locator('.ones-dropdown-menu-item-content').filter(has_text='导出').first
             if export_btn.count() == 0:
                 export_btn = page.locator('text=导出原始数据, text=导出').first
             if export_btn.count() > 0:
