@@ -49,7 +49,7 @@ goals:
     description: "B7 delivery-center M1 采集层 → Rex 已授权开工；已建独立任务卡 task-20261230-m1-collector，串行执行 c1→c5"
     status: done
     completed_at: 2026-12-30T02:15:00+08:00
-    note: "采集层收尾验收：独立卡 c1-c5 全 done；采集器 3293 行/49 函数 vs DESIGN 3.1~3.5 逐项对表无缺失；test_collectors 13 passed + 组件全量 252 passed/1 skipped；采集数据面实测在位（oa_exports 648M/ones_exports 516M/iam_cookies/wecom_exports/workhour_exports）。真机 headful 采集待 Rex 在场配合登录，非本批范围"
+    note: "采集层收尾验收：独立卡 c1-c5 全 done；采集器 3304 行/61 函数（另 data_cleaner 88 行/8 函数，合计 3392 行/69） vs DESIGN 3.1~3.5 逐项对表无缺失；test_collectors 13 passed + 组件全量 252 passed/1 skipped；采集数据面实测在位（oa_exports 648M/ones_exports 516M/iam_cookies/wecom_exports/workhour_exports）。真机 headful 采集待 Rex 在场配合登录，非本批范围"
   - id: g9
     description: "B8 触发式重评：三源对账 + registry 自校验 + 绑定度重扫，出结论报告"
     status: done
