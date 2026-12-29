@@ -8,13 +8,11 @@
   <div style="margin-top:4px;"><span class="tip-i" data-tip="上传财报生成双口径（锁定预算 / 动态预估）确认收入预估，支持账期切换、月度分布与履约明细；ONES 补充确收（当前 ONES 系统数据）自动并入「合并口径」" onclick="toggleTip(event)">ⓘ</span></div>
 </div>
 
-{# 页内 Tab：预测总览（默认）｜穿透明细（独立 Tab，避免页面整体过长）。结构遵循 web-common tabs.js 约定 #}
+{# 页内结构：预测总览（owner 2026-12-29：穿透明细并入主页面 dock 卡，单 Tab）。结构遵循 web-common tabs.js 约定 #}
 <div class="tabs" data-tabs id="fc-tabs">
   <div class="tabs-nav" role="tablist">
     <button type="button" class="tabs-tab active" role="tab" data-tab="fc-overview"
             aria-selected="true" tabindex="0">预测总览</button>
-    <button type="button" class="tabs-tab" role="tab" data-tab="fc-drill"
-            aria-selected="false" tabindex="-1">🔍 穿透明细</button>
   </div>
   <div class="tabs-panels">
     <div class="tabs-panel active" role="tabpanel" data-panel="fc-overview">
@@ -62,11 +60,10 @@
 <div class="card" id="fc-fivepart-card">
   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
     <div class="card-title" style="margin:0;">确认收入预算 · 五段式汇总 + 全口径桥接</div>
-    <div class="text-muted" id="fc-fivepart-meta" style="font-size:.85rem;"></div>
   </div>
   <div class="text-muted" style="font-size:.8rem;margin-top:6px;">
     单位：万元
-    <span id="fc-unit-tip" class="tip-i" data-tip="确认收入预算＝①+②+③+④+⑤。各段源系统原始单位：① 财报·汇总sheet＝万元；②③④⑤＝元；表内已按元归一后折万元（2 位小数）展示。点击任一段金额或下方 Pipeline 卡片，可在「穿透明细」Tab 查看合同级穿透明细。" onclick="toggleTip(event)">ⓘ</span>
+    <span id="fc-unit-tip" class="tip-i" data-tip="确认收入预算＝①+②+③+④+⑤。各段源系统原始单位：① 财报·汇总sheet＝万元；②③④⑤＝元；表内已按元归一后折万元（2 位小数）展示。点击任一段金额或下方 Pipeline 卡片，会在页面下方「穿透明细」卡查看合同级明细。" onclick="toggleTip(event)">ⓘ</span>
     <span id="fc-ones-coverage" style="font-weight:600;"></span>
   </div>
   <div id="fc-calib-note"></div>
@@ -189,25 +186,21 @@
     <button class="btn btn-primary btn-sm" onclick="aiChatSend()">发送</button>
   </div>
 </div>
-    </div>{# /tabs-panel fc-overview #}
 
-    <div class="tabs-panel" role="tabpanel" data-panel="fc-drill" hidden>
-      <div style="margin:2px 0 10px;font-size:.86rem;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-        <button class="btn btn-sm" onclick="openRecognitionRules()">∑ 确收公式对账（时点法/时段法）</button>
-        <span class="tip-i" data-tip="点击「预测总览」中任一段金额或 Pipeline 卡片，明细会在此 Tab 内打开（合同级）。「确收公式对账」按设计稿 §2 把每个履约义务套用时点法（验收当月全额）或时段法（服务期直线 R/N）公式，与财报 AD 逐行对账，超 ±1% 且 ±5 万元的差异行标红待人工复核；需先执行一次「重新预测」落盘。" onclick="toggleTip(event)">ⓘ</span>
-      </div>
-
-
-<!-- 穿透明细：独立 Tab 内明细区（2026-12-28 owner：所有穿透明细收进「穿透明细」Tab，不弹窗、不拉长主页面） -->
+<!-- 穿透明细（owner 2026-12-29：合并单 Tab——dock 卡并入主页面，点段/卡片就地展开；不弹窗、不拉长主页面） -->
 <div class="card" id="fc-dock-card" style="border-color:var(--c-primary,#2d74bb);">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
     <div class="card-title" style="margin:0;" id="fc-dock-title">穿透明细</div>
-    <button class="btn btn-sm" onclick="closeDrillDock()"
-            style="background:none;border:1px solid var(--c-border,#e7e6e6);border-radius:6px;cursor:pointer;color:var(--c-text-muted,#888);">收起 ✕</button>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <button class="btn btn-sm" onclick="openRecognitionRules()">∑ 确收公式对账（时点法/时段法）</button>
+      <span class="tip-i" data-tip="点击上方「预测总览」中任一段金额或 Pipeline 卡片，明细会在此卡打开（合同级）。「确收公式对账」按设计稿 §2 把每个履约义务套用时点法（验收当月全额）或时段法（服务期直线 R/N）公式，与财报 AD 逐行对账，超 ±1% 且 ±5 万元的差异行标红待人工复核；需先执行一次「重新预测」落盘。" onclick="toggleTip(event)">ⓘ</span>
+      <button class="btn btn-sm" onclick="closeDrillDock()"
+              style="background:none;border:1px solid var(--c-border,#e7e6e6);border-radius:6px;cursor:pointer;color:var(--c-text-muted,#888);">收起 ✕</button>
+    </div>
   </div>
   <div id="fc-dock-body" style="margin-top:10px;overflow-x:auto;"></div>
 </div>
-    </div>{# /tabs-panel fc-drill #}
+    </div>{# /tabs-panel fc-overview #}
   </div>{# /tabs-panels #}
 </div>{# /tabs fc-tabs #}
 
@@ -350,8 +343,6 @@ async function loadFivepart() {
   const r = await fetch('/api/forecast/fivepart?period=' + encodeURIComponent(curPeriod));
   if (!r.ok) return;
   const d = await r.json();
-  document.getElementById('fc-fivepart-meta').textContent =
-    '最近预估生成：' + (d.generated_at || '-');
   const tb = document.getElementById('fc-fivepart-body');
   tb.innerHTML = '';
   // 财报明细缺失等降级告警（owner 2026-12-28：禁止静默回退）。明细齐全时该数组为空。
@@ -810,13 +801,9 @@ async function saveVerdict(btn, oid) {
 
 // 切到「穿透明细」Tab（owner 2026-12-28：明细收进独立 Tab，主页面不被拉长）
 function activateDrillTab() {
-  const root = document.getElementById('fc-tabs');
-  if (!root) return;
-  const tab = root.querySelector('[data-tab="fc-drill"]');
-  if (tab) {
-    if (root.__tabs && typeof root.__tabs.activate === 'function') root.__tabs.activate('fc-drill');
-    else tab.click();
-  }
+  // owner 2026-12-29：穿透明细已并入主页面（单 Tab），滚动到 dock 卡即可，无需切 Tab
+  const dock = document.getElementById('fc-dock-card');
+  if (dock) dock.scrollIntoView({behavior: 'smooth', block: 'nearest'});
 }
 
 // 统一穿透明细容器：渲染到「穿透明细」Tab（2026-12-28 owner：独立 Tab，不弹窗、不拉长主页面）
@@ -827,14 +814,6 @@ function renderDrillDock(title, bodyHtml) {
 }
 function closeDrillDock() {
   document.getElementById('fc-dock-body').innerHTML = '';
-  const root = document.getElementById('fc-tabs');
-  if (root) {
-    const tab = root.querySelector('[data-tab="fc-overview"]');
-    if (tab) {
-      if (root.__tabs && typeof root.__tabs.activate === 'function') root.__tabs.activate('fc-overview');
-      else tab.click();
-    }
-  }
 }
 function showExpectDrill(title, bodyHtml, d) {
   renderDrillDock(title, bodyHtml);

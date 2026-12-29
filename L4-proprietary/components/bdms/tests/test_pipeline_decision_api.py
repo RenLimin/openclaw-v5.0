@@ -15,8 +15,15 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 import pytest
+
+_ROOT = Path(__file__).resolve().parents[1]
+_SRC = _ROOT / "src"
+for _p in (str(_SRC), str(_ROOT)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
 
 @pytest.fixture(scope="module")
@@ -39,15 +46,15 @@ def server(tmp_path_factory):
     r.conn.commit(); r.close()
 
     s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
-    env = dict(os.environ, BDMS_DB=db)
+    env = dict(os.environ, BDMS_DB=db, PYTHONPATH=str(_SRC))
     proc = subprocess.Popen(
         [sys.executable, "-m", "uvicorn", "bdms.web.main:app",
          "--host", "127.0.0.1", "--port", str(port), "--log-level", "warning"],
-        env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        cwd=str(_ROOT), env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     base = f"http://127.0.0.1:{port}"
     for _ in range(60):
         try:
-            urllib.request.urlopen(base + "/health", timeout=1); break
+            urllib.request.urlopen(base + "/api/health", timeout=1); break
         except Exception:
             time.sleep(0.2)
     yield base, db
