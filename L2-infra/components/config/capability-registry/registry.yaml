@@ -63,6 +63,14 @@
 #   - native_deps: 该能力在 OpenClaw 之外依赖的外部运行时/服务/CLI（如 node、sqlite3、
 #       soffice、tavily API、企微 API），字符串列表；无则留空 []。
 #       与 runtime_binding 区别：native_deps 指**外部依赖**，runtime_binding 指**对本基座**。
+#       与 runtime_binding 区别：native_deps 指**外部依赖**，runtime_binding 指**对本基座**。
+#
+# 字段说明（2026-12-29 LEV-10 新增，会话治理两平面）：
+#   - plane: 会话治理平面归属（05 报告固化）。枚举：
+#       runtime_guard — 运行时防护平面（JS 插件 hook：session-boundary-guard/context-guardian）
+#       session_mgmt  — 会话/任务管理平面（Python 组件：session-isolation/session-recovery）
+#       policy_calc   — 策略计算平面（context-management：token 预算纯计算）
+#     缺省不填=未声明（非阻断）；仅会话治理家族 5 件需填。
 version: 1
 updated: 2026-12-07
 
@@ -203,11 +211,13 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [context, guardian, plugin, guard]
+    plane: runtime_guard  # LEV-10 会话治理平面归属
     runtime_binding: plugin
     native_deps: [node]
     entry:
       - "node --test L2-infra/components/context-guardian/tests/test_core.js"
     notes: "OpenClaw 插件形态；17 用例"
+    notes: "LEV-09 两平面：运行时防护平面（JS 插件，运行时上下文压力监控）"
     supersedes: []
 
   - id: feedback-guard
@@ -233,6 +243,7 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [context, window, probe, subagent, guard, compaction]
+    plane: policy_calc  # LEV-10 会话治理平面归属
     runtime_binding: path_cli
     native_deps: []
     entry:
@@ -240,6 +251,7 @@ capabilities:
       - "python3 L2-infra/components/context-management/subagent_ctx_guard.py"
       - "python3 L2-infra/components/context-management/compaction_gate.py"
     notes: "compaction_gate.py 由 LaunchAgent ai.openclaw.compaction-gate 每 15min 只读巡检；自动修复与告警送达由 automation compaction-gate-fix 承担（排除 agent:main:main，60min 冷却，单轮≤2 会话）"
+    notes: "LEV-09 两平面：策略计算平面（规划期子代理 token 预算纯计算，与 context-guardian 运行期无代码耦合）"
     supersedes: []
 
   - id: credentials
@@ -306,7 +318,7 @@ capabilities:
     entry:
       - "python3 L2-infra/components/knowledge-base/kb_index.py --query <关键词>"
       - "python3 -m knowledge_base.cli search <kw> --mode hybrid -n 10"
-    notes: "工作前先搜知识库；kb_index.py 是工作流入口"
+    notes: "工作前先搜知识库；kb_index.py 是工作流入口。LEV-04：知识库层次 = 通用 knowledge-base（L2 索引/检索）→ 业务 ai-knowledge-base（L4 业务 RAG，含本体/导入/回流），两者非重叠而是上下游，ai-knowledge-base 为业务权威入口"
     supersedes: []
 
   - id: logs
@@ -348,6 +360,7 @@ capabilities:
     layer: L2
     domain: knowledge
     authority: overlap
+    superseded_by: knowledge-base  # LEV-03：embedding 能力已并入 knowledge-base wrapper（2.3 处置）
     interfaces: [memory, embedding, search, status]
     runtime_binding: path_cli
     native_deps: []
@@ -398,6 +411,7 @@ capabilities:
     docs:
       - "L2-infra/components/model-scheduling/DESIGN-DETAIL-v1.1-throttle.md"
       - "L2-infra/components/model-scheduling/VERIFICATION-v1.2-throttle.md"
+    notes: "LEV-08 边界：model-scheduling 管模型配额/恢复/路由/错峰（OS 级定时 launchd），capability-router 管能力意图检索（会话内注入），两不相干"
     supersedes: []
 
   - id: observability
@@ -497,11 +511,13 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [session, boundary, guard, plugin]
+    plane: runtime_guard  # LEV-10 会话治理平面归属
     runtime_binding: plugin
     native_deps: [node, wecom]
     entry:
       - "node --test L2-infra/components/session-boundary-guard/tests/"
     notes: "OpenClaw 插件形态"
+    notes: "LEV-09 两平面：运行时防护平面（JS 插件，before_tool_call 拦截跨会话注入）"
     supersedes: []
 
   - id: session-isolation
@@ -511,12 +527,14 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [session, isolation, task, state, event]
+    plane: session_mgmt  # LEV-10 会话治理平面归属
     runtime_binding: runtime_api
     native_deps: []
     entry:
       - "python3 L2-infra/components/session-isolation/scripts/cli.py --health"
       - "python3 L2-infra/components/session-isolation/scripts/cli.py task-init --id <id>"
       - "python3 L2-infra/components/session-isolation/scripts/cli.py state-write --scope <s> --data <json>"
+    notes: "LEV-09 两平面：会话/任务管理平面（子会话编排：任务卡+拓扑+spawner）"
     supersedes: []
 
   - id: session-recovery
@@ -528,12 +546,14 @@ capabilities:
     layer: L2
     authority: authoritative
     interfaces: [session, recovery, task, tracker, retry]
+    plane: session_mgmt  # LEV-10 会话治理平面归属
     runtime_binding: path_cli
     native_deps: [sqlite3, wecom]
     entry:
       - "python3 L2-infra/components/session-recovery/scripts/task_tracker.py current --json"
       - "python3 L2-infra/components/session-recovery/scripts/check_and_retry.py"
     notes: "会话启动自检入口；task_tracker 有并发竞态红线（见 AGENTS.md）"
+    notes: "LEV-09 两平面：会话/任务管理平面（主会话失败恢复：task_tracker+重试）"
     supersedes: []
 
   - id: system-governor
@@ -666,7 +686,7 @@ capabilities:
     native_deps: []
     entry:
       - "python3 -c \"from contract_approval import *; print('OK')\""
-    notes: "L3 纯逻辑；L4 持久化编排见 office-contract"
+    notes: "L3 纯逻辑；L4 持久化编排见 office-contract。LEV-05 合同链职责：L3 contract-approval（审批流纯逻辑核心，平台无关）→ L4 office-contract（编制/持久化）→ L4 bangcle-contract（智能审查，OA 正文权威）→ skill-contract-manager-expert（统一入口）；同一域分层不重叠，各司其职"
     supersedes: []
 
   - id: contract-management
@@ -697,6 +717,7 @@ capabilities:
     native_deps: [sqlite3]
     entry:
       - "python3 L3-business/components/delivery-management-framework/dms_cli.py --help"
+    notes: "LEV-06 交付链演进：DMF（L3 交付管理框架，先）→ dms-framework（L3 DMS 框架 Web UI，演进）→ BDMS（L4 交付管理系统，业务权威）→ CDI（L4 客户交付智能，下游消费）；演进关系 LEV-13 实测落定"
     supersedes: []
 
   - id: dms-framework
@@ -712,6 +733,7 @@ capabilities:
       - "python3 L3-business/components/dms-framework/dms.py --help"
       - "python3 L3-business/components/dms-framework/dms.py webui start"
     release_gate: L3-business/components/dms-framework/release-gate.yaml
+    notes: "LEV-06 交付链演进：DMF → dms-framework（Web UI 化演进）→ BDMS（L4 业务权威）→ CDI；DMS 系与 BDMS 系边界由 LEV-13 落定"
     supersedes: []
 
   - id: finance-engine
@@ -758,7 +780,7 @@ capabilities:
     native_deps: []
     entry:
       - "python3 -c \"from health_management import *; print('OK')\""
-    notes: "BaseRepository/HealthProfile/Checkup"
+    notes: "BaseRepository/HealthProfile/Checkup。LEV-07 命名注记：L3 业务健康（个人档案/体检），与 L2 skill-system-health-check（系统健康）同名不同域，LEV-17 评估改名"
     supersedes: []
 
   - id: office-business
@@ -795,7 +817,7 @@ capabilities:
       - "python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py clauses --file <contract.txt|docx|pdf> [--out <json>]"
       - "python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py history-delivery --contract-no <XSZS…> [--end-user <name>] [--out <json>]"
       - "python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py oa-workflow-audit --requestid <rid> [--out <dir>]  # v1.13 OA流程附件审计（DOM级真实附件判定，只读）"
-    notes: "合同正文权威来源=OA；review --oa-billid 直查；条款拆解/风险点复用 L3 受控库（CHECK_RULES），法条不外造；R1b 历史交付盘点走 BDMS dr_sheet_row 快照只读（未收录≠正常）"
+    notes: "合同正文权威来源=OA；review --oa-billid 直查；条款拆解/风险点复用 L3 受控库（CHECK_RULES），法条不外造；R1b 历史交付盘点走 BDMS dr_sheet_row 快照只读（未收录≠正常）。LEV-05 职责：智能审查（L4），OA 正文权威入口"
     scheduling: on_demand
     # v1.13：oa-workflow-audit 子命令（DESIGN/VERIFICATION-INCREMENT-oa-workflow-attachment-audit-v1.13.md）
     supersedes: []
@@ -832,7 +854,7 @@ capabilities:
       - "python3 L4-proprietary/components/bdms/scripts/bdms_release_gate.py          # 发布门禁(全量含真机)"
     db: "~/.openclaw/data/bdms.db"
     release_gate: "L4-proprietary/components/bdms/release-gate.yaml"
-    notes: "确收/收入分析/利润管理等模块；勿直改 db 文件；发布门禁=页面可达+模板JS语法+真机0报错+全API 200+缓存头no-store，全过才可人工审核；契约 release-gate.yaml"
+    notes: "确收/收入分析/利润管理等模块；勿直改 db 文件；发布门禁=页面可达+模板JS语法+真机0报错+全API 200+缓存头no-store，全过才可人工审核；契约 release-gate.yaml。LEV-06 交付链：DMF/dms-framework 演进而来，BDMS 为 L4 交付业务权威入口（LEV-13 落定）"
     scheduling: on_demand
     supersedes: []
 
@@ -880,7 +902,7 @@ capabilities:
     entry:
       - "python3 -m runner.main decide"
       - "python3 -m runner.main start --customer <name>"
-    notes: "两道人工闸；产出 Markdown+PPTX+DOCX 交付包"
+    notes: "两道人工闸；产出 Markdown+PPTX+DOCX 交付包。LEV-06 交付链：BDMS 下游消费方（CDI 工作流引用 BDMS 数据）"
     supersedes: []
 
   - id: delivery-center
@@ -931,7 +953,7 @@ capabilities:
     entry:
       - "python3 -m cli.contractctl init"
       - "python3 -m cli.contractctl create"
-    notes: "工作目录须在 office-contract 组件内（cli 包）"
+    notes: "工作目录须在 office-contract 组件内（cli 包）。LEV-05 职责：合同编制/持久化编排（L4），上游 L3 contract-approval 纯逻辑，下游 bangcle-contract 智能审查"
     release_gate: "L4-proprietary/components/office-contract/release-gate.yaml"
     supersedes: []
 
@@ -1342,6 +1364,7 @@ capabilities:
       - "python3 L2-infra/skills/system-health-check/scripts/service_health_check.py --list"
     health:
       - "python3 L2-infra/skills/system-health-check/scripts/service_health_check.py --list"
+    notes: "LEV-07 命名注记：L2 系统健康检查（组件探针），与 L3 业务 health-engine/management 同名不同域，L2 为系统健康权威"
     supersedes: []
 
   - id: skill-web-ui-design
