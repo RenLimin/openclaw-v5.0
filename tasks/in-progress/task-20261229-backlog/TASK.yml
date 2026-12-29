@@ -3,7 +3,7 @@ name: 遗留任务持续无人值守执行（LEV-01~24 之后的下一批）
 status: in-progress
 priority: medium
 created_at: 2026-12-29T23:56:00+08:00
-updated_at: 2026-12-30T01:06:37+08:00
+updated_at: 2026-12-30T01:07:22+08:00
 owner: main-agent
 
 scope:
@@ -32,7 +32,9 @@ goals:
     status: done
   - id: g5
     description: "B3a .git gc --aggressive --prune=now（安全瘦身，不 push 不改历史）"
-    status: pending
+    status: done
+    completed_at: 2026-12-30T01:07:22+08:00
+    note: "gc 完成：.git 1.8G→133M（释放≈1.67G，含 unreachable 866MB/565MB 大 blob 回收），packs 4→1，历史完好（HEAD 不变），工作树仅 owner 2 报告未跟踪"
   - id: g6
     description: "B4b 清理体系扩展方案（基于 B4a 报告，设计 trash+TTL 覆盖 89GB 大头）"
     status: pending
