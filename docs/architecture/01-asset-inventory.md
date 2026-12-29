@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-30 00:12 UTC+08:00
+最后生成：2026-12-30 01:04 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -331,8 +331,8 @@ _自建技能总计: 30 个（L2: 12, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `4a8de74` |
-| Commit 数 | 1233 |
+| HEAD | `5e66b13` |
+| Commit 数 | 1239 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -496,7 +496,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 > 维护：`L2-infra/components/config/capability-registry/registry.yaml`
 > 门禁：pre-commit `--check --staged`（重复家族脚本命中即阻断并指出权威入口）
 
-**共 109 项能力**（更新于 2026-12-29）
+**共 115 项能力**（更新于 2026-12-29）
 
 | 能力 ID | 名称 | 类型 | 层 | 权威入口 |
 |---|---|---|---|---|
@@ -562,6 +562,12 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 | `oa-project-mgmt` | OA 项目实施管理批注（只读） | — | L4 | `python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py oa-project-mgmt --reque...` |
 | `ones-export` | ONES 项目数据导出 | — | L4 | `delivery_center.v1.collectors.ones_collector::collect(filter_name)` |
 | `ones-auth` | ONES 认证（cookie 复用 + IAM 取码） | — | L4 | `delivery_center.v1.collectors.iam_auth::get_cookie/set_cookie/is_cookie_valid` |
+| `script-output-compressor` | L0 工具输出压缩中间件（已归档死件） | — | L2 | `L2-infra/scripts/.deprecated/output_compressor.py` |
+| `script-self-audit` | 系统自审计脚本（已归档死件） | — | L2 | `L2-infra/scripts/.deprecated/self_audit.py` |
+| `script-session-ctx-watch` | 会话上下文水位预警脚本（已归档死件） | — | L2 | `L2-infra/scripts/.deprecated/session_ctx_watch.py` |
+| `session-isolation-sharing` | 会话隔离共享（早期设计，已合并入 session-isolation） | — | L2 | `L2-infra/components/.deprecated/session-isolation-sharing/README.md` |
+| `cissp-learning` | CISSP 学习系统 v1（MVP，已废弃） | — | L4 | `L4-proprietary/components/.deprecated/cissp-learning/README.md` |
+| `bdms-revenue-analysis-legacy` | BDMS 确收分析报告旧版设计稿（已归档） | — | L4 | `L4-proprietary/components/.deprecated/bdms/DESIGN-DETAIL-REVENUE-ANALYSIS-v1.0.md` |
 | `browser-isolated-chrome` | 隔离 Chrome 实例（专用 profile + CDP 端口） | — | L2 | `~/.openclaw/data/chrome-profiles/oa-live + CDP http://127.0.0.1:9333` |
 | `github-credential` | GitHub 凭据链路与自检 | — | L2 | `python3 L2-infra/components/credentials/github_credential_sync.py` |
 | `skill-dag-orchestrator` | DAG 工作流编排器（skill） | — | L2 | `L2-infra/skills/dag-orchestrator/SKILL.md` |

@@ -3,7 +3,7 @@ name: 遗留任务持续无人值守执行（LEV-01~24 之后的下一批）
 status: in-progress
 priority: medium
 created_at: 2026-12-29T23:56:00+08:00
-updated_at: 2026-12-30T00:41:37+08:00
+updated_at: 2026-12-30T01:03:57+08:00
 owner: main-agent
 
 scope:
@@ -24,7 +24,9 @@ goals:
     note: "memory-promotion-gate 回填 authority=authoritative（infra 域唯一缺项，同域 20 条均 authoritative 无重叠）；validate 109/109 通过"
   - id: g3
     description: "B5 deprecated 标记核查（.deprecated/ ↔ registry 一致性）"
-    status: pending
+    status: done
+    completed_at: 2026-12-30T01:03:57+08:00
+    note: "核查 4 组归档：ones-export/ones-auth 已标；补标 6 条 deprecated 条目（output_compressor/self_audit/session_ctx_watch/session-isolation-sharing/cissp-learning/bdms-revenue-analysis-legacy）；validate 115/115 通过"
   - id: g4
     description: "B4a 全局临时/备份资产只读盘点（89GB 构成 + 可删性，出报告）→ 已完成：盘点 + 清理执行，tmp 35G→529M，释放 ~37G（Rex 授权 00:18）"
     status: done
