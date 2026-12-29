@@ -1,9 +1,9 @@
 id: task-20261229-backlog
 name: 遗留任务持续无人值守执行（LEV-01~24 之后的下一批）
-status: in-progress
+status: done
 priority: medium
 created_at: 2026-12-29T23:56:00+08:00
-updated_at: 2026-12-30T01:11:07+08:00
+updated_at: 2026-12-30T02:15:00+08:00
 owner: main-agent
 
 scope:
@@ -47,7 +47,9 @@ goals:
     note: "架构图完成：docs/architecture/components/ai-knowledge-base/知识库架构图.md（mermaid 分层图 + 职责表 + 数据流，锚定 ADR-039 D1/D3 + registry type 标注）；与 registry notes（LEV-04 上下游非重叠）一致"
   - id: g8
     description: "B7 delivery-center M1 采集层 → Rex 已授权开工；已建独立任务卡 task-20261230-m1-collector，串行执行 c1→c5"
-    status: in-progress
+    status: done
+    completed_at: 2026-12-30T02:15:00+08:00
+    note: "采集层收尾验收：独立卡 c1-c5 全 done；采集器 3293 行/49 函数 vs DESIGN 3.1~3.5 逐项对表无缺失；test_collectors 13 passed + 组件全量 252 passed/1 skipped；采集数据面实测在位（oa_exports 648M/ones_exports 516M/iam_cookies/wecom_exports/workhour_exports）。真机 headful 采集待 Rex 在场配合登录，非本批范围"
   - id: g9
     description: "B8 触发式重评：三源对账 + registry 自校验 + 绑定度重扫，出结论报告"
     status: done
@@ -55,8 +57,9 @@ goals:
     note: "重评完成：三源对账全绿（0 悬空/0 孤儿/0 缺口，finance_engine 为 symlink 别名已覆盖）；registry 115/115 + 173 entry 路径全存在 + health 6 条过；绑定度缺口 0；报告 reports/system-inventory/backlog-b8-触发重评.md"
 
 blockers:
-  - B4 实际删除动作属外向副作用，须 trash + Rex 确认清单（本批只做只读盘点 g4 + 设计 g6）
-  - B3 filter-repo 改历史须 Rex 单独授权（本批只做安全 gc g5）
+  - B4 剩余删除（≈27.5G 可回收）属外向副作用，须 trash + Rex 确认清单 —— 未执行（g4 只读盘点 + g6 设计已完成）
+  - B3 filter-repo 改历史须 Rex 单独授权 —— 未执行（g5 安全 gc 已释放≈1.67G，剩余收益低）
+  - M1 真机 headful 采集（OA/ONES/工时）需 Rex 在场配合 IAM 登录 —— 代码/测试/数据面已验收，真机执行待人工窗口
 
 context:
   - path: reports/system-inventory/遗留任务总清单-20261229.md
