@@ -1,0 +1,59 @@
+id: task-20261229-backlog
+name: 遗留任务持续无人值守执行（LEV-01~24 之后的下一批）
+status: in-progress
+priority: medium
+created_at: 2026-12-29T23:56:00+08:00
+updated_at: 2026-12-29T23:56:00+08:00
+owner: main-agent
+
+scope:
+  project: openclaw-v5.0
+  component: system-inventory
+  version: v1.0
+
+goals:
+  - id: g1
+    description: "B1 registry domain 回填（47 条缺 domain）→ 自校验 109/109"
+    status: pending
+  - id: g2
+    description: "B2 registry authority 回填（memory-promotion-gate 1 条）"
+    status: pending
+  - id: g3
+    description: "B5 deprecated 标记核查（.deprecated/ ↔ registry 一致性）"
+    status: pending
+  - id: g4
+    description: "B4a 全局临时/备份资产只读盘点（89GB 构成 + 可删性，出报告）"
+    status: pending
+  - id: g5
+    description: "B3a .git gc --aggressive --prune=now（安全瘦身，不 push 不改历史）"
+    status: pending
+  - id: g6
+    description: "B4b 清理体系扩展方案（基于 B4a 报告，设计 trash+TTL 覆盖 89GB 大头）"
+    status: pending
+  - id: g7
+    description: "B6 知识库三件合并决策 → 停等 Rex 拍板"
+    status: blocked
+  - id: g8
+    description: "B7 delivery-center M1 采集层落地 → 停等 Rex 拍板"
+    status: blocked
+
+blockers:
+  - B6/B7 需 Rex 架构拍板
+  - B4 删除动作属外向副作用，须 trash + Rex 确认清单
+  - B3 filter-repo 改历史须 Rex 单独授权
+
+context:
+  - path: reports/system-inventory/遗留任务总清单-20261229.md
+  - path: tasks/in-progress/task-20261229-backlog/CONTEXT.md
+  - path: reports/system-inventory/08-系统资产全量评估-重构版.md
+
+artifacts:
+  - name: 遗留任务总清单
+    path: reports/system-inventory/遗留任务总清单-20261229.md
+    status: done
+  - name: B4a 盘点报告
+    path: reports/system-inventory/backlog-b4-资产盘点.md
+    status: pending
+  - name: 执行提交
+    path: (git commit, 每 goal 独立)
+    status: pending
