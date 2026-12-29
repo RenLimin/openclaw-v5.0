@@ -605,8 +605,19 @@ async def forecast_repredict(request: Request, payload: dict = None):
         ForecastService, ForecastServiceError,
     )
     period = (payload or {}).get("period")
-    try:
+    from starlette.concurrency import run_in_threadpool
+
+    def _run():
+        # 整个 service 构造 + repredict 放 worker 线程：
+        # repredict 会 in-process 跑 ONES 采集器（Playwright **Sync** API），
+        # 在 asyncio 事件循环线程里直接调用必抛
+        # "Playwright Sync API inside the asyncio loop"（真实 HTTP 复现，
+        # TestClient/同步上下文测不到）。ForecastService 无线程间共享状态、
+        # 连接按 thread-local 各自创建，可安全下移到线程池。
         return ForecastService().repredict(period)
+
+    try:
+        return await run_in_threadpool(_run)
     except ForecastServiceError as e:
         raise HTTPException(400, str(e))
 
