@@ -208,4 +208,6 @@ loginBySSO=false）。12-25/12-22 成功 = 复用**已建立 OA OAuth2 授权的
 **测试**：`test_parse_items_xlsx_inlineStr`（inlineStr 解析 + 中文列映射）新增，
 test_collectors 10 passed。
 
-**验证**：12-29 导出进行中（29745 行全量，比 12-22 的 28155 多 1590 行 = 期间新增归档）。
+**验证（12-29 12:09 完成）**：全量导出落盘 `contract_items_20261229.xlsx`（15M，表头+29748 行，比 12-22 的 28155 多 1613 行 = 期间新增归档）→ 归一化 `contract_items_202612_export_raw.json`（87MB）。BDMS 直通验证：28383 真分项（合成 subkey）→ normalize_items 28383 → aggregate_items 27714 键 / 10478 合同，分项金额合计 1,706,659,695.94 元，空合同号 0。
+
+**subkey 合成口径（77bc68f）**：xlsx 的 A 列 `ID` 映射为 `randomFieldId` 但是**合同头 ID**（仅 11842 唯一），不含分项行唯一键；故按「**产品服务编码非空 OR 分项金额非空**」判真分项，合成行级唯一键 `X{head_id or 'H'}-{rowIdx}`。回归：12-22 API raw 中 23 行「有 subkey 无产品编码」（20 行金额非 0，含 612 万大额）仅按编码合成会漏行，现口径全保留；编码+金额全空的占位行不给 subkey，由 BDMS normalize 过滤。测试 `test_parse_items_xlsx_subkey_synthesis`（含 BDMS normalize 端到端）覆盖，test_collectors 11 passed。
