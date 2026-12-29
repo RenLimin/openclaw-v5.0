@@ -76,10 +76,26 @@ def is_rule_carrier(path: str) -> bool:
     return Path(path).name == ".gitignore"
 
 
-def classify(tracked: list[str], allow: dict[str, str]):
-    """把 tracked-but-ignored 分成 (违规, 刻意保留, 规则载体) 三类。"""
+def list_changed_files(repo: Path, base: str, head: str) -> list[str]:
+    """range 模式变更集（三点 diff，与 asset_gate.git_diff_files 同口径，-z 保中文）。"""
+    p = subprocess.run(
+        ["git", "diff", "--name-only", "--diff-filter=ACMR", "-z", f"{base}...{head}"],
+        cwd=repo, capture_output=True,
+    )
+    if p.returncode != 0:
+        raise RuntimeError(p.stderr.decode("utf-8", "replace").strip() or "git diff 失败")
+    return [b.decode("utf-8") for b in p.stdout.split(b"\x00") if b]
+
+
+def classify(tracked: list[str], allow: dict[str, str], scope: set[str] | None = None):
+    """把 tracked-but-ignored 分成 (违规, 刻意保留, 规则载体) 三类。
+
+    scope 非 None（range 模式）时，只判定变更集内的路径；范围外矛盾不问责本次提交。
+    """
     violations, allowed, carriers = [], [], []
     for p in tracked:
+        if scope is not None and p not in scope:
+            continue
         if is_rule_carrier(p):
             carriers.append(p)
         elif p in allow:
@@ -94,12 +110,25 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--repo", default=str(REPO_ROOT), help="仓库根（默认自动探测）")
     ap.add_argument("--allowlist", default=str(DEFAULT_ALLOWLIST), help="刻意保留清单")
     ap.add_argument("--json", action="store_true", help="结构化输出")
+    ap.add_argument("--changed-base", default=None, help="range 模式：区间起点 ref")
+    ap.add_argument("--changed-head", default=None, help="range 模式：区间终点 ref")
     args = ap.parse_args(argv)
 
     repo = Path(args.repo)
     allow = load_allowlist(Path(args.allowlist))
     tracked = list_tracked_ignored(repo)
-    violations, allowed, carriers = classify(tracked, allow)
+
+    scope = None
+    changed_count = 0
+    if args.changed_base or args.changed_head:
+        if not (args.changed_base and args.changed_head):
+            print("❌ --changed-base 与 --changed-head 必须同时提供")
+            return 2
+        changed = list_changed_files(repo, args.changed_base, args.changed_head)
+        changed_count = len(changed)
+        scope = set(changed)
+
+    violations, allowed, carriers = classify(tracked, allow, scope)
 
     # allowlist 里登记了但仓库里实际不命中的路径 = 陈旧条目，提示清理
     stale = sorted(p for p in allow if p not in tracked)
@@ -107,6 +136,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.json:
         print(json.dumps({
             "tracked_ignored": len(tracked),
+            "range_scoped": scope is not None,
+            "changed_count": changed_count,
             "violations": sorted(violations),
             "allowlisted": sorted(allowed),
             "rule_carriers": sorted(carriers),
@@ -124,8 +155,9 @@ def main(argv: list[str] | None = None) -> int:
         print("   确属刻意保留: 在 tracked-artifact.allowlist 逐行登记路径 + 理由。")
         return 1
 
+    _scope_note = "（range 变更集内）" if scope is not None else ""
     print(
-        f"✅ tracked-but-ignored 门禁通过"
+        f"✅ tracked-but-ignored 门禁通过{_scope_note}"
         f"（检查 {len(tracked)} 个命中项：刻意保留 {len(allowed)}、规则本体 {len(carriers)}）"
     )
     for p in stale:

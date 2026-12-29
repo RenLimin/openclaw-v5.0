@@ -212,9 +212,12 @@ def main(argv: list[str] | None = None) -> int:
     else:
         g.add("SKILL frontmatter", False, _missing_msg(FRONTMATTER))
 
-    # 9. 生成物 force-add（全仓）
+    # 9. 生成物 force-add（全仓；range 模式仅问责本次变更集）
     if TRACKED.exists():
-        ok, d = g.run("生成物 force-add", [sys.executable, str(TRACKED)])
+        tc = [sys.executable, str(TRACKED)]
+        if args.mode == "range" and args.base and args.head:
+            tc += ["--changed-base", args.base, "--changed-head", args.head]
+        ok, d = g.run("生成物 force-add", tc)
         g.add("生成物 force-add", ok, d)
     else:
         g.add("生成物 force-add", False, _missing_msg(TRACKED))

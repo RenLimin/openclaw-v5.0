@@ -36,6 +36,62 @@ def test_gitignore_carrier_structurally_exempt_without_allowlist():
     assert v == [] and a == [] and c == ["x/output/.gitignore"]
 
 
+# ── range 感知（2026-12-29 push 阻塞事故门禁改造）────────────
+
+def test_classify_scope_filters_out_of_range():
+    """range 模式：只判定变更集内路径，范围外矛盾不问责本次提交。"""
+    tracked = [
+        "OTHER.md",                    # 别人在途的 tracked-but-ignored（范围外）
+        "comp/output/new.log",         # 本次变更集引入的违规
+    ]
+    allow = {}
+    # scope 只含本次变更集：OTHER.md 不算
+    v, a, c = tac.classify(tracked, allow, scope={"comp/output/new.log"})
+    assert v == ["comp/output/new.log"]
+    # scope 不含任何 tracked 项（OTHER.md 在范围外）→ 零问责
+    v2, _, _ = tac.classify(tracked, allow, scope={"unrelated/file.py"})
+    assert v2 == []
+    # scope=None（全仓）→ 两个都问责（防线不松）
+    v3, _, _ = tac.classify(tracked, allow, scope=None)
+    assert set(v3) == {"OTHER.md", "comp/output/new.log"}
+
+
+def test_range_mode_real_git_repo(tmp_path):
+    """端到端：base..head 不含违规文件时 PASS；含时 FAIL。"""
+    repo = tmp_path / "r"
+    repo.mkdir()
+    _git(repo, "init", "-q")
+    (repo / ".gitignore").write_text("*.log\n", encoding="utf-8")
+    (repo / "keep.txt").write_text("base", encoding="utf-8")
+    _git(repo, "add", ".gitignore", "keep.txt")
+    _git(repo, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "base")
+    base = "HEAD"
+    # head 提交只动干净文件（不含 .log）
+    (repo / "keep.txt").write_text("head", encoding="utf-8")
+    _git(repo, "add", "keep.txt")
+    _git(repo, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "head")
+    # 工作树里 force-add 一个范围外的 tracked-but-ignored（别人在途污染）
+    (repo / "stray.log").write_text("x", encoding="utf-8")
+    _git(repo, "add", "-f", "stray.log")
+
+    # 全仓模式：stray.log 违规 → FAIL（防线保留）
+    assert tac.main(["--repo", str(repo), "--allowlist", str(tmp_path / "none")]) == 1
+    # range 模式（base..head 变更集只有 keep.txt）→ PASS（范围外不问责）
+    rc = tac.main([
+        "--repo", str(repo), "--allowlist", str(tmp_path / "none"),
+        "--changed-base", base, "--changed-head", "HEAD",
+    ])
+    assert rc == 0
+
+
+def test_range_mode_requires_both_refs(tmp_path):
+    repo = tmp_path / "r"
+    repo.mkdir()
+    _git(repo, "init", "-q")
+    rc = tac.main(["--repo", str(repo), "--changed-base", "HEAD"])
+    assert rc == 2
+
+
 # ── allowlist 解析 ─────────────────────────────────────────────
 
 def test_load_allowlist_parses_paths_and_reasons(tmp_path):
