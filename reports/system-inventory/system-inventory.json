@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29 21:21:36 UTC+08:00",
+  "generated_at": "2026-12-29 22:58:02 UTC+08:00",
   "generator": "L2-infra/skills/system-asset-inventory/scripts/system_inventory.py",
   "gateway": {
     "version": "OpenClaw 2026.12.1 (6a27c35)",
@@ -8237,6 +8237,74 @@
     "openclaw_cron": {
       "jobs": [
         {
+          "id": "209af748-5706-4f11-a86a-b6f5107a1611",
+          "declarationKey": "session-auto-retry",
+          "name": "session-auto-retry",
+          "description": "会话失败自动恢复: 检测主会话失败+有未完成任务则自动唤醒重试(最多2次)",
+          "enabled": true,
+          "createdAtMs": 1791775558117,
+          "schedule": {
+            "kind": "every",
+            "everyMs": 1800000,
+            "anchorMs": 1793158964739
+          },
+          "sessionTarget": "isolated",
+          "wakeMode": "now",
+          "payload": {
+            "kind": "command",
+            "argv": [
+              "sh",
+              "-lc",
+              "python3 /Users/bangcle/.openclaw/workspace/L2-infra/components/session-recovery/scripts/check_and_retry.py --apply"
+            ]
+          },
+          "delivery": {
+            "mode": "announce",
+            "channel": "wecom",
+            "to": "1313",
+            "bestEffort": true
+          },
+          "state": {
+            "lastRunAtMs": 1798554833885,
+            "lastRunStatus": "ok",
+            "lastStatus": "ok",
+            "lastDurationMs": 224,
+            "lastDiagnostics": {
+              "entries": [
+                {
+                  "ts": 1798554834109,
+                  "source": "exec",
+                  "severity": "info",
+                  "message": "command ok with no output: \"sh\" \"-lc\" \"python3 /Users/bangcle/.openclaw/workspace/L2-infra/components/session-recovery/scripts/check_and_retry.py --apply\"",
+                  "exitCode": 0
+                }
+              ]
+            },
+            "lastDiagnosticSummary": "command ok with no output: \"sh\" \"-lc\" \"python3 /Users/bangcle/.openclaw/workspace/L2-infra/components/session-recovery/scripts/check_and_retry.py --apply\"",
+            "lastDelivered": false,
+            "lastDeliveryStatus": "not-delivered",
+            "lastFailureNotificationDeliveryStatus": "not-requested",
+            "consecutiveErrors": 0,
+            "consecutiveSkipped": 0,
+            "scheduleErrorCount": 0,
+            "scheduleActivatedAtMs": 1793158964739,
+            "nextRunAtMs": 1798556633885,
+            "deliverySuppressionReason": "empty"
+          },
+          "updatedAtMs": 1798554834109,
+          "configRevision": "sha256:GCBEXM1Q2XC8ltsz23NWAZ-oPovA9gsoAM-3MFdnXk4",
+          "reauthorizationRequired": false,
+          "nextRunAtMs": 1798556633885,
+          "lastRunAtMs": 1798554833885,
+          "lastRunStatus": "ok",
+          "lastDelivered": false,
+          "lastDeliveryStatus": "not-delivered",
+          "deliverySuppressionReason": "empty",
+          "lastFailureNotificationDeliveryStatus": "not-requested",
+          "effectiveAgentId": "main",
+          "status": "ok"
+        },
+        {
           "id": "62cbc45f-8aa9-4273-8592-fdabed3b8d79",
           "declarationKey": "compaction-gate-fix",
           "agentId": "main",
@@ -8266,15 +8334,15 @@
             "bestEffort": true
           },
           "state": {
-            "nextRunAtMs": 1798550537621,
-            "lastRunAtMs": 1798549637621,
+            "nextRunAtMs": 1798556837681,
+            "lastRunAtMs": 1798555937681,
             "lastRunStatus": "ok",
             "lastStatus": "ok",
-            "lastDurationMs": 317,
+            "lastDurationMs": 268,
             "lastDiagnostics": {
               "entries": [
                 {
-                  "ts": 1798549637938,
+                  "ts": 1798555937949,
                   "source": "exec",
                   "severity": "info",
                   "message": "command ok with no output: \"sh\" \"-lc\" \"/opt/homebrew/bin/python3 /Users/bangcle/.openclaw/workspace/L2-infra/components/context-management/compaction_gate.py --fix --exclude agent:main:main --silent-ok\"",
@@ -8290,79 +8358,11 @@
             "consecutiveSkipped": 0,
             "deliverySuppressionReason": "empty"
           },
-          "updatedAtMs": 1798549637938,
+          "updatedAtMs": 1798555937949,
           "configRevision": "sha256:T-6zTXXMw8pWnfNebsj-CjCgRg7sW4fpA1Ji6GBTMbc",
           "reauthorizationRequired": false,
-          "nextRunAtMs": 1798550537621,
-          "lastRunAtMs": 1798549637621,
-          "lastRunStatus": "ok",
-          "lastDelivered": false,
-          "lastDeliveryStatus": "not-delivered",
-          "deliverySuppressionReason": "empty",
-          "lastFailureNotificationDeliveryStatus": "not-requested",
-          "effectiveAgentId": "main",
-          "status": "ok"
-        },
-        {
-          "id": "209af748-5706-4f11-a86a-b6f5107a1611",
-          "declarationKey": "session-auto-retry",
-          "name": "session-auto-retry",
-          "description": "会话失败自动恢复: 检测主会话失败+有未完成任务则自动唤醒重试(最多2次)",
-          "enabled": true,
-          "createdAtMs": 1791775558117,
-          "schedule": {
-            "kind": "every",
-            "everyMs": 1800000,
-            "anchorMs": 1793158964739
-          },
-          "sessionTarget": "isolated",
-          "wakeMode": "now",
-          "payload": {
-            "kind": "command",
-            "argv": [
-              "sh",
-              "-lc",
-              "python3 /Users/bangcle/.openclaw/workspace/L2-infra/components/session-recovery/scripts/check_and_retry.py --apply"
-            ]
-          },
-          "delivery": {
-            "mode": "announce",
-            "channel": "wecom",
-            "to": "1313",
-            "bestEffort": true
-          },
-          "state": {
-            "lastRunAtMs": 1798549433860,
-            "lastRunStatus": "ok",
-            "lastStatus": "ok",
-            "lastDurationMs": 241,
-            "lastDiagnostics": {
-              "entries": [
-                {
-                  "ts": 1798549434100,
-                  "source": "exec",
-                  "severity": "info",
-                  "message": "command ok with no output: \"sh\" \"-lc\" \"python3 /Users/bangcle/.openclaw/workspace/L2-infra/components/session-recovery/scripts/check_and_retry.py --apply\"",
-                  "exitCode": 0
-                }
-              ]
-            },
-            "lastDiagnosticSummary": "command ok with no output: \"sh\" \"-lc\" \"python3 /Users/bangcle/.openclaw/workspace/L2-infra/components/session-recovery/scripts/check_and_retry.py --apply\"",
-            "lastDelivered": false,
-            "lastDeliveryStatus": "not-delivered",
-            "lastFailureNotificationDeliveryStatus": "not-requested",
-            "consecutiveErrors": 0,
-            "consecutiveSkipped": 0,
-            "scheduleErrorCount": 0,
-            "scheduleActivatedAtMs": 1793158964739,
-            "nextRunAtMs": 1798551233860,
-            "deliverySuppressionReason": "empty"
-          },
-          "updatedAtMs": 1798549434101,
-          "configRevision": "sha256:GCBEXM1Q2XC8ltsz23NWAZ-oPovA9gsoAM-3MFdnXk4",
-          "reauthorizationRequired": false,
-          "nextRunAtMs": 1798551233860,
-          "lastRunAtMs": 1798549433860,
+          "nextRunAtMs": 1798556837681,
+          "lastRunAtMs": 1798555937681,
           "lastRunStatus": "ok",
           "lastDelivered": false,
           "lastDeliveryStatus": "not-delivered",
@@ -8400,15 +8400,15 @@
             "bestEffort": true
           },
           "state": {
-            "nextRunAtMs": 1798555425472,
-            "lastRunAtMs": 1798548225472,
+            "nextRunAtMs": 1798562625475,
+            "lastRunAtMs": 1798555425475,
             "lastRunStatus": "ok",
             "lastStatus": "ok",
-            "lastDurationMs": 1203,
+            "lastDurationMs": 1290,
             "lastDiagnostics": {
               "entries": [
                 {
-                  "ts": 1798548226675,
+                  "ts": 1798555426765,
                   "source": "exec",
                   "severity": "info",
                   "message": "command ok with no output: \"sh\" \"-lc\" \"python3 /Users/bangcle/.openclaw/workspace/L2-infra/components/model-scheduling/scripts/check_quota_and_restore.py\"",
@@ -8425,11 +8425,11 @@
             "scheduleActivatedAtMs": 1793337519860,
             "deliverySuppressionReason": "empty"
           },
-          "updatedAtMs": 1798548226675,
+          "updatedAtMs": 1798555426765,
           "configRevision": "sha256:BAGeuQQcjDfCKu6z83-aJMt2OTejb7ji4yRtEWnfo9Q",
           "reauthorizationRequired": false,
-          "nextRunAtMs": 1798555425472,
-          "lastRunAtMs": 1798548225472,
+          "nextRunAtMs": 1798562625475,
+          "lastRunAtMs": 1798555425475,
           "lastRunStatus": "ok",
           "lastDelivered": false,
           "lastDeliveryStatus": "not-delivered",
@@ -8686,18 +8686,18 @@
           "status": "ok"
         }
       ],
-      "snapshotRevision": "sha256:YinOXh1eBtUkVh5fznnzRiplYsqbgJzrxR6brMhD7ME",
+      "snapshotRevision": "sha256:IEfCjKwTPk9a_VtUVhIQrm0E3E4-2HHpQsnS03fO__0",
       "total": 7,
       "offset": 0,
       "limit": 200,
       "hasMore": false,
       "nextOffset": null,
       "deliveryPreviews": {
-        "62cbc45f-8aa9-4273-8592-fdabed3b8d79": {
+        "209af748-5706-4f11-a86a-b6f5107a1611": {
           "label": "announce -> wecom:1313",
           "detail": "commits to the destination conversation; sends one external notification"
         },
-        "209af748-5706-4f11-a86a-b6f5107a1611": {
+        "62cbc45f-8aa9-4273-8592-fdabed3b8d79": {
           "label": "announce -> wecom:1313",
           "detail": "commits to the destination conversation; sends one external notification"
         },
@@ -8836,29 +8836,14 @@
     }
   ],
   "git": {
-    "tracked_files": 3590,
+    "tracked_files": 3615,
     "untracked_files": [
-      "L2-infra/skills/system-asset-inventory/SKILL.md",
-      "L2-infra/skills/system-asset-inventory/assets/inventory-best-practices.md",
-      "L2-infra/skills/system-asset-inventory/scripts/deploy_readiness.py",
-      "L2-infra/skills/system-asset-inventory/scripts/self_test.sh",
-      "L2-infra/skills/system-asset-inventory/scripts/system_inventory.py",
-      "reports/system-inventory/01-inventory-summary.json",
-      "reports/system-inventory/01-系统资产全量盘点报告.md",
-      "reports/system-inventory/02-可移植性与部署就绪报告.md",
-      "reports/system-inventory/03-自定义资产官方替代性排查.md",
-      "reports/system-inventory/04-全量系统资产对比清单.md",
-      "reports/system-inventory/05-会话治理家族评估与整改方案.md",
-      "reports/system-inventory/06-全量评估与整改方案.md",
-      "reports/system-inventory/07-全量评估与整改方案-人工审核版.md",
-      "reports/system-inventory/08-系统资产全量评估-重构版.md",
-      "reports/system-inventory/deploy-readiness.json",
-      "reports/system-inventory/system-inventory.json",
+      "reports/system-inventory/lev23-全局对账判定.md",
       "reports/交通银行-深度整理-合同义务与升级节奏-20261218.md",
       "reports/交通银行-移动应用安全监测威胁感知-项目汇总-20261218.md"
     ],
-    "status_short": " M .gitignore\n M AGENTS.md\n M L2-infra/components/config/capability-registry/registry.yaml\n?? L2-infra/skills/system-asset-inventory/\n?? reports/\n",
-    "recent_commits": "94ee5ac fix(bdms): repredict 采集器移出事件循环线程池 + 真-HTTP 回归测试\n3131bc8 chore(git): 脱管既存违规 manual_race.py.bak（磁盘保留，由忽略规则接管）\n416bad4 test(bdms): 修复全量列回归测试的 delivery_center 导入路径\nc921feb fix(ones): 采集器固化全量导出列（含创建时间）+ 刷新 mtime 稳定性\n0746375 fix(bdms): 预测页UI清理与明细视图合并 v3.4（owner 2026-12-29 #1/#2/#3）\n4d87f55 chore(git): ignore 采集器备份与排查截图（磁盘保留不入库）\na384c99 docs(user)+docs(bdms): USER.md 补 CPR 授权边界；ONES 补充确收人工核对清单（39 键待 owner 核对）\nd0ef424 fix(ci): visual 回归测试路径修正 + gen_asset_inventory 移除 CI 分支\n",
+    "status_short": " M .gitignore\n M L2-infra/skills/system-asset-inventory/scripts/system_inventory.py\n M reports/system-inventory/01-inventory-summary.json\n M \"reports/system-inventory/01-\\347\\263\\273\\347\\273\\237\\350\\265\\204\\344\\272\\247\\345\\205\\250\\351\\207\\217\\347\\233\\230\\347\\202\\271\\346\\212\\245\\345\\221\\212.md\"\n M \"reports/system-inventory/08-\\347\\263\\273\\347\\273\\237\\350\\265\\204\\344\\272\\247\\345\\205\\250\\351\\207\\217\\350\\257\\204\\344\\274\\260-\\351\\207\\215\\346\\236\\204\\347\\211\\210.md\"\n M reports/system-inventory/system-inventory.json\n?? \"reports/system-inventory/lev23-\\345\\205\\250\\345\\261\\200\\345\\257\\271\\350\\264\\246\\345\\210\\244\\345\\256\\232.md\"\n?? \"reports/\\344\\272\\244\\351\\200\\232\\351\\223\\266\\350\\241\\214-\\346\\267\\261\\345\\272\\246\\346\\225\\264\\347\\220\\206-\\345\\220\\210\\345\\220\\214\\344\\271\\211\\345\\212\\241\\344\\270\\216\\345\\215\\207\\347\\272\\247\\350\\212\\202\\345\\245\\217-20261218.md\"\n?? \"reports/\\344\\272\\244\\351\\200\\232\\351\\223\\266\\350\\241\\214-\\347\\247\\273\\345\\212\\250\\345\\272\\224\\347\\224\\250\\345\\256\\211\\345\\205\\250\\347\\233\\221\\346\\265\\213\\345\\250\\201\\350\\203\\201\\346\\204\\237\\347\\237\\245-\\351\\241\\271\\347\\233\\256\\346\\261\\207\\346\\200\\273-20261218.md\"\n",
+    "recent_commits": "8929a64 feat(registry) LEV-20~22: 登记补漏（在役 hook/审计/规范）+ 沉淀脚本生死判定\n8c54d76 docs(github) LEV-16: GitHub 远端协作制度补齐（分支保护/评审/合并/远端红线）\n76f6607 fix(inventory)+docs LEV-15: 归档治理实测修正（L0-gateway 不物理移动）+ 生成器隐藏目录修复\nca25a6d feat(registry)+docs LEV-11~14: Wave2 实测复核完成\nb599342 docs(registry) LEV-03~10: registry 元数据补全（superseded/层次/职责表/演进图/命名注记/平面归属）\n2823019 feat(registry) LEV-02: 80 资产绑定度回填（runtime_binding/native_deps）+ 扫描器与回填器入库\n87d6ee7 feat(registry) LEV-01: registry schema 新增 runtime_binding + native_deps（含取值约束与自校验）\n7a39fea docs(inventory)+feat(skill): 全量资产评估报告集 v4.3 + 系统资产盘点技能 + 并发预检规范\n",
     "remotes": "origin\thttps://github.com/RenLimin/openclaw-v5.0.git (fetch)\norigin\thttps://github.com/RenLimin/openclaw-v5.0.git (push)\n",
     "is_git_repo": true
   },
@@ -8867,7 +8852,7 @@
       {
         "label": "~/.openclaw/tmp",
         "exists": true,
-        "size_bytes": 36234767529,
+        "size_bytes": 36234766720,
         "size_human": "33.7GB",
         "files": 24999
       },
@@ -8923,8 +8908,8 @@
       {
         "label": "~/.openclaw/data/chrome-profiles",
         "exists": true,
-        "size_bytes": 931396301,
-        "size_human": "888.2MB",
+        "size_bytes": 931427439,
+        "size_human": "888.3MB",
         "files": 28922
       },
       {
@@ -8965,8 +8950,8 @@
       {
         "label": "~/.openclaw/logs",
         "exists": true,
-        "size_bytes": 18237403,
-        "size_human": "17.4MB",
+        "size_bytes": 19309807,
+        "size_human": "18.4MB",
         "files": 23
       },
       {
@@ -9005,18 +8990,18 @@
         "files": 4
       },
       {
-        "label": "workspace/state",
-        "exists": true,
-        "size_bytes": 715,
-        "size_human": "715.0B",
-        "files": 6
-      },
-      {
         "label": "workspace/sandboxes",
         "exists": false
+      },
+      {
+        "label": "workspace/state",
+        "exists": true,
+        "size_bytes": 0,
+        "size_human": "0.0B",
+        "files": 0
       }
     ],
-    "total_bytes": 97533813350,
+    "total_bytes": 97534915368,
     "total_human": "90.8GB",
     "tempdir_leftovers": 43
   },
@@ -9048,10 +9033,10 @@
     {
       "layer": "L2-infra",
       "disk_files": 7499,
-      "git_tracked": 981,
-      "git_untracked_unignored": 5,
+      "git_tracked": 986,
+      "git_untracked_unignored": 0,
       "portable": true,
-      "size_human": "536.7MB"
+      "size_human": "536.9MB"
     },
     {
       "layer": "L3-business",
@@ -9071,8 +9056,8 @@
     },
     {
       "layer": "docs",
-      "disk_files": 533,
-      "git_tracked": 531,
+      "disk_files": 534,
+      "git_tracked": 532,
       "git_untracked_unignored": 0,
       "portable": true,
       "size_human": "3.4MB"
@@ -9083,7 +9068,142 @@
       "git_tracked": 1,
       "git_untracked_unignored": 0,
       "portable": true,
-      "size_human": "88.0MB"
+      "size_human": "88.1MB"
     }
-  ]
+  ],
+  "config_recon": {
+    "status": "ok",
+    "config_dangling": [],
+    "three_sources": {
+      "global": {
+        "skills": 28,
+        "plugin_skills": 19,
+        "plugins": 2,
+        "agents": 9,
+        "bin": 1,
+        "npm_projects": 9
+      }
+    },
+    "plugins": [
+      {
+        "name": "longcat",
+        "kind": "native-runtime",
+        "global_landing": true,
+        "workspace_landing": false,
+        "builtin": false,
+        "dangling": false
+      },
+      {
+        "name": "tavily",
+        "kind": "native-runtime",
+        "global_landing": true,
+        "workspace_landing": false,
+        "builtin": false,
+        "dangling": false
+      },
+      {
+        "name": "wecom-openclaw-plugin",
+        "kind": "native-runtime",
+        "global_landing": true,
+        "workspace_landing": false,
+        "builtin": false,
+        "dangling": false
+      },
+      {
+        "name": "llama-cpp",
+        "kind": "native-runtime",
+        "global_landing": true,
+        "workspace_landing": false,
+        "builtin": false,
+        "dangling": false
+      },
+      {
+        "name": "openclaw-weixin",
+        "kind": "native-runtime",
+        "global_landing": true,
+        "workspace_landing": false,
+        "builtin": false,
+        "dangling": false
+      },
+      {
+        "name": "context-guardian",
+        "kind": "native-runtime",
+        "global_landing": false,
+        "workspace_landing": true,
+        "builtin": false,
+        "dangling": false
+      },
+      {
+        "name": "session-boundary-guard",
+        "kind": "native-runtime",
+        "global_landing": false,
+        "workspace_landing": true,
+        "builtin": false,
+        "dangling": false
+      },
+      {
+        "name": "deepseek",
+        "kind": "native-runtime",
+        "global_landing": true,
+        "workspace_landing": false,
+        "builtin": false,
+        "dangling": false
+      },
+      {
+        "name": "skill-workshop",
+        "kind": "native-runtime",
+        "global_landing": false,
+        "workspace_landing": false,
+        "builtin": true,
+        "dangling": false
+      },
+      {
+        "name": "feedback-guard",
+        "kind": "native-runtime",
+        "global_landing": true,
+        "workspace_landing": false,
+        "builtin": false,
+        "dangling": false
+      }
+    ],
+    "skills": [
+      {
+        "name": "openmaic",
+        "kind": "third-party",
+        "global_landing": false,
+        "workspace_landing": false,
+        "external_landing": true,
+        "repo_dir": "/Users/bangcle/OpenMAIC",
+        "dangling": false
+      }
+    ],
+    "hooks": [
+      {
+        "name": "session-memory",
+        "enabled": true,
+        "workspace_landing": false,
+        "builtin": true,
+        "dangling": false
+      },
+      {
+        "name": "compaction-guard",
+        "enabled": true,
+        "workspace_landing": true,
+        "builtin": false,
+        "dangling": false
+      },
+      {
+        "name": "answer-contract-guard",
+        "enabled": true,
+        "workspace_landing": true,
+        "builtin": false,
+        "dangling": false
+      }
+    ],
+    "arkcli_managed": {
+      "owner": "arkcli",
+      "product": "arkcli-volc",
+      "count": 25
+    }
+  }
 }

@@ -478,6 +478,135 @@ def _human(n: int) -> str:
 
 # ---------------------------------------------------------------- 汇总与渲染
 
+def collect_config_recon() -> dict:
+    """三源合并对账（LEV-24）：配置启用件 → 全局/仓内落点 → 悬空检测 + kind 字段。
+
+    三源：① workspace 仓（git 自建）② 全局 ~/.openclaw/（skills/plugins/agents/bin）
+          ③ openclaw.json 配置（plugins/skills.entries/hooks.internal/agents）
+    悬空：enabled=true 但全局/仓内无落点 → config_dangling
+    kind：self-built（仓内自建）| native-runtime（运行时底座/插件自带）| third-party（外部件）
+    """
+    cfg_path = Path.home() / ".openclaw" / "openclaw.json"
+    try:
+        with open(cfg_path, encoding="utf-8") as f:
+            cfg = json.load(f)
+    except Exception as e:  # noqa: BLE001
+        return {"status": UNAVAILABLE, "error": str(e)}
+
+    # 全局落点目录
+    global_dirs = {
+        "skills": Path.home() / ".openclaw" / "skills",
+        "plugin_skills": Path.home() / ".openclaw" / "plugin-skills",
+        "plugins": Path.home() / ".openclaw" / "plugins",
+        "agents": Path.home() / ".openclaw" / "agents",
+        "bin": Path.home() / ".openclaw" / "bin",
+        "npm_projects": Path.home() / ".openclaw" / "npm" / "projects",
+    }
+
+    recon = {"status": "ok", "config_dangling": [], "three_sources": {}}
+
+    def _exists_global(name: str) -> bool:
+        for d in global_dirs.values():
+            if not d.is_dir():
+                continue
+            if (d / name).exists():
+                return True
+            # npm 区目录名带版本后缀（openclaw-longcat-provider-xxx），用子串匹配
+            if d.name == "projects":
+                if any(name in x.name for x in d.iterdir() if x.is_dir()):
+                    return True
+        return False
+
+    def _exists_workspace(name: str) -> bool:
+        for base in (REPO_ROOT / "L2-infra/skills", REPO_ROOT / "L3-business/skills",
+                     REPO_ROOT / "L4-proprietary/skills", REPO_ROOT / "L2-infra/components",
+                     REPO_ROOT / "L3-business/components", REPO_ROOT / "L4-proprietary/components",
+                     REPO_ROOT / "hooks"):
+            if base.is_dir() and (base / name).exists():
+                return True
+        return False
+
+    # ① 插件（内置插件如 skill-workshop 在运行时 dist，属 native-runtime 不报悬空）
+    BUILTIN_PLUGINS = {"skill-workshop"}
+    plugins_cfg = cfg.get("plugins", {}).get("entries", {})
+    plugins_enabled = [k for k, v in plugins_cfg.items()
+                       if isinstance(v, dict) and v.get("enabled")]
+    plugin_items = []
+    for name in plugins_enabled:
+        has_global = _exists_global(name)
+        has_ws = _exists_workspace(name)
+        builtin = name in BUILTIN_PLUGINS
+        plugin_items.append({
+            "name": name, "kind": "native-runtime",
+            "global_landing": has_global, "workspace_landing": has_ws,
+            "builtin": builtin,
+            "dangling": not (has_global or has_ws or builtin),
+        })
+    recon["plugins"] = plugin_items
+
+    # ② skills.entries（含 repoDir 外部件）
+    skills_cfg = cfg.get("skills", {}).get("entries", {})
+    skill_items = []
+    for name, conf in skills_cfg.items():
+        if not (isinstance(conf, dict) and conf.get("enabled")):
+            continue
+        repo_dir = (conf.get("config") or {}).get("repoDir", "") if isinstance(conf.get("config"), dict) else ""
+        has_global = _exists_global(name)
+        has_ws = _exists_workspace(name)
+        ext_ok = bool(repo_dir) and Path(repo_dir).expanduser().exists()
+        dangling = not (has_global or has_ws or ext_ok)
+        kind = "third-party" if ext_ok or name.startswith("arkcli-") else (
+            "native-runtime" if has_global else "self-built")
+        skill_items.append({
+            "name": name, "kind": kind,
+            "global_landing": has_global, "workspace_landing": has_ws,
+            "external_landing": ext_ok, "repo_dir": repo_dir or None,
+            "dangling": dangling,
+        })
+    recon["skills"] = skill_items
+
+    # ③ hooks.internal（内置 hook 如 session-memory 在运行时 dist，属 native-runtime 不报悬空）
+    BUILTIN_HOOKS = {"session-memory"}
+    hooks_cfg = cfg.get("hooks", {}).get("internal", {}).get("entries", {})
+    hook_items = []
+    for name, conf in hooks_cfg.items():
+        enabled = isinstance(conf, dict) and conf.get("enabled") is not False
+        has_ws = _exists_workspace(name)
+        builtin = name in BUILTIN_HOOKS
+        hook_items.append({
+            "name": name, "enabled": enabled,
+            "workspace_landing": has_ws, "builtin": builtin,
+            "dangling": enabled and not (has_ws or builtin),
+        })
+    recon["hooks"] = hook_items
+
+    # ④ 全局目录盘点（第三方/原生件标记）
+    recon["three_sources"]["global"] = {
+        dirname: sorted(d.glob("*")) and len([x for x in d.iterdir() if x.is_dir() or x.is_file()])
+        for dirname, d in global_dirs.items() if d.is_dir()
+    }
+    # ⑤ arkcli 第三方清单
+    arkcli_manifest = Path.home() / ".openclaw" / "skills" / ".arkcli-managed-skills.json"
+    if arkcli_manifest.exists():
+        try:
+            am = json.loads(arkcli_manifest.read_text(encoding="utf-8"))
+            recon["arkcli_managed"] = {
+                "owner": am.get("owner"), "product": am.get("product"),
+                "count": len(am.get("skills", {})),
+            }
+        except Exception:  # noqa: BLE001
+            recon["arkcli_managed"] = UNAVAILABLE
+
+    # 汇总悬空
+    dangling = [
+        *(f"plugin:{i['name']}" for i in plugin_items if i["dangling"]),
+        *(f"skill:{i['name']}" for i in skill_items if i["dangling"]),
+        *(f"hook:{i['name']}" for i in hook_items if i["dangling"]),
+    ]
+    recon["config_dangling"] = dangling
+    return recon
+
+
 def build_report() -> dict:
     report = {
         "generated_at": now_cst(),
@@ -494,6 +623,7 @@ def build_report() -> dict:
         "git": collect_git_state(),
         "temporary_assets": collect_temporary_assets(),
         "layer_stats": collect_layer_stats(),
+        "config_recon": collect_config_recon(),
     }
     return report
 

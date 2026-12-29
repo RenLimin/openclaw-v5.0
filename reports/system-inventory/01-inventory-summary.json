@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29 21:21:36 UTC+08:00",
+  "generated_at": "2026-12-29 22:58:02 UTC+08:00",
   "gateway_version": "OpenClaw 2026.12.1 (6a27c35)",
   "config_top_keys": [
     "agents",
@@ -130,24 +130,9 @@
       ]
     }
   ],
-  "git_tracked": 3590,
+  "git_tracked": 3615,
   "git_untracked": [
-    "L2-infra/skills/system-asset-inventory/SKILL.md",
-    "L2-infra/skills/system-asset-inventory/assets/inventory-best-practices.md",
-    "L2-infra/skills/system-asset-inventory/scripts/deploy_readiness.py",
-    "L2-infra/skills/system-asset-inventory/scripts/self_test.sh",
-    "L2-infra/skills/system-asset-inventory/scripts/system_inventory.py",
-    "reports/system-inventory/01-inventory-summary.json",
-    "reports/system-inventory/01-系统资产全量盘点报告.md",
-    "reports/system-inventory/02-可移植性与部署就绪报告.md",
-    "reports/system-inventory/03-自定义资产官方替代性排查.md",
-    "reports/system-inventory/04-全量系统资产对比清单.md",
-    "reports/system-inventory/05-会话治理家族评估与整改方案.md",
-    "reports/system-inventory/06-全量评估与整改方案.md",
-    "reports/system-inventory/07-全量评估与整改方案-人工审核版.md",
-    "reports/system-inventory/08-系统资产全量评估-重构版.md",
-    "reports/system-inventory/deploy-readiness.json",
-    "reports/system-inventory/system-inventory.json",
+    "reports/system-inventory/lev23-全局对账判定.md",
     "reports/交通银行-深度整理-合同义务与升级节奏-20261218.md",
     "reports/交通银行-移动应用安全监测威胁感知-项目汇总-20261218.md"
   ],
@@ -196,7 +181,7 @@
     },
     {
       "label": "~/.openclaw/data/chrome-profiles",
-      "size_human": "888.2MB",
+      "size_human": "888.3MB",
       "files": 28922
     },
     {
@@ -243,7 +228,7 @@
     {
       "layer": "L2-infra",
       "disk_files": 7499,
-      "git_tracked": 981,
+      "git_tracked": 986,
       "portable": true
     },
     {
@@ -260,8 +245,8 @@
     },
     {
       "layer": "docs",
-      "disk_files": 533,
-      "git_tracked": 531,
+      "disk_files": 534,
+      "git_tracked": 532,
       "portable": true
     },
     {
