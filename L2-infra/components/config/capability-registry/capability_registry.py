@@ -781,7 +781,11 @@ def _asset_docs_with_registry(asset_dir: Path, reg: Registry, asset_key: str) ->
     （架构级文档允许放 docs/architecture/，组件级 DESIGN 放组件目录内）。
     """
     info = _asset_docs(asset_dir)
-    if info["design"] or info["verify"]:
+    # registry `docs:` 字段与目录内扫描互补：目录内缺 design **或** verify 时，
+    # 尝试从 registry docs 补齐（架构级文档放 docs/architecture/ 的先例）。
+    # 2026-12-30 修复：原逻辑只在 design/verify **均空**时才 fallback，
+    # 导致已补 VERIFICATION 但目录内无 DESIGN 的资产（PDL/CPR）永远补不上 design。
+    if info["design"] and info["verify"]:
         return info
     # asset_key: "L3/skills/project-delivery-ledger" → cap id 去 skill- 前缀
     cap_name = asset_key.split("/")[-1]
