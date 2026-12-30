@@ -101,7 +101,7 @@ This folder is home. Treat it that way.
 - 根因：`git add -f` 无任何拦截；历史 force-add 后忽略规则对已跟踪文件不生效；脱管靠人工发现。
 - Always 生成物（测试产物 / 运行时日志 / output 报表 / 客户数据 / `.bak` / state 快照）**一律不入库**；
   需要忽略就在**就近或根 `.gitignore` 入库规则**，历史误跟踪用 `git rm --cached <path>`（磁盘保留）脱管。
-- Never 用 `git add -f` 强行加入命中忽略规则的文件；确属刻意保留（如 `.gitignore` 本体、MEMORY.md 先例），
+- Never 用 `git add -f` 强行加入命中忽略规则的文件；确属刻意保留（如 `.gitignore` 本体）；个人记忆/偏好类（MEMORY.md/USER.md/memory/）**一律不入库**（2026-12-31 决策：公开仓库下脱管，磁盘保留）
   在 `L2-infra/components/config/tracked-artifact.allowlist` 逐行精确登记路径 + 理由。
 - 机器门禁：pre-commit **step 10** `tracked_artifact_check.py` 用 `git ls-files -i -c --exclude-standard`
   反查「已跟踪却命中忽略」的文件，有违规即 exit 1 阻断；`.gitignore` 本体结构性豁免，allowlist 显式豁免。
