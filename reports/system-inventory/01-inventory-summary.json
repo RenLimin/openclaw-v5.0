@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31 00:06:08 UTC+08:00",
+  "generated_at": "2026-12-31 01:44:29 UTC+08:00",
   "gateway_version": "OpenClaw 2026.12.1 (6a27c35)",
   "config_top_keys": [
     "agents",
@@ -130,7 +130,7 @@
       ]
     }
   ],
-  "git_tracked": 3637,
+  "git_tracked": 3635,
   "git_untracked": [
     "reports/交通银行-深度整理-合同义务与升级节奏-20261218.md",
     "reports/交通银行-移动应用安全监测威胁感知-项目汇总-20261218.md"
@@ -170,7 +170,7 @@
     },
     {
       "label": "~/.openclaw/data/chrome-profiles",
-      "size_human": "960.5MB",
+      "size_human": "960.6MB",
       "files": 37392
     },
     {
@@ -226,7 +226,7 @@
     },
     {
       "layer": "L2-infra",
-      "disk_files": 7501,
+      "disk_files": 7512,
       "git_tracked": 988,
       "portable": true
     },
@@ -250,9 +250,9 @@
     },
     {
       "layer": "memory",
-      "disk_files": 873,
-      "git_tracked": 1,
-      "portable": true
+      "disk_files": 871,
+      "git_tracked": 0,
+      "portable": false
     }
   ]
 }

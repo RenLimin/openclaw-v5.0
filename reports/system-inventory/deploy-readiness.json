@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31 00:52:49 UTC+08:00",
+  "generated_at": "2026-12-31 01:44:37 UTC+08:00",
   "generator": "L2-infra/skills/system-asset-inventory/scripts/deploy_readiness.py",
   "git_ignore_audit": {
     "gitignore_present": true,
@@ -255,6 +255,9 @@
       "L4-proprietary/components/bangcle-contract/.pytest_cache/.gitignore",
       "L4-proprietary/components/bangcle-contract/data/.gitignore",
       "L4-proprietary/components/bdms/.pytest_cache/.gitignore",
+      ".openclaw/tmp/pytest-of-bangcle/pytest-33/test_force_added_artifact_dete0/r/.gitignore",
+      ".openclaw/tmp/pytest-of-bangcle/pytest-33/test_force_added_artifact_dete0/r/output/.gitignore",
+      ".openclaw/tmp/pytest-of-bangcle/pytest-33/test_range_mode_real_git_repo0/r/.gitignore",
       "L2-infra/skills/system-health-check/.pytest_cache/.gitignore",
       "L2-infra/scripts/error_handler/.pytest_cache/.gitignore",
       "L2-infra/components/memory-promotion-gate/.gitignore",
@@ -279,17 +282,8 @@
   },
   "hardcoded_paths": {
     "hardcoded_abs_path_files": [
-      "L2-infra/scripts/error_handler/scan_errors.py",
       "L2-infra/scripts/error_handler/tests/test_scan_functions.py",
-      "L2-infra/components/config/upgrade_baseline.py",
-      "L2-infra/components/config/git_tree_status.py",
       "L2-infra/components/browser-automation/tests/test_ensure_chrome.py",
-      "L2-infra/components/system-governor/src/audit_flow.py",
-      "L2-infra/components/system-governor/src/ledger.py",
-      "L2-infra/components/system-governor/src/lanes/lane_d_tasks.py",
-      "L2-infra/components/system-governor/src/lanes/lane_c_files.py",
-      "L2-infra/components/system-governor/src/lanes/lane_b_assets.py",
-      "L2-infra/components/system-governor/src/lanes/lane_a_issues.py",
       "L2-infra/components/web-common/tests/visual/base.py",
       "L2-infra/components/web-common/tests/visual/bdms/test_bdms.py",
       "L2-infra/components/web-common/tests/visual/cissp/test_cissp.py",
@@ -298,16 +292,9 @@
       "L2-infra/components/web-common/tests/visual/bangcle-ppt/test_ppt.py",
       "L2-infra/components/web-common/tests/visual/office-contract/test_oc.py",
       "L2-infra/components/web-common/tests/visual/fin-l4/test_fin_l4.py",
-      "L2-infra/components/observability/scripts/net_probe.py",
-      "L2-infra/components/observability/scripts/logging.py",
-      "L2-infra/components/observability/scripts/channel_recovery.py",
-      "L2-infra/components/observability/cron/provider-health-check.py",
-      "L2-infra/components/observability/cron/daily-summary-delivery.py",
       "L2-infra/components/ai-knowledge-base/tests/test_pdf_fallback_reload.py",
       "L2-infra/components/scheduler-guard/tests/test_plist_hygiene.py",
       "L2-infra/components/config/tests/test_gen_asset_inventory.py",
-      "L2-infra/components/session-recovery/scripts/check_and_retry.py",
-      "L2-infra/components/session-recovery/scripts/task_tracker.py",
       "L3-business/components/contract-management/tests/test_party_extraction.py",
       "L4-proprietary/components/revenue-recognition/scripts/run_e2e_202605.py",
       "L4-proprietary/components/revenue-recognition/scripts/compare_full.py",
@@ -349,7 +336,7 @@
       "L4-proprietary/components/bdms/src/bdms/core/browser.py",
       "L4-proprietary/components/bdms/src/bdms/modules/revenue_forecast/service.py"
     ],
-    "count": 69
+    "count": 53
   },
   "deployment_deps": {
     "launchd_plists": [
@@ -607,8 +594,8 @@
   },
   "git_repo_health": {
     "repo_size": {
-      "bytes": 140440538,
-      "human": "133.9MB"
+      "bytes": 141358838,
+      "human": "134.8MB"
     },
     "largest_blobs": [
       {
