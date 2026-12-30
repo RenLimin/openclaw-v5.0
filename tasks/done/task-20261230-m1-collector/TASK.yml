@@ -56,3 +56,5 @@ progress:
     text: "收尾验收（backlog-keeper）：采集器 3304 行/61 函数（另 data_cleaner 88 行/8 函数，合计 3392 行/69） vs DESIGN 3.1~3.5 逐项对表无缺失；组件全量 pytest 252 passed/1 skipped；采集数据实测 oa_exports 648M + ones_exports 516M + iam_cookies + wecom_exports + workhour_exports 均在位"
   - time: "2026-12-30T02:15:00+08:00"
     text: "边界声明：真实 headful 点击采集需 Rex 在场配合 IAM 登录，本批只做代码+测试+数据面验收，未跑真机采集（c3 blocker 不阻塞收尾）"
+  - time: "2026-12-30T21:05:00+08:00"
+    text: "OA 合同台账真机采集闭环（supercedes 02:15 边界声明）：CDP 9333 持久会话 + 点卡片同页跳转 SSO + 逐级菜单 + page.on('download') 事件直收（弹窗只读不阻塞，修复完成态弹窗隐藏导致的永久挂起）。collector 主函数真机 save_as 成功，contract_ledger_202611.xlsx 4,534,423 bytes / 11889 行（表头+11887+合计）/64 列，单次约 12 分 15 秒；IMAP 自动过 IAM 二步验证，无需 Rex 在场。详见 TROUBLESHOOTING-collectors-v1.0.md §7 Bug 5"

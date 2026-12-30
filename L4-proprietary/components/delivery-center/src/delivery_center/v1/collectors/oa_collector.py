@@ -673,6 +673,97 @@ def _wait_for_export_ready(frame, timeout: int = 600, page=None) -> bool:
     return False
 
 
+def _await_export_download(page, output_file, export_wait: int = 1800,
+                           cube_frame=None) -> Optional[dict]:
+    """等待 OA 导出下载并落盘（2026-12-30 真机闭环模型，对齐 ledger_final2.py）。
+
+    关键：浏览器在服务端装配完 xlsx 后**自动触发 download 事件**，与进度弹窗
+    是否可见无关。实测「正在导出文件」阶段 .ant-modal-wrap 被隐藏
+    (display:none/0x0)，任何基于可见弹窗的完成轮询都会永久阻塞，因此：
+      - download 事件是**唯一权威完成信号**，注册 page.on('download') 后台等；
+      - 弹窗轮询**只用于打印进度**，绝不阻塞事件消费；
+      - 弹窗报完成后若自动事件 120s 内未到，再点弹窗内下载链接兜底
+        （手点触发的下载同样被同一个 handler 捕获）。
+
+    必须在**点击导出之后尽快**调用（handler 注册早于事件到达即可）。
+    """
+    box: dict = {}
+    saved: dict = {"done": False}
+
+    def _on_download(d):
+        if box.get("v") is None:
+            box["v"] = d
+            try:
+                print(f"  [download] {d.suggested_filename!r}")
+            except Exception:
+                print("  [download] <unknown filename>")
+
+    page.on("download", _on_download)
+    # CDP 持久会话下 download 有时派发到 context；普通 .on 多订阅非互斥（不同于
+    # expect_download 的单消费者 promise），box 幂等去重，双挂不影响落盘。
+    ctx_for_dl = getattr(page, "context", None)
+    if ctx_for_dl is not None:
+        ctx_for_dl.on("download", _on_download)
+    start = time.time()
+    done_at: Optional[float] = None
+    last_modal = ""
+    last_log = 0.0
+    try:
+        while time.time() - start < export_wait:
+            # 1) 权威信号：download 事件 → 直接落盘
+            d = box.get("v")
+            if d is not None and not saved["done"]:
+                saved["done"] = True  # save_as 期间事件泵可能重入，保证只落盘一次
+                d.save_as(output_file.as_posix())
+                size = output_file.stat().st_size
+                print(f"  ✅ 已保存: {output_file} ({size} bytes)")
+                return {"file": output_file.as_posix(), "size": size,
+                        "filename": output_file.name,
+                        "suggested": d.suggested_filename}
+
+            # 2) 只读弹窗：打进度日志 + 判定是否进入完成态（不阻塞）
+            # 注意：「正在导出文件」阶段弹窗被隐藏 (display:none/0x0)，不能只看可见弹窗，
+            # 否则读不到完成态（对齐 final2：innerText 不做 vis 过滤）。
+            modal = ""
+            for fr in page.frames:
+                try:
+                    t = fr.evaluate(
+                        """() => { let m=''; for(const el of document.querySelectorAll('.ant-modal-body,.ant-modal-content')){ const t=(el.innerText||'').replace(/\\s+/g,' ').trim(); if(t){ m=t.slice(0,120); break; } } return m; }""")
+                except Exception:
+                    t = ""
+                if t:
+                    modal = t
+                    break
+            now = time.time()
+            if modal and modal != last_modal and now - last_log >= 20:
+                last_log = now
+                last_modal = modal
+                print(f"  [导出进度] {modal[:80]}")
+
+            # 3) 完成态兜底：弹窗报完成后给自动事件 120s 宽限，再手点下载链接
+            if modal and _progress_done(modal):
+                if done_at is None:
+                    done_at = now
+                    print("  [导出完成] 弹窗报完成，等待浏览器自动 download…")
+                elif now - done_at >= 120 and box.get("v") is None:
+                    if _click_download_link(cube_frame, page=page):
+                        print("  ℹ️  自动 download 未到，已手点下载链接兜底")
+                        done_at = now + 900  # 兜底后给足时间，避免反复点
+            time.sleep(4)
+        print("  ❌ 导出下载等待超时")
+        return None
+    finally:
+        try:
+            page.remove_listener("download", _on_download)
+        except Exception:
+            pass
+        if ctx_for_dl is not None:
+            try:
+                ctx_for_dl.remove_listener("download", _on_download)
+            except Exception:
+                pass
+
+
 _DOWNLOAD_LINK_JS = """() => {
     const vis = (el) => {
         const r = el.getBoundingClientRect();
@@ -842,25 +933,12 @@ def collect_contract_ledger_xlsx(
             output_file = output_dir / f"contract_ledger_{month}.xlsx"
             export_wait = max(timeout, 1800)
 
-            # 2026-12-30 真机闭环：导出完成后**浏览器自动触发 download 事件**
-            # （无需点下载链接）。用 expect_download 捕获；轮询到「正在导出文件」
-            # 或 100% 后 download 事件随之到达。注意：同一 download 只能被一个监听
-            # 消费，故**不再叠加 context.on('download')**（否则 expect_download 收不到）。
-            try:
-                with page.expect_download(timeout=export_wait * 1000) as download_info:
-                    if not _wait_for_export_ready(cube_frame, timeout=export_wait, page=page):
-                        print("  ⚠️  导出进度等待超时，仍尝试点下载链接...")
-                    # 兜底：若自动 download 未触发（个别版本需手点），试试点链接
-                    _deadline = time.time() + 60
-                    while time.time() < _deadline:
-                        if _click_download_link(cube_frame, page=page):
-                            break
-                        time.sleep(3)
-                download = download_info.value
-                download.save_as(str(output_file))
-            except Exception as e:
-                print(f"  ⚠️  expect_download 流程异常: {e}")
-                print("  ℹ️  尝试兜底：重新挂 expect_download 后再点一次导出")
+            # 2026-12-30 真机闭环（对齐已验证成功的 ledger_final2.py）：
+            # 注册 download 事件后轮询，事件是唯一权威完成信号；弹窗只读不阻塞。
+            result_dl = _await_export_download(
+                page, output_file, export_wait=export_wait, cube_frame=cube_frame)
+            if result_dl is None:
+                print("  ℹ️  主流程未捕获下载，尝试兜底：重新点一次导出")
                 try:
                     with page.expect_download(timeout=120_000) as download_info:
                         _click_export_in_frame(page, cube_frame)
@@ -869,6 +947,7 @@ def collect_contract_ledger_xlsx(
                 except Exception as e2:
                     print(f"  ❌ 兜底下载也失败: {e2}")
                     return None
+
 
             size = output_file.stat().st_size
             print(f"  ✅ 已保存: {output_file} ({size} bytes)")
@@ -971,24 +1050,12 @@ def collect_contract_ledger_xlsx(
             output_file = output_dir / f"contract_ledger_{month}.xlsx"
             export_wait = max(timeout, 1800)
 
-            # 2026-12-30 真机闭环：导出完成后浏览器**自动触发 download 事件**（优先）；
-            # 否则兜底点下载链接。仅用 expect_download 捕获（不叠加 context.on）。
-            try:
-                with page.expect_download(timeout=export_wait * 1000) as download_info:
-                    if not _wait_for_export_ready(cube_frame, timeout=export_wait, page=page):
-                        print("  ⚠️  导出进度等待超时，仍尝试点下载链接...")
-                    _deadline = time.time() + 60
-                    while time.time() < _deadline:
-                        if _click_download_link(cube_frame, page=page):
-                            break
-                        time.sleep(3)
-                download = download_info.value
-                download.save_as(str(output_file))
-            except Exception as e:
-                # 某些 OA 版本点导出后会直接触发下载（无中间弹窗）
-                # 此时 expect_download 在点击导出时已结束，下面做兜底
-                print(f"  ⚠️  expect_download 流程异常: {e}")
-                print("  ℹ️  尝试兜底：重新挂 expect_download 后再点一次导出")
+            # 2026-12-30 真机闭环（对齐已验证成功的 ledger_final2.py）：
+            # 注册 download 事件后轮询，事件是唯一权威完成信号；弹窗只读不阻塞。
+            result_dl = _await_export_download(
+                page, output_file, export_wait=export_wait, cube_frame=cube_frame)
+            if result_dl is None:
+                print("  ℹ️  主流程未捕获下载，尝试兜底：重新点一次导出")
                 try:
                     with page.expect_download(timeout=120_000) as download_info:
                         _click_export_in_frame(page, cube_frame)
@@ -997,6 +1064,7 @@ def collect_contract_ledger_xlsx(
                 except Exception as e2:
                     print(f"  ❌ 兜底下载也失败: {e2}")
                     return None
+
 
             size = output_file.stat().st_size
             print(f"  ✅ 已保存: {output_file} ({size} bytes)")

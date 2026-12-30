@@ -105,8 +105,9 @@
 `collect_contract_ledger_xlsx(..., adapter=...)` 复用 9333 授权会话，内部已固化：
 1. `_click_oa_card`：点 OA 卡片跨域 SSO，**接受同页跳转**（Bug 1 修复）；
 2. 逐级菜单导航 → `_find_cube_frame(179)` → `_click_export_in_frame`；
-3. Step 7：`_wait_for_export_ready` 遍历 `page.frames` 原生 evaluate（Bug 2/4 修复），
-   识别「正在导出文件」/100%（Bug 3 修复）；`expect_download` 捕获自动 download。
+3. Step 7：`_await_export_download` 用 `page.on('download')` 后台等**自动 download 事件**（唯一权威完成信号），
+   同时遍历 `page.frames` 原生 evaluate 只读打进度日志（**不阻塞**）；识别「正在导出文件」/100% 后
+   给 120s 宽限，再不点下载链接兜底。（Bug 2/3/4/5 修复，详见 §7）
 
 **实测结果（2026-12-30）**：`contract_ledger_202611.xlsx`
 - 4,527,746 bytes；**11870 数据行 + 表头 + 合计 = 11873 行**；**64 列**（合 DESIGN §3.3）；
@@ -136,3 +137,36 @@ print(collect_contract_items_export('202612'))"
 ## 6. 变更历史
 
 - 2026-12-30：初版。记录 headless 直跳 cube 失败根因（OA token 缺失，total=0）、locator 失效 bug、零宽拼接陷阱；确认成功路径 = 持久会话 + 点卡片 SSO（方案 B）/ 真实 Chrome osascript（方案 C）。
+- 2026-12-30（傍晚）：修复 Bug 5（§7）——完成态弹窗被隐藏导致阻塞式完成轮询永不返回；Step 7 改为事件优先模型（对齐已验证的 ledger_final2.py）。
+
+---
+
+## 7. Bug 5：完成态弹窗隐藏 + 阻塞式轮询 → expect_download 永久挂起（2026-12-30 傍晚）
+
+**现象**：collector 主函数（adapter/独立两分支）跑到 99%（如 `11842/1188799%`）后永久挂住，
+直到 1800s 超时；XLSX 不落盘。但独立脚本 `ledger_final2.py` 同账号同路径 14 分钟成功。
+
+**真机 DOM 证据**（只读探针，未抢事件）：进度到「正在导出文件」阶段时，进度弹窗仍在 DOM，
+但 **`.ant-modal-wrap` 已 `display:none` / 0x0 / offsetParent=null**：
+
+```
+ant-modal-wrap wea-dialog  vis=false 0x0 :: 导出进度正在导出文件取 消关 闭
+```
+
+**根因（结构性，两处叠加）**：
+1. `_PROBE_FRAME_JS` 只读 `.filter(vis)` 的**可见**弹窗 → 完成态弹窗隐藏后 `modal=''`，
+   `_progress_done('正在导出文件')` 永远不被调用；
+2. Step 7 把 `_wait_for_export_ready()`（阻塞到「读到完成文案」才返回）放在
+   `with page.expect_download(...)` **内部**：轮询永不返回 → 永远走不到 `download_info.value`；
+   即便 download 事件已被 promise 缓存也取不到（旧版还叠加过 context.on 抢事件，雪上加霜）。
+
+**修复**（新增 `_await_export_download`，两处 Step 7 统一调用）：
+- `page.on('download')` 注册后台 handler，事件一到立即 `save_as`——**事件是唯一权威完成信号**，
+  与弹窗可见性无关（对齐 final2：`innerText` 对隐藏元素仍可读，不做 vis 过滤）；
+- 主循环同时读全部 frame 的 `.ant-modal-body/.ant-modal-content`（含隐藏），只打进度日志，**绝不阻塞**；
+- 读到完成文案后给 120s 宽限等自动事件，仍未到才点弹窗内下载链接兜底（手点触发的下载同一 handler 收）；
+- finally 里 `remove_listener`，不污染批处理复用的 page。
+
+**教训**：① 长导出的「完成」不能以弹窗可见性为准；② 永远不要在 `expect_download` 上下文里放
+可能永不返回的阻塞轮询——事件监听与状态轮询必须解耦；③ 以已验证成功的最简脚本（事件直收）
+为权威模型，不要在集成时自作主张加中间判定层。
