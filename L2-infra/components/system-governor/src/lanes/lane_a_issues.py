@@ -10,8 +10,9 @@ from pathlib import Path
 
 from ..models import Finding
 
+REPO_ROOT = Path(__file__).resolve().parents[5]  # system-governor/src/lanes → workspace
 # scan_errors.py 的固定输出账本（LOG_FILE）
-SCAN_LATEST = Path("/Users/bangcle/.openclaw/workspace/memory/error-scan-latest.json")
+SCAN_LATEST = REPO_ROOT / "memory" / "error-scan-latest.json"
 
 
 def _load_scan_result() -> dict:

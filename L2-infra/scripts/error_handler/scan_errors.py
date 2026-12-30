@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from log_cursor import LogCursorStore  # noqa: E402  同目录增量游标
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeout
 
-WORKSPACE = "/Users/bangcle/.openclaw/workspace"
+WORKSPACE = str(Path(__file__).resolve().parents[3])  # L2-infra/scripts/error_handler → workspace
 LOG_FILE = f"{WORKSPACE}/memory/error-scan-latest.json"
 
 # Real Gateway log (launchd redirect). The old ~/.openclaw/logs/gateway*.log is
@@ -711,7 +711,7 @@ def scan_zombie_processes():
             })
     
     # 检查残留子会话目录
-    output, rc = run_cmd("ls -d /Users/bangcle/.openclaw/sandboxes/workspace-* 2>/dev/null | wc -l")
+    output, rc = run_cmd(f"ls -d {Path.home()}/.openclaw/sandboxes/workspace-* 2>/dev/null | wc -l")
     if rc == 0 and output.strip():
         count = int(output.strip())
         if count > 5:
@@ -811,7 +811,7 @@ def scan_temp_files_cleanup():
         })
     
     # 检查未跟踪文件在 workspace（>20 才报，日常开发 10-15 个属正常）
-    output, rc = run_cmd("cd /Users/bangcle/.openclaw/workspace && git status --porcelain | grep '^??' | wc -l")
+    output, rc = run_cmd(f"cd {WORKSPACE} && git status --porcelain | grep '^??' | wc -l")
     if rc == 0 and output.strip():
         count = int(output.strip())
         if count > 20:
@@ -823,11 +823,11 @@ def scan_temp_files_cleanup():
     # INFRA-CLN-001 临时资产清理自检（trash 可用 / registry 合法 / gitignore 覆盖）
     tc_verify = run_cmd(
         "python3 L2-infra/components/workspace-temp-cleanup/scripts/tempcleanctl.py "
-        "--root /Users/bangcle/.openclaw/workspace verify")[1]
+        f"--root {WORKSPACE} verify")[1]
     if tc_verify != 0:
         out, _ = run_cmd(
             "python3 L2-infra/components/workspace-temp-cleanup/scripts/tempcleanctl.py "
-            "--root /Users/bangcle/.openclaw/workspace verify 2>&1")
+            f"--root {WORKSPACE} verify 2>&1")
         errors.append({
             "type": "tempclean_verify_failed",
             "detail": f"INFRA-CLN-001 verify 失败: {out.strip()[:200]}"

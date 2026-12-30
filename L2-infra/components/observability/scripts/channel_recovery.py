@@ -34,7 +34,7 @@ from typing import Any, Iterable
 
 CST = timezone(timedelta(hours=8))
 
-WORKSPACE = Path("/Users/bangcle/.openclaw/workspace")
+WORKSPACE = Path(__file__).resolve().parents[4]  # scripts/channel_recovery.py → workspace
 COMP_DIR = WORKSPACE / "L2-infra" / "components" / "observability"
 LOG_DIR = COMP_DIR / "logs"
 STATE_FILE = LOG_DIR / "channel_recovery_state.json"

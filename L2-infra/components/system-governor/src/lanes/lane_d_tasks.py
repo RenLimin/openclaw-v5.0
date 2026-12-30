@@ -17,7 +17,7 @@ from pathlib import Path
 
 from ..models import Finding
 
-WORKSPACE = Path("/Users/bangcle/.openclaw/workspace")
+WORKSPACE = Path(__file__).resolve().parents[5]  # system-governor/src/lanes → workspace
 def _tasks_db():
     return Path(os.environ.get(
         "TASK_TRACKER_DB", str(WORKSPACE / "memory" / "tasks.db")))

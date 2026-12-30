@@ -23,8 +23,8 @@ import sqlite3
 from datetime import datetime
 from pathlib import Path
 
-WORKSPACE = Path(os.environ.get(
-    "TASK_TRACKER_WORKSPACE", "/Users/bangcle/.openclaw/workspace"))
+WORKSPACE = Path(__file__).resolve().parents[4]  # session-recovery/scripts → workspace
+WORKSPACE = Path(os.environ.get("TASK_TRACKER_WORKSPACE", str(WORKSPACE)))
 CURRENT_TASK_FILE = WORKSPACE / "memory" / "current-task.md"   # legacy，仅迁移用
 HISTORY_DIR = WORKSPACE / "memory" / "task-history"
 DB_FILE = Path(os.environ.get(

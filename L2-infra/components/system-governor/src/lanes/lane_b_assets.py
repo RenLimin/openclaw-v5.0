@@ -12,10 +12,9 @@ from pathlib import Path
 
 from ..models import Finding
 
-FULL_AUDIT = "/Users/bangcle/.openclaw/workspace/L2-infra/scripts/system_full_audit.py"
-GUARDIAN_STATE = Path(
-    "/Users/bangcle/.openclaw/workspace/L2-infra/components/model-scheduling/logs/service_guardian_state.json"
-)
+REPO_ROOT = Path(__file__).resolve().parents[5]  # system-governor/src/lanes → workspace
+FULL_AUDIT = str(REPO_ROOT / "L2-infra" / "scripts" / "system_full_audit.py")
+GUARDIAN_STATE = REPO_ROOT / "L2-infra" / "components" / "model-scheduling" / "logs" / "service_guardian_state.json"
 
 # full_audit.py --json 的章节标题（实测）
 SECTION_ASSETS = "3. 自研资产状态检测"

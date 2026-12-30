@@ -18,7 +18,7 @@ governor 同时报「272 未提交文件」的假警。
 用法
 ----
     from git_tree_status import working_tree_counts
-    c = working_tree_counts(Path("/Users/bangcle/.openclaw/workspace"))
+    c = working_tree_counts(REPO_ROOT)  # REPO_ROOT 由下方 parents 推导，勿用字面路径
     # {"untracked": 3, "modified": 2, "staged": 0, "total": 5, "samples": [...]}
 """
 from __future__ import annotations
@@ -28,7 +28,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 def _run(args: list[str], repo: Path, env: dict | None = None) -> subprocess.CompletedProcess:

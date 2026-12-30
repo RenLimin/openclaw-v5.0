@@ -12,16 +12,11 @@ from pathlib import Path
 
 from ..models import Finding
 
-TEMPCLEANCTL = (
-    "/Users/bangcle/.openclaw/workspace/L2-infra/components/"
-    "workspace-temp-cleanup/scripts/tempcleanctl.py"
-)
-ARCHIVE = (
-    "/Users/bangcle/.openclaw/workspace/L2-infra/components/"
-    "workspace-temp-cleanup/scripts/archive.py"
-)
-WORKSPACE = "/Users/bangcle/.openclaw/workspace"
-ARCHIVE_DEST = "/Users/bangcle/.openclaw/workspace/.archive"
+REPO_ROOT = Path(__file__).resolve().parents[5]  # system-governor/src/lanes → workspace
+TEMPCLEANCTL = str(REPO_ROOT / "L2-infra" / "components" / "workspace-temp-cleanup" / "scripts" / "tempcleanctl.py")
+ARCHIVE = str(REPO_ROOT / "L2-infra" / "components" / "workspace-temp-cleanup" / "scripts" / "archive.py")
+WORKSPACE = str(REPO_ROOT)
+ARCHIVE_DEST = str(REPO_ROOT / ".archive")
 
 
 def _run(cmd: list[str], timeout: int = 120) -> tuple[int, str, str]:

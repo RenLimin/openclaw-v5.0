@@ -9,15 +9,17 @@ cron 脚本：provider 健康探测
 import sys
 import os
 import subprocess
+from pathlib import Path
 from datetime import datetime
 
 # 切换到 workspace 根目录
-os.chdir("/Users/bangcle/.openclaw/workspace")
+_WS = Path(__file__).resolve().parents[4]  # cron/provider-health-check.py → workspace
+os.chdir(_WS)
 
 # 执行健康检查脚本（带 --force 跳过交互式确认）
 # 2026-11-08 修复: 旧路径 "model-scheduling/scripts/health_check.py" 不存在
 # （实际在 L2-infra/components/model-scheduling/scripts/），导致 FileNotFoundError 静默失败。
-HEALTH_CHECK = "/Users/bangcle/.openclaw/workspace/L2-infra/components/model-scheduling/scripts/health_check.py"
+HEALTH_CHECK = str(_WS / "L2-infra/components/model-scheduling/scripts/health_check.py")
 print("=== 开始 provider 健康探测 ===")
 result = subprocess.run(
     [sys.executable, HEALTH_CHECK, "--force"],

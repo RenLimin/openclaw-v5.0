@@ -13,8 +13,9 @@ from pathlib import Path
 from . import audit_classify, audit_exec
 from .models import AuditItem
 
-FULL_AUDIT = Path("/Users/bangcle/.openclaw/workspace/L2-infra/scripts/system_full_audit.py")
-DEFAULT_AUDIT_LEDGER = Path("/Users/bangcle/.openclaw/workspace/memory/governor-audit-latest.json")
+REPO_ROOT = Path(__file__).resolve().parents[4]  # system-governor/src → workspace
+FULL_AUDIT = REPO_ROOT / "L2-infra" / "scripts" / "system_full_audit.py"
+DEFAULT_AUDIT_LEDGER = REPO_ROOT / "memory" / "governor-audit-latest.json"
 
 
 def _collect(only: set[str] | None, timeout: int) -> dict:
@@ -65,7 +66,7 @@ def run(
       5 执行  audit_exec.run（仅 apply 且 L1）
       6 回归  重跑 §12 探针 → 落账本
     """
-    root = root or Path("/Users/bangcle/.openclaw/workspace")
+    root = root or REPO_ROOT
     ledger_path = ledger_path or DEFAULT_AUDIT_LEDGER
 
     # 1 取证

@@ -11,7 +11,8 @@ import subprocess
 from datetime import datetime
 
 # 切换到 workspace 根目录
-os.chdir("/Users/bangcle/.openclaw/workspace")
+_WS = Path(__file__).resolve().parents[4]  # cron/daily-summary-delivery.py → workspace
+os.chdir(_WS)
 
 # 生成每日摘要，捕获输出
 print("=== 生成每日观测摘要 ===")

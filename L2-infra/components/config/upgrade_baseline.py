@@ -30,7 +30,7 @@ from pathlib import Path
 
 HOME = Path.home()
 OPENCLAW_JSON = HOME / ".openclaw" / "openclaw.json"
-WORKSPACE = Path("/Users/bangcle/.openclaw/workspace")
+WORKSPACE = Path(__file__).resolve().parents[3]  # L2-infra/components/config → workspace
 
 # 命中即脱敏的配置路径片段（小写包含匹配）
 SENSITIVE_HINT = (

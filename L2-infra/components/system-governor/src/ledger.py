@@ -13,7 +13,8 @@ from typing import Iterable
 from .models import Finding, GovernanceReport, LaneResult
 from . import policy
 
-DEFAULT_LEDGER = Path("/Users/bangcle/.openclaw/workspace/memory/governor-latest.json")
+REPO_ROOT = Path(__file__).resolve().parents[4]  # system-governor/src → workspace
+DEFAULT_LEDGER = REPO_ROOT / "memory" / "governor-latest.json"
 
 
 def normalize_evidence(evidence: str) -> str:

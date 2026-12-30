@@ -32,7 +32,7 @@ from pathlib import Path
 
 CST = timezone(timedelta(hours=8))
 
-COMP_DIR = Path("/Users/bangcle/.openclaw/workspace/L2-infra/components/observability")
+COMP_DIR = Path(__file__).resolve().parents[4] / "L2-infra" / "components" / "observability"
 LOG_DIR = COMP_DIR / "logs"
 INCIDENT_FILE = LOG_DIR / "net-probe-incidents.jsonl"
 

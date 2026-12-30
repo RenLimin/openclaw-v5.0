@@ -26,7 +26,7 @@ import subprocess
 from pathlib import Path
 from datetime import datetime, timedelta
 
-WORKSPACE = Path("/Users/bangcle/.openclaw/workspace")
+WORKSPACE = Path(__file__).resolve().parents[4]  # session-recovery/scripts → workspace
 TRACKER_SCRIPT = WORKSPACE / "L2-infra/components/session-recovery/scripts/task_tracker.py"
 LOG_FILE = WORKSPACE / "memory" / "session-retry.log"
 STATE_DIR = Path(os.path.expanduser("~/.openclaw/state"))

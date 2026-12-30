@@ -10,7 +10,7 @@ from datetime import datetime
 from typing import Any, Dict, Optional
 
 # 日志根目录
-LOG_ROOT = "/Users/bangcle/.openclaw/workspace/logs/observability"
+LOG_ROOT = str(Path(__file__).resolve().parents[4] / "logs" / "observability")  # scripts/logging.py → workspace
 ERROR_LOG_ROOT = os.path.join(LOG_ROOT, "errors")
 
 # 敏感字段列表（需要 redact）
