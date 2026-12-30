@@ -399,6 +399,14 @@ def _select_full_export_columns(page, timeout: int = 30) -> dict:
         print(f"  [列选择] 视图已选 0 列（可能被改坏），回退全量逐列勾选 {len(targets)} 列")
 
     search = page.locator("input[placeholder='搜索可选属性']").first
+    # 短路：目标列已全部在已选面板中（ONES 会按用户持久化勾选，重跑常已 47 列），
+    # 直接返回，跳过逐列搜索+点击（2026-12-30：每视图省约 2 分钟）。
+    if already and not missing_cols:
+        cnt0 = _selected_count(page)
+        if cnt0 >= len(targets):
+            print(f"  [列选择] 已覆盖全部 {len(targets)} 目标列（左栏 {cnt0}），跳过勾选")
+            return {"selected": list(targets), "missing": [], "added": 0, "left_count": cnt0}
+        print(f"  [列选择] 列名虽齐但左栏计数 {cnt0} < {len(targets)}，回退逐列校验")
     selected, missing, added = [], [], 0
     for col in missing_cols:
         ok = False
@@ -558,6 +566,15 @@ def _click_export(page, timeout: int = 30, filename_prefix: str = "") -> Optiona
         else:
             save_path = EXPORT_DIR / download.suggested_filename
         download.save_as(str(save_path))
+        # 哨兵校验 0：0 字节直接判失败（ONES 异步导出竞态会偶发空流，2026-12-30 #3 首跑实测）。
+        # 必须在读表头之前判，否则空文件 next(csv.reader) 抛 StopIteration 被下方 except 吞掉，造成假成功。
+        if save_path.stat().st_size == 0:
+            print(f"  [导出] ❌ 下载文件 0 字节（异步导出竞态），判定失败: {save_path}")
+            try:
+                save_path.unlink()
+            except Exception:
+                pass
+            return None
         # 哨兵校验：下载文件必须含全量关键列，否则删除残表并判失败（防静默失真）
         try:
             import csv as _csv
@@ -579,6 +596,21 @@ def _click_export(page, timeout: int = 30, filename_prefix: str = "") -> Optiona
         print(f"  [导出] 导出失败: {e}")
 
     return None
+
+
+def _export_with_retry(page, filter_name: str) -> Optional[str]:
+    """点击导出；若首轮失败（如 ONES 异步导出竞态导致 0 字节），重新导航后自动重试 1 次。
+
+    2026-12-30 真机实测：视图 #3 首跑落 0 字节被判失败，人工重跑即成功，证明瞬时竞态可自愈。
+    只重试导出阶段（导航成功后）；导航本身失败不在此重试。
+    """
+    download_path = _click_export(page, timeout=60, filename_prefix=filter_name)
+    if download_path:
+        return download_path
+    print("  [ONES] 首轮导出失败，重新导航后自动重试 1 次…")
+    if not _navigate_to_filter(page, filter_name):
+        return None
+    return _click_export(page, timeout=60, filename_prefix=filter_name)
 
 
 def collect(filter_name: str, export_dir: Optional[str] = None,
@@ -638,9 +670,9 @@ def collect(filter_name: str, export_dir: Optional[str] = None,
             if not _navigate_to_filter(page, filter_name):
                 return None
 
-            # Step 5-7: 点击导出并等待下载
+            # Step 5-7: 点击导出并等待下载（含 1 次瞬时竞态自动重试）
             print(f"[ONES] Step 5-7: 导出数据...")
-            download_path = _click_export(page, timeout=60, filename_prefix=filter_name)
+            download_path = _export_with_retry(page, filter_name)
             if download_path:
                 print(f"✅ ONES 采集完成: {download_path}")
                 return download_path
@@ -679,9 +711,9 @@ def collect(filter_name: str, export_dir: Optional[str] = None,
             if not _navigate_to_filter(page, filter_name):
                 return None
 
-            # Step 5-7: 点击导出并等待下载
+            # Step 5-7: 点击导出并等待下载（含 1 次瞬时竞态自动重试）
             print(f"[ONES] Step 5-7: 导出数据...")
-            download_path = _click_export(page, timeout=60, filename_prefix=filter_name)
+            download_path = _export_with_retry(page, filter_name)
             if download_path:
                 print(f"✅ ONES 采集完成: {download_path}")
                 return download_path
