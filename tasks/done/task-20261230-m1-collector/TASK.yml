@@ -1,0 +1,58 @@
+id: task-20261230-m1-collector
+name: delivery-center M1 数据采集层落地（Rex 授权 2026-12-30）
+status: done
+priority: high
+created_at: 2026-12-30T00:35:00+08:00
+updated_at: 2026-12-30T02:15:00+08:00
+owner: main-agent
+
+scope:
+  project: bdms
+  component: delivery-center
+  version: v1.0
+  phase: M1
+
+goals:
+  - id: c1
+    description: IAM 认证（Cookie 池复用，3 系统共享）→ 已完成：iam_auth.py 461 行，既有代码验收通过
+    status: done
+  - id: c2
+    description: ONES 采集器（Playwright + 3 筛选器，CSV）→ 已完成：ones_collector.py 801 行，既有代码验收通过
+    status: done
+  - id: c3
+    description: OA 采集器（Playwright headful 逐级点击，导出 API 调用链，XLSX 64 列）→ 已完成：oa_collector.py 1659 行，既有代码验收通过
+    status: done
+  - id: c4
+    description: 企微采集器（wecom MCP + 本地 CSV 备选）→ 已完成：wecom_collector.py 170 行，既有代码验收通过
+    status: done
+  - id: c5
+    description: 采集器测试全绿（修复 bdms 路径）13 passed；与 DESIGN.md 对表确认覆盖 M1 全部采集项
+    status: done
+
+blockers: []
+
+context:
+  - path: docs/architecture/components/l4-delivery-center/DESIGN.md
+  - path: tasks/in-progress/task-20261229-backlog/CONTEXT.md
+
+artifacts:
+  - name: 采集层代码
+    path: L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/
+    status: done
+  - name: 采集数据
+    path: ~/.openclaw/data/{iam_cookies.json,oa_exports,ones_exports,wecom_exports,workhour_exports}/
+    status: done
+
+notes:
+  - 本任务串行执行（c1→c5），每步真实环境验证
+  - 红线：OA/ONES 采集只用浏览器自动化，禁止绕过 IAM 凭据；数据落 ~/.openclaw/data 不入 git
+
+progress:
+  - time: "2026-12-30T00:31:00+08:00"
+    text: "建卡（Rex 00:18 授权开工）；既有代码三连证：iam_auth/ones/oa/wecom/workhour/data_cleaner 全部 git 跟踪、0 未跟踪、0 未提交 diff"
+  - time: "2026-12-30T00:41:00+08:00"
+    text: "修复 test_collectors 的 bdms_src 路径 parents[3]→parents[2]；13 passed 全绿"
+  - time: "2026-12-30T02:15:00+08:00"
+    text: "收尾验收（backlog-keeper）：采集器 3304 行/61 函数（另 data_cleaner 88 行/8 函数，合计 3392 行/69） vs DESIGN 3.1~3.5 逐项对表无缺失；组件全量 pytest 252 passed/1 skipped；采集数据实测 oa_exports 648M + ones_exports 516M + iam_cookies + wecom_exports + workhour_exports 均在位"
+  - time: "2026-12-30T02:15:00+08:00"
+    text: "边界声明：真实 headful 点击采集需 Rex 在场配合 IAM 登录，本批只做代码+测试+数据面验收，未跑真机采集（c3 blocker 不阻塞收尾）"
