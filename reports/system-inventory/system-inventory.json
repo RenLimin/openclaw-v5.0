@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29 23:23:41 UTC+08:00",
+  "generated_at": "2026-12-31 00:06:08 UTC+08:00",
   "generator": "L2-infra/skills/system-asset-inventory/scripts/system_inventory.py",
   "gateway": {
     "version": "OpenClaw 2026.12.1 (6a27c35)",
@@ -8237,74 +8237,6 @@
     "openclaw_cron": {
       "jobs": [
         {
-          "id": "209af748-5706-4f11-a86a-b6f5107a1611",
-          "declarationKey": "session-auto-retry",
-          "name": "session-auto-retry",
-          "description": "会话失败自动恢复: 检测主会话失败+有未完成任务则自动唤醒重试(最多2次)",
-          "enabled": true,
-          "createdAtMs": 1791775558117,
-          "schedule": {
-            "kind": "every",
-            "everyMs": 1800000,
-            "anchorMs": 1793158964739
-          },
-          "sessionTarget": "isolated",
-          "wakeMode": "now",
-          "payload": {
-            "kind": "command",
-            "argv": [
-              "sh",
-              "-lc",
-              "python3 /Users/bangcle/.openclaw/workspace/L2-infra/components/session-recovery/scripts/check_and_retry.py --apply"
-            ]
-          },
-          "delivery": {
-            "mode": "announce",
-            "channel": "wecom",
-            "to": "1313",
-            "bestEffort": true
-          },
-          "state": {
-            "lastRunAtMs": 1798556633894,
-            "lastRunStatus": "ok",
-            "lastStatus": "ok",
-            "lastDurationMs": 249,
-            "lastDiagnostics": {
-              "entries": [
-                {
-                  "ts": 1798556634142,
-                  "source": "exec",
-                  "severity": "info",
-                  "message": "command ok with no output: \"sh\" \"-lc\" \"python3 /Users/bangcle/.openclaw/workspace/L2-infra/components/session-recovery/scripts/check_and_retry.py --apply\"",
-                  "exitCode": 0
-                }
-              ]
-            },
-            "lastDiagnosticSummary": "command ok with no output: \"sh\" \"-lc\" \"python3 /Users/bangcle/.openclaw/workspace/L2-infra/components/session-recovery/scripts/check_and_retry.py --apply\"",
-            "lastDelivered": false,
-            "lastDeliveryStatus": "not-delivered",
-            "lastFailureNotificationDeliveryStatus": "not-requested",
-            "consecutiveErrors": 0,
-            "consecutiveSkipped": 0,
-            "scheduleErrorCount": 0,
-            "scheduleActivatedAtMs": 1793158964739,
-            "nextRunAtMs": 1798558433894,
-            "deliverySuppressionReason": "empty"
-          },
-          "updatedAtMs": 1798556634143,
-          "configRevision": "sha256:GCBEXM1Q2XC8ltsz23NWAZ-oPovA9gsoAM-3MFdnXk4",
-          "reauthorizationRequired": false,
-          "nextRunAtMs": 1798558433894,
-          "lastRunAtMs": 1798556633894,
-          "lastRunStatus": "ok",
-          "lastDelivered": false,
-          "lastDeliveryStatus": "not-delivered",
-          "deliverySuppressionReason": "empty",
-          "lastFailureNotificationDeliveryStatus": "not-requested",
-          "effectiveAgentId": "main",
-          "status": "ok"
-        },
-        {
           "id": "62cbc45f-8aa9-4273-8592-fdabed3b8d79",
           "declarationKey": "compaction-gate-fix",
           "agentId": "main",
@@ -8334,15 +8266,15 @@
             "bestEffort": true
           },
           "state": {
-            "nextRunAtMs": 1798558637697,
-            "lastRunAtMs": 1798557737697,
+            "nextRunAtMs": 1798646842212,
+            "lastRunAtMs": 1798645942212,
             "lastRunStatus": "ok",
             "lastStatus": "ok",
-            "lastDurationMs": 301,
+            "lastDurationMs": 265,
             "lastDiagnostics": {
               "entries": [
                 {
-                  "ts": 1798557737998,
+                  "ts": 1798645942477,
                   "source": "exec",
                   "severity": "info",
                   "message": "command ok with no output: \"sh\" \"-lc\" \"/opt/homebrew/bin/python3 /Users/bangcle/.openclaw/workspace/L2-infra/components/context-management/compaction_gate.py --fix --exclude agent:main:main --silent-ok\"",
@@ -8358,11 +8290,152 @@
             "consecutiveSkipped": 0,
             "deliverySuppressionReason": "empty"
           },
-          "updatedAtMs": 1798557737998,
+          "updatedAtMs": 1798645942477,
           "configRevision": "sha256:T-6zTXXMw8pWnfNebsj-CjCgRg7sW4fpA1Ji6GBTMbc",
           "reauthorizationRequired": false,
-          "nextRunAtMs": 1798558637697,
-          "lastRunAtMs": 1798557737697,
+          "nextRunAtMs": 1798646842212,
+          "lastRunAtMs": 1798645942212,
+          "lastRunStatus": "ok",
+          "lastDelivered": false,
+          "lastDeliveryStatus": "not-delivered",
+          "deliverySuppressionReason": "empty",
+          "lastFailureNotificationDeliveryStatus": "not-requested",
+          "effectiveAgentId": "main",
+          "status": "ok"
+        },
+        {
+          "id": "88f9e599-5959-4682-8f74-4bacc58b53eb",
+          "owner": {
+            "agentId": "main",
+            "sessionKey": "agent:main:main",
+            "accountId": "default"
+          },
+          "agentId": "main",
+          "sessionKey": "agent:main:main",
+          "name": "backlog-keeper",
+          "description": "遗留任务无人值守推进（isolated 独立会话，不阻塞主对话）：每30分钟读 TASK.yml 推一个可执行 goal",
+          "enabled": true,
+          "createdAtMs": 1798560065819,
+          "schedule": {
+            "kind": "every",
+            "everyMs": 1800000,
+            "anchorMs": 1798560065819
+          },
+          "pacing": {
+            "min": "30m",
+            "max": "30m"
+          },
+          "sessionTarget": "isolated",
+          "wakeMode": "now",
+          "payload": {
+            "kind": "agentTurn",
+            "message": "你是 Jerry，在独立会话执行遗留任务无人值守推进（backlog-keeper）。工作目录 /Users/bangcle/.openclaw/workspace。\n\n【重要工具约束（先读，避免本轮失败）】\n本 isolated 会话【没有】automations / cron 工具。禁止调用 record_result、next_check、scratch_get、scratch_set，也不要用 dispatch_action 调任何 automation 动作——这些调用会失败并导致整个 run 报错（历史错误：⚠️ Record Result failed）。\n所有结果一律通过【本轮最终回复文本】表达（job delivery=announce 会自动投递）。不需要、也请不要调用任何记录工具。\n\n【第一步必做】读绝对路径：\n- /Users/bangcle/.openclaw/workspace/tasks/in-progress/task-20261229-backlog/TASK.yml\n- /Users/bangcle/.openclaw/workspace/tasks/in-progress/task-20261229-backlog/CONTEXT.md\n确定下一个 status=pending 的 goal（按 g1→g2→g3→g4→g5→g6→g7→g8→g9 顺序，跳过 blocked）。\n注意：这两个文件可能已归档到 /Users/bangcle/.openclaw/workspace/tasks/done/ 下同名目录；若 in-progress 不存在，改读 tasks/done/ 版本，并把「无 pending」视为正常收尾。\n\n【第二步】执行该 goal（一次只推进一个）：\n- g1/g2/g3 registry 字段回填与核查 → 直接做，改完跑自校验：python3 L2-infra/components/config/capability-registry/capability_registry.py --validate\n- g4 只读盘点 → du/构成扫描，报告到 reports/system-inventory/\n- g5 → 只做 git gc --aggressive --prune=now（安全，不改历史、不 push）\n- g6 → 写「清理体系扩展设计」文档（不删文件），放 reports/system-inventory/\n- g7 → 补「知识库架构图」文档（通用层→业务层→ai-fde，依据 docs/architecture/adr/ADR-202612-039），放 docs/architecture/components/ai-knowledge-base/\n- g8 → 采集层相关（Rex 已授权串行执行）；仅做代码/测试/文档层可离线完成的部分\n- g9 → 跑触发式重评：三源对账 + registry 自校验 + 绑定度重扫，出结论到 reports/system-inventory/\n\n【第三步】完成则：① 更新 TASK.yml 该 goal status=done + updated_at；② 用 /Users/bangcle/.openclaw/workspace/L2-infra/components/config/safe_commit.py --skip-preflight --paths <显式路径> --message <提交信息> 提交（禁止 git add -A / --no-verify）；③ 本轮最终回复写明 outcome=progress + 做了什么。\n\n【红线（绝不越过）】\n- 删除文件 / git filter-repo 改历史 / 对外副作用 / push → 停手，最终回复写 outcome=blocked + 原因，不执行\n- 不提交 owner 在途的 .gitignore / USER.md / 2 个 20261218 交付报告\n\n【收尾】若无 pending goal（含任务卡已归档到 tasks/done/）→ 本轮最终回复恰好为 NO_REPLY（静默，不写任何其他内容）；否则写 outcome=progress + summary。",
+            "timeoutSeconds": 900,
+            "toolsAllow": [
+              "*"
+            ],
+            "model": "longcat/LongCat-2.0@longcat:default"
+          },
+          "delivery": {
+            "mode": "announce",
+            "channel": "wecom",
+            "to": "1313"
+          },
+          "scheduledToolPolicy": {
+            "version": 1,
+            "mode": "account",
+            "ownerSessionKey": "agent:main:main",
+            "ownerAccountId": "default"
+          },
+          "ownerProfileId": "gateway-owner",
+          "state": {
+            "lastRunAtMs": 1798646465869,
+            "lastRunStatus": "ok",
+            "lastStatus": "ok",
+            "lastDurationMs": 13265,
+            "lastDeliveryStatus": "not-delivered",
+            "lastFailureNotificationDeliveryStatus": "not-requested",
+            "consecutiveErrors": 0,
+            "consecutiveSkipped": 0,
+            "scheduleActivatedAtMs": 1798592841920,
+            "scheduleErrorCount": 0,
+            "nextRunAtMs": 1798648265869,
+            "lastDelivered": false,
+            "deliverySuppressionReason": "silent"
+          },
+          "updatedAtMs": 1798646479134,
+          "configRevision": "sha256:8KZ3CN_ujQS7-Y6Na_gyPG7woLRIiloqDo4aiYmjboo",
+          "reauthorizationRequired": false,
+          "nextRunAtMs": 1798648265869,
+          "lastRunAtMs": 1798646465869,
+          "lastRunStatus": "ok",
+          "lastDelivered": false,
+          "lastDeliveryStatus": "not-delivered",
+          "deliverySuppressionReason": "silent",
+          "lastFailureNotificationDeliveryStatus": "not-requested",
+          "effectiveAgentId": "main",
+          "status": "ok"
+        },
+        {
+          "id": "209af748-5706-4f11-a86a-b6f5107a1611",
+          "declarationKey": "session-auto-retry",
+          "name": "session-auto-retry",
+          "description": "会话失败自动恢复: 检测主会话失败+有未完成任务则自动唤醒重试(最多2次)",
+          "enabled": true,
+          "createdAtMs": 1791775558117,
+          "schedule": {
+            "kind": "every",
+            "everyMs": 1800000,
+            "anchorMs": 1793158964739
+          },
+          "sessionTarget": "isolated",
+          "wakeMode": "now",
+          "payload": {
+            "kind": "command",
+            "argv": [
+              "sh",
+              "-lc",
+              "python3 /Users/bangcle/.openclaw/workspace/L2-infra/components/session-recovery/scripts/check_and_retry.py --apply"
+            ]
+          },
+          "delivery": {
+            "mode": "announce",
+            "channel": "wecom",
+            "to": "1313",
+            "bestEffort": true
+          },
+          "state": {
+            "lastRunAtMs": 1798646634369,
+            "lastRunStatus": "ok",
+            "lastStatus": "ok",
+            "lastDurationMs": 233,
+            "lastDiagnostics": {
+              "entries": [
+                {
+                  "ts": 1798646634602,
+                  "source": "exec",
+                  "severity": "info",
+                  "message": "command ok with no output: \"sh\" \"-lc\" \"python3 /Users/bangcle/.openclaw/workspace/L2-infra/components/session-recovery/scripts/check_and_retry.py --apply\"",
+                  "exitCode": 0
+                }
+              ]
+            },
+            "lastDiagnosticSummary": "command ok with no output: \"sh\" \"-lc\" \"python3 /Users/bangcle/.openclaw/workspace/L2-infra/components/session-recovery/scripts/check_and_retry.py --apply\"",
+            "lastDelivered": false,
+            "lastDeliveryStatus": "not-delivered",
+            "lastFailureNotificationDeliveryStatus": "not-requested",
+            "consecutiveErrors": 0,
+            "consecutiveSkipped": 0,
+            "scheduleErrorCount": 0,
+            "scheduleActivatedAtMs": 1793158964739,
+            "nextRunAtMs": 1798648434369,
+            "deliverySuppressionReason": "empty"
+          },
+          "updatedAtMs": 1798646634602,
+          "configRevision": "sha256:GCBEXM1Q2XC8ltsz23NWAZ-oPovA9gsoAM-3MFdnXk4",
+          "reauthorizationRequired": false,
+          "nextRunAtMs": 1798648434369,
+          "lastRunAtMs": 1798646634369,
           "lastRunStatus": "ok",
           "lastDelivered": false,
           "lastDeliveryStatus": "not-delivered",
@@ -8400,15 +8473,15 @@
             "bestEffort": true
           },
           "state": {
-            "nextRunAtMs": 1798562625475,
-            "lastRunAtMs": 1798555425475,
+            "nextRunAtMs": 1798649025820,
+            "lastRunAtMs": 1798641825820,
             "lastRunStatus": "ok",
             "lastStatus": "ok",
-            "lastDurationMs": 1290,
+            "lastDurationMs": 1135,
             "lastDiagnostics": {
               "entries": [
                 {
-                  "ts": 1798555426765,
+                  "ts": 1798641826955,
                   "source": "exec",
                   "severity": "info",
                   "message": "command ok with no output: \"sh\" \"-lc\" \"python3 /Users/bangcle/.openclaw/workspace/L2-infra/components/model-scheduling/scripts/check_quota_and_restore.py\"",
@@ -8425,11 +8498,11 @@
             "scheduleActivatedAtMs": 1793337519860,
             "deliverySuppressionReason": "empty"
           },
-          "updatedAtMs": 1798555426765,
+          "updatedAtMs": 1798641826955,
           "configRevision": "sha256:BAGeuQQcjDfCKu6z83-aJMt2OTejb7ji4yRtEWnfo9Q",
           "reauthorizationRequired": false,
-          "nextRunAtMs": 1798562625475,
-          "lastRunAtMs": 1798555425475,
+          "nextRunAtMs": 1798649025820,
+          "lastRunAtMs": 1798641825820,
           "lastRunStatus": "ok",
           "lastDelivered": false,
           "lastDeliveryStatus": "not-delivered",
@@ -8467,22 +8540,22 @@
             "mode": "trusted"
           },
           "state": {
-            "nextRunAtMs": 1798570800000,
-            "lastRunAtMs": 1798484400013,
+            "nextRunAtMs": 1798657200000,
+            "lastRunAtMs": 1798570800015,
             "lastRunStatus": "ok",
             "lastStatus": "ok",
-            "lastDurationMs": 9535,
+            "lastDurationMs": 14892,
             "lastDelivered": false,
             "lastDeliveryStatus": "not-requested",
             "lastFailureNotificationDeliveryStatus": "not-requested",
             "consecutiveErrors": 0,
             "consecutiveSkipped": 0
           },
-          "updatedAtMs": 1798484409548,
+          "updatedAtMs": 1798570814907,
           "configRevision": "sha256:RbdHdkWjFrpmbYE9kxMit8IEispugznJWl55uXmlUds",
           "reauthorizationRequired": false,
-          "nextRunAtMs": 1798570800000,
-          "lastRunAtMs": 1798484400013,
+          "nextRunAtMs": 1798657200000,
+          "lastRunAtMs": 1798570800015,
           "lastRunStatus": "ok",
           "lastDelivered": false,
           "lastDeliveryStatus": "not-requested",
@@ -8520,16 +8593,16 @@
             "bestEffort": true
           },
           "state": {
-            "nextRunAtMs": 1798572600000,
-            "lastRunAtMs": 1798486200017,
+            "nextRunAtMs": 1798659000000,
+            "lastRunAtMs": 1798572600016,
             "lastRunStatus": "ok",
             "lastStatus": "ok",
-            "lastDurationMs": 626,
+            "lastDurationMs": 583,
             "lastDiagnostics": {
               "summary": "删除 0，失败 0",
               "entries": [
                 {
-                  "ts": 1798486200149,
+                  "ts": 1798572600141,
                   "source": "exec",
                   "severity": "info",
                   "message": "command ok: \"sh\" \"-lc\" \"cd /Users/bangcle/.openclaw/workspace && python3 L2-infra/components/workspace-temp-cleanup/scripts/tempcleanctl.py --root /Users/bangcle/.openclaw/workspace clean --yes\"",
@@ -8544,11 +8617,11 @@
             "consecutiveErrors": 0,
             "consecutiveSkipped": 0
           },
-          "updatedAtMs": 1798486200643,
+          "updatedAtMs": 1798572600599,
           "configRevision": "sha256:XVI22vG39XV3h6LmdOoQPga8tIko8t5ZoduMNFjJKRE",
           "reauthorizationRequired": false,
-          "nextRunAtMs": 1798572600000,
-          "lastRunAtMs": 1798486200017,
+          "nextRunAtMs": 1798659000000,
+          "lastRunAtMs": 1798572600016,
           "lastRunStatus": "ok",
           "lastDelivered": true,
           "lastDeliveryStatus": "delivered",
@@ -8585,16 +8658,16 @@
             "bestEffort": true
           },
           "state": {
-            "nextRunAtMs": 1798592400000,
-            "lastRunAtMs": 1798506000012,
+            "nextRunAtMs": 1798678800000,
+            "lastRunAtMs": 1798592400016,
             "lastRunStatus": "ok",
             "lastStatus": "ok",
-            "lastDurationMs": 8345,
+            "lastDurationMs": 8184,
             "lastDiagnostics": {
-              "summary": "===== 配额恢复检查 =====\n发现 1 个目标 provider:\n  - deepseek （disabled→再准入候选）\n\n检查 deepseek/deepseek-chat ...\n  ❌ 不可用: HTTP 402: Insufficient Balance (request_id: 72cb2f1f-85b8-4fb7-a974-e0f795885632)\n\n检查 deepseek/deepseek-reasoner ...\n  ❌ 不可用: HTTP 402: Insufficient Balance (request_id: 98cf45c9-bdac-420d-823e-2be37666cde8)\n\n⚠️ 所有目标 provider 仍不可用，保持原状\n\n=== 检查结果 ===\n已恢复: 0\n再准入: 0\n仍耗尽: 1\n耗尽 provider:\n  - deepseek\n\n===== 系统错误扫描 =====\n=== System Error Scan (2026-12-29T09:00:01.299934) ===\n\n⚠️ 发现 1 个异常:\n\n  [zombie_processes]  — Found 1 zombie processes: pid=74118 ppid=74000 comm=<defunct> parent=/Applications/WeChat.app/Conten\n\n--- Auto-Fix ---",
+              "summary": "===== 配额恢复检查 =====\n发现 1 个目标 provider:\n  - deepseek （disabled→再准入候选）\n\n检查 deepseek/deepseek-chat ...\n  ❌ 不可用: HTTP 402: Insufficient Balance (request_id: 1185e448-a6d6-454d-a55c-61cffc7a44e8)\n\n检查 deepseek/deepseek-reasoner ...\n  ❌ 不可用: HTTP 402: Insufficient Balance (request_id: 89ae23f3-318c-4915-b3c6-04e72b735a1c)\n\n⚠️ 所有目标 provider 仍不可用，保持原状\n\n=== 检查结果 ===\n已恢复: 0\n再准入: 0\n仍耗尽: 1\n耗尽 provider:\n  - deepseek\n\n===== 系统错误扫描 =====\n=== System Error Scan (2026-12-30T09:00:01.178774) ===\n\n⚠️ 发现 1 个异常:\n\n  [zombie_processes]  — Found 1 zombie processes: pid=74118 ppid=74000 comm=<defunct> parent=/Applications/WeChat.app/Conten\n\n--- Auto-Fix ---",
               "entries": [
                 {
-                  "ts": 1798506007795,
+                  "ts": 1798592407674,
                   "source": "exec",
                   "severity": "info",
                   "message": "command ok: \"sh\" \"-lc\" \"echo \\\"===== 配额恢复检查 =====\\\"; python3 /Users/bangcle/.openclaw/workspace/L2-infra/components/model-scheduling/scripts/check_quota_and_restore.py --detail; echo; echo \\\"===== 系统错误扫描 =====\\\"; python3 /Users/bangcle/.openclaw/workspace/L2-infra/scripts/error_handler/scan_errors.py --detail\"",
@@ -8602,18 +8675,18 @@
                 }
               ]
             },
-            "lastDiagnosticSummary": "===== 配额恢复检查 =====\n发现 1 个目标 provider:\n  - deepseek （disabled→再准入候选）\n\n检查 deepseek/deepseek-chat ...\n  ❌ 不可用: HTTP 402: Insufficient Balance (request_id: 72cb2f1f-85b8-4fb7-a974-e0f795885632)\n\n检查 deepseek/deepseek-reasoner ...\n  ❌ 不可用: HTTP 402: Insufficient Balance (request_id: 98cf45c9-bdac-420d-823e-2be37666cde8)\n\n⚠️ 所有目标 provider 仍不可用，保持原状\n\n=== 检查结果 ===\n已恢复: 0\n再准入: 0\n仍耗尽: 1\n耗尽 provider:\n  - deepseek\n\n===== 系统错误扫描 =====\n=== System Error Scan (2026-12-29T09:00:01.299934) ===\n\n⚠️ 发现 1 个异常:\n\n  [zombie_processes]  — Found 1 zombie processes: pid=74118 ppid=74000 comm=<defunct> parent=/Applications/WeChat.app/Conten\n\n--- Auto-Fix ---",
+            "lastDiagnosticSummary": "===== 配额恢复检查 =====\n发现 1 个目标 provider:\n  - deepseek （disabled→再准入候选）\n\n检查 deepseek/deepseek-chat ...\n  ❌ 不可用: HTTP 402: Insufficient Balance (request_id: 1185e448-a6d6-454d-a55c-61cffc7a44e8)\n\n检查 deepseek/deepseek-reasoner ...\n  ❌ 不可用: HTTP 402: Insufficient Balance (request_id: 89ae23f3-318c-4915-b3c6-04e72b735a1c)\n\n⚠️ 所有目标 provider 仍不可用，保持原状\n\n=== 检查结果 ===\n已恢复: 0\n再准入: 0\n仍耗尽: 1\n耗尽 provider:\n  - deepseek\n\n===== 系统错误扫描 =====\n=== System Error Scan (2026-12-30T09:00:01.178774) ===\n\n⚠️ 发现 1 个异常:\n\n  [zombie_processes]  — Found 1 zombie processes: pid=74118 ppid=74000 comm=<defunct> parent=/Applications/WeChat.app/Conten\n\n--- Auto-Fix ---",
             "lastDelivered": true,
             "lastDeliveryStatus": "delivered",
             "lastFailureNotificationDeliveryStatus": "not-requested",
             "consecutiveErrors": 0,
             "consecutiveSkipped": 0
           },
-          "updatedAtMs": 1798506008357,
+          "updatedAtMs": 1798592408200,
           "configRevision": "sha256:YDSjO5G3opyDg77REJRGwhGdzZLTkTLGMBKPrF9Geag",
           "reauthorizationRequired": false,
-          "nextRunAtMs": 1798592400000,
-          "lastRunAtMs": 1798506000012,
+          "nextRunAtMs": 1798678800000,
+          "lastRunAtMs": 1798592400016,
           "lastRunStatus": "ok",
           "lastDelivered": true,
           "lastDeliveryStatus": "delivered",
@@ -8651,16 +8724,16 @@
             "channel": "last"
           },
           "state": {
-            "nextRunAtMs": 1798594200000,
-            "lastRunAtMs": 1798507800017,
+            "nextRunAtMs": 1798680600000,
+            "lastRunAtMs": 1798594200009,
             "lastRunStatus": "ok",
             "lastStatus": "ok",
-            "lastDurationMs": 142,
+            "lastDurationMs": 269,
             "lastDiagnostics": {
-              "summary": "Local embedding not available: No module named 'llama_cpp'\n{\n  \"generated_at\": \"2026-12-29T09:30:00.148835\",\n  \"total_contracts\": 0,\n  \"reconciled\": 0,\n  \"counts\": {\n    \"in_sync\": 0,\n    \"oa_ahead\": 0,\n    \"local_ahead\": 0,\n    \"oa_unknown\": 0,\n    \"no_billid\": 0,\n    \"no_requestid\": 0,\n    \"no_decision_source\": 0\n  },\n  \"attention\": 0,\n  \"report\": \"/Users/bangcle/.openclaw/workspace/memory/oa-reconcile-latest.json\"\n}",
+              "summary": "Local embedding not available: No module named 'llama_cpp'\n{\n  \"generated_at\": \"2026-12-30T09:30:00.253312\",\n  \"total_contracts\": 0,\n  \"reconciled\": 0,\n  \"counts\": {\n    \"in_sync\": 0,\n    \"oa_ahead\": 0,\n    \"local_ahead\": 0,\n    \"oa_unknown\": 0,\n    \"no_billid\": 0,\n    \"no_requestid\": 0,\n    \"no_decision_source\": 0\n  },\n  \"attention\": 0,\n  \"report\": \"/Users/bangcle/.openclaw/workspace/memory/oa-reconcile-latest.json\"\n}",
               "entries": [
                 {
-                  "ts": 1798507800159,
+                  "ts": 1798594200277,
                   "source": "exec",
                   "severity": "info",
                   "message": "command ok: \"/opt/homebrew/opt/python@3.14/bin/python3.14\" \"scripts/reconcile_oa.py\" \"--quiet\"",
@@ -8668,17 +8741,17 @@
                 }
               ]
             },
-            "lastDiagnosticSummary": "Local embedding not available: No module named 'llama_cpp'\n{\n  \"generated_at\": \"2026-12-29T09:30:00.148835\",\n  \"total_contracts\": 0,\n  \"reconciled\": 0,\n  \"counts\": {\n    \"in_sync\": 0,\n    \"oa_ahead\": 0,\n    \"local_ahead\": 0,\n    \"oa_unknown\": 0,\n    \"no_billid\": 0,\n    \"no_requestid\": 0,\n    \"no_decision_source\": 0\n  },\n  \"attention\": 0,\n  \"report\": \"/Users/bangcle/.openclaw/workspace/memory/oa-reconcile-latest.json\"\n}",
+            "lastDiagnosticSummary": "Local embedding not available: No module named 'llama_cpp'\n{\n  \"generated_at\": \"2026-12-30T09:30:00.253312\",\n  \"total_contracts\": 0,\n  \"reconciled\": 0,\n  \"counts\": {\n    \"in_sync\": 0,\n    \"oa_ahead\": 0,\n    \"local_ahead\": 0,\n    \"oa_unknown\": 0,\n    \"no_billid\": 0,\n    \"no_requestid\": 0,\n    \"no_decision_source\": 0\n  },\n  \"attention\": 0,\n  \"report\": \"/Users/bangcle/.openclaw/workspace/memory/oa-reconcile-latest.json\"\n}",
             "lastDeliveryStatus": "not-requested",
             "lastFailureNotificationDeliveryStatus": "not-requested",
             "consecutiveErrors": 0,
             "consecutiveSkipped": 0
           },
-          "updatedAtMs": 1798507800159,
+          "updatedAtMs": 1798594200278,
           "configRevision": "sha256:W5th75pnO03LU_hzIpsgpnajd0-Ko1pVBORn5Cx9djY",
           "reauthorizationRequired": false,
-          "nextRunAtMs": 1798594200000,
-          "lastRunAtMs": 1798507800017,
+          "nextRunAtMs": 1798680600000,
+          "lastRunAtMs": 1798594200009,
           "lastRunStatus": "ok",
           "lastDeliveryStatus": "not-requested",
           "lastFailureNotificationDeliveryStatus": "not-requested",
@@ -8686,18 +8759,22 @@
           "status": "ok"
         }
       ],
-      "snapshotRevision": "sha256:aQLyVWCP79xLZeH_m57TIaYrBSTwmh2qAtL4E0MbuGY",
-      "total": 7,
+      "snapshotRevision": "sha256:CUxVjxktZUwxqUbQR9w2W5VilPTz4A4lXXLTatFXoZc",
+      "total": 8,
       "offset": 0,
       "limit": 200,
       "hasMore": false,
       "nextOffset": null,
       "deliveryPreviews": {
-        "209af748-5706-4f11-a86a-b6f5107a1611": {
+        "62cbc45f-8aa9-4273-8592-fdabed3b8d79": {
           "label": "announce -> wecom:1313",
           "detail": "commits to the destination conversation; sends one external notification"
         },
-        "62cbc45f-8aa9-4273-8592-fdabed3b8d79": {
+        "88f9e599-5959-4682-8f74-4bacc58b53eb": {
+          "label": "announce -> wecom:1313",
+          "detail": "commits to the destination conversation; sends one external notification"
+        },
+        "209af748-5706-4f11-a86a-b6f5107a1611": {
           "label": "announce -> wecom:1313",
           "detail": "commits to the destination conversation; sends one external notification"
         },
@@ -8836,29 +8913,22 @@
     }
   ],
   "git": {
-    "tracked_files": 3621,
+    "tracked_files": 3637,
     "untracked_files": [
       "reports/交通银行-深度整理-合同义务与升级节奏-20261218.md",
       "reports/交通银行-移动应用安全监测威胁感知-项目汇总-20261218.md"
     ],
-    "status_short": " M .gitignore\n?? \"reports/\\344\\272\\244\\351\\200\\232\\351\\223\\266\\350\\241\\214-\\346\\267\\261\\345\\272\\246\\346\\225\\264\\347\\220\\206-\\345\\220\\210\\345\\220\\214\\344\\271\\211\\345\\212\\241\\344\\270\\216\\345\\215\\207\\347\\272\\247\\350\\212\\202\\345\\245\\217-20261218.md\"\n?? \"reports/\\344\\272\\244\\351\\200\\232\\351\\223\\266\\350\\241\\214-\\347\\247\\273\\345\\212\\250\\345\\272\\224\\347\\224\\250\\345\\256\\211\\345\\205\\250\\347\\233\\221\\346\\265\\213\\345\\250\\201\\350\\203\\201\\346\\204\\237\\347\\237\\245-\\351\\241\\271\\347\\233\\256\\346\\261\\207\\346\\200\\273-20261218.md\"\n",
-    "recent_commits": "927184e refactor(l1)+feat(product-kb) LEV-19（含 LEV-18 合并）: embedding 纳入 L1 抽象，product-kb 去运行时直依赖\n42a530b chore(inventory) LEV-17: 资产清单同步 personal-health-* 改名（HEAD 78c7f3e）\n78c7f3e refactor(health) LEV-17: 删除旧路径 health-engine/management（rename 完成，避免新旧并存）\n1097fef refactor(health) LEV-17: L3 health-engine/management → personal-health-* 目录迁移（rename 部分）\n9415514 refactor(health) LEV-17: L3 health-engine/management 改名 personal-health-*（Rex 拍板）\nd04d914 feat(inventory) LEV-23~24: 全局对账判定 + 扫描器三源升级\n8929a64 feat(registry) LEV-20~22: 登记补漏（在役 hook/审计/规范）+ 沉淀脚本生死判定\n8c54d76 docs(github) LEV-16: GitHub 远端协作制度补齐（分支保护/评审/合并/远端红线）\n",
+    "status_short": "?? \"reports/\\344\\272\\244\\351\\200\\232\\351\\223\\266\\350\\241\\214-\\346\\267\\261\\345\\272\\246\\346\\225\\264\\347\\220\\206-\\345\\220\\210\\345\\220\\214\\344\\271\\211\\345\\212\\241\\344\\270\\216\\345\\215\\207\\347\\272\\247\\350\\212\\202\\345\\245\\217-20261218.md\"\n?? \"reports/\\344\\272\\244\\351\\200\\232\\351\\223\\266\\350\\241\\214-\\347\\247\\273\\345\\212\\250\\345\\272\\224\\347\\224\\250\\345\\256\\211\\345\\205\\250\\347\\233\\221\\346\\265\\213\\345\\250\\201\\350\\203\\201\\346\\204\\237\\347\\237\\245-\\351\\241\\271\\347\\233\\256\\346\\261\\207\\346\\200\\273-20261218.md\"\n",
+    "recent_commits": "ef6de563 feat(delivery-center): ONES 补采第 4 视图「2026-递延合同履约项-签约项目」并纳入 FILTERS\n84000d1b fix(browser-automation): 修复两处「浏览器自动化不可用」缺陷——依赖自发现 + CDP 0-page 兜底\n29f316f0 fix(config): capability_registry lifecycle 文档互补判定——design/verify 任一缺即查 registry docs 补齐\n1a9be69e docs(delivery-center): 补齐系统资产整改收尾——3 资产 VERIFICATION 验收文档 + 知识库架构图(A3)\n1a091a51 fix(delivery-center): ONES 采集加固——0字节判失败+导出自动重试1次+列已全覆盖短路\n6a22125b fix(delivery-center): OA 导出 Step7 改事件直收模型，修复完成态弹窗隐藏导致的永久挂起\naeef0814 fix(delivery-center): OA 台账浏览器采集闭环——修复 _click_oa_card 同页跳转崩溃 + 全帧进度判定 + 自动 download 捕获\nf5a60832 fix(delivery-center): ONES 导出列选择改增量勾选（浏览器路径，63分钟→2分钟）\n",
     "remotes": "origin\thttps://github.com/RenLimin/openclaw-v5.0.git (fetch)\norigin\thttps://github.com/RenLimin/openclaw-v5.0.git (push)\n",
     "is_git_repo": true
   },
   "temporary_assets": {
     "items": [
       {
-        "label": "~/.openclaw/tmp",
-        "exists": true,
-        "size_bytes": 36234767278,
-        "size_human": "33.7GB",
-        "files": 24999
-      },
-      {
         "label": "L4-proprietary/components/bdms/data",
         "exists": true,
-        "size_bytes": 30537356275,
+        "size_bytes": 30546801651,
         "size_human": "28.4GB",
         "files": 471
       },
@@ -8884,13 +8954,6 @@
         "files": 934
       },
       {
-        "label": "~/.openclaw/backups",
-        "exists": true,
-        "size_bytes": 2968475729,
-        "size_human": "2.8GB",
-        "files": 2543
-      },
-      {
         "label": "workspace/analysis_output",
         "exists": true,
         "size_bytes": 2557631034,
@@ -8900,30 +8963,37 @@
       {
         "label": "~/.openclaw/data/product-kb-oa-sync",
         "exists": true,
-        "size_bytes": 1660168566,
+        "size_bytes": 1660169262,
         "size_human": "1.5GB",
-        "files": 164
+        "files": 165
       },
       {
         "label": "~/.openclaw/data/chrome-profiles",
         "exists": true,
-        "size_bytes": 931427874,
-        "size_human": "888.3MB",
-        "files": 28922
-      },
-      {
-        "label": "~/.openclaw/data/oa_exports",
-        "exists": true,
-        "size_bytes": 679199596,
-        "size_human": "647.7MB",
-        "files": 35
+        "size_bytes": 1007209393,
+        "size_human": "960.5MB",
+        "files": 37392
       },
       {
         "label": "~/.openclaw/data/ones_exports",
         "exists": true,
-        "size_bytes": 540147899,
-        "size_human": "515.1MB",
-        "files": 45
+        "size_bytes": 846841572,
+        "size_human": "807.6MB",
+        "files": 47
+      },
+      {
+        "label": "~/.openclaw/data/oa_exports",
+        "exists": true,
+        "size_bytes": 679401906,
+        "size_human": "647.9MB",
+        "files": 36
+      },
+      {
+        "label": "~/.openclaw/tmp",
+        "exists": true,
+        "size_bytes": 535609654,
+        "size_human": "510.8MB",
+        "files": 16908
       },
       {
         "label": "workspace/tmp",
@@ -8931,6 +9001,13 @@
         "size_bytes": 393643360,
         "size_human": "375.4MB",
         "files": 721
+      },
+      {
+        "label": "~/.openclaw/backups",
+        "exists": true,
+        "size_bytes": 309243391,
+        "size_human": "294.9MB",
+        "files": 103
       },
       {
         "label": "~/.openclaw/chrome-debug-ones",
@@ -8949,8 +9026,8 @@
       {
         "label": "~/.openclaw/logs",
         "exists": true,
-        "size_bytes": 19460718,
-        "size_human": "18.6MB",
+        "size_bytes": 15292374,
+        "size_human": "14.6MB",
         "files": 23
       },
       {
@@ -8977,9 +9054,9 @@
       {
         "label": "workspace/tasks",
         "exists": true,
-        "size_bytes": 59185,
-        "size_human": "57.8KB",
-        "files": 49
+        "size_bytes": 69022,
+        "size_human": "67.4KB",
+        "files": 52
       },
       {
         "label": "~/.openclaw/cache",
@@ -9000,9 +9077,9 @@
         "files": 0
       }
     ],
-    "total_bytes": 97535067272,
-    "total_human": "90.8GB",
-    "tempdir_leftovers": 43
+    "total_bytes": 59564642377,
+    "total_human": "55.5GB",
+    "tempdir_leftovers": 0
   },
   "layer_stats": [
     {
@@ -9031,43 +9108,43 @@
     },
     {
       "layer": "L2-infra",
-      "disk_files": 7499,
-      "git_tracked": 986,
+      "disk_files": 7501,
+      "git_tracked": 988,
       "git_untracked_unignored": 0,
       "portable": true,
-      "size_human": "537.0MB"
+      "size_human": "538.9MB"
     },
     {
       "layer": "L3-business",
-      "disk_files": 1843,
-      "git_tracked": 489,
+      "disk_files": 1844,
+      "git_tracked": 490,
       "git_untracked_unignored": 0,
       "portable": true,
       "size_human": "3.2GB"
     },
     {
       "layer": "L4-proprietary",
-      "disk_files": 10855,
-      "git_tracked": 1237,
+      "disk_files": 10857,
+      "git_tracked": 1239,
       "git_untracked_unignored": 0,
       "portable": true,
-      "size_human": "47.0GB"
+      "size_human": "47.1GB"
     },
     {
       "layer": "docs",
-      "disk_files": 534,
-      "git_tracked": 532,
+      "disk_files": 535,
+      "git_tracked": 533,
       "git_untracked_unignored": 0,
       "portable": true,
       "size_human": "3.4MB"
     },
     {
       "layer": "memory",
-      "disk_files": 865,
+      "disk_files": 873,
       "git_tracked": 1,
       "git_untracked_unignored": 0,
       "portable": true,
-      "size_human": "88.1MB"
+      "size_human": "89.7MB"
     }
   ],
   "config_recon": {

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29 23:23:41 UTC+08:00",
+  "generated_at": "2026-12-31 00:06:08 UTC+08:00",
   "gateway_version": "OpenClaw 2026.12.1 (6a27c35)",
   "config_top_keys": [
     "agents",
@@ -130,19 +130,14 @@
       ]
     }
   ],
-  "git_tracked": 3621,
+  "git_tracked": 3637,
   "git_untracked": [
     "reports/交通银行-深度整理-合同义务与升级节奏-20261218.md",
     "reports/交通银行-移动应用安全监测威胁感知-项目汇总-20261218.md"
   ],
   "git_remotes": "origin\thttps://github.com/RenLimin/openclaw-v5.0.git (fetch)\norigin\thttps://github.com/RenLimin/openclaw-v5.0.git (push)\n",
-  "temp_total_human": "90.8GB",
+  "temp_total_human": "55.5GB",
   "temp_top_items": [
-    {
-      "label": "~/.openclaw/tmp",
-      "size_human": "33.7GB",
-      "files": 24999
-    },
     {
       "label": "L4-proprietary/components/bdms/data",
       "size_human": "28.4GB",
@@ -164,11 +159,6 @@
       "files": 934
     },
     {
-      "label": "~/.openclaw/backups",
-      "size_human": "2.8GB",
-      "files": 2543
-    },
-    {
       "label": "workspace/analysis_output",
       "size_human": "2.4GB",
       "files": 161
@@ -176,22 +166,27 @@
     {
       "label": "~/.openclaw/data/product-kb-oa-sync",
       "size_human": "1.5GB",
-      "files": 164
+      "files": 165
     },
     {
       "label": "~/.openclaw/data/chrome-profiles",
-      "size_human": "888.3MB",
-      "files": 28922
-    },
-    {
-      "label": "~/.openclaw/data/oa_exports",
-      "size_human": "647.7MB",
-      "files": 35
+      "size_human": "960.5MB",
+      "files": 37392
     },
     {
       "label": "~/.openclaw/data/ones_exports",
-      "size_human": "515.1MB",
-      "files": 45
+      "size_human": "807.6MB",
+      "files": 47
+    },
+    {
+      "label": "~/.openclaw/data/oa_exports",
+      "size_human": "647.9MB",
+      "files": 36
+    },
+    {
+      "label": "~/.openclaw/tmp",
+      "size_human": "510.8MB",
+      "files": 16908
     },
     {
       "label": "workspace/tmp",
@@ -199,12 +194,17 @@
       "files": 721
     },
     {
+      "label": "~/.openclaw/backups",
+      "size_human": "294.9MB",
+      "files": 103
+    },
+    {
       "label": "~/.openclaw/chrome-debug-ones",
       "size_human": "104.3MB",
       "files": 830
     }
   ],
-  "tempdir_leftovers": 43,
+  "tempdir_leftovers": 0,
   "layer_stats": [
     {
       "layer": "L0-gateway",
@@ -226,31 +226,31 @@
     },
     {
       "layer": "L2-infra",
-      "disk_files": 7499,
-      "git_tracked": 986,
+      "disk_files": 7501,
+      "git_tracked": 988,
       "portable": true
     },
     {
       "layer": "L3-business",
-      "disk_files": 1843,
-      "git_tracked": 489,
+      "disk_files": 1844,
+      "git_tracked": 490,
       "portable": true
     },
     {
       "layer": "L4-proprietary",
-      "disk_files": 10855,
-      "git_tracked": 1237,
+      "disk_files": 10857,
+      "git_tracked": 1239,
       "portable": true
     },
     {
       "layer": "docs",
-      "disk_files": 534,
-      "git_tracked": 532,
+      "disk_files": 535,
+      "git_tracked": 533,
       "portable": true
     },
     {
       "layer": "memory",
-      "disk_files": 865,
+      "disk_files": 873,
       "git_tracked": 1,
       "portable": true
     }
