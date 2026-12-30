@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import time
 from pathlib import Path
 from typing import Optional
@@ -307,11 +308,31 @@ def _login_iam(page, context, headless: bool, verify_timeout: int = 300) -> bool
 
 
 def _click_oa_card(page, context, max_retries: int = 3):
-    """点击 IAM 首页的 OA 协同办公平台卡片，返回新打开的 OA Page。
+    """点击 IAM 首页的 OA 协同办公平台卡片，返回 OA Page。
 
     2026-12-25 修复：登录后 IAM 可能停在 /#/login（未自动跳转 home），
     卡片不可见 → 先确保导航到 /#/home/index 再点卡片。
+
+    2026-12-30 真机修复（崩溃根因）：OA 卡片落地有两种形态——
+      (a) 打开**新标签页**（旧行为）；
+      (b) **同页跳转**到 OA（有头持久会话下的实测行为）。
+    原实现只认「新页出现」，遇同页跳转会重试→重导→卡死崩溃。
+    现两种都接受：点击后若出现 OA 页（wui/index）则返回它；否则返回新页。
     """
+    def _oa_page():
+        for pg in context.pages:
+            try:
+                if "oa.bangcle.com" in pg.url and "wui/index" in pg.url:
+                    return pg
+            except Exception:
+                continue
+        return None
+
+    # 已有 OA 页则直接复用（避免重复点击）
+    existing = _oa_page()
+    if existing is not None:
+        return existing
+
     for attempt in range(max_retries):
         try:
             if "/home" not in page.url:
@@ -358,13 +379,16 @@ def _click_oa_card(page, context, max_retries: int = 3):
             continue
 
         pages_before = len(context.pages)
-        # 点击右下角（箭头区）→ 中心点 兜底
         for cx, cy in [
             (card["x"] + card["w"] - 15, card["y"] + card["h"] / 2),
             (card["x"] + card["w"] / 2, card["y"] + card["h"] / 2),
         ]:
-            page.mouse.click(cx, cy)
+            try:
+                page.mouse.click(cx, cy)
+            except Exception:
+                continue
             time.sleep(5)
+            # (a) 新页分支
             if len(context.pages) > pages_before:
                 new_page = context.pages[-1]
                 try:
@@ -372,8 +396,13 @@ def _click_oa_card(page, context, max_retries: int = 3):
                 except Exception:
                     pass
                 time.sleep(2)
-                return new_page
-    return None
+                oa = _oa_page() or new_page
+                return oa
+            # (b) 同页跳转分支（2026-12-30 实测）
+            oa = _oa_page()
+            if oa is not None:
+                return oa
+    return _oa_page()
 
 
 def _click_menu_item(page, text: str, max_retries: int = 3) -> bool:
@@ -526,71 +555,187 @@ def _click_export_in_frame(page, frame) -> bool:
     return False
 
 
-def _wait_for_export_ready(frame, timeout: int = 600, page=None) -> bool:
-    """轮询导出进度，等待下载链接出现。
+# 只查找、不点击：弹窗内是否出现可点的下载元素。
+# 进度阶段弹窗只有「取消/关闭」；导出完成后才会渲染下载 <a>/<button>。
+# 用 DOM 真值判定完成，不解析无分隔拼接的进度数字（0/11867+0% -> 0/118670% 会误判）。
+# 单帧探针（原生 evaluate，遍历 page.frames 调用）：
+# 返回 {modal, progress:{done,total,pct}, download:{...}|None}。
+# 用原生 JS（不是 Playwright locator）读取——真机实测长导出中 locator 对动态弹窗
+# 静默失配，而逐帧 evaluate 稳定可读。
+_PROBE_FRAME_JS = r"""() => {
+    const vis = (el) => {
+        const r = el.getBoundingClientRect();
+        const st = window.getComputedStyle(el);
+        return r.width>0 && r.height>0 && st.display!=='none'
+            && st.visibility!=='hidden' && !el.disabled;
+    };
+    const bodies = Array.from(document.querySelectorAll(
+        '.ant-modal-body, .ant-modal-content')).filter(vis);
+    let modal = '';
+    for (const bd of bodies) {
+        const t = (bd.textContent||'').replace(/\s+/g,' ').trim();
+        if (t) { modal = t.slice(0,120); break; }
+    }
+    // 弹窗内可点下载元素（完成态才出现；进度态弹窗只有 取消/关闭）
+    let download = null;
+    for (const root of bodies) {
+        for (const a of root.querySelectorAll('a')) {
+            const t=(a.textContent||'').trim(); const h=a.getAttribute('href')||'';
+            if (vis(a) && (t.includes('下载')||h.includes('download')
+                    ||h.includes('.xlsx')||h.includes('.csv'))) {
+                download={tag:'a',text:t.slice(0,30),href:h.slice(0,120)}; break;
+            }
+        }
+        if (download) break;
+        for (const btn of root.querySelectorAll('button')) {
+            if (vis(btn) && (btn.textContent||'').includes('下载')) {
+                download={tag:'button',text:(btn.textContent||'').trim().slice(0,30)}; break;
+            }
+        }
+        if (download) break;
+    }
+    return {modal, download};
+}"""
 
-    OA 导出是异步生成 → 完成后弹窗内出现下载链接（通常是 <a>下载</a>）。
-    2026-12-21 修复：导出进度弹窗可能出现在 **page 主 frame**（而非 cube frame），
-    必须同时检查主 frame 的 .ant-modal-body。
+
+def _iter_export_frames(page):
+    """实时枚举 page.frames，逐帧原生 evaluate，返回 [(frame, info), ...]。
+
+    不缓存 frame 引用：长导出中 cube frame 可能因 _key 变化 detached。
     """
-    start = time.time()
-    while time.time() - start < timeout:
+    out = []
+    for fr in page.frames:
         try:
-            # 检查弹窗是否含 完成 / 下载 / 100%
-            modal = frame.locator(".ant-modal-body")
-            if modal.count() > 0:
-                text = (modal.first.text_content() or "").strip()
-                if ("完成" in text) or ("下载" in text) or ("100%" in text):
-                    return True
+            info = fr.evaluate(_PROBE_FRAME_JS)
         except Exception:
-            pass
-        # 2026-12-21：主 frame 也可能出现导出进度/下载弹窗（CDP 复用下常见）
-        if page is not None:
-            try:
-                modal2 = page.locator(".ant-modal-body")
-                if modal2.count() > 0:
-                    text2 = (modal2.first.text_content() or "").strip()
-                    if ("完成" in text2) or ("下载" in text2) or ("100%" in text2):
-                        return True
-            except Exception:
-                pass
+            continue
+        if info:
+            out.append((fr, info))
+    return out
+
+
+_DONE_RE = re.compile(r"(\d+)\s*/\s*(\d+)\s*100\s*%")
+
+
+def _progress_done(modal_text: str) -> bool:
+    """完成判定（满足任一）：
+      A. 进度文案 done/total 且 done==total 且尾缀 100%（_progress_done 安全正则）；
+      B. 文案切为「正在导出文件」——2026-12-30 真机实测：此刻服务端开始装配 xlsx，
+         装配完成后浏览器**自动触发 context download 事件**（无需点下载链接）。
+
+    真机文案零宽拼接：进行中 `当前进度 ：1360/1186711%`，完成 `11867/11867100%`。
+    正则要求 `/` 后 total 紧跟字面 `100%`，起始 `0/118670%` 物理上无法误匹配，
+    且要求 done==total，杜绝任意 total 尾 100 的巧合。
+    """
+    if not modal_text:
+        return False
+    if "正在导出文件" in modal_text:
+        return True
+    m = _DONE_RE.search(modal_text)
+    if not m:
+        return False
+    return int(m.group(1)) == int(m.group(2)) and int(m.group(2)) > 0
+
+
+def _wait_for_export_ready(frame, timeout: int = 600, page=None) -> bool:
+    """轮询全 frame 导出弹窗，等导出完成。
+
+    完成信号（满足任一）：
+      A. 进度文案 done/total 且 done==total 且尾缀 100%（见 _progress_done）；
+      B. 弹窗内出现可点下载元素（完成态弹窗）。
+
+    2026-12-30 真机：合同台账 11867 条，全程约 18-20 分钟；弹窗在主 frame，
+    必须遍历 page.frames 原生 evaluate（locator 在长导出中静默失配）。
+    历史故障 timeout=600 < 实际耗时，调用方已提到 1800s。
+    frame 参数保留以兼容旧调用签名，实际以 page.frames 为准。
+    """
+    if page is None:
+        page = frame
+    start = time.time()
+    last_log = 0.0
+    last_modal = ""
+    while time.time() - start < timeout:
+        for fr, info in _iter_export_frames(page):
+            modal = info.get("modal", "")
+            if info.get("download"):
+                d = info["download"]
+                print(f"  [导出完成] 弹窗出现下载元素 <{d.get('tag')}> {d.get('text','')}")
+                return True
+            if _progress_done(modal):
+                print(f"  [导出完成] 进度 100%: {modal[:60]}")
+                return True
+            now = time.time()
+            if modal and modal != last_modal and now - last_log >= 20:
+                last_log = now
+                last_modal = modal
+                print(f"  [导出进度] {modal[:80]}")
         time.sleep(5)
     return False
 
 
-def _click_download_link(frame) -> bool:
-    """在导出完成弹窗中点击下载链接，触发浏览器下载事件。"""
-    try:
-        result = frame.evaluate(
-            """() => {
-                // 优先 <a> 含"下载"或 href 含 file/download
-                const links = document.querySelectorAll('a');
-                for (const a of links) {
-                    const t = (a.textContent || '').trim();
-                    const href = a.getAttribute('href') || '';
-                    if (t.includes('下载')
-                            || href.includes('download')
-                            || href.includes('.xlsx')
-                            || href.includes('.csv')) {
-                        a.click();
-                        return { ok: true, text: t, href };
-                    }
+_DOWNLOAD_LINK_JS = """() => {
+    const vis = (el) => {
+        const r = el.getBoundingClientRect();
+        const st = window.getComputedStyle(el);
+        return r.width > 0 && r.height > 0 && st.display !== 'none'
+            && st.visibility !== 'hidden' && !el.disabled;
+    };
+    const tryClick = (roots) => {
+        for (const root of roots) {
+            for (const a of root.querySelectorAll('a')) {
+                const t = (a.textContent || '').trim();
+                const href = a.getAttribute('href') || '';
+                if (vis(a) && (t.includes('下载')
+                        || href.includes('download')
+                        || href.includes('.xlsx')
+                        || href.includes('.csv'))) {
+                    a.click();
+                    return { ok: true, text: t, href };
                 }
-                // 兜底：button 含"下载"
-                const btns = document.querySelectorAll('button');
-                for (const b of btns) {
-                    const t = (b.textContent || '').trim();
-                    if (t.includes('下载')) {
-                        b.click();
-                        return { ok: true, text: t };
-                    }
+            }
+            for (const b of root.querySelectorAll('button')) {
+                const t = (b.textContent || '').trim();
+                if (vis(b) && t.includes('下载')) {
+                    b.click();
+                    return { ok: true, text: t };
                 }
-                return { ok: false };
-            }"""
-        )
-        return bool(result.get("ok"))
-    except Exception:
-        return False
+            }
+        }
+        return null;
+    };
+    // 1) 优先：可见导出弹窗内（与完成判定一致）
+    const bodies = Array.from(document.querySelectorAll('.ant-modal-body, .ant-modal-content'))
+        .filter(vis);
+    const inModal = tryClick(bodies);
+    if (inModal) return inModal;
+    // 2) 兜底：全 document（历史版本曾在弹窗节点外命中）
+    const inDoc = tryClick([document]);
+    if (inDoc) return inDoc;
+    return { ok: false };
+}"""
+
+
+def _click_download_link(frame, page=None) -> bool:
+    """在导出完成弹窗中点击下载链接，触发浏览器下载事件。
+
+    2026-12-30 真机：下载弹窗在主 frame，且长导出中固定的 cube/page 引用会失配，
+    故遍历 **page.frames 全帧**原生 evaluate；JS 内部已“弹窗优先、document 兑底”。
+    frame 参数保留以兼容旧调用签名。
+    """
+    if page is None:
+        page = frame
+    targets = list(getattr(page, "frames", []) or [])
+    if frame is not None and frame not in targets:
+        targets.insert(0, frame)
+    for fr in targets:
+        try:
+            result = fr.evaluate(_DOWNLOAD_LINK_JS)
+        except Exception:
+            continue
+        if result.get("ok"):
+            print(f"  [下载] 命中: {str(result.get('text', ''))[:30]}")
+            return True
+    return False
 
 
 def collect_contract_ledger_xlsx(
@@ -692,16 +837,25 @@ def collect_contract_ledger_xlsx(
             print("  ✅ 已点击导出")
 
             # Step 7: 等导出进度完成 + 用 expect_download 捕获下载
+            # 2026-12-30：11.8 万条导出实测需 30+ 分钟，导出等待 timeout 放大到 1800s
             print("[OA] Step 7: 等待导出完成并捕获下载...")
             output_file = output_dir / f"contract_ledger_{month}.xlsx"
+            export_wait = max(timeout, 1800)
 
+            # 2026-12-30 真机闭环：导出完成后**浏览器自动触发 download 事件**
+            # （无需点下载链接）。用 expect_download 捕获；轮询到「正在导出文件」
+            # 或 100% 后 download 事件随之到达。注意：同一 download 只能被一个监听
+            # 消费，故**不再叠加 context.on('download')**（否则 expect_download 收不到）。
             try:
-                with page.expect_download(timeout=timeout * 1000) as download_info:
-                    if not _wait_for_export_ready(cube_frame, timeout=timeout, page=page):
+                with page.expect_download(timeout=export_wait * 1000) as download_info:
+                    if not _wait_for_export_ready(cube_frame, timeout=export_wait, page=page):
                         print("  ⚠️  导出进度等待超时，仍尝试点下载链接...")
-                    if not _click_download_link(cube_frame):
-                        print("  ❌ 未找到下载链接")
-                        return None
+                    # 兜底：若自动 download 未触发（个别版本需手点），试试点链接
+                    _deadline = time.time() + 60
+                    while time.time() < _deadline:
+                        if _click_download_link(cube_frame, page=page):
+                            break
+                        time.sleep(3)
                 download = download_info.value
                 download.save_as(str(output_file))
             except Exception as e:
@@ -812,21 +966,22 @@ def collect_contract_ledger_xlsx(
             print("  ✅ 已点击导出")
 
             # Step 7: 等导出进度完成 + 用 expect_download 捕获下载
+            # 2026-12-30：11.8 万条导出实测需 30+ 分钟，导出等待 timeout 放大到 1800s
             print("[OA] Step 7: 等待导出完成并捕获下载...")
             output_file = output_dir / f"contract_ledger_{month}.xlsx"
+            export_wait = max(timeout, 1800)
 
-            # headless 修复：用 expect_download 替代 ~/Downloads glob
-            # 两个动作并发：(a) 等导出进度 ready (b) 等下载链接出现并点击
-            # 用 Playwright 的 context manager 监听 download
+            # 2026-12-30 真机闭环：导出完成后浏览器**自动触发 download 事件**（优先）；
+            # 否则兜底点下载链接。仅用 expect_download 捕获（不叠加 context.on）。
             try:
-                with page.expect_download(timeout=timeout * 1000) as download_info:
-                    # 等导出进度 ready
-                    if not _wait_for_export_ready(cube_frame, timeout=timeout, page=page):
+                with page.expect_download(timeout=export_wait * 1000) as download_info:
+                    if not _wait_for_export_ready(cube_frame, timeout=export_wait, page=page):
                         print("  ⚠️  导出进度等待超时，仍尝试点下载链接...")
-                    # 点击弹窗内的"下载"链接，触发浏览器下载
-                    if not _click_download_link(cube_frame):
-                        print("  ❌ 未找到下载链接")
-                        return None
+                    _deadline = time.time() + 60
+                    while time.time() < _deadline:
+                        if _click_download_link(cube_frame, page=page):
+                            break
+                        time.sleep(3)
                 download = download_info.value
                 download.save_as(str(output_file))
             except Exception as e:
