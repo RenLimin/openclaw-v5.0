@@ -43,6 +43,16 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Optional
 
+# ---------- 依赖路径自发现（2026-12-30 修复「需手动设 PYTHONPATH」缺陷）----------
+# BrowserAdapter 在同仓 L4-proprietary/components/bdms/src；本组件应自包含，
+# 禁止要求调用方手动设置 PYTHONPATH（VERIFICATION-v3.0 未覆盖此缺口）。
+# 按本文件相对位置推导仓库根，不依赖 cwd。
+_SCRIPT_DIR = Path(__file__).resolve().parent
+_REPO_ROOT = _SCRIPT_DIR.parents[3]  # scripts → browser-automation → components → L2-infra → 仓库根
+_BDMS_SRC = _REPO_ROOT / "L4-proprietary" / "components" / "bdms" / "src"
+if _BDMS_SRC.is_dir() and str(_BDMS_SRC) not in sys.path:
+    sys.path.insert(0, str(_BDMS_SRC))
+
 # ---------- 常量（与 ensure_chrome.py 对齐，可被测试 monkeypatch）----------
 DATA_DIR = Path.home() / ".openclaw" / "data" / "chrome-profiles"
 PROFILE_DIR = DATA_DIR / "oa-live"

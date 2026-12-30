@@ -371,6 +371,24 @@ class BrowserAdapter:
 
             if cdp_url:
                 try:
+                    # 2026-12-30 修复「0 page 时 connect_over_cdp 失败」：
+                    # 裸 CDP 实例（--remote-debugging-port 启动、无 browser context 管理）
+                    # 在 0 个活跃 page 时，Playwright connect_over_cdp 会尝试 setDownloadBehavior
+                    # 而该实例不支持 → Protocol error 整个连接失败。
+                    # 先探测 /json 列表；若 0 page，用 CDP HTTP PUT /json/new 兜底开一个空白页
+                    # （实测：有活跃 page 后 connect_over_cdp 即可成功复用该实例）。
+                    import urllib.request
+                    try:
+                        with urllib.request.urlopen(f"{cdp_url}/json", timeout=3) as r:
+                            targets = json.load(r)
+                        pages = [t for t in targets if t.get("type") == "page"]
+                        if not pages:
+                            req = urllib.request.Request(
+                                f"{cdp_url}/json/new?about:blank", method="PUT")
+                            urllib.request.urlopen(req, timeout=5).read()
+                            logger.info("CDP 实例无活跃 page，已兜底开空白页")
+                    except Exception as e:
+                        logger.warning("CDP page 探测/兜底失败（继续尝试 connect）: %s", e)
                     self._browser = self._playwright.chromium.connect_over_cdp(cdp_url)
                     self._context = self._browser.contexts[0] if self._browser.contexts else self._browser.new_context()
                 except Exception as e:
