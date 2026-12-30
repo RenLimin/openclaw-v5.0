@@ -292,8 +292,8 @@ def test_p7_domain_overlap_hit_and_clear(tmp_path, monkeypatch):
     assert r["status"] == "⚠️", r["detail"]
     assert "contract" in r["detail"]
     assert "alpha-impl-a" in r["detail"] and "alpha-impl-b" in r["detail"]
-    # 建议权威入口取首个非 skill 条目（L4 排在 L2 前，因 id 更小）
-    assert "建议权威入口" in r["detail"]
+    # v2.1 关系感知：措辞改为「待拍板权威入口参考」，候选按 (skill优先/L2层/原序) 排序
+    assert "待拍板权威入口参考" in r["detail"]
 
     # 去掉一个 domain → 无同域多候选 → 清零
     _write_registry(tmp_path, [
@@ -356,8 +356,10 @@ def test_audit_asset_consistency_returns_seven_checks(tmp_path, monkeypatch):
     monkeypatch.setattr(a, "_count_discovered_components", lambda: "41")
     monkeypatch.setattr(a, "_count_inventory_components", lambda: 41)
     res = a.audit_asset_consistency()
-    assert len(res) == 7
+    # v2.0 M3 起为八探针（P8 版本治理，提交 c42feb6d）；测试同步对齐
+    assert len(res) == 8
     names = [r["name"] for r in res]
     assert "P1 计数漂移" in names and "P6 重复资产" in names and "P7 能力域重叠" in names
+    assert "P8 版本治理" in names
     for r in res:
         assert r["status"] in ("✅", "⚠️")
