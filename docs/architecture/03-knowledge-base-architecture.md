@@ -332,6 +332,51 @@ memory_search（语义检索，召回相关知识）
 
 ---
 
+## 11. 知识库架构图（A3，2026-12-30 补齐）
+
+> 依据：ADR-202612-039（D1 引擎与内容分离，产品知识唯一权威归 L4 product-kb）+ 07 报告 A3。
+> 分层：通用层（引擎/索引）→ 业务层（业务语料与领域模型）→ 实例（ai-fde 落地）。
+
+```mermaid
+graph TD
+    subgraph L2[通用层 L2 — 引擎与索引]
+        KB[knowledge-base<br/>技术知识库 · kb_index.py]
+        AIKB[ai-knowledge-base<br/>通用 RAG 引擎 · 不拥有专有语料]
+        MEM[memory-embedding<br/>记忆嵌入服务]
+    end
+
+    subgraph L3L4[业务层 L3/L4 — 业务语料与领域模型]
+        PKB[product-kb<br/>L4 产品知识唯一权威 · 1052 文档]
+        BKB[业务知识库 by-category/business<br/>业务维度×角色×知识类型]
+        ROLE[角色库四件套<br/>runtime_skill 映射 · reference-only]
+    end
+
+    subgraph INST[实例 — 业务落地]
+        FDE[ai-fde<br/>业务实例 / 问答 / 检索]
+        CPR[CPR · PDL<br/>客户项目履约领域模型]
+    end
+
+    KB -->|validate/xref| BKB
+    AIKB -->|复用引擎| FDE
+    PKB -->|向量召回复用 L2 引擎| FDE
+    PKB -.->|不反向写回| AIKB
+    ROLE -->|参考| FDE
+    BKB -->|检索| AIKB
+    CPR -->|履约数据| FDE
+
+    style AIKB fill:#e8f0fe
+    style PKB fill:#fde8e8
+    style FDE fill:#e6f7e6
+```
+
+**图读法（对齐 ADR-202612-039 D1/D3）**：
+- L2 `ai-knowledge-base` 是通用引擎，**不拥有专有语料**；`product-kb`（L4）是产品知识唯一权威，
+  需要向量召回时以库依赖复用 L2 引擎，**禁止**在 L2 再养内容副本。
+- Markdown 是知识唯一可审来源；RAG 语料是「可检索档案」，不要求回写 Markdown（D3）。
+- 业务落地实例 `ai-fde` 同时消费通用引擎检索 + 业务层语料 + 履约领域数据（CPR/PDL）。
+
+---
+
 ## 相关文档
 
 - 系统架构主文档: `00-system-architecture.md`

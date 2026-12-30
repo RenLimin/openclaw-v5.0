@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-30 09:28 UTC+08:00
+最后生成：2026-12-30 23:09 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -331,8 +331,8 @@ _自建技能总计: 30 个（L2: 12, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `b1ef2736` |
-| Commit 数 | 1249 |
+| HEAD | `1a091a51` |
+| Commit 数 | 1254 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -409,7 +409,7 @@ _自建技能总计: 30 个（L2: 12, L3: 7, L4: 11, 根目录: 0）_
 ## L2 / L3 / L4 已建设完成组件（自动登记）
 
 > 由 `gen_asset_inventory.discover_completed_components()` 全盘扫描，
-> 完成判据：含 OPERATIONS/VERIFICATION/STATUS 证据，或 README + 实质代码。当前 47 个。
+> 完成判据：含 OPERATIONS/VERIFICATION/STATUS 证据，或 README + 实质代码。当前 48 个。
 
 ### L2 基础设施
 
@@ -465,6 +465,7 @@ _自建技能总计: 30 个（L2: 12, L3: 7, L4: 11, 根目录: 0）_
 | BDMS — Bangcle 交付管理系统 | — | `L4-proprietary/components/bdms` | `OPERATIONS-RA-NODEP-TWOSTAGE-v1.0.md`, `OPERATIONS-RA-NODEP-TWOSTAGE-v1.1.md`, `OPERATIONS-REVENUE-ANALYSIS-WEB-v1.1.md` |
 | CISSP Trainer — CISSP 学习系统 v2 | 1. **安全基础入门** — 域 1、2 达到 50% 掌握度 | `L4-proprietary/components/cissp-trainer` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 | customer-delivery-intelligence | — | `L4-proprietary/components/customer-delivery-intelligence` | `OPERATIONS-customer-delivery-intelligence-v1.0.md`, `VERIFICATION-customer-delivery-intelligence-v1.0.md` |
+| customer-project-register | — | `L4-proprietary/components/customer-project-register` | `VERIFICATION-v1.0.md` |
 | BDMS — 交付月报系统 (Delivery Report Management System) | BDMS (Bangcle Delivery Monthly Statement) — 面向交付团队的自动化月报生... | `L4-proprietary/components/delivery-center` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 | fin-l4 | 基于 OpenClaw L4 专有业务层架构，继承 L3 六大财务通用引擎 | `L4-proprietary/components/fin-l4` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 | Office 合同审批模块 (OFC-001) | 面向企业 Office 场景的销售合同审批全流程管理，覆盖从合同起草到归档的完整生命周期。 | `L4-proprietary/components/office-contract` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
