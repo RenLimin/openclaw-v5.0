@@ -29,7 +29,9 @@ def test_28_self_built_skills_all_indexed():
     ids = {r.id for r in records}
     real_skills = {p.name for _, _, p in enumerate_assets(kind="skills") if (p / "SKILL.md").is_file()}
     assert ids == real_skills, f"索引 {len(ids)} 条 != 实际 {len(real_skills)} 条"
-    assert len(records) == 28
+    # 自建 skill 数随建设增长（2026-12-31 实测 30：新增 git-index-misalignment-diagnosis
+    # + system-asset-inventory）；此处断言下界 + 全等，避免每加一个 skill 就要改测试。
+    assert len(records) >= 28
 
 
 def test_index_fingerprint_matches_registry():
@@ -40,7 +42,8 @@ def test_index_fingerprint_matches_registry():
 
 def test_index_file_exists_and_valid():
     data = json.loads((COMPONENT / "data" / "capability_index.json").read_text(encoding="utf-8"))
-    assert len(data) == 28
+    # 自建 skill 数随建设增长（2026-12-31 实测 30）；断言下界，不锁死数字。
+    assert len(data) >= 28
     assert all("id" in r and "description" in r and "capability_tags" in r for r in data)
 
 

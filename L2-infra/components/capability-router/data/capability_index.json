@@ -47,7 +47,7 @@
     "runtime_requirement": "openclaw",
     "source": "self-built-skill",
     "layer": "L4-proprietary",
-    "domain": "",
+    "domain": "document",
     "authority": "authoritative"
   },
   {
@@ -228,7 +228,7 @@
     "runtime_requirement": "openclaw",
     "source": "self-built-skill",
     "layer": "L3-business",
-    "domain": "",
+    "domain": "project",
     "authority": "authoritative"
   },
   {
@@ -253,7 +253,7 @@
     "runtime_requirement": "openclaw",
     "source": "self-built-skill",
     "layer": "L2-infra",
-    "domain": "",
+    "domain": "agent",
     "authority": "authoritative"
   },
   {
@@ -274,6 +274,26 @@
     "authority": "overlap"
   },
   {
+    "id": "git-index-misalignment-diagnosis",
+    "name": "git-index-misalignment-diagnosis",
+    "description": "Git 跟踪状态三连证诊断。在输出「未跟踪/未提交/丢失/需补提交」强结论或执行 git add/commit 写操作前，强制在仓库根用仓库根相对路径复核 ls-files / --others / diff HEAD+入库提交，自动校正 cwd 与路径口径，识别路径假象并以 exit 3 阻断空提交。",
+    "capability_tags": [
+      "git",
+      "ls-files",
+      "untracked",
+      "diagnosis",
+      "false-premise",
+      "skill"
+    ],
+    "trigger_hints": [],
+    "entry_ref": "L2-infra/skills/git-index-misalignment-diagnosis/SKILL.md",
+    "runtime_requirement": "openclaw",
+    "source": "self-built-skill",
+    "layer": "L2-infra",
+    "domain": "infra",
+    "authority": "authoritative"
+  },
+  {
     "id": "meeting-minutes",
     "name": "meeting-minutes",
     "description": "把会议录音转写/速记提炼为结构化、可溯源、术语统一的正式纪要，支持会后材料合并与多格式交付。触发：整理会议纪要、会议记录、校订智能纪要、纪要修订。",
@@ -291,7 +311,7 @@
     "runtime_requirement": "openclaw",
     "source": "self-built-skill",
     "layer": "L2-infra",
-    "domain": "",
+    "domain": "document",
     "authority": "authoritative"
   },
   {
@@ -308,7 +328,7 @@
     "runtime_requirement": "openclaw",
     "source": "self-built-skill",
     "layer": "L2-infra",
-    "domain": "",
+    "domain": "infra",
     "authority": "authoritative"
   },
   {
@@ -325,7 +345,7 @@
     "runtime_requirement": "openclaw",
     "source": "self-built-skill",
     "layer": "L2-infra",
-    "domain": "",
+    "domain": "document",
     "authority": "authoritative"
   },
   {
@@ -345,7 +365,7 @@
     "runtime_requirement": "openclaw",
     "source": "self-built-skill",
     "layer": "L4-proprietary",
-    "domain": "",
+    "domain": "ones",
     "authority": "authoritative"
   },
   {
@@ -364,7 +384,7 @@
     "runtime_requirement": "openclaw",
     "source": "self-built-skill",
     "layer": "L2-infra",
-    "domain": "",
+    "domain": "knowledge",
     "authority": "authoritative"
   },
   {
@@ -383,7 +403,7 @@
     "runtime_requirement": "openclaw",
     "source": "self-built-skill",
     "layer": "L2-infra",
-    "domain": "",
+    "domain": "document",
     "authority": "authoritative"
   },
   {
@@ -441,7 +461,27 @@
     "runtime_requirement": "openclaw",
     "source": "self-built-skill",
     "layer": "L2-infra",
-    "domain": "",
+    "domain": "agent",
+    "authority": "authoritative"
+  },
+  {
+    "id": "system-asset-inventory",
+    "name": "system-asset-inventory",
+    "description": "系统资产全量盘点技能（L2 基础设施层）。按 AI Agent 官方术语盘点系统层级资产：Gateway 基座 / Agent 实例 / 通道 / 插件 / 技能 / 模型与提供方 / 钩子与调度 / 凭据 / 数据库 / 临时备份资产 / 可移植性分级；并配套「可备份 GitHub + 一键部署/移植」的部署就绪盘点（Git 入仓清单 / 部署依赖 / L0-install 六步流水线 / 移植缺口）。用于全盘人工盘点、系统现状摸底、备份与移植前评估、年度资产审计。",
+    "capability_tags": [
+      "inventory",
+      "asset",
+      "audit",
+      "portability",
+      "deploy-readiness",
+      "skill"
+    ],
+    "trigger_hints": [],
+    "entry_ref": "L2-infra/skills/system-asset-inventory/SKILL.md",
+    "runtime_requirement": "openclaw",
+    "source": "self-built-skill",
+    "layer": "L2-infra",
+    "domain": "governance",
     "authority": "authoritative"
   },
   {
@@ -458,7 +498,7 @@
     "runtime_requirement": "openclaw",
     "source": "self-built-skill",
     "layer": "L2-infra",
-    "domain": "",
+    "domain": "governance",
     "authority": "authoritative"
   },
   {
@@ -476,7 +516,7 @@
     "runtime_requirement": "openclaw",
     "source": "self-built-skill",
     "layer": "L2-infra",
-    "domain": "",
+    "domain": "infra",
     "authority": "authoritative"
   },
   {
@@ -494,7 +534,7 @@
     "runtime_requirement": "openclaw",
     "source": "self-built-skill",
     "layer": "L2-infra",
-    "domain": "",
+    "domain": "design",
     "authority": "authoritative"
   },
   {
@@ -516,7 +556,7 @@
     "runtime_requirement": "openclaw",
     "source": "self-built-skill",
     "layer": "L4-proprietary",
-    "domain": "",
+    "domain": "wecom",
     "authority": "authoritative"
   }
 ]
