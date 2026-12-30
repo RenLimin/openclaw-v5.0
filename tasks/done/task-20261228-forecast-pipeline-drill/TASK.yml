@@ -1,0 +1,37 @@
+id: task-20261228-forecast-pipeline-drill
+title: "收入预估 Pipeline 汇总穿透 + 人工排月/审核闭环"
+status: done
+owner: gateway-owner
+design: L2-infra/components/config/DESIGN-FORECAST-PIPELINE-DRILL-v1.0.md
+created: "2026-12-28T15:37:00+08:00"
+goals:
+  - id: g1
+    description: "数据层：forecast_pipeline_decision 建表迁移 + repository CRUD/指纹/stale/分桶 + 单测"
+    status: done
+  - id: g2
+    description: "口径层：exporter/monthly 接决策分桶（未排定/已排定by月/剔除）+ 全口径守恒 + 单测"
+    status: done
+  - id: g3
+    description: "API：pipeline-detail 分页 + pipeline-decision 写（loopback 门 + log_change）+ 真实 HTTP 测"
+    status: done
+  - id: g4
+    description: "前端：看板 Pipeline 块点击穿透 Modal（置信度徽标/备注/决策三态）+ 联动重算 + CSS v5.2"
+    status: done
+  - id: g5
+    description: "真机 Playwright 验证 + golden 重生成 + 聚焦 pytest + Release Gate L0"
+    status: done
+blockers: []
+
+# ── 2026-12-28 15:5x 建设完成记录 ──
+  - time: "2026-12-28T15:52:00+08:00"
+    text: "g1 数据层：forecast_pipeline_decision 叠加表 + repository CRUD/指纹/stale/分桶 pipeline_buckets；单测 12 passed。绝不写 forecast_line（repredict 会 DELETE report 重插）。"
+  - time: "2026-12-28T15:54:00+08:00"
+    text: "g2 口径层：pipeline_buckets 统一分桶（service/exporter 共用，消灭裸 SQL），守恒 gross=unsigned+scheduled+excluded；bridge 全口径=五段+未排定+已排定（剔除移出）；monthly 调整后并入人工排定；repredict 后指纹对账→stale。端到端守恒实测通过。"
+  - time: "2026-12-28T15:56:00+08:00"
+    text: "g3 API：GET /forecast/pipeline-detail（分页+置信度+分桶）、POST /forecast/pipeline-decision（loopback 门+schema_change_log 留痕）；真实 uvicorn 随机端口临时库 HTTP 用例 3 passed。"
+  - time: "2026-12-28T15:58:00+08:00"
+    text: "g4 前端：看板 Pipeline 块点击穿透合同级明细 Modal（置信度徽标/审核备注/决策三态/分页/筛选），保存后局部重算看板；CSS v5.2 破缓存；表格零横向溢出。"
+  - time: "2026-12-28T16:00:00+08:00"
+    text: "g5 真机验证：Playwright 点看板出 3767 行、合计=84,112,097.86 元；排定 1 行桶间等额迁移且全口径不变、备注回读 OK；剔除全口径减等额；非法月 400；零 console error。聚焦回归 83 passed；视觉 PASS；Release Gate L0 PASS。"
+  - time: "2026-12-28T16:02:00+08:00"
+    text: "提交 90df0ba（10 文件 + 资产清单重算，独立 index 避开他线 staged 资产清单）→ 推送 28e5722..90df0ba，pre-push 全门禁 PASS。"
