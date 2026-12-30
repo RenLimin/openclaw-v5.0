@@ -67,7 +67,11 @@ def check_pair(name: str, auth_rel: str, rep_rel: str, status: str = "active") -
     )
 
 
-def run(registry_path: Path = REGISTRY) -> tuple[list[PairResult], int]:
+def run(registry_path: Path | None = None) -> tuple[list[PairResult], int]:
+    # 默认参数在 def 时绑定，monkeypatch 模块常量无法生效；改为调用时解析，
+    # 让测试可用 tmp registry 驱动 main() 的退出码语义。
+    if registry_path is None:
+        registry_path = REGISTRY
     raw = yaml.safe_load(registry_path.read_text(encoding="utf-8")) or {}
     pairs = raw.get("corpus_pairs") or []
     results: list[PairResult] = []

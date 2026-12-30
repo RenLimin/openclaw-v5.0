@@ -99,7 +99,7 @@ def test_md5_case_and_whitespace_normalized(mod, tmp_path):
     assert r.overlap == 1
 
 
-def test_json_payload_contains_overlap(mod, tmp_path, monkeypatch):
+def test_json_payload_contains_overlap(mod, tmp_path, monkeypatch, capfd):
     _make_db(tmp_path / "auth.db", ["x"])
     _make_db(tmp_path / "replica.db", ["x"])
     reg = tmp_path / "registry.yaml"
@@ -111,5 +111,10 @@ def test_json_payload_contains_overlap(mod, tmp_path, monkeypatch):
         encoding="utf-8",
     )
     monkeypatch.setattr(sys, "argv", ["corpus_overlap.py", "--json"])
+    # main() 默认读模块级 REGISTRY（真实 registry）；测试需指向 tmp registry，
+    # 否则真实 registry 无 corpus_pairs → 结果恒为空、退出码 0，断言失效。
+    monkeypatch.setattr(mod, "REGISTRY", reg)
     rc = mod.main()
     assert rc == 1
+    payload = json.loads(capfd.readouterr().out)
+    assert payload[0]["name"] == "p" and payload[0]["overlap"] == 1

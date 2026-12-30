@@ -49,9 +49,13 @@ def sandbox(tmp_path: Path):
     (cfg / "secret-scan").mkdir()
     (cfg / "secret-scan" / "secret_scan.py").write_text(
         "#!/usr/bin/env python3\nimport sys\nsys.exit(0)\n")
+    # 门禁脚本清单必须与 asset_gate.py 的常量同步（第 1~15 门）；
+    # 新增门禁脚本时此处需同步补 stub，否则 fail-closed 会把测试变红。
     for name in ("gen_asset_inventory.py",
                  "skill_frontmatter_check.py", "tracked_artifact_check.py",
-                 "utc_timestamp_check.py"):
+                 "utc_timestamp_check.py", "version_consistency_check.py",
+                 "change_management_check.py", "web_ui_convention_check.py",
+                 "shared_file_lock.py", "release_gate.py"):
         (cfg / name).write_text("#!/usr/bin/env python3\nimport sys\nsys.exit(0)\n")
     reg = cfg / "capability-registry"
     reg.mkdir()
