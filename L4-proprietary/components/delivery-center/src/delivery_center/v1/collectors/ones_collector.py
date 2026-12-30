@@ -343,23 +343,64 @@ def _selected_count(page) -> int:
     return int(m.group(1)) if m else -1
 
 
-def _select_full_export_columns(page, timeout: int = 30) -> dict:
-    """在「选择表头导出内容」弹窗中把全量列加入左栏「已选属性」（只改本次导出，不保存视图）。
+def _read_selected_columns(page) -> list:
+    """读「已选属性」区当前已选列名（2026-12-30 新增）。
 
-    ONES 导出弹窗结构（2026-12-29 实测）：
+    弹窗「已选属性（共 N 个）」标题下的父容器即已选区。
+    """
+    try:
+        info = page.evaluate(r"""() => {
+      const m = document.querySelector('.ones-modal-wrap');
+      if (!m) return null;
+      const all = [...m.querySelectorAll('*')];
+      const title = all.find(e => /^已选属性/.test((e.textContent||'').trim()) && (e.textContent||'').trim().length < 20);
+      if (!title) return null;
+      const box = title.parentElement;
+      const names = [];
+      box.querySelectorAll('*').forEach(e => {
+        if (e === title) return;
+        const t = (e.textContent || '').trim();
+        if (t && t.length < 25 && !/已选属性|共\s*\d+\s*个/.test(t)) names.push(t);
+      });
+      const seen = new Set(); const uniq = [];
+      for (const n of names) { if (!seen.has(n)) { seen.add(n); uniq.push(n); } }
+      return uniq;
+    }""")
+        return info or []
+    except Exception:
+        return []
+
+
+def _select_full_export_columns(page, timeout: int = 30) -> dict:
+    """在「选择表头导出内容」弹窗中确保全量列在左栏「已选属性」（只改本次导出，不保存视图）。
+
+    2026-12-30 优化（浏览器路径内）：
+      原实现无脑逐列勾选全部 40 列（每列 ~3.5s → ~63 分钟），且视图默认配置
+      往往已含目标 40 列。改为**增量勾选**：先读已选名单，只勾缺失列
+      （实测仅「创建时间」1 列），耗时从 63 分钟降到 ~5s。
+      若视图被改坏（已选 0 列），自动回退到全量逐列勾选。
+
+    ONES 导出弹窗结构：
       - 可选属性搜索框：input[placeholder='搜索可选属性']（结果区在**上部**）
       - 已选属性面板：**下部**，标题「已选属性（共 N 个）」，N = 实际导出列数
-      - 可选区每行 = <label class=ones-checkbox-wrapper> 内含 <input type=checkbox>
       - 点击可选行即把该属性加入左栏（+1）；再点则取消（-1）
-    判定依据用**左栏计数变化**（可选区 checked 状态不可靠，视图配置可能被污染而残留假 checked）。
+    判定依据用**左栏计数变化**（可选区 checked 状态不可靠）。
 
     Returns:
-        {"selected": [...已加入...], "missing": [...未找到/点击未生效...], "added": int}
+        {"selected": [...已加入...], "missing": [...未找到...], "added": int, "left_count": int}
     """
     targets = list(EXPORT_FULL_COLUMNS) + list(EXPORT_EXTRA_COLUMNS)
+    already = _read_selected_columns(page)
+    missing_cols = [c for c in targets if c not in already]
+    if already:
+        print(f"  [列选择] 视图已选 {len(already)} 列，目标 {len(targets)} 列，"
+              f"需补勾 {len(missing_cols)} 列: {missing_cols}")
+    else:
+        print(f"  [列选择] 视图已选 0 列（可能被改坏），回退全量逐列勾选 {len(targets)} 列")
+
     search = page.locator("input[placeholder='搜索可选属性']").first
     selected, missing, added = [], [], 0
-    for col in targets:
+    for col in missing_cols:
         ok = False
         for attempt in range(2):
             try:
@@ -387,7 +428,6 @@ def _select_full_export_columns(page, timeout: int = 30) -> dict:
                 page.mouse.click(t["x"] + 7, t["y"] + 7)
                 time.sleep(1.0)
                 after = _selected_count(page)
-                # 点击生效判定：左栏计数 +1（若 -1 说明点成了取消，回补一次）
                 if after == before + 1:
                     ok = True
                     break
@@ -409,10 +449,10 @@ def _select_full_export_columns(page, timeout: int = 30) -> dict:
         time.sleep(0.3)
     except Exception:
         pass
-    # 权威校验：左栏计数必须 >= 目标数（左栏 DOM 字段名提取不可靠，计数为准）
+    # 权威校验：左栏计数必须 >= 目标数
     cnt = _selected_count(page)
     if cnt < len(targets):
-        missing = sorted(set(missing) | set(targets[len(selected):]))
+        missing = sorted(set(missing) | set(c for c in targets if c not in already and c not in selected))
     return {"selected": selected, "missing": missing, "added": added, "left_count": cnt}
 
 
