@@ -1,9 +1,9 @@
 id: task-20260911-finance-tests
 name: finance-engine 组件补充测试
-status: in-progress
+status: done
 priority: high
 created_at: 2026-09-11T13:20:19+0800
-updated_at: 2026-09-11T13:20:19+0800
+updated_at: 2026-12-31T14:20:00+08:00
 owner: subagent-test-finance-engine
 scope:
   project: openclaw-v5.0
@@ -18,3 +18,5 @@ blockers: []
 context:
 - path: L3-business/components/finance-engine/
 artifacts: []
+
+archive_note: finance-engine 测试收敛：修 conftest 导入路径（4 collection error→92 passed） (2026-12-31 产物收敛核对归档)

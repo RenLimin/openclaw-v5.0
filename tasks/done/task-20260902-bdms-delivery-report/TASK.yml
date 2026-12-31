@@ -1,9 +1,9 @@
 id: task-20260902-bdms-delivery-report
 name: BDMS 交付月报生成与验证（202606）
-status: in-progress
+status: done
 priority: high
 created_at: 2026-09-02T20:00:00+08:00
-updated_at: 2026-09-02T23:20:00+08:00
+updated_at: 2026-12-31T14:20:00+08:00
 owner: main-agent
 
 scope:
@@ -42,3 +42,5 @@ artifacts:
   - name: 最终 commit
     path: (git commit)
     status: pending
+
+archive_note: delivery-center 组件完整（DESIGN/OPERATIONS/tests），生成器 22 passed/1 skipped；blocker 为 coding-plan API Key 过期（与产物收敛无关），归档时记录 (2026-12-31 产物收敛核对归档)

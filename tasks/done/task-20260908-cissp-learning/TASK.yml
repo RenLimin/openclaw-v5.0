@@ -1,10 +1,10 @@
 # TASK.yml — CISSP 学习系统建设
 id: task-20260908-cissp-learning
 name: "CISSP 学习系统建设（L3 维度 + L4 组件）"
-status: in-progress
+status: done
 priority: high
 created_at: 2026-09-08T22:00:00+08:00
-updated_at: 2026-09-08T23:45:00+08:00
+updated_at: 2026-12-31T14:20:00+08:00
 owner: main-agent
 
 scope:
@@ -48,3 +48,5 @@ artifacts:
   - name: 用户文档 × 3
     path: L4-proprietary/components/cissp-learning/docs/
     status: done
+
+archive_note: cissp-trainer（554 题库/CLI/文档）155 passed (2026-12-31 产物收敛核对归档)
