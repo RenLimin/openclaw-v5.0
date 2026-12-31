@@ -68,12 +68,14 @@ else
 fi
 
 # ── 5) 图谱逐版继承 + 相邻版本节点偏差 ≤30% 机器校验 ──
-# 图谱节点 = mermaid graph 块内形如 `L0[` / `L1 -->` 的节点标识；统计非空行。
+# 图谱节点 = mermaid graph 块内形如 `L0[` / `L1 -->` 的节点标识；统计**唯一节点数**。
 # 相邻版本比较：archive/ 下最近一份 -final 报告 与 最新 NN 报告 的 3.3 图谱节点数。
-count_nodes() {  # $1 = 文件
-  awk '/```mermaid/{f=1;next} /```/{f=0} f && /graph TD|graph LR/{g=1} g && /-->|\[|\[\.\.\.\]/{
-    n=gsub(/\[[^]]*\]/, "&")  # 节点引用计数（含 [ 定义与引用）
-  } END{print n+0}' "$1"
+count_nodes() {  # $1 = 文件；提取 mermaid 块内所有节点标识（[ 前的 token），去重计数
+  awk '/```mermaid/{f=1;next} /```/{f=0} f && /graph TD|graph LR/{g=1} g' "$1" \
+    | grep -oE '[A-Za-z0-9_-]+\[' \
+    | sed 's/\[$//' \
+    | sort -u \
+    | wc -l | tr -d ' '
 }
 has_mermaid() {
   grep -qE '```mermaid' "$1" && grep -q 'graph TD\|graph LR' "$1"
@@ -90,7 +92,7 @@ done
 
 if [ -n "$latest_report" ] && has_mermaid "$latest_report"; then
   cur_nodes=$(count_nodes "$latest_report")
-  echo "[PASS] 最新报告 $latest_report 含 mermaid 图谱（节点数 $cur_nodes )"
+  echo "[PASS] 最新报告 $latest_report 含 mermaid 图谱（唯一节点数 $cur_nodes )"
   if [ -n "$latest_final" ] && has_mermaid "$latest_final"; then
     prev_nodes=$(count_nodes "$latest_final")
     # 偏差 = |cur-prev| / max(prev,1)，超 30% 判定异常（报告 11/12 丢图事故兜底）
