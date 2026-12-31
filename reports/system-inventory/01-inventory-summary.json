@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31 01:44:29 UTC+08:00",
+  "generated_at": "2026-12-31 15:54:24 UTC+08:00",
   "gateway_version": "OpenClaw 2026.12.1 (6a27c35)",
   "config_top_keys": [
     "agents",
@@ -130,18 +130,18 @@
       ]
     }
   ],
-  "git_tracked": 3635,
+  "git_tracked": 3639,
   "git_untracked": [
     "reports/交通银行-深度整理-合同义务与升级节奏-20261218.md",
     "reports/交通银行-移动应用安全监测威胁感知-项目汇总-20261218.md"
   ],
   "git_remotes": "origin\thttps://github.com/RenLimin/openclaw-v5.0.git (fetch)\norigin\thttps://github.com/RenLimin/openclaw-v5.0.git (push)\n",
-  "temp_total_human": "55.5GB",
+  "temp_total_human": "55.9GB",
   "temp_top_items": [
     {
       "label": "L4-proprietary/components/bdms/data",
-      "size_human": "28.4GB",
-      "files": 471
+      "size_human": "28.9GB",
+      "files": 513
     },
     {
       "label": "L4-proprietary/components/bdms/backups",
@@ -166,12 +166,12 @@
     {
       "label": "~/.openclaw/data/product-kb-oa-sync",
       "size_human": "1.5GB",
-      "files": 165
+      "files": 166
     },
     {
       "label": "~/.openclaw/data/chrome-profiles",
-      "size_human": "960.6MB",
-      "files": 37392
+      "size_human": "962.1MB",
+      "files": 37393
     },
     {
       "label": "~/.openclaw/data/ones_exports",
@@ -185,8 +185,8 @@
     },
     {
       "label": "~/.openclaw/tmp",
-      "size_human": "510.8MB",
-      "files": 16908
+      "size_human": "511.0MB",
+      "files": 16909
     },
     {
       "label": "workspace/tmp",
@@ -226,8 +226,8 @@
     },
     {
       "layer": "L2-infra",
-      "disk_files": 7512,
-      "git_tracked": 988,
+      "disk_files": 7521,
+      "git_tracked": 993,
       "portable": true
     },
     {
@@ -238,7 +238,7 @@
     },
     {
       "layer": "L4-proprietary",
-      "disk_files": 10857,
+      "disk_files": 11458,
       "git_tracked": 1239,
       "portable": true
     },
@@ -250,7 +250,7 @@
     },
     {
       "layer": "memory",
-      "disk_files": 871,
+      "disk_files": 875,
       "git_tracked": 0,
       "portable": false
     }

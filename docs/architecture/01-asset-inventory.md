@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-31 14:12 UTC+08:00
+最后生成：2026-12-31 15:59 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -70,13 +70,13 @@
 
 ## L2 — 技能资产 (Skills)
 
-**总计** 129 个（可用 117）
+**总计** 130 个（可用 118）
 
 | 来源 | 数量 | 说明 |
 |---|---|---|
 | `openclaw-bundled` | 52 | OpenClaw 内置（随版本升级） |
 | `openclaw-custodian` | 4 | — |
-| `openclaw-extra` | 47 | 插件附带技能 |
+| `openclaw-extra` | 48 | 插件附带技能 |
 | `openclaw-managed` | 26 | 已安装的托管技能 |
 
 ### 自建技能（按层分布）
@@ -101,6 +101,7 @@
 | L3 通用业务 | `bangcle-project-summary` | Bangcle 项目信息汇总：业务目标是汇总项目交付实施情况，从 ONES 等系统汇总客户名下全部项目/产品/工作项/交付物/责任人，... | `L3-business/skills/bangcle-project-summary` |
 | L3 通用业务 | `contract-approval` | 销售合同审批工作流：起草、分级审批、风险扫描、合同生成、归档。基于《民法典》合同编 + CLM 7 阶段方法论。L3 纯逻辑核心，L4... | `L3-business/skills/contract-approval` |
 | L3 通用业务 | `customer-rectification-report` | 客户《项目复盘与整改报告》正式 Word 交付物编制：把客户现场反馈的 N 条问题，编制成固定六章四附件、逐条含整改措施/责任方/时限... | `L3-business/skills/customer-rectification-report` |
+| L2 基础设施 | `custom-asset-assessment` | 系统自定义资产全盘梳理 → 对照架构契约与 AI Agent 原生能力评估 → 产出编号整改方案的可复用工作流（L2 治理层）。编排复... | `L2-infra/skills/custom-asset-assessment` |
 | L2 基础设施 | `dag-orchestrator` | DAG 工作流编排器。将复杂任务分解为有向无环图（DAG），支持并行执行和变量传递。 | `L2-infra/skills/dag-orchestrator` |
 | L2 基础设施 | `git-index-misalignment-diagnosis` | Git 跟踪状态三连证诊断。在输出「未跟踪/未提交/丢失/需补提交」强结论或执行 git add/commit 写操作前，强制在仓库根... | `L2-infra/skills/git-index-misalignment-diagnosis` |
 | L2 基础设施 | `meeting-minutes` | 把会议录音转写/速记提炼为结构化、可溯源、术语统一的正式纪要，支持会后材料合并与多格式交付。触发：整理会议纪要、会议记录、校订智能纪要... | `L2-infra/skills/meeting-minutes` |
@@ -114,7 +115,7 @@
 | L2 基础设施 | `system-health-check` | 系统全量检测技能（L2 基础设施层）。一键运行健康检查并输出结构化报告：含系统全量检查（配置完整性 / 组件健康，8 大类约 30 项... | `L2-infra/skills/system-health-check` |
 | L2 基础设施 | `web-ui-design` | Web UI 设计开发系统级最佳实践沉淀（L2 基础设施层）。覆盖内容分层、视觉层次、一致性、简化任务等通用现代 Web UI 设计原... | `L2-infra/skills/web-ui-design` |
 
-_自建技能总计: 30 个（L2: 12, L3: 7, L4: 11, 根目录: 0）_
+_自建技能总计: 31 个（L2: 13, L3: 7, L4: 11, 根目录: 0）_
 
 ## L2 — Agent 资产
 
@@ -331,8 +332,8 @@ _自建技能总计: 30 个（L2: 12, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `3cadf94f` |
-| Commit 数 | 1276 |
+| HEAD | `b16b46b4` |
+| Commit 数 | 1279 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -497,7 +498,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 > 维护：`L2-infra/components/config/capability-registry/registry.yaml`
 > 门禁：pre-commit `--check --staged`（重复家族脚本命中即阻断并指出权威入口）
 
-**共 115 项能力**（更新于 2026-12-29）
+**共 116 项能力**（更新于 2026-12-29）
 
 | 能力 ID | 名称 | 类型 | 层 | 权威入口 |
 |---|---|---|---|---|
@@ -601,6 +602,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 | `skill-product-kb` | 产品知识库（skill） | — | L4 | `L4-proprietary/skills/product-kb/SKILL.md` |
 | `skill-product-manager-expert` | 产品管理专家（skill，统一入口） | — | L4 | `L4-proprietary/skills/product-manager-expert/SKILL.md` |
 | `skill-system-asset-inventory` | 系统资产全量盘点（skill，只读审计） | — | L2 | `L2-infra/skills/system-asset-inventory/SKILL.md` |
+| `skill-custom-asset-assessment` | 自定义资产全盘评估→整改工作流（编排盘点引擎，不重造盘点器） | — | L2 | `L2-infra/skills/custom-asset-assessment/SKILL.md` |
 | `build-rules-ai-capability` | 资产建设统一规则（Ontology×Harness×FDE 三支柱） | — | L2 | `docs/architecture/BUILD-RULES-asset-construction-v2.0.md` |
 | `run-rules-agent-operation` | 运行与应答统一规则 v2.1（P0-P3 体系 + 生命周期反馈 + 分级体量 + 交付质量闭环） | — | L2 | `docs/architecture/RUN-RULES-agent-operation-v2.1.md` |
 | `incident-redlines-index` | 事故红线索引（族 C 工程纪律，16 条） | — | L2 | `docs/architecture/INCIDENT-REDLINES-index-v1.0.md` |

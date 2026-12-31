@@ -1808,6 +1808,24 @@ capabilities:
     notes: "纯只读盘点技能：系统层级资产 + 部署就绪维度；输出 reports/system-inventory/；零写操作"
     supersedes: []
 
+  - id: skill-custom-asset-assessment
+    lifecycle: stable
+    version: v1.0.0
+    name: 自定义资产全盘评估→整改工作流（编排盘点引擎，不重造盘点器）
+    layer: L2
+    domain: governance
+    authority: authoritative
+    scheduling: on_demand
+    interfaces: [assessment, governance, inventory, native-dependency, portability, workflow]
+    runtime_binding: path_cli
+    native_deps: [git, python3]
+    entry:
+      - "L2-infra/skills/custom-asset-assessment/SKILL.md"
+      - "python3 L2-infra/components/config/capability-registry/capability_registry.py --validate"
+      - "python3 L2-infra/components/config/capability-registry/capability_registry.py --coverage"
+    notes: "把「全盘梳理自定义资产→对照架构契约与 AI Agent 原生能力评估→编号整改方案」固化为可复用流程；编排复用 system-asset-inventory 引擎 + registry 门禁；强制三源取证、机器复验、只信事实；输出增量重评报告 + LEV/V5 编号整改集。"
+    supersedes: []
+
   - id: build-rules-ai-capability
     lifecycle: stable
     version: v1.0.0
