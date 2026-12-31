@@ -7,12 +7,14 @@
 > - 架构决策变了 → 改本文档 + 新增/更新 ADR
 > - 单文件、单一来源、可被审计
 > - 2026-08-21 初始化,2026-08-24 重构为运行时抽象范式
+> - **所有系统建设的起点**：任何资产/技能/文档设计与建设以本文档为唯一起点（Rex 2027-01-01 指示）；
+>   方法论（FDE/Ontology/Harness）只承载与约束业务需求，不构成独立层
 
 ## 0. 元信息
 
 | 字段 | 值 |
 |---|---|
-| 文档版本 | 6.1 (2026-11-27 — ADR-037：能力路由与编排层并入 L2 `capability-router`；L0-gateway 正式移交运行时原生通道并归档为参考设计，§3.1 状态更新 + §8 ADR-037 + §12 变更) |
+| 文档版本 | 7.0 (2027-01-01 — 按 Rex 指示升级：① §1.4 新增「建设方法论定位」（FDE/Ontology/Harness 为方法论支柱，非层）；② §11 术语表补充方法论/编号集/治理维度术语；③ §3.3 L2 技能表补登治理技能族 4 技能 + 指向系统级技能设计；④ §4 横切新增「建设方法论」行；⑤ §14 新增「近一年问题沉淀索引」；⑥ §12 变更历史登记) |
 | 文档状态 | active |
 | 运行时 cron | 1 active (Memory Dreaming Promotion) + 2 disabled (Heartbeat/Skill Review) |
 | 决策状态 | 5 层架构已锁定(ADR-012); 32 份 ADR accepted; L3 全部资产 5 件套完成; L4 组件已上线（见 §4 资产清单）; Prompt 规则体系 P0-P3 纵切层已定(ADR-202610-035) |
@@ -99,6 +101,23 @@
 6. **确认可移植性** — L2-L4 不绑定具体运行时，核心逻辑与适配层分离
 
 > 新组件设计时必须遵守本 Checklist，否则不进入建设。详细能力归属表见 `docs/conventions/dev-standards.md`。
+
+### 1.4 建设方法论定位（FDE / Ontology / Harness）
+
+> **Rex 拍板**（2027-01-01）：FDE、本体论等是**建设方法论**，不是架构层，也不是业务需求本身；
+> 它们承载与约束业务需求。任何资产建设以本文档（架构）为唯一起点。
+
+| 支柱 | 回答 | 定位 | 权威源 |
+|---|---|---|---|
+| **FDE**（Spec-Driven Development） | 怎么造 | 五阶段门禁 INTAKE→DISCOVERY→DESIGN→REVIEW→BUILD→VERIFY；约束建设顺序，禁止跳过设计直接写代码 | `docs/architecture/BUILD-RULES-asset-construction-v2.0.md` |
+| **Ontology**（本体论） | 懂什么 | 业务语义模型（MVBO 五要素：对象/关系/规则/动作/权限）；承载业务需求，规则封装为确定性校验器 | `docs/research/RESEARCH-ontology-enterprise-semantics-v1.0.md` |
+| **Harness**（可靠执行） | 怎么跑 | 运行可靠性（检查点/幂等/审批中断/trace/调度接线对账）；约束运行行为 | `docs/research/RESEARCH-harness-reliable-execution-v1.0.md` |
+
+**定位规则**：
+- 三者**不构成独立层**，不进入 §2 分层图；作为横切约束（见 §4）作用于全部层。
+- 三者**不是问题陈述的起点**——问题从架构分层缺口与横切盲区出发。
+- 三者**承载业务需求**：FDE 把需求转为 spec→设计→验收标准；Ontology 把需求转为语义模型；Harness 把需求转为可靠性约束。
+- 冲突优先级：P0 身份宪法 > 架构本文档 > 方法论规则（详见 `RULES-MAP-system-norms-v1.0.md` §4）。
 
 ---
 
@@ -424,9 +443,18 @@ L1 层除适配层外，还包含以下自建组件。这些组件**仅依赖 L1
 | **dag-orchestrator** | `L2-infra/skills/dag-orchestrator/` | DAG 工作流编排器：将复杂任务分解为有向无环图，按依赖排序执行 | ✅ 已上线 |
 | **role-library** | `L2-infra/skills/role-library/` | 标准化 Agent 角色库：按角色定义执行任务，支持角色切换 | ✅ 已上线 |
 | **ocr-digitalization** | `L2-infra/skills/ocr-digitalization/` | OCR 技能层：封装底层 OCREngine 为可调用技能，含检查清单 | ✅ 已上线 |
-| **browser-automation** | `docs/architecture/components/browser-automation-design-specification.md` | 浏览器自动化设计规范 + 方法论 + 4份系统详细设计(ONES/OA/工时/企微) | ✅ 已上线 |
-
 > **状态取值口径**: `已上线` 要求 **ADR + DESIGN.md + 实现** 三件齐备。
+
+**L2 治理技能族**（`L2-infra/skills/`，2026-12 建成）:
+
+| 技能 | 目录 | 职责 | 状态 |
+|---|---|---|---|
+| **system-asset-inventory** | `L2-infra/skills/system-asset-inventory/` | 系统资产事实盘点（A–K 七族引擎，零写） | ✅ 已上线 |
+| **system-governor** | `L2-infra/skills/system-governor/` | 运行态资产治理（L0–L3 闸门 + 4 类处置建议；组件 `governor.py`） | ✅ 已上线 |
+| **system-health-check** | `L2-infra/skills/system-health-check/` | 系统健康检查 | ✅ 已上线 |
+| **custom-asset-assessment** | `L2-infra/skills/custom-asset-assessment/` | 契约符合性评估 + 编号整改方案 + 归档（只写报告，不执行清理） | 🚧 建设中（draft，验收后升 stable） |
+
+> **L2 技能体系系统级设计**：见 `docs/architecture/DESIGN-OUTLINE-system-skill-governance-v1.0.md`（全资产技能分类法、加载顺序、治理族、命名/生命周期/归档统一规则）。
 
 **已建设组件四件套清单**:
 
@@ -853,6 +881,7 @@ L4 专有业务
 | **成本** | 资源使用、API 调用、外部服务计费 | 架构预留 | 📋 |
 | **组织协作** | 文档、决策记录、知识沉淀 | 已上线(知识库 + ADR + EXP) | ✅ |
 | **知识管理** | 知识库分层、经验沉淀、ADR | 已上线(轻量方案) | ✅ |
+| **建设方法论** | FDE（怎么造）/ Ontology（懂什么）/ Harness（怎么跑）；横切约束，不构成独立层 | 已上线（三支柱成文，见 §1.4） | ✅ |
 | **Prompt 治理** | 应答契约(P0-P3)、证据分级、数据时效、降级规则、实体归一 | 已上线(ADR-202610-035, 2026-10-30) | ✅ |
 
 ---
@@ -1386,6 +1415,13 @@ L4 专有业务
 | **CredentialProvider** | 凭据管理抽象(替代运行时的 SecretRef 直接调用) |
 | **ContextManager** | 上下文管理抽象(替代运行时的 compaction 配置直接访问) |
 | **HealthCheck** | 健康检查抽象(替代运行时的 heartbeat/doctor 直接调用) |
+| **FDE** | 五阶段建设流程（INTAKE→DISCOVERY→DESIGN→REVIEW→BUILD→VERIFY），建设方法论支柱（§1.4） |
+| **Ontology / MVBO** | 本体论；五要素 对象(M) 关系(V) 规则(B) 动作(O) 权限（§1.4） |
+| **Harness** | 可靠执行（检查点/幂等/审批中断/trace），建设方法论支柱（§1.4） |
+| **治理 4 维** | 发现 / 登记 / 版本变更 / 归档（资产治理口径） |
+| **生命周期** | draft / stable / deprecated / archived（registry 强制四选一） |
+| **编号集** | LEV / V5 / V6 / V7（评估编号前缀）；R1–R7（owner 决策项） |
+| **加载优先级** | 官方 Skills 加载顺序 1–7（1 最高） |
 
 ---
 
@@ -1393,6 +1429,7 @@ L4 专有业务
 
 | 日期 | 版本 | 变更 |
 |---|---|---|
+| 2027-01-01 | **7.0** | **按 Rex 指示升级（架构文档=所有建设起点）**：① §1.4 新增「建设方法论定位」——FDE/Ontology/Harness 为**方法论支柱**（怎么造/懂什么/怎么跑），**不构成独立层、不作问题起点、只承载与约束业务需求**，冲突优先级 P0>架构>方法论；② §11 术语表补 FDE/MVBO/Harness/治理 4 维/生命周期/编号集/加载优先级；③ §3.3 L2 技能表补登**治理技能族 4 技能**（system-asset-inventory / system-governor / system-health-check / custom-asset-assessment）并指向系统级技能设计；④ §4 横切新增「建设方法论」行；⑤ §14 新增「近一年问题沉淀索引」；⑥ §0 元信息加「所有系统建设的起点」声明；⑦ 新增系统级设计 `DESIGN-OUTLINE-system-skill-governance-v1.0.md`。 |
 | 2026-11-27 | **6.1** | **能力路由与编排层 + L0-gateway 处置（ADR-037，Rex 拍板）**：① 新增 L2 基础设施组件 `capability-router`（模块：index_builder / intent / retriever / injector / planner / dag_bridge / registry_client；复用 `dag-orchestrator` 引擎不自建，降级回退现状），PRD + DESIGN-OUTLINE + ADR 三件套已出；② **L0-gateway 三组件正式移交运行时原生通道**（原生优先铁律 §1.3；§3.2.3 映射表逐条 ✅），归档为参考设计，§3.1.1 / §3.1.2 状态由 📐 骨架 → 📋 架构预留，骨架代码保留；③ ADR 原编号 ADR-202611-036 与 `docs/knowledge-base/.../ADR-202611-036-session-boundary-guard.md` 撞号，按 §10.1 递增序号规范改为 **ADR-037**；④ 新增 §8 ADR-037 行、§12 本行。 |
 | 2026-10-30 | **6.0** | **Agent Prompt 规则体系（ADR-202610-035）**：① 确立 Prompt 规则为贯穿 L0~L4 的正交纵切层，内部 P0 身份宪法 / P1 通用应答契约 / P2 域应答契约 / P3 能力技能四级；② 明确「规则即代码」与「规则即指令」边界（22 条 CHECK_RULES 等确定性规则留代码层，证据/维度/定级等约束进 P1/P2）；③ 新增 P1 spec（L2-infra/prompts/answer-spec-base.md）+ P2 三域 spec（L3-business/prompts/project-answer-spec.md、contract-answer-spec.md；L4-proprietary/prompts/product-answer-spec.md）；④ 9 个 skill（4 项目子 skill + contract-approval + product-kb + 3 入口）补「应答规范」强制引用；⑤ 新增 §4 Prompt 治理行、§8 ADR-202610-035、§12 本行；资产清单补 Prompt 资产分类。 |
 | 2026-10-30 | **5.9** | **L4 专家统一入口命名约定（方案 A）**：§7.4.1 明确——`*-manager-expert` / `*-expert` 类**统一入口属于 skill**（`L4-proprietary/skills/`），与 `L4-proprietary/components/` 下 Bangcle 专有组件区分，**不强制 `bangcle-` 前缀**，以业务角色命名即可；PME-001 `product-manager-expert`、CME-001 `contract-manager-expert`、PJME-001 `bangcle-project-manager-expert` 三种写法均合规，不重命名、不动引用。解决三入口前缀不统一的历史疑问。 |
@@ -1446,3 +1483,20 @@ L4 专有业务
 - ADR 模板: `../knowledge-base/templates/ADR.md`
 - 经验卡片模板: `../knowledge-base/templates/EXPERIENCE-CARD.md`
 - OpenClaw 文档: https://docs.openclaw.ai
+
+## 14. 近一年问题沉淀索引（2026-08 ~ 2026-12）
+
+> **用途**：近一年建设过程中的问题、过程、沉淀，统一入口；供新建设**以史为鉴**（起点=本文档，方法=§1.4）。
+
+| 类别 | 沉淀位置 | 说明 |
+|---|---|---|
+| 事故红线 | `AGENTS.md`（26 条事故记录 + 11 条红线） | 路径假象 / 抽取假象 / force-add / 定时接线 / git index / 隔离测试 / 报表截断等 |
+| 架构决策 | `docs/knowledge-base/by-category/project-experience/adr/`（32 份 ADR） | 每项重大决策的上下文/选择/后果 |
+| 资产台账 | `docs/architecture/01-asset-inventory.md` + `L2-infra/components/config/capability-registry/registry.yaml` | 全量资产 + 能力台账 |
+| 评估编号集 | `reports/system-inventory/`（V5/V6/V7 系列） | 历轮评估的编号整改项 |
+| 方法论 | `BUILD-RULES-asset-construction-v2.0.md` / `RULES-MAP-system-norms-v1.0.md` | FDE/Ontology/Harness 三支柱 + 规则族 |
+| 经验沉淀 | `docs/knowledge-base/by-category/project-experience/` | 经验卡片 |
+| 系统级设计 | `docs/architecture/DESIGN-OUTLINE-*.md`（含技能体系设计） | 系统级设计大纲 |
+| 变更历史 | 本文档 §12 | 逐版本变更记录 |
+
+---
