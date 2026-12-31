@@ -1809,7 +1809,7 @@ capabilities:
     supersedes: []
 
   - id: skill-custom-asset-assessment
-    lifecycle: stable
+    lifecycle: draft
     version: v1.0.0
     name: 自定义资产全盘评估→整改工作流（编排盘点引擎，不重造盘点器）
     layer: L2
@@ -1821,12 +1821,14 @@ capabilities:
     native_deps: [git, python3]
     entry:
       - "L2-infra/skills/custom-asset-assessment/SKILL.md"
-      - "L2-infra/skills/custom-asset-assessment/REPORT-TEMPLATE.md"
+      - "L2-infra/skills/custom-asset-assessment/assets/report-template-v1.0.md"
       - "python3 L2-infra/components/config/capability-registry/capability_registry.py --validate"
       - "python3 L2-infra/components/config/capability-registry/capability_registry.py --coverage"
     health:
       - "bash L2-infra/skills/custom-asset-assessment/scripts/self_test.sh"
-    notes: "把「全盘梳理自定义资产→对照架构契约与 AI Agent 原生能力评估→编号整改方案」固化为可复用流程；编排复用 system-asset-inventory 引擎 + registry 门禁；强制三源取证、机器复验、只信事实；输出增量重评报告 + LEV/V5 编号整改集。"
+    release_gate: "L2-infra/skills/custom-asset-assessment/release-gate.yaml"
+    release_gate_exempt: "L2 治理技能（CLI/文档资产），无 Web UI/路由，release_gate 仅表达 FDE 两阶段门禁（validated→owner sign-off→stable），非 Web 发布门禁"
+    notes: "把「全盘梳理自定义资产→对照架构契约与 AI Agent 原生能力评估→编号整改方案」固化为可复用流程；编排复用 system-asset-inventory 引擎 + registry 门禁；强制三源取证、机器复验、只信事实；输出增量重评报告 + LEV/V5 编号整改集。治理技能族成员：family=governance-skill-family；depends_on=[skill-system-asset-inventory, capability_registry]（编排依赖，schema 不支持字段故写 notes，V6-3 口径）；lifecycle 回退 draft（FDE 未验收，2026-12-31 BUILD），验收+VERIFICATION+sign-off 后升 stable。"
     supersedes: []
 
   - id: build-rules-ai-capability

@@ -8,6 +8,8 @@ description: "系统自定义资产全盘梳理 → 对照架构契约与 AI Age
 > L2 治理层技能。把「全盘梳理自定义资产（规则/工作流/技能/插件/hook/调度）→ 按系统架构与 AI Agent 原生能力评估 → 出整改方案」固化为可重复执行的流程。
 >
 > **它不重造盘点器**：取证阶段编排调用 `system-asset-inventory` 技能的引擎与 `capability_registry.py` 门禁；本技能的增量价值是**评估框架、判定纪律、报告与整改集结构**。
+>
+> **治理技能族（governance-skill-family，2026-12-31 Rex sign-off）**：本技能与 `system-asset-inventory`（事实盘点）、`system-governor`（运行态治理/清理编排）组成三段式单向依赖——inventory 出纯事实 → governor 出运行态处置 → 本技能做契约符合性评估与编号整改方案。**不合并成一个巨型技能**，各自保持单一职责；本技能 `depends_on` inventory + registry 门禁，可选读 governor audit 回执；清理动作一律委托 governor `--apply`，本技能不删文件。
 
 ## 触发场景
 
@@ -90,11 +92,15 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 ### 步骤 7 · 登记、备份与归档
 - 新增/变更技能本身要登记 registry（否则 `--coverage` 报缺口），跑 validate + coverage 复验。
 - **新技能登记默认 `lifecycle: draft`**，补齐 DESIGN/VERIFICATION + release_gate + health 探针后才升 `stable`（自我修正，2026-12-31）；编排类技能用 `depends_on` 表达对所编排引擎的传递依赖（registry schema 不支持则写 notes）。
+- **FDE 两阶段门禁（R5，ontology-identity-gate 同构）**：机器只把本技能推进到 `validated`（DESIGN 存在 + self_test 通过）；`lifecycle: stable` **仅由 owner sign-off 触发**（release-gate.yaml `fail_closed: true`）——缺 DESIGN / 仍 DRAFT / 无 VERIFICATION 一律拒绝升 stable。
+- **治理技能族登记（R7）**：registry notes 声明 `family: governance-skill-family` 与 `depends_on: [skill-system-asset-inventory, capability_registry]`（schema 不支持 depends_on 字段则写 notes，沿用 V6-3 口径）。
 - 报告与 registry 变更只走 `safe_commit.py` 显式路径，禁 `git add -A` / `--no-verify`；共享文件（registry/01 清单）改动遵守冻结窗口与并发预检。
 - **轮次备份（强制）**：一轮的整改**执行并回填第 6 节结果后**，把定稿复制到
   `reports/system-inventory/archive/ASSESSMENT-v<X.Y>-<YYYYMMDD-HHMM>-final.md`，
   并在 `archive/INDEX.md` 追加一行（版本/时间/HEAD/报告编号/覆盖整改区间）。
   下一轮「步骤 0」必须先读最近一份 `-final` 作为基线，做到「在上一次任务基础上」增量推进，不重头再来。
+  **归档范围（R2）**：仅收**正式 final 定稿**（完成第 6 节回填 + 过门禁）；临时/测试/生成物不入档。
+  **中间产物（R6）**：被取代的旧报告（如 12）**保留备查**，其参考价值结束、经 owner 确认为**临时文件**后再移入归档；未确认前不删不改。
   方案稿（未回填执行结果）不归档为 final。
 
 ## 判定纪律（红线）
@@ -110,5 +116,6 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 9. **输出结构固定**：严格用步骤 6 的 7 节模板，不自由增删主章节；必须预留第 6 节执行结果回填表。
 
 ## 变更历史
+- 2026-12-31 (v3)：Rex sign-off 后 BUILD——新增治理技能族 family/depends_on 声明；FDE 两阶段门禁（release-gate.yaml fail-closed，R5）；归档范围规则成文（仅 final，R2）；R6 中间产物（报告 12）用后确认临时再归档；模板迁 `assets/report-template-v1.0.md`；self_test 增归档范围 + 图谱节点偏差 ≤30% 机器校验；registry lifecycle 回退 draft。
 - 2026-12-31 (v2)：Rex 评审不合格后整改——固定 7 节输出模板（含图谱强制保留、执行结果回填预留）；新增轮次定稿备份到 archive/ 机制；红线 7（已交付 vs 待执行分栏）、红线 8（图谱保留）、红线 9（固定结构）；步骤 4 默认评估技能自身；步骤 7 新技能默认 draft。
 - 2026-12-31 (v1)：创建。沉淀 06→07→08(v4.3)→09→11(v5.0) 迭代方法与「先找上一版、机器复验、只信事实、分波次」纪律。

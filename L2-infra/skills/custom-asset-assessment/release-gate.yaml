@@ -1,0 +1,27 @@
+# custom-asset-assessment 发布门禁契约（声明式，FDE 两阶段语义）
+# 依据：DESIGN-v1.0.md §6.1（R5，owner 2026-12-31 sign-off）
+# 范式：ontology-identity-gate 同构 —— 机器只把资产推进到 validated，
+#       lifecycle: stable 仅由 owner sign-off 触发；未 sign-off 一律 draft（fail-closed）。
+# 消费方：capability_registry.py --validate（声明即必须存在）+ self_test.sh 机器校验。
+service: custom-asset-assessment
+# 本能力为 L2 治理技能（CLI/文档资产，无 Web UI），release_gate 仅表达 FDE 两阶段门禁，
+# 不要求路由/模板对账；registry entry 同步声明 release_gate_exempt（无 Web UI 理由）。
+
+gate:
+  kind: fde-two-stage
+  # stage-1（机器可自动）：DESIGN 存在且含完整决策记录 + self_test 通过 → validated
+  validated_when:
+    - design: L2-infra/skills/custom-asset-assessment/DESIGN-v1.0.md
+    - design_has_signoff_section: true
+    - self_test: bash L2-infra/skills/custom-asset-assessment/scripts/self_test.sh
+  # stage-2（仅 owner 人工触发）：sign-off 后 registry lifecycle 置 stable
+  stable_requires:
+    - owner_signoff: true
+    - verification: L2-infra/skills/custom-asset-assessment/VERIFICATION-v1.0.md
+    - registry_lifecycle: stable
+  fail_closed: true  # 缺 DESIGN / 仍 DRAFT / 无 VERIFICATION → 拒绝升 stable
+
+# 变更审计（决策指纹，R5）
+audit:
+  signoff: "owner Limin Ren, 2026-12-31 23:48 (BUILD 授权)"
+  design_head: "94d24344"
