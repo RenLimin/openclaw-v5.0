@@ -70,6 +70,43 @@
 
 ---
 
+### 2.4 治理技能族整合（Rex 2026-12-31 Q1 同意）
+
+**决策：不合并成一个巨型技能，编组为 `governance-skill-family`（三段式单向依赖）**：
+
+```
+system-asset-inventory ──事实──> system-governor ──运行态处置
+        │(纯事实/零写)                │(薄编排/dry-run→--apply)
+        └──────────────┬──────────────┘
+                       ▼ 事实+审计回执(只读输入)
+          custom-asset-assessment ──契约符合性判定+编号整改方案(只写报告)
+```
+
+- **依赖方向（单向）**：assessment `depends_on` inventory（事实源）+ registry（门禁），可选读 governor audit 回执；严禁反向（inventory/governor 不依赖 assessment）。
+- **边界三条**：① assessment **不删不清**，清理一律走 governor `--apply`；② governor 不做架构契约/原生优先符合性判定；③ inventory 永久保持零写纯事实。
+- **登记**：三技能在 registry notes 互声明 `family: governance-skill-family` 与 `depends_on`（schema 不支持 depends_on 字段则写 notes，沿用 V6-3 口径）。
+- **双条目澄清（非重复登记）**：`system-governor`（组件 `components/system-governor/scripts/governor.py`）与 `skill-system-governor`（`skills/system-governor/SKILL.md` 入口）是同一资产的「组件 + 技能入口」两面；inventory 因脚本内聚在 `skills/.../scripts/` 下只有 `skill-system-asset-inventory` 单条目。**裸 id 与 `skill-` 前缀并存的命名不对称，纳入 R7/V6-5 统一**。
+
+### 2.5 系统级技能全景与分层归属（Rex 2026-12-31 Q2）
+
+registry 共 116 条能力；技能以 `skill-` 前缀标识，**共 31 个：L2=13 / L3=7 / L4=11**。本技能归 **L2 基础设施层**（不绑定业务，定位正确）。
+
+**L2 基础设施层 13 技能（按职能分组）**
+
+| 分组 | 技能 | 职责 |
+|---|---|---|
+| 治理技能族 | system-asset-inventory / system-governor / system-health-check / **custom-asset-assessment** | 事实盘点 / 运行态治理 / 健康探针 / 契约评估整改 |
+| 编排·治理支撑 | dag-orchestrator / git-index-misalignment-diagnosis / ontology-identity-gate / model-scheduling | 任务 DAG 编排 / git 错位诊断 / 身份门禁(R5 范式) / 模型调度 |
+| 通用工具型 | meeting-minutes / ocr-digitalization / pdf-toolkit / role-library / web-ui-design | 会议纪要 / OCR / PDF / 角色库 / Web UI |
+
+**治理技能族委托的 L2 底层执行器（非技能组件）**：`system-full-audit`（审计 P1-P6）、`archive-doc`（归档）、`workspace-temp-cleanup`（临时清理）、`scheduler-guard`（调度审计）、`memory-promotion-gate`（记忆晋升门禁）等——印证 governor「薄编排、处置在组件」的设计，本技能不重造它们。
+
+**L3 通用业务层 7 技能**：bangcle-customer-profile / bangcle-obligation-summary / bangcle-project-report / bangcle-project-retrospective / bangcle-project-summary / customer-rectification-report / contract-approval。
+
+**L4 专有业务层 11 技能**：bangcle-ppt / bangcle-project-manager-expert / bdms-revenue-forecast / bdms-web-ui-design / contract-manager-expert / customer-delivery-intelligence / fin-l4 / ones-browser-export / wecomcli-contact / product-kb / product-manager-expert。
+
+> 分层依据：`00-system-architecture.md` §2（L2 基础设施只依赖 L1 抽象契约；L3 通用业务；L4 专有业务，须从 L3 继承）；上层只逐层依赖下层，禁止跨层/反向调用。
+
 ## 3. 架构设计
 
 ### 3.1 模块划分
@@ -152,6 +189,7 @@ L2-infra/skills/custom-asset-assessment/
 | R4 | lifecycle | registry 条目回退 `draft`，DESIGN+VERIFICATION+release_gate 齐备后升 `stable` | ✅ **同意**，BUILD 先回退 draft，VERIFY 通过再升 |
 | R5 | 建设顺序违规 | 补设计 + 门禁固化"未过审禁建"（FDE 硬门禁） | ✅ **同意，并参考本体论补充**：采用 `ontology-identity-gate` 同构范式——agent/机器只把设计推进到 **validated**（DESIGN 存在 + 机器校验过），**升 stable/commit 仅由 owner sign-off 触发**；BUILD 阶段实现为 registry 侧 release_gate（校验 DESIGN 存在且非 DRAFT 状态标记），fail-closed。见 §6.1 |
 | R6 | 12 报告定位 | 保留备查（13 已标注取代） | ✅ **同意保留**；**用后确认为临时文件后再归档**（不立即删；其参考价值结束、确认为中间临时产物后移入归档） |
+| R7 | 全资产命名规范 + 技能族整合 | 编组 governance-skill-family（不合并）；制定**统一命名规则并适用于全部系统资产** | ✅ **同意**（2026-12-31）：整合方案见 §2.4；命名规范推广到技能/组件/文档/报告/模板**全部资产**，立专项 V6-5——BUILD 先出《资产命名规范》草案、本技能首批遵循，存量分批套用（含裸 id/`skill-` 前缀不对称） |
 
 ### 6.1 R5 本体论补充：两阶段提交映射
 `ontology-identity-gate`（`L2-infra/skills/ontology-identity-gate/SKILL.md`）的治理范式是「agent 只到 validated，commit 永远由 human 令牌触发」。FDE 设计门禁与之同构：
@@ -170,7 +208,10 @@ BUILD 阶段据此实现，不新造身份系统，仅复用「validated→human
 ## 7. 未决项与 sign-off（0 未决项为准出门禁）
 - [x] R1–R6 评审结论（owner，2026-12-31 全部同意，R5 含本体论补充、R6 含"用后确认临时再归档"）
 - [x] Q1 三方系统级技能对比（已补 §2.2/§2.3）
-- [ ] 本设计最终 sign-off（owner 确认 §2.2 对比与 §6 决策无异议后，进入 BUILD）
+- [x] Q1 三技能重复/整合判定（不重复、编组不合并，见 §2.4）；R7 全资产命名规范立项 V6-5
+- [x] Q2 系统级技能全景与分层归属（见 §2.5）
+- [ ] V6-5《全资产命名规范》草案（BUILD 阶段产出，本技能首批遵循，存量分批套用）
+- [ ] 本设计最终 sign-off（owner 确认 §2.2/§2.4/§2.5 对比整合 与 §6 R1-R7 决策无异议后，进入 BUILD）
 
 ## 8. 事故记录（追认披露，不美化）
 - **违规**：本技能 SKILL/脚本先建成，DESIGN 后补，违反 FDE「未过审禁止开工」。
