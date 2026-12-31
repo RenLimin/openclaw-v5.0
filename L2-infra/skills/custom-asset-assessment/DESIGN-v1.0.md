@@ -149,7 +149,26 @@ L2-infra/skills/custom-asset-assessment/
 - **纠正**：补本设计（追认）+ VERIFICATION；registry 回退 draft；SKILL v3 固化规则；机器门禁兜底。
 - **永久避免**：①FDE 硬门禁（设计未过审 → 不得升 stable/不得据以产出对外文档）；②机器校验（图谱/归档范围）替代记性；③A/B 分栏模板化。
 
-## 9. 调研来源
+## 9. 参考文档（链接钉版 `75d312c5`，仅读本主文档即可，其余按需点开）
+
+**本技能相关**
+- 现行 SOP（v2）：[SKILL.md](https://github.com/RenLimin/openclaw-v5.0/blob/75d312c5/L2-infra/skills/custom-asset-assessment/SKILL.md)
+- 固定输出模板：[REPORT-TEMPLATE.md](https://github.com/RenLimin/openclaw-v5.0/blob/75d312c5/L2-infra/skills/custom-asset-assessment/REPORT-TEMPLATE.md)
+- 自检探针：[scripts/self_test.sh](https://github.com/RenLimin/openclaw-v5.0/blob/75d312c5/L2-infra/skills/custom-asset-assessment/scripts/self_test.sh)
+
+**历轮报告（13 为当前合格版；12 结构不合格被取代、保留备查；11 为事实基线）**
+- [13-v5.2 固定模板合格版](https://github.com/RenLimin/openclaw-v5.0/blob/75d312c5/reports/system-inventory/13-系统自定义资产评估整改方案-v5.2固定模板-20261231.md)
+- [12-含技能自评（旧版）](https://github.com/RenLimin/openclaw-v5.0/blob/75d312c5/reports/system-inventory/12-系统自定义资产评估整改方案-含技能自评-20261231.md)
+- [11-v5.0 全盘重评（事实基线）](https://github.com/RenLimin/openclaw-v5.0/blob/75d312c5/reports/system-inventory/11-系统自定义资产全盘重评-20261231.md)
+- [08-重构版（资产关系图谱来源 §1.5）](https://github.com/RenLimin/openclaw-v5.0/blob/75d312c5/reports/system-inventory/08-系统资产全量评估-重构版.md)
+- [archive/INDEX.md（轮次归档索引）](https://github.com/RenLimin/openclaw-v5.0/blob/75d312c5/reports/system-inventory/archive/INDEX.md)
+
+**规则依据**
+- [BUILD-RULES-asset-construction-v2.0.md（FDE 五阶段/六问）](https://github.com/RenLimin/openclaw-v5.0/blob/75d312c5/docs/architecture/BUILD-RULES-asset-construction-v2.0.md)
+- [00-system-architecture.md（分层契约/原生优先）](https://github.com/RenLimin/openclaw-v5.0/blob/75d312c5/docs/architecture/00-system-architecture.md)
+- [registry.yaml（本技能条目 id=skill-custom-asset-assessment）](https://github.com/RenLimin/openclaw-v5.0/blob/75d312c5/L2-infra/components/config/capability-registry/registry.yaml)
+
+## 10. 调研来源（本地路径）
 - 仓内：`00-system-architecture.md` §1.3、`BUILD-RULES-asset-construction-v2.0.md`、`08/11/12/13` 报告、`dag-orchestrator/DESIGN-v1.0.md`（结构范例）。
 - 官方：OpenClaw SOUL/IDENTITY 规范（技能载体定义）。
 - 现有资产：`system-asset-inventory`、`system-governor`、`capability_registry.py`。
