@@ -6,9 +6,13 @@ BDMS 交付月报 V2 — 生成器入口
 设计文档：docs/architecture/components/l4-delivery-center-v2/
 """
 
+import os
 import sys
 from pathlib import Path
 import pandas as pd
+
+# 本机专属业务报表根（2026-12-31 P2：env 覆盖 + Path.home() 回退）
+_TEAM_ROOT = Path(os.environ.get("DELIVERY_TEAM_REPORT_ROOT") or (Path.home() / "Bangcle Workspace/01. Management"))
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Border, Side, Alignment
 
@@ -68,7 +72,7 @@ REPORT_MONTH = "202606"
 # 数据源目录
 ONES_DIR = Path.home() / ".openclaw" / "data" / "ones_exports"
 # HANDOVER_DIR 按 report_month 动态构建（见 load_handover_* 函数）
-REF_BASE_DIR = Path("/Users/bangcle/Bangcle Workspace/01. Management/2026/2026团队报告")
+REF_BASE_DIR = _TEAM_ROOT / "2026" / "2026团队报告"
 REPORT_OUTPUT_DIR = Path.home() / ".openclaw" / "data" / "reports"
 
 # Sheet 名称（按顺序）

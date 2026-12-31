@@ -15,7 +15,7 @@ import json, time, signal, sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-OUTPUT_DIR = Path('/Users/bangcle/.openclaw/data/ones_exports')
+OUTPUT_DIR = Path.home() / '.openclaw' / 'data' / 'ones_exports'
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 AUTH_FILE = Path.home() / '.openclaw' / 'data' / 'oa_exports' / 'ones_auth.json'
 

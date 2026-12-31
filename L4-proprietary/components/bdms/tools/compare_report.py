@@ -5,11 +5,15 @@
   python3 tools/compare_report.py 202606 汇总 图例     # 只比对指定 sheet
 """
 import sys, os, datetime as _dt
+from pathlib import Path
+
 import openpyxl
+
+_TEAM_ROOT = Path(os.environ.get("BDMS_TEAM_REPORT_ROOT") or (Path.home() / "Bangcle Workspace/01. Management"))
 
 _MONTH = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1].isdigit() else "202606"
 _SHEETS_ARG = [a for a in sys.argv[1:] if not a.isdigit()]
-_D = "/Users/bangcle/Bangcle Workspace/01. Management/2026/2026团队报告"
+_D = str(_TEAM_ROOT / "2026" / "2026团队报告")
 MINE = f"output/确收差异分析_{_MONTH}.xlsx"
 MAN = os.path.join(_D, _MONTH, "2026年计划确收&实际确收对比表202601-06-0724 - 差异分析.xlsx")
 

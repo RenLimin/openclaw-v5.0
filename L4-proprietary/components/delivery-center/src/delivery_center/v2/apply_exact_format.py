@@ -3,6 +3,7 @@
 给已生成的交付月报应用精确格式（列宽、行高、冻结窗格），
 所有数值均从手工参考报表 `2026交付月报-20260630.xlsx` 提取。
 """
+import os
 import sys
 from pathlib import Path
 from openpyxl import load_workbook
@@ -11,7 +12,7 @@ from openpyxl.utils import get_column_letter
 sys.path.insert(0, str(Path(__file__).parent / "config"))
 from sheet_formats import SHEET_FORMAT_MAP
 
-GEN_PATH = "/Users/bangcle/.openclaw/data/reports/交付月报-202606-v2.xlsx"
+GEN_PATH = str(Path(os.environ.get("DELIVERY_REPORTS_DIR") or (Path.home() / ".openclaw/data/reports")) / "交付月报-202606-v2.xlsx")
 
 def apply_format_to_sheet(ws, fmt: dict):
     """给单个 worksheet 应用精确格式"""

@@ -18,8 +18,10 @@
 import time, json, signal, sys, subprocess
 from pathlib import Path
 
-OUTPUT_DIR = Path('/Users/bangcle/.openclaw/data/ones_exports')
+OUTPUT_DIR = Path.home() / '.openclaw' / 'data' / 'ones_exports'
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+# 截图脚本中 __SHOT_DIR__ 占位符 → 运行时替换为本进程解析的真实目录
+_SHOT_TAG = '@@SHOT_DIR@@'
 
 # 全局超时
 def handler(signum, frame):
@@ -31,7 +33,7 @@ signal.alarm(300)
 def run_pyautogui(script: str) -> str:
     """在 pyautogui 虚拟环境中运行脚本"""
     result = subprocess.run(
-        ['/tmp/pyautogui-env/bin/python3', '-c', script],
+        ['/tmp/pyautogui-env/bin/python3', '-c', script.replace(_SHOT_TAG, str(OUTPUT_DIR))],
         capture_output=True, text=True, timeout=120
     )
     return result.stdout + result.stderr
@@ -54,7 +56,7 @@ time.sleep(10)
 
 # 检查是否需要登录
 s = pyautogui.screenshot()
-s.save("/Users/bangcle/.openclaw/data/ones_exports/pyauto_step1.png")
+s.save("@@SHOT_DIR@@/pyauto_step1.png")
 print("截图已保存")
 
 # 获取当前窗口标题
@@ -74,7 +76,7 @@ import pyautogui, time
 
 # 截图查看当前状态
 s = pyautogui.screenshot()
-s.save("/Users/bangcle/.openclaw/data/ones_exports/pyauto_step2_before.png")
+s.save("@@SHOT_DIR@@/pyauto_step2_before.png")
 print("截图已保存")
 
 # 尝试找到"我的工作台"并点击
@@ -86,7 +88,7 @@ pyautogui.typewrite("我的工作台", interval=0.1)
 time.sleep(1)
 
 s2 = pyautogui.screenshot()
-s2.save("/Users/bangcle/.openclaw/data/ones_exports/pyauto_step2_search.png")
+s2.save("@@SHOT_DIR@@/pyauto_step2_search.png")
 print("搜索截图已保存")
 
 # 取消搜索
@@ -104,7 +106,7 @@ def step3_filter():
 import pyautogui, time
 
 s = pyautogui.screenshot()
-s.save("/Users/bangcle/.openclaw/data/ones_exports/pyauto_step3.png")
+s.save("@@SHOT_DIR@@/pyauto_step3.png")
 print("截图已保存")
 """
     output = run_pyautogui(script)

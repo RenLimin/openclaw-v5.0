@@ -1,10 +1,17 @@
 """路径与常量配置"""
 
+import os
 from pathlib import Path
 
+# 本机专属业务报表根（2026-12-31 P2 可移植性整改：env 覆盖 + Path.home() 回退）
+# 与 bdms/delivery-center 的 env 键保持同族命名：REVENUE_TEAM_REPORT_ROOT
+TEAM_REPORT_ROOT = Path(
+    os.environ.get("REVENUE_TEAM_REPORT_ROOT")
+    or (Path.home() / "Bangcle Workspace/01. Management")
+)
+
 # 手工报表路径
-MANUAL_REPORT_PATH = Path(
-    "/Users/bangcle/Bangcle Workspace/01. Management/2026/2026团队报告/202606/"
+MANUAL_REPORT_PATH = TEAM_REPORT_ROOT / "2026" / "2026团队报告" / "202606" / (
     "2026年计划确收&实际确收对比表202601-06-0724 - 差异分析.xlsx"
 )
 

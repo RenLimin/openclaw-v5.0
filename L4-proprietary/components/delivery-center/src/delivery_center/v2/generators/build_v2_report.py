@@ -21,9 +21,13 @@ BDMS 交付月报 V2 — 报表生成器 v2 初稿
   - 可测试：核心计算逻辑全在引擎里，生成器只做编排
 """
 
+import os
 import sys
 from pathlib import Path
 from datetime import datetime
+
+# 本机专属业务报表根（2026-12-31 P2 可移植性：env 覆盖 + Path.home() 回退）
+_TEAM_ROOT = Path(os.environ.get("DELIVERY_TEAM_REPORT_ROOT") or (Path.home() / "Bangcle Workspace/01. Management"))
 import pandas as pd
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Border, Side, Alignment
@@ -126,8 +130,8 @@ class ReportConfig:
             self.report_date = f"{year}-{month:02d}-{last_day:02d}"
 
         self.ones_dir = ones_dir or Path.home() / ".openclaw" / "data" / "ones_exports"
-        self.handover_base_dir = handover_base_dir or Path(
-            "/Users/bangcle/Bangcle Workspace/01. Management/2026/2026团队报告"
+        self.handover_base_dir = handover_base_dir or (
+            _TEAM_ROOT / "2026" / "2026团队报告"
         )
         self.oa_contract_path = oa_contract_path
         self.workhour_path = workhour_path

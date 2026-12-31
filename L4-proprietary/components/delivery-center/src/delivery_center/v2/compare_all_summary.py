@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-import pandas as pd
-import openpyxl
+import os
 from pathlib import Path
 
+import pandas as pd
+import openpyxl
+
+_TEAM_ROOT = Path(os.environ.get("DELIVERY_TEAM_REPORT_ROOT") or (Path.home() / "Bangcle Workspace/01. Management"))
+_REPORTS_DIR = Path(os.environ.get("DELIVERY_REPORTS_DIR") or (Path.home() / ".openclaw/data/reports"))
+
 # 参考和生成路径
-REF_PATH = Path("/Users/bangcle/Bangcle Workspace/01. Management/2026/2026团队报告/202606/2026交付月报-20260630.xlsx")
-GEN_PATH = Path("/Users/bangcle/.openclaw/data/reports/交付月报-202606-v2.xlsx")
+REF_PATH = _TEAM_ROOT / "2026" / "2026团队报告" / "202606" / "2026交付月报-20260630.xlsx"
+GEN_PATH = _REPORTS_DIR / "交付月报-202606-v2.xlsx"
 
 def compare_sheet_summary(sheet_name):
     # 读取参考和生成

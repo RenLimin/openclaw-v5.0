@@ -14,7 +14,7 @@ sys.path.insert(0, str(src_dir))
 # Monkey-patch config before importing modules
 from revenue_recognition.v1 import config
 config.MANUAL_REPORT_PATH = Path(
-    "/Users/bangcle/Bangcle Workspace/01. Management/2026/2026团队报告/202605/"
+    config.TEAM_REPORT_ROOT / "2026" / "2026团队报告" / "202605" /
     "2026年计划确收&实际确收对比表202601-05-0627-差异分析.xlsx"
 )
 

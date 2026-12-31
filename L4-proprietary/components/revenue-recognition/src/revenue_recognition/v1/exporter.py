@@ -8,7 +8,7 @@ from openpyxl.utils import get_column_letter
 from pathlib import Path
 from typing import Optional
 
-from .config import OUTPUT_DIR, SUMMARY_MONTHS, MANUAL_REPORT_PATH, MODULE_DIR
+from .config import OUTPUT_DIR, SUMMARY_MONTHS, MANUAL_REPORT_PATH, MODULE_DIR, TEAM_REPORT_ROOT
 from .engine import RevenueEngine
 from .db import get_connection
 
@@ -1728,7 +1728,7 @@ class RevenueExporter:
         ws = wb.create_sheet("预算执行表")
 
         # ── 加载交付月报数据（用于填充 AV+ 列）──
-        delivery_report_path = "/Users/bangcle/Bangcle Workspace/01. Management/2026/2026团队报告/202606/2026交付月报-20260630.xlsx"
+        delivery_report_path = str(TEAM_REPORT_ROOT / "2026" / "2026团队报告" / "202606" / "2026交付月报-20260630.xlsx")
         _dr_signing_idx = {}      # 签约表: 合同编号(销售合同编号) → 行数据
         _dr_signing_by_name = {}  # 签约表: 合同名称(C14) → 行数据（校准编号常落在此列）
         # 周报产线索引：{履约ID: 所属产线}
@@ -1841,7 +1841,7 @@ class RevenueExporter:
             print(f"⚠️ 加载交付月报失败: {_dr_e}")
 
         # ── 加载销售合同台账（签约金额、下单流程、关联合同）──
-        sales_ledger_path = "/Users/bangcle/Bangcle Workspace/01. Management/2026/2026团队报告/202606/梆梆_销售合同信息查询台账-销售查询-任立民-2026-08-04.xlsx"
+        sales_ledger_path = str(TEAM_REPORT_ROOT / "2026" / "2026团队报告" / "202606" / "梆梆_销售合同信息查询台账-销售查询-任立民-2026-08-04.xlsx")
         _dr_sales_idx = {}   # 销售合同台账: 合同编号(精确) → 行数据
         _dr_sales_idx_norm = {}  # 销售合同台账: 归一键 → 行数据（兜底，不遮蔽精确键）
         _dr_sales_related_col = None  # "关联合同/终止/补充"相关列号

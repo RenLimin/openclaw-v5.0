@@ -23,9 +23,11 @@ from pathlib import Path
 from openpyxl import load_workbook
 from openpyxl.utils import get_column_letter
 
+import os
+_TEAM_ROOT = Path(os.environ.get("BDMS_TEAM_REPORT_ROOT") or (Path.home() / "Bangcle Workspace/01. Management"))
 DEFAULT_GOLDEN = (
-    "/Users/bangcle/Bangcle Workspace/01. Management/2026/2026团队报告/202606/"
-    "2026年计划确收&实际确收对比表202601-06-0724 - 差异分析.xlsx"
+    str(_TEAM_ROOT / "2026" / "2026团队报告" / "202606" /
+        "2026年计划确收&实际确收对比表202601-06-0724 - 差异分析.xlsx")
 )
 OUT = Path(__file__).resolve().parents[1] / (
     "src/bdms/modules/revenue_analysis/assets/golden_layout_202606.json")

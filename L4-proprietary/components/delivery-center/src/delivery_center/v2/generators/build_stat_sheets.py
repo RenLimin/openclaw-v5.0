@@ -4,12 +4,16 @@ BDMS 交付月报 V2 — 统计 Sheet 生成器
 从 ONES CSV 原始数据直接计算并生成透视表格式的 Excel Sheet
 复用旧版已经验证的逻辑
 """
+import os
 import sqlite3
 import json
 import pandas as pd
 import numpy as np
 from pathlib import Path
 from openpyxl import Workbook
+
+# 本机专属业务报表根（2026-12-31 P2：env 覆盖 + Path.home() 回退）
+_TEAM_ROOT = Path(os.environ.get("DELIVERY_TEAM_REPORT_ROOT") or (Path.home() / "Bangcle Workspace/01. Management"))
 from openpyxl.styles import Font, Alignment, Border, Side, PatternFill
 
 # 精确格式配置（从参考表提取）
@@ -19,7 +23,7 @@ from sheet_formats import SHEET_FORMAT_MAP
 
 # === 全局配置（从主生成器导入常量） ===
 ONES_DIR = Path.home() / ".openclaw" / "data" / "ones_exports"
-REF_DIR = Path("/Users/bangcle/Bangcle Workspace/01. Management/2026/2026团队报告/202606")
+REF_DIR = _TEAM_ROOT / "2026" / "2026团队报告" / "202606"
 REPORT_DATE = "2026-06-30"
 REPORT_MONTH = "202606"
 CONFIG_DIR = Path(__file__).parent.parent / "config"

@@ -62,7 +62,8 @@ def _count_source_obligations() -> int:
     与 owner 的「应为 522」同一口径；文件缺失返回 0（不阻断预测）。
     """
     import json as _json
-    f = Path("/Users/bangcle/.openclaw/data/oa_exports/ones_202612_obligations.json")
+    from bdms.core.paths import oa_exports_dir
+    f = oa_exports_dir() / "ones_202612_obligations.json"
     try:
         return len(_json.loads(f.read_text(encoding="utf-8")))
     except Exception:
@@ -74,7 +75,8 @@ def _latest_ones_items_csv() -> Path:
 
     回退到历史固定文件，保证旧资产可复现；忽略 manual_ 临时前缀文件。
     """
-    base = Path("/Users/bangcle/.openclaw/data/ones_exports")
+    from bdms.core.paths import ones_dir
+    base = ones_dir()
     cands = sorted(
         (p for p in base.glob("签约项目统计_*.csv") if p.is_file()),
         key=lambda p: p.stat().st_mtime, reverse=True,
@@ -88,7 +90,8 @@ def _latest_contract_items_raw() -> Path:
 
     回退到历史固定文件，保证旧资产可复现。
     """
-    base = Path("/Users/bangcle/.openclaw/data/oa_exports")
+    from bdms.core.paths import oa_exports_dir
+    base = oa_exports_dir()
     cands = sorted(
         (p for p in base.glob("contract_items_*.json") if p.is_file()),
         key=lambda p: p.stat().st_mtime, reverse=True,

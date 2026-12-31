@@ -21,9 +21,30 @@ def ensure_dirs() -> None:
 
 # ─── 外部数据源 ───
 
+# 本机专属目录根：优先环境变量覆盖，回退 Path.home()（2026-12-31 P2 可移植性整改，M5 同口径）
+def _home_root(env_var: str, rel: str) -> Path:
+    """按 env_var 覆盖 → Path.home()/rel 回退解析本机专属根。"""
+    return Path(os.environ.get(env_var) or (Path.home() / rel))
+
+
+def team_report_root() -> Path:
+    """业务报表根（Bangcle Workspace/01. Management），支持 env BDMS_TEAM_REPORT_ROOT 覆盖。"""
+    return _home_root("BDMS_TEAM_REPORT_ROOT", "Bangcle Workspace/01. Management")
+
+
 def ones_dir() -> Path:
     """ONES 导出目录（签约/POC/异常 CSV）。"""
-    return Path.home() / ".openclaw" / "data" / "ones_exports"
+    return _home_root("BDMS_ONES_DIR", ".openclaw/data/ones_exports")
+
+
+def oa_exports_dir() -> Path:
+    """OA/ONES 原始导出目录。"""
+    return _home_root("BDMS_OA_EXPORTS_DIR", ".openclaw/data/oa_exports")
+
+
+def reports_dir() -> Path:
+    """生成的交付月报目录。"""
+    return _home_root("BDMS_REPORTS_DIR", ".openclaw/data/reports")
 
 
 # 团队报告根目录（按年度 + 按月分目录，含确收对比表）。
@@ -47,7 +68,7 @@ def team_report_dir(year: int | None = None) -> Path:
     if rel is None:
         # 未知年份：按当年目录名约定推断
         rel = f"{year}/{year}团队报告"
-    return Path("/Users/bangcle/Bangcle Workspace/01. Management") / rel
+    return team_report_root() / rel
 
 
 def month_dir(month: str, year: int | None = None) -> Path:

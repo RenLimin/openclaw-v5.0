@@ -7,14 +7,18 @@
 """
 import sys, os, datetime as _dt
 from collections import Counter
+from pathlib import Path
+
 import openpyxl
+
+_TEAM_ROOT = Path(os.environ.get("BDMS_TEAM_REPORT_ROOT") or (Path.home() / "Bangcle Workspace/01. Management"))
 
 MONTH = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1].isdigit() else "202606"
 ARGS = sys.argv[2:] if len(sys.argv) > 1 and sys.argv[1].isdigit() else sys.argv[1:]
 SHOW_COLS = "--cols" in ARGS
 SHEETS_ARG = [a for a in ARGS if not a.startswith("--")]
 
-BASE = "/Users/bangcle/Bangcle Workspace/01. Management/2026/2026团队报告"
+BASE = str(_TEAM_ROOT / "2026" / "2026团队报告")
 MINE = f"output/交付月报_{MONTH}.xlsx"
 MAN = os.path.join(BASE, MONTH, f"2026交付月报-{MONTH}30.xlsx")
 SHEETS = ["签约", "POC&提前实施", "异常项目", "确收交接", "验收交接"]

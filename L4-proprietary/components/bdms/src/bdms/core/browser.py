@@ -3,12 +3,19 @@
 2. 连接本地已打开 Chrome 实例（复用登录态）
 """
 import json
+import os
 from pathlib import Path
 from typing import Any, Dict, Optional
 
 from playwright.sync_api import sync_playwright, Browser, BrowserContext
 
 from bdms.core.paths import DATA_DIR
+
+# 企微 CEF Cookie 容器路径（2026-12-31 P2：env 覆盖 + Path.home() 回退）
+CEF_COOKIE_PATTERN = os.environ.get(
+    "BDMS_WEWORK_CEF_COOKIES",
+    str(Path.home() / "Library/Containers/com.tencent.WeWorkMac/Data/Documents/cefcache/wew_*/Cookies"),
+)
 
 _browser_contexts: Dict[str, BrowserContext] = {}
 
@@ -62,7 +69,7 @@ def import_wecom_mac_cookies(context_name: str = "wecom") -> bool:
     import glob
 
     # 企微 CEF Cookie 候选路径（按企业主账号优先）
-    cef_cookie_pattern = "/Users/bangcle/Library/Containers/com.tencent.WeWorkMac/Data/Documents/cefcache/wew_*/Cookies"
+    cef_cookie_pattern = CEF_COOKIE_PATTERN
     cookie_files = sorted(glob.glob(cef_cookie_pattern), reverse=True)
 
     all_cookies = []

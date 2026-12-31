@@ -29,7 +29,8 @@ from bdms.modules.revenue_forecast.repository import ForecastRepository
 # 全量口径（owner 2026-12-24 11:36 纠正：按 BI-履约ID 应对财报全部记录，
 # 不能只取 12 月归档子集）：签约项目统计全量导出含 BI-履约ID + 预估交付完成日期 + 异常备注。
 # 109,153 行；BI-履约ID 非空 15,600；与 202611 财报命中 14,866（+合同号兜底 4,597）。
-DEFAULT_ONES = "/Users/bangcle/.openclaw/data/ones_exports/签约项目统计_1791429914.csv"
+from bdms.core.paths import ones_dir  # noqa: E402
+DEFAULT_ONES = str(ones_dir() / "签约项目统计_1791429914.csv")
 
 
 def _load_report_lines(db_path: str, period: str) -> list[ReportLine]:

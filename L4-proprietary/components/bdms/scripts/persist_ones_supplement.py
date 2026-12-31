@@ -19,16 +19,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from bdms.core.paths import DB_PATH  # noqa: E402
+from bdms.core.paths import DB_PATH, oa_exports_dir  # noqa: E402
 from bdms.modules.revenue_forecast.ones_supplement import (  # noqa: E402
     Obligation, generate_supplement,
 )
 from bdms.modules.revenue_forecast.repository import ForecastRepository  # noqa: E402
 
-DEFAULT_ONES = Path(
-    "/Users/bangcle/.openclaw/data/oa_exports/ones_202612_obligations.json")
-DEFAULT_RAW = Path(
-    "/Users/bangcle/.openclaw/data/oa_exports/contract_items_202612_api_raw.json")
+_OA = oa_exports_dir()
+DEFAULT_ONES = _OA / "ones_202612_obligations.json"
+DEFAULT_RAW = _OA / "contract_items_202612_api_raw.json"
 
 
 def load_obligations(path: Path):

@@ -5,12 +5,15 @@
 用来快速对比生成表和参考表某个 Sheet 的差异，定位问题。
 """
 
+import os
 import sys
 import openpyxl
 import pandas as pd
 from pathlib import Path
 
-REFERENCE = "/Users/bangcle/Bangcle Workspace/01. Management/2026/2026团队报告/202606/2026交付月报-20260630.xlsx"
+_TEAM_ROOT = Path(os.environ.get("DELIVERY_TEAM_REPORT_ROOT") or (Path.home() / "Bangcle Workspace/01. Management"))
+
+REFERENCE = str(_TEAM_ROOT / "2026" / "2026团队报告" / "202606" / "2026交付月报-20260630.xlsx")
 GENERATED = str(Path.home() / ".openclaw" / "data" / "reports" / "交付月报-202606-v2.xlsx")
 
 
