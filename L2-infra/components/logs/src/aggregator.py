@@ -164,16 +164,18 @@ class LogAggregator:
             return 0
         if not force and log_file.stat().st_size < self._policy.max_size_bytes:
             return 0
-        # 简单的轮转: 重命名为 .log.1, .log.2 等
+        # 简单轮转：.log.N → .log.N+1，保留 max_files 个历史文件（.log.1 ~ .log.max_files）。
+        # 从 max_files-1 倒推，上限外的 .log.max_files 被顶掉后即丢弃。
         rotated = 0
         for i in range(self._policy.max_files - 1, 0, -1):
             src = self._log_dir / f"aggregated.log.{i}"
-            dst = self._log_dir / f"aggregated.log.{i+1}"
+            dst = self._log_dir / f"aggregated.log.{i + 1}"
             if src.exists():
                 src.rename(dst)
                 rotated += 1
         log_file.rename(self._log_dir / "aggregated.log.1")
-        return rotated
+        # 主文件自身被轮转为 .log.1，计入本次轮转数
+        return rotated + 1
 
     def _write_to_file(self, entry: LogEntry) -> None:
         """写入日志文件."""
