@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31 15:54:24 UTC+08:00",
+  "generated_at": "2026-12-31 16:13:47 UTC+08:00",
   "gateway_version": "OpenClaw 2026.12.1 (6a27c35)",
   "config_top_keys": [
     "agents",
@@ -35,13 +35,13 @@
     "bundled": 79,
     "global": 6
   },
-  "skills_total": 129,
-  "skills_ready": 117,
+  "skills_total": 130,
+  "skills_ready": 118,
   "skills_by_source": {
     "openclaw-bundled": 52,
     "openclaw-custodian": 4,
     "openclaw-managed": 26,
-    "openclaw-extra": 47
+    "openclaw-extra": 48
   },
   "models_total": 28,
   "models_local": 3,
@@ -130,7 +130,7 @@
       ]
     }
   ],
-  "git_tracked": 3639,
+  "git_tracked": 3642,
   "git_untracked": [
     "reports/交通银行-深度整理-合同义务与升级节奏-20261218.md",
     "reports/交通银行-移动应用安全监测威胁感知-项目汇总-20261218.md"
@@ -226,8 +226,8 @@
     },
     {
       "layer": "L2-infra",
-      "disk_files": 7521,
-      "git_tracked": 993,
+      "disk_files": 7523,
+      "git_tracked": 995,
       "portable": true
     },
     {

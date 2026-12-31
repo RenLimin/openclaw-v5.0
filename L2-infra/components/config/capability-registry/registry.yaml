@@ -1821,6 +1821,7 @@ capabilities:
     native_deps: [git, python3]
     entry:
       - "L2-infra/skills/custom-asset-assessment/SKILL.md"
+      - "L2-infra/skills/custom-asset-assessment/REPORT-TEMPLATE.md"
       - "python3 L2-infra/components/config/capability-registry/capability_registry.py --validate"
       - "python3 L2-infra/components/config/capability-registry/capability_registry.py --coverage"
     health:

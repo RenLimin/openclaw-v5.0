@@ -9,6 +9,7 @@ ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"  # scripts→技能→skills�
 cd "$ROOT"
 
 SKILL="L2-infra/skills/custom-asset-assessment/SKILL.md"
+TEMPLATE="L2-infra/skills/custom-asset-assessment/REPORT-TEMPLATE.md"
 REGISTRY="L2-infra/components/config/capability-registry/registry.yaml"
 
 fail=0
@@ -17,6 +18,13 @@ if [ -s "$SKILL" ] && grep -q '步骤 2 · 三源取证' "$SKILL" && grep -q '�
   echo "✅ SOP 文档就位且结构完整: $SKILL ($(wc -l < "$SKILL") 行)"
 else
   echo "❌ SOP 文档缺失或结构不完整: $SKILL"
+  fail=1
+fi
+
+if [ -s "$TEMPLATE" ] && grep -q '执行结果回填' "$TEMPLATE" && grep -q '资产关系图谱' "$TEMPLATE"; then
+  echo "✅ 固定报告模板就位: $TEMPLATE"
+else
+  echo "❌ 报告模板缺失或缺固定章节（图谱/回填）"
   fail=1
 fi
 
