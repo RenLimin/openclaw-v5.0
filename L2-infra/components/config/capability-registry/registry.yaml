@@ -1828,6 +1828,10 @@ capabilities:
       - "bash L2-infra/skills/custom-asset-assessment/scripts/self_test.sh"
     release_gate: "L2-infra/skills/custom-asset-assessment/release-gate.yaml"
     release_gate_exempt: "L2 治理技能（CLI/文档资产），无 Web UI/路由，release_gate 仅表达 FDE 两阶段门禁（validated→owner sign-off→stable），非 Web 发布门禁"
+    docs:
+      - "docs/architecture/DESIGN-OUTLINE-system-skill-governance-v1.0.md"
+      - "L2-infra/skills/custom-asset-assessment/DESIGN-v1.0.md"
+      - "L2-infra/skills/custom-asset-assessment/VERIFICATION-v1.0.md"
     notes: "把「全盘梳理自定义资产→对照架构契约与 AI Agent 原生能力评估→编号整改方案」固化为可复用流程；编排复用 system-asset-inventory 引擎 + registry 门禁；强制三源取证、机器复验、只信事实；输出增量重评报告 + LEV/V5 编号整改集。治理技能族成员：family=governance-skill-family；depends_on=[skill-system-asset-inventory, capability_registry]（编排依赖，schema 不支持字段故写 notes，V6-3 口径）；lifecycle 回退 draft（FDE 未验收，2026-12-31 BUILD），验收+VERIFICATION+sign-off 后升 stable。"
     supersedes: []
 
