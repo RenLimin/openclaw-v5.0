@@ -9,7 +9,7 @@
 - **是什么**：把「全盘梳理系统自定义资产 → 对照架构契约与 AI Agent 原生能力评估 → 产出编号整改方案」固化为可复用工作流（L2 治理技能）。
 - **不重造盘点器**：编排复用 `system-asset-inventory` 引擎（`system_inventory.py`）与 `capability_registry.py` 门禁；本技能的增量价值是**评估框架、判定纪律、固定输出模板、轮次归档**。
 - **当前状态**：SKILL.md v2（含 7 节固定模板 + 9 条红线）、REPORT-TEMPLATE.md、self_test.sh、报告 11/12/13 均已提交；**缺 DESIGN/VERIFICATION、registry lifecycle 仍为 stable（应回退 draft）**。
-- **待评审拍板**：①命名规范（模板文件名）；②归档范围规则；③图谱机器校验；④本技能 lifecycle 回退与重升条件。
+- **评审状态**：R1–R6 已于 2026-12-31 由 owner 全部拍板（见 §6 决策列）；三方系统级技能对比已补 §2.2；待 owner 最终 sign-off 后进入 BUILD。
 
 ---
 
@@ -48,9 +48,25 @@
 - **官方**：OpenClaw 官方 SOUL/IDENTITY 规范（技能=可复用流程，SKILL.md 是载体）；官方无"资产评估"原生件。
 - **现有资产**：`capability_registry --query 评估/盘点/审计` 命中 `system-asset-inventory`（事实盘点）与 `system-governor`（治理框架）——**事实盘点与治理框架已有，缺"评估→方案"这一环**，本技能补该环，不重复造盘点器。
 
-### 2.2 为什么不做成 system-asset-inventory 的一部分
-- system-asset-inventory 定位"只读盘点，输出事实"（A-K 维度 + 部署就绪）；评估需要"标尺对照 + 判定 + 方案"，属不同关注点。合并会破坏其"零写操作/纯事实"契约。
-- 结论：**独立技能，编排复用**（已是现状），保持单一职责。
+### 2.2 与两个既有系统级技能的逐项对比（回应 Rex Q1）
+
+三查命中的两个系统级技能 `system-asset-inventory`（全盘梳理）与 `system-governor`（系统治理/清理编排），本技能设计时已逐项对比，确认职责不重叠、本技能补的是第三环：
+
+| 维度 | system-asset-inventory（全盘梳理） | system-governor（资产清理/治理） | custom-asset-assessment（本技能） |
+|---|---|---|---|
+| 回答的问题 | 系统里**有什么**、什么状态（事实） | 现在**健不健康**、要不要自愈/清理（运行态） | 这些资产对照契约**合不合格**、**该怎么整改**（建设态） |
+| 定位 | 全量盘点器（事实采集引擎） | 治理工作流·薄编排入口（不自带检测） | 评估→方案 工作流（编排 + 判定 + 模板） |
+| 自带实现 | 是（`system_inventory.py`/`deploy_readiness.py`） | 否（委托 scan_errors/full_audit/tempclean/archive/guardian） | 否（委托 inventory + registry，自带评估框架/判定纪律/模板/归档） |
+| 输出 | 事实 MD + 机器 JSON（A–K 11 维 + 部署就绪 A–D） | L0–L3 分级闸门回执 + 统一账本 | 7 节固定评估报告（标尺对照 + 判定 + 编号整改方案 + 图谱 + A/B 分栏） |
+| 写动作 | 零写，仅写 `reports/system-inventory/` | 默认 dry-run，`--apply` 才做 L0/L1 处置（trash/归档，可回滚） | 仅写 `reports/system-inventory/`（+授权后 registry 合规字段）；不清理、不自愈 |
+| 触发 | 全盘盘点/摸底/备份移植/年度审计 | 定期巡检/故障排查/变更后验证 | 轮次重评/契约符合性评估/整改方案编制 |
+| 与本技能关系 | **数据源**（本技能步骤 2 调用其 `--json/--full-json`） | 正交（运行态治理 vs 建设态评估）；其 audit 结论可作评估输入 | 消费前两者事实 + registry 门禁，做"评估→方案→归档" |
+
+**关键边界**：inventory 产出"纯事实"，governor 产出"运行态健康处置"，二者都**不做**「对照架构契约 + AI Agent 原生能力的符合性判定与编号整改方案」——这正是本技能独占的第三环。把评估并进 inventory 会污染其"零写/纯事实"契约；并进 governor 会混淆"运行态自愈"与"建设态评估"。结论：**独立技能、编排复用、互不重造**。
+
+### 2.3 与 system-governor 清理能力的边界（避免重复造清理）
+- governor 已负责临时资产清理（tempclean）、归档（archive，sha256 manifest 可回滚）、问题自愈；本技能**不执行任何删除/清理**，只在报告里产出编号建议（如 V5-5 卫生窗口），真实清理走 governor `--apply` 或 owner 授权。
+- 本技能的"归档"仅指**评估报告自身**的轮次定稿归档（§3.3 命名规则），与 governor 对系统临时资产的归档是两个对象，不共用实现、不互相替代。
 
 ---
 
@@ -128,20 +144,33 @@ L2-infra/skills/custom-asset-assessment/
 
 ## 6. 风险与未决事项（待评审拍板）
 
-| # | 事项 | 选项 | 建议 |
+| # | 事项 | 建议 | owner 决策（2026-12-31 sign-off） |
 |---|---|---|---|
-| R1 | 模板文件名 | 保留 `REPORT-TEMPLATE.md` vs 迁 `assets/report-template-v1.0.md` | **后者**（对齐命名惯例） |
-| R2 | 归档范围 | 全收 vs 仅正式 final | **仅 final**，规则写入 SKILL + self_test 校验 |
-| R3 | 图谱校验 | 仅红线成文 vs 加机器校验（偏差≤30%） | **机器校验**（杜绝靠记性） |
-| R4 | lifecycle | 维持 stable vs 回退 draft 待验收 | **回退 draft**，验收后升 stable |
-| R5 | 建设顺序违规 | 补设计即可 vs 补设计+门禁固化"未过审禁建" | **后者**（FDE 硬门禁） |
-| R6 | 12 报告定位 | 删除 vs 保留备查 | **保留**，已在 13 标注被取代 |
+| R1 | 模板文件名 | 迁 `assets/report-template-v1.0.md`（对齐命名惯例） | ✅ **同意**，BUILD 阶段迁移改名并同步 registry entry |
+| R2 | 归档范围 | 仅收正式 final（完成 §6 回填 + 过门禁），排除临时/测试/生成物，机器校验 | ✅ **同意**，规则写入 SKILL + self_test 校验 |
+| R3 | 图谱校验 | self_test 加「相邻版本 mermaid 节点数偏差 ≤30%」机器校验 | ✅ **同意**，杜绝靠记性 |
+| R4 | lifecycle | registry 条目回退 `draft`，DESIGN+VERIFICATION+release_gate 齐备后升 `stable` | ✅ **同意**，BUILD 先回退 draft，VERIFY 通过再升 |
+| R5 | 建设顺序违规 | 补设计 + 门禁固化"未过审禁建"（FDE 硬门禁） | ✅ **同意，并参考本体论补充**：采用 `ontology-identity-gate` 同构范式——agent/机器只把设计推进到 **validated**（DESIGN 存在 + 机器校验过），**升 stable/commit 仅由 owner sign-off 触发**；BUILD 阶段实现为 registry 侧 release_gate（校验 DESIGN 存在且非 DRAFT 状态标记），fail-closed。见 §6.1 |
+| R6 | 12 报告定位 | 保留备查（13 已标注取代） | ✅ **同意保留**；**用后确认为临时文件后再归档**（不立即删；其参考价值结束、确认为中间临时产物后移入归档） |
+
+### 6.1 R5 本体论补充：两阶段提交映射
+`ontology-identity-gate`（`L2-infra/skills/ontology-identity-gate/SKILL.md`）的治理范式是「agent 只到 validated，commit 永远由 human 令牌触发」。FDE 设计门禁与之同构：
+
+| 本体论两阶段 | 本技能 FDE 门禁映射 |
+|---|---|
+| agent propose → 机器 validate | 起草 DESIGN/VERIFICATION + 跑 self_test/registry 门禁到 validated |
+| commit 仅 human 令牌触发 | registry `lifecycle: stable` 仅由 owner sign-off 触发；未 sign-off 一律 draft（fail-closed） |
+| fail-closed（未配置/未注入即拒绝） | 无 DESIGN 或 DESIGN 仍带 DRAFT 标记 → release_gate 拒绝升 stable |
+| 决策指纹审计（发起者+审批者） | 报告/registry 记录设计提交 SHA + owner sign-off 时间，可审计 |
+
+BUILD 阶段据此实现，不新造身份系统，仅复用「validated→human-commit」语义落到 registry release_gate。
 
 ---
 
-## 7. 未决项（0 未决项为准出门禁）
-- [ ] R1-R6 评审结论（owner）
-- [ ] 本设计 sign-off（owner）
+## 7. 未决项与 sign-off（0 未决项为准出门禁）
+- [x] R1–R6 评审结论（owner，2026-12-31 全部同意，R5 含本体论补充、R6 含"用后确认临时再归档"）
+- [x] Q1 三方系统级技能对比（已补 §2.2/§2.3）
+- [ ] 本设计最终 sign-off（owner 确认 §2.2 对比与 §6 决策无异议后，进入 BUILD）
 
 ## 8. 事故记录（追认披露，不美化）
 - **违规**：本技能 SKILL/脚本先建成，DESIGN 后补，违反 FDE「未过审禁止开工」。
