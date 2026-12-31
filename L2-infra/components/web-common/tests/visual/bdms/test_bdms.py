@@ -15,6 +15,10 @@ class TestBDMSDashboard(VisualTestBase):
     viewport = (1440, 900)
     threshold = 0.001
     wait_for_selector = "body"
+    # 顶部「截止日」与总览卡片数字由 /cockpit/api/overview 注入动态数据
+    # （cutoff 日期、履约项/风险计数随导入数据变化），按既有 forecast 用例惯例 mask 动态容器，
+    # 避免把数据漂移误报为视觉回归；其余布局/表格仍参与像素对比。
+    mask_selectors = ["#cutoff", "#cards"]
 
     def test_dashboard(self, page):
         self.assert_visual_match(page, "dashboard")
