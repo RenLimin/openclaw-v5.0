@@ -17,7 +17,7 @@
 | 文档版本 | 7.3 (2027-01-01 — ADR 权威目录归并完成：architecture/adr 唯一权威 41 篇；KB/adr 迁出留指针；全库 24 文件活引用改道；§8 决策表补全 40 行；ADR-202601-040 落库。前版 7.2：§7.2 开发流程仲裁（8 步交付物 × FDE 5 阶段）+ 状态体系批量统一。前版 7.1：独立审计 A 类修复（编号重排/技能台账补齐/计数实测校准/状态映射表）。前版 7.0：① §1.4 新增「建设方法论定位」（FDE/Ontology/Harness 为方法论支柱，非层）；② §11 术语表补充方法论/编号集/治理维度术语；③ §3.3 L2 技能表补登治理技能族 4 技能 + 指向系统级技能设计；④ §4 横切新增「建设方法论」行；⑤ §14 新增「近一年问题沉淀索引」；⑥ §12 变更历史登记) |
 | 文档状态 | active |
 | 运行时 cron | **以 launchctl / scheduler-guard 实查为准**；文档不固化易过时计数（2027-01-01 实测在册 LaunchAgent 5 个有 PID，loaded 任务 20+） |
-| 决策状态 | 5 层架构已锁定(ADR-012); 32 份 ADR accepted; L3 全部资产 5 件套完成; L4 组件已上线（见 §3.5 与 `docs/architecture/01-asset-inventory.md`）; Prompt 规则体系 P0-P3 纵切层已定(ADR-202610-035) |
+| 决策状态 | 5 层架构已锁定(ADR-012); 41 篇 ADR accepted（40 编号，023 双份；含 1 篇旧式无 frontmatter 正文 accepted）; L3 全部资产 5 件套完成; L4 组件已上线（见 §3.5 与 `docs/architecture/01-asset-inventory.md`）; Prompt 规则体系 P0-P3 纵切层已定(ADR-202610-035) |
 | 配套文档 | `../knowledge-base/README.md` |
 | 待办 | 详见演进路线各阶段（L3 已完成，知识库自建系统 0/7 触发条件暂缓） |
 
@@ -1372,7 +1372,7 @@ L4 专有业务
 | ADR-202612-039 | 知识体系分层与引擎边界（知识库架构对账） | 高 | ✅ accepted (2026-12-16) |
 | ADR-202601-040 | ADR 权威目录归并——architecture/adr 为唯一权威 | 高 | ✅ accepted (2027-01-01) |
 
-> **注**：§8 历史行采用短号（ADR-001~037），与文件完整序列号对应关系见 `docs/architecture/adr/`（40 篇，唯一权威目录，ADR-202601-040）。表中「高/中」为既有行口径，新增行按 高/中 标注。
+> **注**：§8 历史行采用短号（ADR-001~037），与文件完整序列号对应关系见 `docs/architecture/adr/`（41 篇，唯一权威目录，40 编号——ADR-202609-023 为权威稿+组件副本双份；含 ADR-202601-040）。表中「高/中」为既有行口径，新增行按 高/中 标注。
 
 ---
 
@@ -1492,7 +1492,7 @@ L4 专有业务
 
 | 日期 | 版本 | 变更 |
 |---|---|---|
-| 2027-01-01 | **7.3** | **ADR 权威目录归并（ADR-202601-040，Rex 拍板）**：① KB/adr 32 篇全部迁移至 `docs/architecture/adr/`（唯一权威目录，保 rename 历史、编号不变）；② ADR-202610-035 去重（删残缺镜像，KB 权威超集版落位）；③ KB/adr 留 README 指针索引；④ 机器依赖改道（gen_asset_inventory / system-assets.yaml）+ 全库 24 文件 ~60 处活引用改道（链接 0 失效）；⑤ §8 决策表补全 40 行 + 新增 ADR-202601-040 行；⑥ §14 口径更新为「40 篇唯一权威目录」。 |
+| 2027-01-01 | **7.3** | **ADR 权威目录归并（ADR-202601-040，Rex 拍板）**：① KB/adr 32 篇全部迁移至 `docs/architecture/adr/`（唯一权威目录，保 rename 历史、编号不变）；② ADR-202610-035 去重（删残缺镜像，KB 权威超集版落位）；③ KB/adr 留 README 指针索引；④ 机器依赖改道（gen_asset_inventory / system-assets.yaml）+ 全库 24 文件 ~60 处活引用改道（链接 0 失效）；⑤ §8 决策表补全 40 行 + 新增 ADR-202601-040 行；⑥ §14 口径更新为「41 篇（40 编号，023 双份）唯一权威目录」。 |
 | 2027-01-01 | **7.2** | **Rex 拍板落地（B 类规则级）**：① §7.2 开发流程仲裁——8 步交付物 × FDE 5 阶段映射表（INTAKE 可选 0；DISCOVERY→PRD；DESIGN→OUTLINE+DETAIL；REVIEW→独立上下文审计；BUILD→IMPLEMENTATION-PLAN+代码；VERIFY→VERIFICATION+OPERATIONS）；优先级补回事故红线程（P0>架构>族C>族A>族B>P3）；② 状态体系批量统一——§10.4 四态表删除、归并引用 §1.2 映射表；全仓 🗂️ 已弃用 → 🗑️ 已废弃（状态标记清零）；③ ADR 目录归并（见下行 7.3）。 |
 | 2027-01-01 | **7.1** | **独立审计 A 类修复（P0/P1/P2 事实与结构类）**：① §3.2 子节重排为 3.2.1 契约→3.2.2 适配→3.2.3 默认运行时→3.2.4 编码→3.2.5 能力盘点→3.2.6 自建组件（消除双 3.2.3 与倒挂）；② §9 子节 8.1/8.1.1/8.2 → 9.1/9.1.1/9.2；③ §3.3 技能台账补齐 L2 +6 / L3 +3 / L4 +3（13/8/11，与 registry 一致）；④ 组件计数实测校准（L2 27→30、L4 10→11、DESIGN 31→43 目录/147 文件）；⑤ §1.2 补**状态体系映射表**（registry 四态 ↔ emoji ↔ 含义，统一弃用图标 🗑️）；⑥ §11 术语补 FDE 全称渊源 / MVBO 中文全称 / V7 标预留；⑦ §14 事故红线与 ADR 口径修正 + 方法论路径补全；⑧ 调度描述改为「以 launchctl/scheduler-guard 实查为准」；⑨ §2.1 横切框补 Prompt 治理 + 建设方法论；⑩ §0 错误引用 §4→§3.5。**B 类（两套建设流程仲裁/ADR 目录归并/registry 前缀）待 owner 拍板**。 |
 | 2027-01-01 | **7.0** | **按 Rex 指示升级（架构文档=所有建设起点）**：① §1.4 新增「建设方法论定位」——FDE/Ontology/Harness 为**方法论支柱**（怎么造/懂什么/怎么跑），**不构成独立层、不作问题起点、只承载与约束业务需求**，冲突优先级 P0>架构>方法论；② §11 术语表补 FDE/MVBO/Harness/治理 4 维/生命周期/编号集/加载优先级；③ §3.3 L2 技能表补登**治理技能族 4 技能**（system-asset-inventory / system-governor / system-health-check / custom-asset-assessment）并指向系统级技能设计；④ §4 横切新增「建设方法论」行；⑤ §14 新增「近一年问题沉淀索引」；⑥ §0 元信息加「所有系统建设的起点」声明；⑦ 新增系统级设计 `DESIGN-OUTLINE-system-skill-governance-v1.0.md`。 |
@@ -1557,7 +1557,7 @@ L4 专有业务
 | 类别 | 沉淀位置 | 说明 |
 |---|---|---|
 | 事故红线 | `AGENTS.md`（含「事故」段落 25 个 / 去重事故日期 20 个；红线口径以 `INCIDENT-REDLINES-index` C-01~C-16 为准，见 §11 说明） | 路径假象 / 抽取假象 / force-add / 定时接线 / git index / 隔离测试 / 报表截断等 |
-| 架构决策 | `docs/architecture/adr/`（**40 篇，唯一权威目录**，2027-01-01 归并完成） | 每项重大决策的上下文/选择/后果 |
+| 架构决策 | `docs/architecture/adr/`（**41 篇，唯一权威目录**，40 编号——ADR-202609-023 双份；2027-01-01 归并完成） | 每项重大决策的上下文/选择/后果 |
 | 资产台账 | `docs/architecture/01-asset-inventory.md` + `L2-infra/components/config/capability-registry/registry.yaml` | 全量资产 + 能力台账 |
 | 评估编号集 | `reports/system-inventory/`（LEV / V5 / V6 系列；V7 为预留前缀） | 历轮评估的编号整改项 |
 | 方法论 | `docs/architecture/BUILD-RULES-asset-construction-v2.0.md` / `docs/architecture/RULES-MAP-system-norms-v1.0.md` | FDE/Ontology/Harness 三支柱 + 规则族 |
