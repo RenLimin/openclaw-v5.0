@@ -22,18 +22,18 @@
 
 > 继承 v7.3 §3.2.1，未改动。Agent 运行时无论底层框架必须提供：
 
-| # | 能力 | 抽象接口 |
-|---|---|---|
-| 1 | Agent Loop | `execute(message, context) → response` |
-| 2 | 工具执行 | `register_tool(name, schema, fn)` / `call_tool(name, input) → output` |
-| 3 | 记忆 | `memory_read/write/search` |
-| 4 | 定时调度 | `schedule(cron, task)` / `cancel` / `list_schedules` |
-| 5 | 通道接入 | `register_channel(name, adapter)` / `send_message` |
-| 6 | 配置管理 | `config_get/set/validate` |
-| 7 | 凭据管理 | `credential_get(ref)` / `credential_rotate(ref)` |
-| 8 | 沙箱隔离 | `sandbox_execute(command, opts) → result` |
-| 9 | 上下文管理 | `context_status() → tokens` / `context_compact()` |
-| 10 | 健康检查 | `health() → status` |
+| # | 能力 | 抽象接口 | 说明 |
+|---|---|---|---|
+| 1 | Agent Loop | `execute(message, context) → response` | 接收消息，推理，工具调用，返回结果 |
+| 2 | 工具执行 | `register_tool(name, schema, fn)` / `call_tool(name, input) → output` | 注册和调用工具 |
+| 3 | 记忆 | `memory_read/write/search` | 持久化记忆读写检索 |
+| 4 | 定时调度 | `schedule(cron, task)` / `cancel` / `list_schedules` | 定时触发任务 |
+| 5 | 通道接入 | `register_channel(name, adapter)` / `send_message` | 消息输入输出 |
+| 6 | 配置管理 | `config_get/set/validate` | 配置读写校验 |
+| 7 | 凭据管理 | `credential_get(ref)` / `credential_rotate(ref)` | 凭据安全引用和轮转 |
+| 8 | 沙箱隔离 | `sandbox_execute(command, opts) → result` | 隔离执行环境 |
+| 9 | 上下文管理 | `context_status() → tokens` / `context_compact()` | 上下文状态查询和压缩 |
+| 10 | 健康检查 | `health() → status` | 运行时健康状态 |
 
 ---
 
@@ -106,15 +106,16 @@ L1_runtime/
 
 ## 7. L1 自建组件（继承 v7.3 §3.2.6）
 
-| 组件 | 目录 | 职责 |
-|---|---|---|
-| tool-policy | `L1_runtime/components/tool-policy/` | 工具白/黑名单、策略评估、速率限制 |
-| context-bus | `L1_runtime/components/context-bus/` | 跨层事件总线、上下文传播（trace_id） |
-| agent-registry | `L1_runtime/components/agent-registry/` | Agent 声明式注册、按能力/角色发现 |
-| telemetry | `L1_runtime/components/telemetry/` | 指标/追踪/结构化日志 |
-| error-handler | `L1_runtime/components/error-handler/` | 统一错误处理（分级/重试/降级/熔断） |
+| 组件 | 目录 | 职责 | 状态 |
+|---|---|---|---|
+| tool-policy | `L1_runtime/components/tool-policy/` | 工具白/黑名单、策略评估、速率限制 | ✅ 已实现 |
+| context-bus | `L1_runtime/components/context-bus/` | 跨层事件总线、上下文传播（trace_id） | ✅ 已实现 |
+| agent-registry | `L1_runtime/components/agent-registry/` | Agent 声明式注册、按能力/角色发现 | ✅ 已实现 |
+| telemetry | `L1_runtime/components/telemetry/` | 指标/追踪/结构化日志 | ✅ 已实现 |
+| error-handler | `L1_runtime/components/error-handler/` | 统一错误处理（分级/重试/降级/熔断） | ✅ 已实现 |
 
 > **定位**：L1 组件**仅依赖 L1 抽象契约**；L2 组件依赖 L1 + 可能依赖其他 L2。
+> **登记口径**：上述组件以 `registry.yaml` 的 `path:` 注释/清单登记（registry 不按普通 capability id 命中，见 research/07 §C）；W2 需在 registry 明确其登记方式（id 或 path 清单）。
 
 ---
 
@@ -128,7 +129,7 @@ L1_runtime/
 ```mermaid
 flowchart LR
   A["AGENTS.md 中性总纲<br/>（规则单点）"] --> G["adapters/sync-adapters.py"]
-  S[".agents/skills/<br/>37 中性技能"] --> G
+  S[".agents/skills/<br/>层内 skills（实测 32）"] --> G
   C["capability-profile.yaml<br/>（能力声明）"] --> G
   G --> O1["claude/CLAUDE.md<br/>@import"]
   G --> O2["gemini/settings.json<br/>context.fileName"]

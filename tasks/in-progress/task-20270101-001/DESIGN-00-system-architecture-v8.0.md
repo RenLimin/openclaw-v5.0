@@ -18,7 +18,7 @@
 | 文档状态 | active |
 | 决策状态 | 5 层架构锁定（ADR-012）；**41 篇 ADR accepted**（40 编号，023 双份）；L3 资产 5 件套完成；L4 组件已上线 |
 | 历史基线 | `00-system-architecture.md`（v7.3，1568 行，只读，内容拆分至本版本文档集 01–13） |
-| 配套文档 | `../knowledge-base/README.md` · `../conventions/dev-standards.md` · `INCIDENT-REDLINES-index-v1.0.md` |
+| 配套文档 | 规则/规范家族权威源全表见 `07-cross-cutting.md §2`（含 conventions 6 篇 / AI-capability / RUN-RULES / RULES-MAP / REDLINES） |
 | 运行时 cron | **以 launchctl / scheduler-guard 实查为准**；文档不固化易过时计数 |
 | 待办 | 见 §8 演进路线（L3 完成；知识库自建系统 0/7 暂缓） |
 
@@ -100,6 +100,7 @@ registry 合法值 `draft/stable/deprecated/archived`（`capability_registry.py`
 
 > **本节兑现「结构清晰可见」**——一图纵览 4 层 + 横切 + 外部依赖 + 复制边界。
 > 细节见文档集 01–06；契约见 §3；可移植见 §5；资产见 §6。
+> ⚠️ **生成视图（B4 决策）**：本图为设计稿占位；正式落位时由 `capability_registry.py --emit-architecture-view` 生成（不手画），图注标生成命令 + 时间 + registry sha（见 `OUTLINE §0.3`）。
 
 ```mermaid
 flowchart TB
@@ -232,7 +233,7 @@ flowchart TB
 | 建设方法论 | FDE / Ontology / Harness | §1.4 |
 | **可移植**（v8.0） | 两树复制 · manifest · 中性投影 | `14-portability.md` |
 | **工程纪律**（v8.0） | 16 红线（S/A/B 三级） | `13-lessons-index.md` |
-| **规则冲突治理**（v8.0） | 优先级仲裁（P0>安全>C>A>B>P3）+ 机器识别 `rule_conflict_check` | `RULES-MAP-v1.0` §4 · 见 08 §4.6 |
+| **规则冲突治理**（v8.0） | 优先级仲裁（P0>安全>C>A>B>P3）+ 机器识别 `rule_conflict_check` | `RULES-MAP-v1.0` §4 · 见 08 §4.7 |
 
 ---
 
@@ -313,6 +314,26 @@ flowchart TB
 - **选型边界**：运行时可变（ADR-012）· 不绑定云厂商 · 不锁死模型
 - **发布**：组件级 SemVer；架构文档变更走 §10 规则
 - **状态回写**：每次迭代更新 §1.2 状态 + 版本号/日期
+
+### 9.1 运行时服务管理（继承 v7.3 §9.1.1，REVIEW M2 补回）
+
+> 运行时以系统服务方式启动，通过 LaunchAgent(macOS) 或 systemd(Linux) 管理。
+
+**当前服务**（实测）：运行时核心服务 ✅ 运行中 · 监听 loopback · 不可动；调度类服务（28 plist，manifest 登记 26）见 `14-portability.md §2.1`。
+
+**治理规则（强制）**：
+1. 新增任何系统服务必须同步登记到本节 + `scheduler-guard/manifest.yaml`（C-11）
+2. 清理 workspace 目录时必须同步停用对应服务
+3. 监听地址默认绑 `127.0.0.1`；全网卡暴露需显式理由
+
+### 9.2 选型边界（继承 v7.3 §9.2）
+
+| 类别 | 可选 | 不可选 |
+|---|---|---|
+| Agent 运行时 | OpenClaw / Claude Code / CrewAI / LangGraph / 自研 | 不满足 L1 最小契约的运行时 |
+| 知识库系统 | Markdown + frontmatter（当前）/ 自建系统（演进） | 强依赖单一外部 SaaS |
+| 凭据管理 | SecretRef(env/file/exec) | 硬编码到 markdown |
+| 工具来源 | 运行时 built-in + approved plugins | 绕过 L1 抽象层 |
 
 ---
 

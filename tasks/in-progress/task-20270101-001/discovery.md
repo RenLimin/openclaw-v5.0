@@ -1,5 +1,7 @@
 # DISCOVERY — 可移植 AI 系统架构总纲（v8.0 预研）
 
+> **勘误（2027-01-01 REVIEW 后修订）**：本文早期稿 registry 计数「177」为旧口径误写，实测 **116 entry**（L2 63/L3 16/L4 37）；组件目录 L2 30/L3 9/L4 11；层内 skills 32（13/8/11）。动态计数一律以 registry/生成视图为准（见 research/08 REVIEW B1）。
+
 > 任务：task-20270101-001 · FDE 阶段 ① DISCOVERY
 > 日期：2027-01-01 · owner：Rex（Limin Ren）· 调研执行：main-agent + 4 路子代理
 > 状态：**待 owner 签字**（签字后进入 ② DESIGN：先总纲 OUTLINE，逐级细化）
@@ -29,14 +31,14 @@
 ### 3.1 已有基础（不重复建设）
 
 - **OpenClaw 官方可移植原语齐备**：`backup create/verify/restore`（全量归档、永不原地恢复）、`backup git`（逐表 JSONL、--exclude-secrets）、`backup sqlite`、异地加密备份（OCSTOR1）、`migrate`（从 Claude/Codex/Hermes 迁入）、`doctor`（迁移后收尾）、换机 4 步官方 SOP、schema 版本契约。
-- **本系统自建资产**：L0 installer（六步流水线 + 契约验证 + 快照回滚）、L2 backup 组件（3-2-1 策略封装官方）、capability_registry（177 条实测 entry + health 探针）、system-assets.yaml + gen_asset_inventory.py、config.sh（脱敏快照 + 漂移检测）、scheduler-guard（manifest + orphan 扫描 + launchd 对账）、safe_commit.py、kb_index.py（Markdown 源真相 + 索引可重建）、41 篇 ADR、git 仓（workspace 版本化）。
+- **本系统自建资产**：L0 installer（六步流水线 + 契约验证 + 快照回滚）、L2 backup 组件（3-2-1 策略封装官方）、capability_registry（registry 全量 entry，计数以 registry 实时为准 + health 探针）、system-assets.yaml + gen_asset_inventory.py、config.sh（脱敏快照 + 漂移检测）、scheduler-guard（manifest + orphan 扫描 + launchd 对账）、safe_commit.py、kb_index.py（Markdown 源真相 + 索引可重建）、41 篇 ADR、git 仓（workspace 版本化）。
 
 ### 3.2 核心缺口（本功能要解决的）
 
 | # | 缺口 | 证据 |
 |---|---|---|
 | G1 | **两个世界未统一编排**：workspace（git 仓）与 state（~/.openclaw：SQLite/凭据/cron/渠道态）是两棵树，官方只给原语，没有「复制整套 Jerry 系统」的编排层 + runbook | 官方 migrating.md 是手工 5 步；L0 installer 验证的是 L1 最小契约而非整套系统 |
-| G2 | **无系统级应然态 manifest + lockfile**：组件版本/依赖（brew/npm/pip）/模型路由/插件/MCP/launchd plist/skills 无一张「系统应然态」总清单；system-assets.yaml 偏资产登记非可复现 manifest | 调研 3/4 共同结论；capability_registry 有 177 entry 但缺 lifecycle/owner/dependsOn/版本 |
+| G2 | **无系统级应然态 manifest + lockfile**：组件版本/依赖（brew/npm/pip）/模型路由/插件/MCP/launchd plist/skills 无一张「系统应然态」总清单；system-assets.yaml 偏资产登记非可复现 manifest | 调研 3/4 共同结论；capability_registry 有全量 entry（2027-01-01 实测 116：L2 63/L3 16/L4 37）但缺 lifecycle/owner/dependsOn/版本 |
 | G3 | **结构不可一眼见全**：架构文档 1568 行单文件（方法论反模式），职责与台账混杂；无自动生成的组件/依赖/数据流视图；§2.1 手画 ASCII 图已与实态脱节 | 调研 4：Nygard「大文档永不被更新」；v7.3 §2.1 漂移活标本 |
 | G4 | **无复制 runbook + fresh-machine 实测**：从空 macOS 到完整系统的端到端路径从未演练过；「随时/简单/完整复制」无验收证据 | 调研 1/2/3：fresh-machine 盲跑是唯一可信验收；本系统从未实测 |
 | G5 | **无机器守卫防不可移植**：无「禁止硬编码机器特征（/Users/bangcle、主机名）」门禁；无 restore drill 定期触发；演进路线计数过时（§6.1 28 ADR/13 组件） | 调研 4：7 个检查器建议；v7.3 旧计数漂移实锤 |

@@ -50,6 +50,23 @@ flowchart LR
 - **state 树** → 走**官方 `openclaw backup create/verify/restore`**（调研 1 已核实原语齐备），**不自研同步器**（D5）
 - **凭据** → **不进复制包**，只进槽位清单 + 人工重放指引（D6）
 
+### 2.1 state 树逐项清单（B3 补，实测 2027-01-01）
+
+> 两树模型不得只画目录名——每项须给 **路径 / 来源 / 版本 / 复制方式 / 重放步骤**。下表为清单框架，正式值由 `capability_registry.py --emit-manifest` 生成。
+
+| 项 | 路径（实测） | 数量（实测） | 来源 | 复制方式 | 重放步骤 |
+|---|---|---|---|---|---|
+| 全局 skills | `~/.openclaw/skills/` | 26（arkcli-* 25 第三方 + product-kb 1 自建） | 第三方安装 / 自建 | 第三方：重装包；自建：git | runbook S4 |
+| 插件自带 skills | `~/.openclaw/plugin-skills/` | 19（wecomcli-* 等） | 随插件安装 | 插件重装后自动生成 | S4 |
+| 插件 | `~/.openclaw/plugins/` | 2（feedback-guard / model-scheduling） | 自建 | git + enable | S4 |
+| agents | `~/.openclaw/agents/` | 8 | 配置生成 | 官方 backup | S3 |
+| 调度 | `~/Library/LaunchAgents/` | 本系统 28 plist（manifest 登记 26） | launchd | `launchctl bootstrap` + manifest 登记 | S5；未登记 3 个（ledger-view / bdms.server / gateway）须豁免或登记（见 07 §F） |
+| 配置 | `~/.openclaw/openclaw.json` | 1 | 配置 | 官方 backup（脱敏快照 + 漂移检测） | S2 |
+| 状态库 | `~/.openclaw/*.db` | 实测若干 | 运行时 | 官方 backup | S2 |
+| 凭据 | `~/.openclaw/secrets/` + keychain | 槽位制 | — | **零凭据**，只槽位清单 | S6 人工重放 |
+
+> **lockfile 需扩展**：现 schema v1 仅 runtime/architecture/adr_set/components/skills/credentials_slots 6 段；B3 要求补 **plugins / mcp / 模型路由 / plist 指纹** 段（W4 随 manifest 生成同步）。
+
 ---
 
 ## 3. system-manifest（应然态清单）
@@ -71,7 +88,7 @@ components:
     name: knowledge-base
     layer: L2
     version: "1.2.0"
-    maturity: L3
+    maturity: L3  # W4 随 registry 扩展引入（现网暂无此字段，见 08 §4.5）
     lifecycle: stable
     path: L2-infra/components/knowledge-base
     health: L2-infra/components/knowledge-base/health.py
@@ -110,7 +127,7 @@ adr_set: "41 files / 40 ids"
 components:
   INFRA-KB-001: "1.2.0"
   # ...
-skills: 37
+skills: <registry 生成，实测 32（13/8/11）>
 credentials_slots: 4
 ```
 
@@ -163,7 +180,7 @@ flowchart TB
 |---|---|---|
 | `manifest_reconcile` | 日级 | registry ↔ manifest ↔ 磁盘三向对账 |
 | `architecture_link_check` | pre-commit | 文档集断链检测 |
-| `adr_census` | pre-commit | ADR 跨目录普查（短号撞号/双份声明） |
+| `adr_census` | pre-commit（**已有**：`kb_index.py --adr-audit`，不重复建设） | ADR 跨目录普查（短号撞号/双份声明） |
 | `machine_feature_scan` | pre-commit | 机器特征硬编码扫描（绝对路径/主机名/用户名） |
 | `scheduler-guard` | 日级 | 调度接线对账（orphan/unregistered） |
 | `kb_index --validate` | pre-commit | 知识库 schema + 索引同步 |
@@ -184,19 +201,31 @@ flowchart LR
   B --> E["workbuddy/instructions.md<br/>自定义指令"]
   B --> F["cursor/rules/*.mdc"]
   B --> G["openai/skills/*.md"]
-  SK[".agents/skills/<br/>37 中性技能"] --> B
+  SK[".agents/skills/<br/>层内 skills（实测 32）"] --> B
 ```
 
 **能力差异**：capability profile 声明 + 优雅降级（**降级必披露**，禁静默）。机器门禁留 Git hooks 层（与运行时无关）。
 
 ---
 
-## 9. restore drill（季度演练）
+## 9. restore drill + 可测场景（ATAM 六要素）
 
-- **频率**：每季度一次（Q1 2027 首次）
-- **做法**：在隔离环境（VM/另一用户）按 runbook 完整复制 → 健康探针 → 功能抽检 → 记录耗时
-- **准出**：≤120 min + 探针全绿 + 耗时趋势不劣化
-- **产出**：`drill-report-<quarter>.md`（沉淀物，进经验库）
+### 9.1 可测场景（验收 A1，每条六要素）
+
+| # | 场景 | 来源 | 刺激 | 环境 | 工件 | 响应 | 响应度量 |
+|---|---|---|---|---|---|---|---|
+| S1 复制 | 操作者 | 新 macOS 空机 | 离线/首次 | runbook + 备份包 + 槽位清单 | 按 S0–S10 执行 | ≤120 min 且探针 100% 绿 |
+| S2 漂移守卫 | 审计者 | 运行 `manifest_reconcile` | 日级 | registry + manifest + 磁盘 | 对账报告 | 漂移项 = 0（发现即阻断/告警） |
+| S3 凭据重放 | 操作者 | 槽位清单 4 项 | 新环境 | secret store | 重放命令逐条 | 4/4 重放成功且 secret-scan 通过 |
+| S4 restore drill | 操作者 | 隔离环境触发 | 季度 | drill 环境 | drill-report | ≤120 min + 探针全绿 + 趋势不劣化 |
+
+### 9.2 演练硬承诺
+
+- **首次 fresh-machine 盲跑**：**≤30 天（2027-01-31 前）**完成并提交 drill-report（验收 A4；不再用「Q1 2027」软口径）。
+- **频率**：此后每季度一次（Q1 2027 首次 → 硬承诺 1/31 前）。
+- **做法**：在隔离环境（VM/另一用户）按 runbook 完整复制 → 健康探针 → 功能抽检 → 记录耗时。
+- **准出**：≤120 min + 探针全绿 + 耗时趋势不劣化。
+- **产出**：`drill-report-<quarter>.md`（沉淀物，进经验库）。
 
 ---
 

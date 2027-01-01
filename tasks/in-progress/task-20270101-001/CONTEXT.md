@@ -14,7 +14,7 @@
 ## 现状基线（v7.3，2027-01-01）
 
 - 架构文档：docs/architecture/00-system-architecture.md（1568 行，14 章，单一事实来源）
-- 资产：41 ADR / registry 177 entry / L2 19 组件 + L3 7 + L4 7 / 32 EXP / 16 红线 / pre-commit 13 步
+- 资产：41 ADR / registry 全量 entry（2027-01-01 实测 116）/ 组件目录 L2 30·L3 9·L4 11 / 层内 skills 32 / 32 EXP / 16 红线 / asset_gate 现行 15 门
 - 官方可移植原语：backup/restore/migrate/doctor 已齐备（调研 1）
 - 核心缺口（调研汇总）：G1 两树未统一编排 / G2 无系统级 manifest / G3 结构不可一眼见全 / G4 无复制 runbook + fresh-machine 实测 / G5 无机器守卫 / G6 凭据边界靠约定 / G7 演进路线过时
 

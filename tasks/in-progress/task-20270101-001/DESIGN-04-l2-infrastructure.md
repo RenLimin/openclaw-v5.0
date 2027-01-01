@@ -28,7 +28,7 @@
 | **办公/采集** | office-generation · ocr-digitalization · **wecom-ax-collector**（企微 AX **只读**采集，宪法 C-01 机器实现） |
 | **凭据** | credentials |
 | **模型** | model-scheduling |
-| **L1 同位横切** | tool-policy（亦在 L1_runtime/components） |
+| **L1 同位横切** | tool-policy 为 **L1 组件**（归属见 03 §7），L2 仅引用不重复登记 |
 
 > 权威清单（含 skill/脚本/文档混合 entry 与 lifecycle/health/scheduling 字段）以 `registry.yaml` 为准；本表仅做域分组导航，不作为计数源。
 
@@ -41,7 +41,33 @@
 | memory-promotion-gate | BUILD-RULES 门禁表提及、架构正文漏提 |
 | wecom-ax-collector | C-01 只读红线的机器实现，正文漏提 |
 
+## 4. 组件四件套清单（继承 v7.3 §3.3，REVIEW M2 补回）
+
+> 每组件必备：ADR（设计决策）/ DESIGN 文档 / 实现代码 / 验证方式。完整清单由 registry + `gen_asset_inventory.py` 生成；下表为域级摘要。
+
+| 域 | ADR | DESIGN | 实现 | 验证 |
+|---|---|---|---|---|
+| 资产/注册治理 | ADR-040 权威目录 · ADR-037 能力路由 | config/ 内 DESIGN | `L2-infra/components/config/` | asset_gate + health 探针 |
+| 知识/记忆 | ADR-002/003/009/010/039 | knowledge-base/DESIGN | `L2-infra/components/knowledge-base/` | `kb_index --validate` |
+| 可靠性/自守护 | ADR-032 溢出恢复 · ADR-036 会话护栏 | session-*/DESIGN | `L2-infra/components/session-*` | 隔离测试（C-16） |
+| 浏览器/Web | ADR-033 Web UI 体系 | browser-automation/DESIGN | `L2-infra/components/browser-automation/` | 点击级 E2E（08 §4.6） |
+| 办公/采集 | ADR-023 OCR · ADR-016 Office | office-*/DESIGN | `L2-infra/components/office-*` | 真实文件回归 |
+| 凭据 | ADR-005 凭据管理 | credentials/DESIGN | `L2-infra/components/credentials/` | secret_scan（step 0） |
+
+## 5. 配置安全保护（继承 v7.3 §3.3，REVIEW M2 补回）
+
+- **脱敏快照**：`config.sh` 只对脱敏副本做漂移检测，不读真实密钥。
+- **写保护**：共享文件（registry/shared-files 清单）必须走 `safe_commit.py`（隔离 index）+ 锁/CAS。
+- **五步流程**：变更前备份 → 改脱敏副本 → diff 审阅 → 写回 → 门禁校验（详见 `docs/conventions/commit-and-config.md`）。
+- **机器门**：secret_scan（step0）+ 共享文件锁（step13）。
+
 ---
+
+## W2 迁移对照（继承率可测）
+
+| 源（v7.3） | 必带内容 | 验收判据 |
+|---|---|---|
+| §3.3 | §3.3 L2 组件清单 + 四件套表 + 技能体系表 + 配置安全保护 + 职责边界 | 抽查 04 §3 补回：四件套清单/技能体系/配置安全保护 |
 
 ## 迁移说明
 
