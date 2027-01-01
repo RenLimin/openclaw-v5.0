@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2026-12-31 15:59 UTC+08:00
+最后生成：2027-01-01 11:41 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -206,7 +206,7 @@ _自建技能总计: 31 个（L2: 13, L3: 7, L4: 11, 根目录: 0）_
 
 | 资产 | 路径 | 职责 |
 |---|---|---|
-| ADR-202611-036 决策 | `docs/knowledge-base/by-category/project-experience/adr/ADR-202611-036-session-boundary-guard.md` | 机制性拦截 agent 向 pinned/live 会话注入消息/任务（FB-20261103-03）；sessionKey 前缀判据，不依赖实时状态查询 |
+| ADR-202611-036 决策 ⚠️缺失 | `docs/knowledge-base/by-category/project-experience/adr/ADR-202611-036-session-boundary-guard.md` | 机制性拦截 agent 向 pinned/live 会话注入消息/任务（FB-20261103-03）；sessionKey 前缀判据，不依赖实时状态查询 |
 | 护栏插件 | `L2-infra/components/session-boundary-guard/` | before_tool_call 插件：匹配 sessions_send/sessions_spawn(visible)，目标 agent:main:dashboard:* → requireApproval/block（fail-closed 15s）；纯逻辑 core.js 零依赖可单测 |
 | 审计日志 | `~/.openclaw/state/session-boundary-guard.jsonl` | 每次拦截记录来源/目标/工具/决策（ts/sourceSessionKey/toolName/targetSessionKey/decision/mode），反哺 delivery-quality |
 
@@ -216,7 +216,7 @@ _自建技能总计: 31 个（L2: 13, L3: 7, L4: 11, 根目录: 0）_
 
 | 资产 | 路径 | 职责 |
 |---|---|---|
-| ADR-035 决策 | `docs/knowledge-base/by-category/project-experience/adr/ADR-202610-035-prompt-rule-system.md` | Prompt 规则为贯穿 L0~L4 的正交纵切层；P0-P3 四级 + 规则即代码/指令边界 |
+| ADR-035 决策 ⚠️缺失 | `docs/knowledge-base/by-category/project-experience/adr/ADR-202610-035-prompt-rule-system.md` | Prompt 规则为贯穿 L0~L4 的正交纵切层；P0-P3 四级 + 规则即代码/指令边界 |
 | P1 通用应答契约 | `L2-infra/prompts/answer-spec-base.md` | 证据分级强制时间戳、数据时效/降级、claim-引文绑定、溯源链、交付自检（v1.2） |
 | P1 输出格式契约 | `L2-infra/prompts/format-spec-base.md` | 报告型统一信封 F1-F5(H1/元信息/数据基准/§0溯源/质量信号)+report/receipt判定(v1.0) |
 | P2 项目域契约 | `L3-business/prompts/project-answer-spec.md` | 项目/进度/风险维度合格判据（v1.2，跨域机制直接适用 P1） |
@@ -234,58 +234,52 @@ _自建技能总计: 31 个（L2: 13, L3: 7, L4: 11, 根目录: 0）_
 
 | 类别 | 数量 | 来源 |
 |---|---|---|
-| ADR（架构决策记录） | 32 | `docs/knowledge-base/**` |
-| ADR（架构目录） | 9 | `docs/architecture/adr/` |
+| ADR（架构决策记录） | 0 | `docs/knowledge-base/**` |
+| ADR（架构目录） | 40 | `docs/architecture/adr/` |
 | EXP（经验卡片） | 32 | `docs/knowledge-base/**` |
 | 模板 | 4 | `docs/knowledge-base/templates/` |
-
-### ADR 清单（知识库）
-
-| 文件 | 状态 |
-|---|---|
-| [`ADR-202608-001-four-layer-architecture`](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md) | accepted |
-| [`ADR-202608-002-knowledge-base-three-dimensions`](../knowledge-base/by-category/project-experience/adr/ADR-202608-002-knowledge-base-three-dimensions.md) | accepted |
-| [`ADR-202608-003-knowledge-base-evolution-path`](../knowledge-base/by-category/project-experience/adr/ADR-202608-003-knowledge-base-evolution-path.md) | accepted |
-| [`ADR-202608-004-observability-adapter`](../knowledge-base/by-category/project-experience/adr/ADR-202608-004-observability-adapter.md) | accepted |
-| [`ADR-202608-005-credential-management`](../knowledge-base/by-category/project-experience/adr/ADR-202608-005-credential-management.md) | accepted |
-| [`ADR-202608-006-persistence-adapter`](../knowledge-base/by-category/project-experience/adr/ADR-202608-006-persistence-adapter.md) | accepted |
-| [`ADR-202608-007-config-management`](../knowledge-base/by-category/project-experience/adr/ADR-202608-007-config-management.md) | accepted |
-| [`ADR-202608-008-tool-policy-governance`](../knowledge-base/by-category/project-experience/adr/ADR-202608-008-tool-policy-governance.md) | accepted |
-| [`ADR-202608-009-memory-embedding-provider`](../knowledge-base/by-category/project-experience/adr/ADR-202608-009-memory-embedding-provider.md) | accepted |
-| [`ADR-202608-010-knowledge-base-tooling`](../knowledge-base/by-category/project-experience/adr/ADR-202608-010-knowledge-base-tooling.md) | accepted |
-| [`ADR-202608-011-unified-error-contract`](../knowledge-base/by-category/project-experience/adr/ADR-202608-011-unified-error-contract.md) | accepted |
-| [`ADR-202608-012-agent-runtime-as-variable`](../knowledge-base/by-category/project-experience/adr/ADR-202608-012-agent-runtime-as-variable.md) | accepted |
-| [`ADR-202608-013-session-lifecycle-management`](../knowledge-base/by-category/project-experience/adr/ADR-202608-013-session-lifecycle-management.md) | accepted |
-| [`ADR-202608-014-error-auto-handling`](../knowledge-base/by-category/project-experience/adr/ADR-202608-014-error-auto-handling.md) | accepted |
-| [`ADR-202608-015-dynamic-compaction-model-routing`](../knowledge-base/by-category/project-experience/adr/ADR-202608-015-dynamic-compaction-model-routing.md) | accepted |
-| [`ADR-202608-016-office-document-generation`](../knowledge-base/by-category/project-experience/adr/ADR-202608-016-office-document-generation.md) | accepted |
-| [`ADR-202608-017-bangcle-ppt-template`](../knowledge-base/by-category/project-experience/adr/ADR-202608-017-bangcle-ppt-template.md) | accepted |
-| [`ADR-202608-018-context-management`](../knowledge-base/by-category/project-experience/adr/ADR-202608-018-context-management.md) | accepted |
-| [`ADR-202608-019-sandbox-isolation`](../knowledge-base/by-category/project-experience/adr/ADR-202608-019-sandbox-isolation.md) | accepted |
-| [`ADR-202608-020-model-scheduling`](../knowledge-base/by-category/project-experience/adr/ADR-202608-020-model-scheduling.md) | accepted |
-| [`ADR-202608-021-system-backup`](../knowledge-base/by-category/project-experience/adr/ADR-202608-021-system-backup.md) | accepted |
-| [`ADR-202608-022-bdms-delivery-center`](../knowledge-base/by-category/project-experience/adr/ADR-202608-022-bdms-delivery-center.md) | accepted |
-| [`ADR-202609-018-sales-contract-approval`](../knowledge-base/by-category/project-experience/adr/ADR-202609-018-sales-contract-approval.md) | accepted |
-| [`ADR-202609-023-ocr-digitalization`](../knowledge-base/by-category/project-experience/adr/ADR-202609-023-ocr-digitalization.md) | accepted |
-| [`ADR-202609-024-session-isolation-sharing`](../knowledge-base/by-category/project-experience/adr/ADR-202609-024-session-isolation-sharing.md) | accepted |
-| [`ADR-202609-025-delivery-management-framework`](../knowledge-base/by-category/project-experience/adr/ADR-202609-025-delivery-management-framework.md) | accepted |
-| [`ADR-202609-026-personal-finance-framework-L3`](../knowledge-base/by-category/project-experience/adr/ADR-202609-026-personal-finance-framework-L3.md) | accepted |
-| [`ADR-202609-027-fin-l4-system-design`](../knowledge-base/by-category/project-experience/adr/ADR-202609-027-fin-l4-system-design.md) | accepted |
-| [`ADR-202609-028-l0-installation-layer`](../knowledge-base/by-category/project-experience/adr/ADR-202609-028-l0-installation-layer.md) | accepted |
-| [`ADR-202609-029-l3-office-business-dimension`](../knowledge-base/by-category/project-experience/adr/ADR-202609-029-l3-office-business-dimension.md) | accepted |
-| [`ADR-202610-035-prompt-rule-system`](../knowledge-base/by-category/project-experience/adr/ADR-202610-035-prompt-rule-system.md) | accepted |
-| [`ADR-202611-036-session-boundary-guard`](../knowledge-base/by-category/project-experience/adr/ADR-202611-036-session-boundary-guard.md) | accepted |
 
 ### ADR 清单（架构目录）
 
 | 文件 | 状态 |
 |---|---|
+| [`ADR-202608-001-four-layer-architecture`](../architecture/adr/ADR-202608-001-four-layer-architecture.md) | accepted |
+| [`ADR-202608-002-knowledge-base-three-dimensions`](../architecture/adr/ADR-202608-002-knowledge-base-three-dimensions.md) | accepted |
+| [`ADR-202608-003-knowledge-base-evolution-path`](../architecture/adr/ADR-202608-003-knowledge-base-evolution-path.md) | accepted |
+| [`ADR-202608-004-observability-adapter`](../architecture/adr/ADR-202608-004-observability-adapter.md) | accepted |
+| [`ADR-202608-005-credential-management`](../architecture/adr/ADR-202608-005-credential-management.md) | accepted |
+| [`ADR-202608-006-persistence-adapter`](../architecture/adr/ADR-202608-006-persistence-adapter.md) | accepted |
+| [`ADR-202608-007-config-management`](../architecture/adr/ADR-202608-007-config-management.md) | accepted |
+| [`ADR-202608-008-tool-policy-governance`](../architecture/adr/ADR-202608-008-tool-policy-governance.md) | accepted |
+| [`ADR-202608-009-memory-embedding-provider`](../architecture/adr/ADR-202608-009-memory-embedding-provider.md) | accepted |
+| [`ADR-202608-010-knowledge-base-tooling`](../architecture/adr/ADR-202608-010-knowledge-base-tooling.md) | accepted |
+| [`ADR-202608-011-unified-error-contract`](../architecture/adr/ADR-202608-011-unified-error-contract.md) | accepted |
+| [`ADR-202608-012-agent-runtime-as-variable`](../architecture/adr/ADR-202608-012-agent-runtime-as-variable.md) | accepted |
+| [`ADR-202608-013-session-lifecycle-management`](../architecture/adr/ADR-202608-013-session-lifecycle-management.md) | accepted |
+| [`ADR-202608-014-error-auto-handling`](../architecture/adr/ADR-202608-014-error-auto-handling.md) | accepted |
+| [`ADR-202608-015-dynamic-compaction-model-routing`](../architecture/adr/ADR-202608-015-dynamic-compaction-model-routing.md) | accepted |
+| [`ADR-202608-016-office-document-generation`](../architecture/adr/ADR-202608-016-office-document-generation.md) | accepted |
+| [`ADR-202608-017-bangcle-ppt-template`](../architecture/adr/ADR-202608-017-bangcle-ppt-template.md) | accepted |
+| [`ADR-202608-018-context-management`](../architecture/adr/ADR-202608-018-context-management.md) | accepted |
+| [`ADR-202608-019-sandbox-isolation`](../architecture/adr/ADR-202608-019-sandbox-isolation.md) | accepted |
+| [`ADR-202608-020-model-scheduling`](../architecture/adr/ADR-202608-020-model-scheduling.md) | accepted |
+| [`ADR-202608-021-system-backup`](../architecture/adr/ADR-202608-021-system-backup.md) | accepted |
+| [`ADR-202608-022-bdms-delivery-center`](../architecture/adr/ADR-202608-022-bdms-delivery-center.md) | accepted |
+| [`ADR-202609-018-sales-contract-approval`](../architecture/adr/ADR-202609-018-sales-contract-approval.md) | accepted |
+| [`ADR-202609-023-ocr-digitalization`](../architecture/adr/ADR-202609-023-ocr-digitalization.md) | accepted |
+| [`ADR-202609-024-session-isolation-sharing`](../architecture/adr/ADR-202609-024-session-isolation-sharing.md) | accepted |
+| [`ADR-202609-025-delivery-management-framework`](../architecture/adr/ADR-202609-025-delivery-management-framework.md) | accepted |
+| [`ADR-202609-026-personal-finance-framework-L3`](../architecture/adr/ADR-202609-026-personal-finance-framework-L3.md) | accepted |
+| [`ADR-202609-027-fin-l4-system-design`](../architecture/adr/ADR-202609-027-fin-l4-system-design.md) | accepted |
+| [`ADR-202609-028-l0-installation-layer`](../architecture/adr/ADR-202609-028-l0-installation-layer.md) | accepted |
+| [`ADR-202609-029-l3-office-business-dimension`](../architecture/adr/ADR-202609-029-l3-office-business-dimension.md) | accepted |
 | [`ADR-202609-030-fin-l4-split-l3-l4`](../architecture/adr/ADR-202609-030-fin-l4-split-l3-l4.md) | accepted |
 | [`ADR-202609-031-contract-approval-l3-l4-boundary`](../architecture/adr/ADR-202609-031-contract-approval-l3-l4-boundary.md) | accepted |
 | [`ADR-202610-032-context-overflow-auto-recovery`](../architecture/adr/ADR-202610-032-context-overflow-auto-recovery.md) | accepted |
 | [`ADR-202610-033-web-ui-design-system`](../architecture/adr/ADR-202610-033-web-ui-design-system.md) | accepted |
 | [`ADR-202610-034-workspace-temp-cleanup`](../architecture/adr/ADR-202610-034-workspace-temp-cleanup.md) | accepted |
 | [`ADR-202610-035-prompt-rule-system`](../architecture/adr/ADR-202610-035-prompt-rule-system.md) | accepted |
+| [`ADR-202611-036-session-boundary-guard`](../architecture/adr/ADR-202611-036-session-boundary-guard.md) | accepted |
 | [`ADR-202611-037-capability-routing-orchestration-layer`](../architecture/adr/ADR-202611-037-capability-routing-orchestration-layer.md) | accepted |
 | [`ADR-202612-038-pdl-cpr-l3-l4-split`](../architecture/adr/ADR-202612-038-pdl-cpr-l3-l4-split.md) | accepted |
 | [`ADR-202612-039-knowledge-system-reconciliation`](../architecture/adr/ADR-202612-039-knowledge-system-reconciliation.md) | accepted |
@@ -332,8 +326,8 @@ _自建技能总计: 31 个（L2: 13, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `b16b46b4` |
-| Commit 数 | 1279 |
+| HEAD | `d8a7aaac` |
+| Commit 数 | 1294 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 

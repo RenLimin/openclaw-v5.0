@@ -1,16 +1,17 @@
 ---
 type: adr
 id: ADR-202610-035
-status: accepted
 date: 2026-10-30
+title: Agent Prompt 规则体系（P0-P3 纵切层）与应答契约治理
+status: accepted
 deciders: [Rex]
 layers: [L0, L1, L2, L3, L4]
 stage: develop
 tags: [prompt, governance, answer-spec, adr]
-# 本文件是架构目录下的镜像副本；知识库同名 ADR 为本决策的**权威稿**
-# （内容为本文超集：多「数据闭环层 delivery-quality」与「输出格式契约」两节）。
-canonical: false
-copy_of: ../../knowledge-base/by-category/project-experience/adr/ADR-202610-035-prompt-rule-system.md
+supersedes: null
+superseded_by: null
+# 权威位置：本文件自 2027-01-01 起为 ADR-202610-035 唯一权威稿（原 KB/adr 路径已归并至本目录，见 ADR-202601-040）。
+canonical: true
 ---
 
 # ADR-202610-035：Agent Prompt 规则体系（P0-P3 纵切层）与应答契约治理
@@ -69,6 +70,26 @@ Prompt 规则**不构成独立层**，而是贯穿 L0~L4 的纵切约束（与 �
 - **为什么规则即代码**：22 条风险规则需确定性、可测试、rule_id 100% 匹配黄金基准，LLM 生成不稳定。
 - **备选否定**：C 方案（每次提问由用户带口径）——正是本次偏移来源，且与 Rex 短指令提问习惯冲突。
 
+### 4. 数据闭环层：交付质量反馈 → 反哺契约/技能（2026-10-30 增补）
+
+Prompt 治理不能只靠前置闸门，还需从真实交付的**用户纠正**中持续学习。新增 L2 组件 `delivery-quality`：
+
+- `feedback.jsonl`（git-tracked JSONL）**默认记录** Rex 对交付结果的反馈/纠正（规则写入 AGENTS.md P0）。
+- **事件驱动（无 cron）**：每次确认反馈（`record.py` 记录）后立即自动跑 `review.py`：按维度/域/严重度聚类、复发根因检测（≥2 次）、高危单次项（high 首次即评估）。批量导入用 `--no-review`。
+- review **只生成报告与建议**，不改核心文件；Rex 拍板后收紧 P2「维度合格判据」+ checker、加黄金 fixture、或沉淀 KB。
+- 选 JSONL 而非 SQLite：需 git 版本化/diff/grep/不丢，规避「DB 重制全丢」教训。
+
+闭环：`用户反馈 → feedback.jsonl → 确认即 review（事件驱动）→ (P2/checker/fixture/KB) → 更高返回准确率`。
+
+### 5. 输出格式契约：统一信封 + 域内固定内页（2026-10-30 增补）
+
+内容契约只规定维度，导致报告结构跨任务漂移。新增格式治理：
+
+- **P1 `format-spec-base.md`**：报告型（H1+≥2 章节）必须套统一信封 F1–F5（H1/元信息块含生成·契约版本·归属/数据基准/§0溯源链/质量信号章节）；操作回执豁免。
+- **P2 三域各加 §4**：域内固定章节标题与表格列（如项目清单列 编号·主体·类型·状态·结项·完成率；合同审查列 rule_id·原文片段·法条·整改）。
+- checker 升级为内容+格式双层，信封缺件 fail-closed；新增正反 report fixture（共 3 PASS/3 BLOCK）。
+- 硬校验只管稳定的通用信封；域内章节作指令模板不做脆弱逐标题正则。一处升级，12 技能自动获得格式约束。
+
 ## 影响与落地
 
 1. `00-system-architecture.md`：§4 横切关注点新增 Prompt 治理行；§8 ADR 表补 ADR-202610-035；§12 变更历史 v5.9 → v6.0。
@@ -76,9 +97,13 @@ Prompt 规则**不构成独立层**，而是贯穿 L0~L4 的纵切约束（与 �
 3. 新建 4 个 spec 文件（P1×1 + P2×3）。
 4. 6 个子 skill（bangcle-project-summary / obligation-summary / project-retrospective / customer-profile / contract-approval / product-kb）+ 3 个入口 skill（PJME/CME/PME）加「应答规范」引用节。
 5. 用茅台案例回跑验证口径一致性。
+6. 新建 L2 `delivery-quality`（feedback.jsonl + record.py + review.py + README/SCHEMA），反馈确认后即时 review（事件驱动，无 cron）；AGENTS.md 增「默认记录反馈」铁律。
 
 ## 变更记录
 
 | 日期 | 版本 | 变更 |
 |---|---|---|
 | 2026-10-30 | 1.0 | 初始 accepted |
+| 2026-10-30 | 1.1 | 增数据闭环层 delivery-quality（默认记录+反哺） |
+| 2026-10-30 | 1.1a | 优化时机由每周 cron 改为反馈确认后即时执行（事件驱动） |
+| 2026-10-30 | 1.2 | 增输出格式契约 format-spec-base + P2 §4 域内模板（v1.3） |
