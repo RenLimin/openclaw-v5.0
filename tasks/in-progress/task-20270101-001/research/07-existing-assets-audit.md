@@ -118,7 +118,7 @@
 
 - `L3-business/components/finance_engine`：**不是重复垃圾**——是被 git 跟踪的**符号链接 → finance-engine**（kebab 目录名 + Python `import finance_engine` 需 snake_case 的兼容手段，registry 测试命令依赖）。**不得删除**。真实问题是**可移植性**：symlink 在 Windows（`core.symlinks=false`）检出会断，与 03 §8.3/14「禁 symlink」原则冲突 → W3 改 import 适配/包目录（已记入 05 篇）。
   > 教训：本节初稿曾据 `git ls-files` 的路径前缀折叠误判为「未跟踪重复目录」，删前三连证（C-08）拦下——正是本审计推荐规则的实战验证。
-- `L4-proprietary/components/contracts.db*`（52K + wal/shm）：未跟踪 + **已被 .gitignore 覆盖** + 无代码引用（活库为 `L3-business/contracts.db`，代码用 `../../../contracts.db`）+ 停在 2026-10-17，确为残留；但属业务数据，**待 owner 一句话确认后 trash**（不擅自删，C-03）。
+- `L4-proprietary/components/contracts.db*`（52K + wal/shm）：未跟踪 + **已被 .gitignore 覆盖** + 无代码引用（活库为 `L3-business/contracts.db`，代码用 `../../../contracts.db`）+ 停在 2026-10-17，确为残留。**2027-01-01 22:36 owner 确认「删除」，已 trash（可恢复，`~/.Trash/l4-contracts-db-residue-20270101_223700/`）**，原位置清空，git 无变化。
 
 ---
 
@@ -134,4 +134,4 @@
 | 6 | v8.0 落位前补 ADR + owner sign-off（首个自适用样本） | W6 |
 | 7 | v7.3 只读基线机器保护 | W6 |
 | 8 | scheduler-guard 复核 ledger-view / bdms.server 未登记 | W4 |
-| 9 | 磁盘清理：contracts.db（L4 残留，待 owner 确认 trash）；finance_engine symlink 不删、W3 做跨平台 import 适配 | 独立小任务/W3 |
+| 9 | 磁盘清理：contracts.db（L4 残留）**已 trash（owner 22:36 确认，可恢复）**；finance_engine symlink 不删、W3 做跨平台 import 适配 | 已完成 / W3 |

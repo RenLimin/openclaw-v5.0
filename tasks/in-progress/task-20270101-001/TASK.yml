@@ -53,3 +53,4 @@ artifacts:
 | 2027-01-01 22:12 | owner 要求全盘盘点已有资产是否有遗留未纳入架构文档 |
 | 2027-01-01 22:24 | owner 确认审计问题仅上述，要求优化：计数纠偏+补登5组件+挂规则家族+挂自守护体系（设计稿层） |
 | 2027-01-01 22:35 | 删前复核纠正误判：finance_engine 是被跟踪 symlink（非垃圾），改记 W3 跨平台适配；contracts.db 待 owner 确认 trash |
+| 2027-01-01 22:36 | owner 确认删除 contracts.db* → 已 trash（可恢复 ~/.Trash/l4-contracts-db-residue-20270101_223700）；并确认 4 条建议 + 审计全部优化已落地 |
