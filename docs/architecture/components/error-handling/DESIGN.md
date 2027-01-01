@@ -1,7 +1,7 @@
 # L2 错误自动处理组件 — 设计
 
 > **状态**: ✅ 已上线 (2026-10-27 修订) — 错误扫描每 30m + 重启走 guard + compaction 失败检测
-> **ADR**: [ADR-202608-014](../../../knowledge-base/by-category/project-experience/adr/ADR-202608-014-error-auto-handling.md)
+> **ADR**: [ADR-202608-014](../../adr/ADR-202608-014-error-auto-handling.md)
 > **层级**: L2 基础设施层
 > **创建**: 2026-08-24 · **最近修订**: 2026-10-27
 

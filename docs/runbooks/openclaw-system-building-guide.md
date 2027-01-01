@@ -760,7 +760,7 @@ launchctl list | grep openclaw
 | 资产清单 | `docs/architecture/01-asset-inventory.md` |
 | 知识库 | `docs/knowledge-base/README.md` |
 | Commit 约定 | `docs/conventions/commit-and-config.md` |
-| ADR 清单 | `docs/knowledge-base/by-category/project-experience/adr/` |
+| ADR 清单 | `../architecture/adr` |
 | EXP 清单 | `docs/knowledge-base/by-category/project-experience/correct/` |
 | 组件设计 | `docs/architecture/components/*/DESIGN.md` |
 

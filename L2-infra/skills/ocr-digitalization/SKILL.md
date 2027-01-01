@@ -198,7 +198,7 @@ subprocess.run([
 
 ## ADR
 
-[ADR-202609-023](../docs/knowledge-base/by-category/project-experience/adr/ADR-202609-023-ocr-digitalization.md) — 已 accepted
+[ADR-202609-023](../../../docs/architecture) — 已 accepted
 
 ## 依赖
 

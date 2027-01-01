@@ -1,7 +1,7 @@
 # 持久化适配 (L2 基础设施组件)
 
 > 本包为综合开放平台的 L2 持久化能力提供统一接口。
-> 决策记录: [ADR-202608-006](../../docs/knowledge-base/by-category/project-experience/adr/ADR-202608-006-persistence-adapter.md) (accepted)
+> 决策记录: [ADR-202608-006](../../../docs/architecture) (accepted)
 
 ## 设计
 

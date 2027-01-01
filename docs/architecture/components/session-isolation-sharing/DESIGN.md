@@ -1,7 +1,7 @@
 # L2 会话隔离与共享 — 设计文档
 
 > **状态**: 📐 设计态 (2026-09-02)
-> **ADR**: [ADR-202609-024](../../../knowledge-base/by-category/project-experience/adr/ADR-202609-024-session-isolation-sharing.md) (proposed)
+> **ADR**: [ADR-202609-024](../../adr/ADR-202609-024-session-isolation-sharing.md) (proposed)
 > **层级**: L2 基础设施层
 > **创建**: 2026-09-02
 > **版本**: v1.0

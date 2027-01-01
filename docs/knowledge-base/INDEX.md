@@ -89,38 +89,38 @@ python3 L2-infra/components/knowledge-base/kb_index.py --validate  # schema 校�
 
 | ID | 标题 | layers | stage | status |
 |---|---|---|---|---|
-| [ADR-202608-001](./by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md) | 综合开放平台采用 4 层分层架构 (L1 系统层 / L2 基础设施层 / L3 通用业务层 / L4 专有业务层) | L1,L2,L3,L4 | design | accepted |
-| [ADR-202608-002](./by-category/project-experience/adr/ADR-202608-002-knowledge-base-three-dimensions.md) | 知识库采用 3 维矩阵组织 (层级 × 阶段 × 类别) | L1,L2,L3,L4 | design | accepted |
-| [ADR-202608-003](./by-category/project-experience/adr/ADR-202608-003-knowledge-base-evolution-path.md) | 知识库承载形式采用 "Markdown + 元数据先行, 自建系统演进" 路径 | L2,L3 | design | accepted |
-| [ADR-202608-004](./by-category/project-experience/adr/ADR-202608-004-observability-adapter.md) | L2 可观测性适配组件设计决策 — 本地结构化日志优先, 渐进式演进 | L1,L2 | design | accepted |
-| [ADR-202608-005](./by-category/project-experience/adr/ADR-202608-005-credential-management.md) | L2 凭据管理通用化 — 文件存储 + SecretRef 引用 + 标准生命周期 | L1,L2 | design | accepted |
-| [ADR-202608-006](./by-category/project-experience/adr/ADR-202608-006-persistence-adapter.md) | L2 持久化适配组件设计决策 — SQLite + Repository 模式 + 版本化迁移 | L2,L3,L4 | design | accepted |
-| [ADR-202608-007](./by-category/project-experience/adr/ADR-202608-007-config-management.md) | L2 配置管理组件设计决策 — 治理封装而非重新实现 | L1,L2 | manage | accepted |
-| [ADR-202608-008](./by-category/project-experience/adr/ADR-202608-008-tool-policy-governance.md) | L2 工具策略治理 — 「允许」与「可用」分离审计 | L1,L2 | manage | accepted |
-| [ADR-202608-009](./by-category/project-experience/adr/ADR-202608-009-memory-embedding-provider.md) | L2 记忆语义检索 — 本地 GGUF embedding 为主 provider | L1,L2 | design | accepted |
-| [ADR-202608-010](./by-category/project-experience/adr/ADR-202608-010-knowledge-base-tooling.md) | L2 知识库工具链组件 — Markdown 解析/索引/三维查询/schema 治理 | L2 | develop | accepted |
-| [ADR-202608-011](./by-category/project-experience/adr/ADR-202608-011-unified-error-contract.md) | 统一错误契约 (Unified Error Contract) | L1,L2,L3,L4 | develop | accepted |
-| [ADR-202608-012](./by-category/project-experience/adr/ADR-202608-012-agent-runtime-as-variable.md) | Agent 运行时作为可变因素 — 架构范式转换 | L1,L2 | design | accepted |
-| [ADR-202608-013](./by-category/project-experience/adr/ADR-202608-013-session-lifecycle-management.md) | L2 会话生命周期管理 | L2 | develop | accepted |
-| [ADR-202608-014](./by-category/project-experience/adr/ADR-202608-014-error-auto-handling.md) | L2 错误自动处理(检测→分级→自愈闭环) | L2 | develop | accepted |
-| [ADR-202608-015](./by-category/project-experience/adr/ADR-202608-015-dynamic-compaction-model-routing.md) | 上下文压缩模型动态路由 —— 解耦 compaction 与静态配置 | L2 | design | accepted |
-| [ADR-202608-016](./by-category/project-experience/adr/ADR-202608-016-office-document-generation.md) | L2 Office 文档生成能力 — Word/Excel/PPT 多库工具链 | L2 | develop | accepted |
-| [ADR-202608-017](./by-category/project-experience/adr/ADR-202608-017-bangcle-ppt-template.md) | 将 Bangcle 官方 PPT 模板注册为 L4 专有业务层组件 | L4 | manage | accepted |
-| [ADR-202608-018](./by-category/project-experience/adr/ADR-202608-018-context-management.md) | L2 上下文管理 — 两层压缩防线 + 生命周期治理 | L2 | manage | accepted |
-| [ADR-202608-019](./by-category/project-experience/adr/ADR-202608-019-sandbox-isolation.md) | L2 沙箱隔离 — Docker 后端 + 加固基线 | L2 | manage | accepted |
-| [ADR-202608-020](./by-category/project-experience/adr/ADR-202608-020-model-scheduling.md) | L2 模型调度 — 智能模型路由 + 多级 fallback | L2 | manage | accepted |
-| [ADR-202608-021](./by-category/project-experience/adr/ADR-202608-021-system-backup.md) | L2 系统备份 — 每日自动 Git 备份 + 手动备份 | L2 | manage | accepted |
-| [ADR-202608-022](./by-category/project-experience/adr/ADR-202608-022-bdms-delivery-center.md) | L4 BDMS 交付中心运营引擎 — 数据采集 + 业务引擎 + 报告生成 | L4 | manage | accepted |
-| [ADR-202609-018](./by-category/project-experience/adr/ADR-202609-018-sales-contract-approval.md) | 销售合同审批模块（SCA-001）建设与层级归属 | L4 | manage | accepted |
-| [ADR-202609-023](./by-category/project-experience/adr/ADR-202609-023-ocr-digitalization.md) | L2 OCR 文档数字化组件（OCR-001）建设 | L2 | manage | accepted |
-| [ADR-202609-024](./by-category/project-experience/adr/ADR-202609-024-session-isolation-sharing.md) | L2 会话隔离与共享 — 跨会话状态协作机制 | L2 | design | accepted |
-| [ADR-202609-025](./by-category/project-experience/adr/ADR-202609-025-delivery-management-framework.md) | L3 通用交付管理框架设计（DMS-Framework） | L3,L4 | manage | accepted |
-| [ADR-202609-026](./by-category/project-experience/adr/ADR-202609-026-personal-finance-framework-L3.md) | L3 家庭及个人理财通用框架（FIN）建设与层级归属 | L3,L4 | manage | accepted |
-| [ADR-202609-027](./by-category/project-experience/adr/ADR-202609-027-fin-l4-system-design.md) | FIN-L4 家庭理财管理系统 — 架构决策 | L4 | design | accepted |
-| [ADR-202609-028](./by-category/project-experience/adr/ADR-202609-028-l0-installation-layer.md) | L0 系统安装层设计 | L0 | manage | accepted |
-| [ADR-202609-029](./by-category/project-experience/adr/ADR-202609-029-l3-office-business-dimension.md) | L3 Office 业务维度设计 — 通用知识 + 模板 + 角色 | L3 | develop | accepted |
-| [ADR-202610-035](./by-category/project-experience/adr/ADR-202610-035-prompt-rule-system.md) | Agent Prompt 规则体系（P0-P3 纵切层）与应答契约治理 | L0,L1,L2,L3,L4 | develop | accepted |
-| [ADR-202611-036](./by-category/project-experience/adr/ADR-202611-036-session-boundary-guard.md) | 会话边界护栏 — 跨会话工具调用的机制性拦截 | L2 | design | accepted |
+| [ADR-202608-001](./by-category../architecture/adr/ADR-202608-001-four-layer-architecture.md) | 综合开放平台采用 4 层分层架构 (L1 系统层 / L2 基础设施层 / L3 通用业务层 / L4 专有业务层) | L1,L2,L3,L4 | design | accepted |
+| [ADR-202608-002](./by-category../architecture/adr/ADR-202608-002-knowledge-base-three-dimensions.md) | 知识库采用 3 维矩阵组织 (层级 × 阶段 × 类别) | L1,L2,L3,L4 | design | accepted |
+| [ADR-202608-003](./by-category../architecture/adr/ADR-202608-003-knowledge-base-evolution-path.md) | 知识库承载形式采用 "Markdown + 元数据先行, 自建系统演进" 路径 | L2,L3 | design | accepted |
+| [ADR-202608-004](./by-category../architecture/adr/ADR-202608-004-observability-adapter.md) | L2 可观测性适配组件设计决策 — 本地结构化日志优先, 渐进式演进 | L1,L2 | design | accepted |
+| [ADR-202608-005](./by-category../architecture/adr/ADR-202608-005-credential-management.md) | L2 凭据管理通用化 — 文件存储 + SecretRef 引用 + 标准生命周期 | L1,L2 | design | accepted |
+| [ADR-202608-006](./by-category../architecture/adr/ADR-202608-006-persistence-adapter.md) | L2 持久化适配组件设计决策 — SQLite + Repository 模式 + 版本化迁移 | L2,L3,L4 | design | accepted |
+| [ADR-202608-007](./by-category../architecture/adr/ADR-202608-007-config-management.md) | L2 配置管理组件设计决策 — 治理封装而非重新实现 | L1,L2 | manage | accepted |
+| [ADR-202608-008](./by-category../architecture/adr/ADR-202608-008-tool-policy-governance.md) | L2 工具策略治理 — 「允许」与「可用」分离审计 | L1,L2 | manage | accepted |
+| [ADR-202608-009](./by-category../architecture/adr/ADR-202608-009-memory-embedding-provider.md) | L2 记忆语义检索 — 本地 GGUF embedding 为主 provider | L1,L2 | design | accepted |
+| [ADR-202608-010](./by-category../architecture/adr/ADR-202608-010-knowledge-base-tooling.md) | L2 知识库工具链组件 — Markdown 解析/索引/三维查询/schema 治理 | L2 | develop | accepted |
+| [ADR-202608-011](./by-category../architecture/adr/ADR-202608-011-unified-error-contract.md) | 统一错误契约 (Unified Error Contract) | L1,L2,L3,L4 | develop | accepted |
+| [ADR-202608-012](./by-category../architecture/adr/ADR-202608-012-agent-runtime-as-variable.md) | Agent 运行时作为可变因素 — 架构范式转换 | L1,L2 | design | accepted |
+| [ADR-202608-013](./by-category../architecture/adr/ADR-202608-013-session-lifecycle-management.md) | L2 会话生命周期管理 | L2 | develop | accepted |
+| [ADR-202608-014](./by-category../architecture/adr/ADR-202608-014-error-auto-handling.md) | L2 错误自动处理(检测→分级→自愈闭环) | L2 | develop | accepted |
+| [ADR-202608-015](./by-category../architecture/adr/ADR-202608-015-dynamic-compaction-model-routing.md) | 上下文压缩模型动态路由 —— 解耦 compaction 与静态配置 | L2 | design | accepted |
+| [ADR-202608-016](./by-category../architecture/adr/ADR-202608-016-office-document-generation.md) | L2 Office 文档生成能力 — Word/Excel/PPT 多库工具链 | L2 | develop | accepted |
+| [ADR-202608-017](./by-category../architecture/adr/ADR-202608-017-bangcle-ppt-template.md) | 将 Bangcle 官方 PPT 模板注册为 L4 专有业务层组件 | L4 | manage | accepted |
+| [ADR-202608-018](./by-category../architecture/adr/ADR-202608-018-context-management.md) | L2 上下文管理 — 两层压缩防线 + 生命周期治理 | L2 | manage | accepted |
+| [ADR-202608-019](./by-category../architecture/adr/ADR-202608-019-sandbox-isolation.md) | L2 沙箱隔离 — Docker 后端 + 加固基线 | L2 | manage | accepted |
+| [ADR-202608-020](./by-category../architecture/adr/ADR-202608-020-model-scheduling.md) | L2 模型调度 — 智能模型路由 + 多级 fallback | L2 | manage | accepted |
+| [ADR-202608-021](./by-category../architecture/adr/ADR-202608-021-system-backup.md) | L2 系统备份 — 每日自动 Git 备份 + 手动备份 | L2 | manage | accepted |
+| [ADR-202608-022](./by-category../architecture/adr/ADR-202608-022-bdms-delivery-center.md) | L4 BDMS 交付中心运营引擎 — 数据采集 + 业务引擎 + 报告生成 | L4 | manage | accepted |
+| [ADR-202609-018](./by-category../architecture/adr/ADR-202609-018-sales-contract-approval.md) | 销售合同审批模块（SCA-001）建设与层级归属 | L4 | manage | accepted |
+| [ADR-202609-023](./by-category../architecture/adr/ADR-202609-023-ocr-digitalization.md) | L2 OCR 文档数字化组件（OCR-001）建设 | L2 | manage | accepted |
+| [ADR-202609-024](./by-category../architecture/adr/ADR-202609-024-session-isolation-sharing.md) | L2 会话隔离与共享 — 跨会话状态协作机制 | L2 | design | accepted |
+| [ADR-202609-025](./by-category../architecture/adr/ADR-202609-025-delivery-management-framework.md) | L3 通用交付管理框架设计（DMS-Framework） | L3,L4 | manage | accepted |
+| [ADR-202609-026](./by-category../architecture/adr/ADR-202609-026-personal-finance-framework-L3.md) | L3 家庭及个人理财通用框架（FIN）建设与层级归属 | L3,L4 | manage | accepted |
+| [ADR-202609-027](./by-category../architecture/adr/ADR-202609-027-fin-l4-system-design.md) | FIN-L4 家庭理财管理系统 — 架构决策 | L4 | design | accepted |
+| [ADR-202609-028](./by-category../architecture/adr/ADR-202609-028-l0-installation-layer.md) | L0 系统安装层设计 | L0 | manage | accepted |
+| [ADR-202609-029](./by-category../architecture/adr/ADR-202609-029-l3-office-business-dimension.md) | L3 Office 业务维度设计 — 通用知识 + 模板 + 角色 | L3 | develop | accepted |
+| [ADR-202610-035](./by-category../architecture/adr/ADR-202610-035-prompt-rule-system.md) | Agent Prompt 规则体系（P0-P3 纵切层）与应答契约治理 | L0,L1,L2,L3,L4 | develop | accepted |
+| [ADR-202611-036](./by-category../architecture/adr/ADR-202611-036-session-boundary-guard.md) | 会话边界护栏 — 跨会话工具调用的机制性拦截 | L2 | design | accepted |
 | [EXP-20260821-001](./by-category/project-experience/correct/EXP-20260821-001-tavily-tools-also-allow.md) | Tavily plugin 显式工具通过 tools.alsoAllow 解锁（绕过 tools.profile=coding 的 deny） | L1,L2 | develop | active |
 | [EXP-20260821-002](./by-category/project-experience/correct/EXP-20260821-002-github-file-credential-helper.md) | GitHub token 用 file-based credential helper 配置（避免明文入 git config） | L2 | develop | active |
 | [EXP-20260821-003](./by-category/project-experience/correct/EXP-20260821-003-compaction-model-delegation.md) | 跨模型会话溢出死锁 — 用 compaction.model 委托大 ctx 模型解压 | L1 | manage | superseded |

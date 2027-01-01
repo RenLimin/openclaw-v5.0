@@ -3,7 +3,7 @@
 > 版本：v1.0（2026-10-08）
 > 层级：L4 专有业务层 — 横切基础设施
 > 依据：已有的 12 份设计文档 + 14 个代码文件 + 9 轮实际踩坑经验
-> 配套：`docs/knowledge-base/by-category/project-experience/adr/ADR-202610-001-browser-automation-selection.md`
+> 配套：`../../../../../architecture/adr/`（注：原引 ADR-202610-001-browser-automation-selection 未见落库，为选型方案预留编号）
 
 ---
 

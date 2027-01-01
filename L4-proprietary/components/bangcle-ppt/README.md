@@ -313,7 +313,7 @@ python -m pytest tests/ --co -q | wc -l
 ## 📚 相关文档
 
 - **设计规范详情**: `docs/architecture/components/bangcle-ppt-template/DESIGN.md`
-- **架构决策记录**: `docs/knowledge-base/by-category/project-experience/adr/ADR-202608-017-bangcle-ppt-template.md`
+- **架构决策记录**: `../../../docs/architecture/adr/ADR-202608-017-bangcle-ppt-template.md`
 - **L2 底层组件**: `L2-infra/components/office-generation/`（ppt_engine）
 
 ---

@@ -10,7 +10,7 @@ owner: Rex + Jerry
 # L2 工具策略治理 — 设计
 
 > **状态**: ✅ 已上线 (2026-08-23) — ADR-008 已实现,三态模型 + 六项审计,工具策略治理落地
-> **ADR**: [ADR-202608-008](../../../knowledge-base/by-category/project-experience/adr/ADR-202608-008-tool-policy-governance.md)
+> **ADR**: [ADR-202608-008](../../adr/ADR-202608-008-tool-policy-governance.md)
 > **架构文档**: `00-system-architecture.md` §3.2 / §5.4
 
 ## 1. 核心洞察：「允许」≠「可用」
@@ -315,7 +315,7 @@ bash scripts/tool_policy_audit.sh
 
 ## 7. 相关
 
-- **ADR**: [ADR-202608-008](../../../knowledge-base/by-category/project-experience/adr/ADR-202608-008-tool-policy-governance.md)
+- **ADR**: [ADR-202608-008](../../adr/ADR-202608-008-tool-policy-governance.md)
 - **经验卡片**: `EXP-20260821-001`（Tavily `alsoAllow`）
 - **官方文档**: `docs/gateway/config-tools.md`、`docs/concepts/memory-builtin.md`
 - **同层组件**: 配置管理（ADR-007）、凭据管理（ADR-005）

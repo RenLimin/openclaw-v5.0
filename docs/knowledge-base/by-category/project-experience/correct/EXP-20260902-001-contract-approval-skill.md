@@ -85,4 +85,4 @@ task: "读取文档并将结果写入 /workspace/tmp/xxx.md"
 
 - OpenClaw 官方文档：`/opt/homebrew/lib/node_modules/openclaw/docs/`
 - 合同审批模块：`L3-business/skills/contract-approval/`
-- ADR-018：`docs/knowledge-base/by-category/project-experience/adr/ADR-202609-018-sales-contract-approval.md`
+- ADR-018：`../../../../architecture/adr/ADR-202609-018-sales-contract-approval.md`

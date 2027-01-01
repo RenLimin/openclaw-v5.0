@@ -2,7 +2,7 @@
 
 > 组件 ID: SCA-001（通用销售合同审批能力）
 > 层级: L3 通用业务层（纯逻辑核心） + L4 专有业务层（持久化 + 编排）
-> ADR: [ADR-031](../docs/architecture/adr/ADR-202609-031-contract-approval-l3-l4-boundary.md)
+> ADR: [ADR-031](../../../docs/architecture/adr/ADR-202609-031-contract-approval-l3-l4-boundary.md)
 
 ---
 

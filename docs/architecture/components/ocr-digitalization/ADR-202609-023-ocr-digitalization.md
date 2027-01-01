@@ -6,7 +6,7 @@ date: 2026-09-02
 deciders: Rex
 layers: L2
 # 本文件是组件本地镜像（历史遗留），权威稿在知识库：
-copy_of: ../../../knowledge-base/by-category/project-experience/adr/ADR-202609-023-ocr-digitalization.md
+copy_of: ../../adr/ADR-202609-023-ocr-digitalization.md
 component_id: OCR-001
 component_name: 文档数字化（OCR）组件
 tags: [adr, ocr, document-digitalization, L2, infrastructure, rapidocr, paddleocr]
@@ -89,6 +89,6 @@ tags: [adr, ocr, document-digitalization, L2, infrastructure, rapidocr, paddleoc
 - [ ] 表格结构还原（PP-Structure）作为演进方向
 
 ## 相关
-- 对偶组件：[ADR-016](./docs/knowledge-base/by-category/project-experience/adr/ADR-202608-016-office-document-generation.md)
-- 上游模块：[ADR-018](./docs/knowledge-base/by-category/project-experience/adr/ADR-202609-018-sales-contract-approval.md) (L4 合同审批)
+- 对偶组件：[ADR-016](../../adr/ADR-202608-016-office-document-generation.md)
+- 上游模块：[ADR-018](../../adr/ADR-202609-018-sales-contract-approval.md) (L4 合同审批)
 - 知识库工具链：ADR-010

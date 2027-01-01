@@ -1,7 +1,7 @@
 # L2 配置管理组件 — 设计
 
 > **状态**: ✅ 已上线 (2026-08-22) — ADR-007 已实现,快照 + 四步流程 + 漂移检测
-> **ADR**: [ADR-202608-007](../../../knowledge-base/by-category/project-experience/adr/ADR-202608-007-config-management.md)
+> **ADR**: [ADR-202608-007](../../adr/ADR-202608-007-config-management.md)
 > **层级**: L2 基础设施层
 > **创建**: 2026-08-22
 
@@ -154,7 +154,7 @@ openclaw config validate
 
 ## 8. 相关
 
-- **ADR**: [ADR-202608-007](../../../knowledge-base/by-category/project-experience/adr/ADR-202608-007-config-management.md)
+- **ADR**: [ADR-202608-007](../../adr/ADR-202608-007-config-management.md)
 - **约定**: [commit-and-config.md](../../../conventions/commit-and-config.md)
 - **经验卡片**: `EXP-20260821-003`（配置被覆盖）、`EXP-20260822-004`（实测优于文档）
 - **同层组件**: 凭据管理（ADR-005）、持久化（ADR-006）、可观测性（ADR-004）

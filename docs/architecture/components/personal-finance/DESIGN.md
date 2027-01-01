@@ -1,7 +1,7 @@
 # L3/L4 家庭及个人理财系统 — DESIGN.md
 
 > L3 通用引擎设计 + L4 管理系统详细设计
-> 配套 ADR：[ADR-202609-026](../../knowledge-base/by-category/project-experience/adr/ADR-202609-026-personal-finance-framework-L3.md) (L3) · [ADR-202609-027](../../knowledge-base/by-category/project-experience/adr/ADR-202609-027-fin-l4-system-design.md) (L4)
+> 配套 ADR：[ADR-202609-026](../../adr/ADR-202609-026-personal-finance-framework-L3.md) (L3) · [ADR-202609-027](../../adr/ADR-202609-027-fin-l4-system-design.md) (L4)
 
 ## 0. 元信息
 

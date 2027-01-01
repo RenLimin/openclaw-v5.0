@@ -105,7 +105,7 @@ last_reviewed: "2026-09-06"
 ## 交叉引用
 
 - **方法论**：建设遵循 [L3 建设方法论](../methodology/README.md)
-- **项目经验**：设计决策见 [ADR-026](../../project-experience/adr/ADR-202609-026-personal-finance-framework-L3.md)
+- **项目经验**：设计决策见 [ADR-026](../../../../architecture/adr/ADR-202609-026-personal-finance-framework-L3.md)
 - **行业知识**：复式记账/贷款/保险/配置等可交叉引用 [行业个人理财](../../industry/personal-finance/README.md)
 
 ## 变更历史

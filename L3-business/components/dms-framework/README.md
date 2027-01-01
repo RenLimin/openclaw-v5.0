@@ -51,7 +51,7 @@ dms-framework/
 ## 设计文档
 
 - 架构设计：`docs/architecture/components/delivery-management-framework/DESIGN.md`
-- ADR：`docs/knowledge-base/by-category/project-experience/adr/ADR-202609-025.md`
+- ADR：`../../../architecture/adr/ADR-202609-025-delivery-management-framework.md`
 
 ## 版本
 

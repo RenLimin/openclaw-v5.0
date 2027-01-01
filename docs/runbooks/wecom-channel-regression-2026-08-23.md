@@ -168,5 +168,5 @@ corpId / corpSecret（自建应用的，≠ Bot Secret）/ agentId / token / enc
 
 - [EXP-20260822-006](../knowledge-base/by-category/project-experience/correct/EXP-20260822-006-wecom-aibot-cannot-push-proactively.md) — aibot 无法主动推送（根因分析）
 - [EXP-20260823-007](../knowledge-base/by-category/project-experience/correct/EXP-20260823-007-plugin-declares-compat-but-imports-missing-sdk-subpath.md) — openclaw-weixin 加载失败
-- [ADR-202608-008](../knowledge-base/by-category/project-experience/adr/ADR-202608-008-tool-policy-governance.md) — 工具策略三态模型
+- [ADR-202608-008](../architecture/adr/ADR-202608-008-tool-policy-governance.md) — 工具策略三态模型
 - 官方文档：https://docs.openclaw.ai/channels/wecom/

@@ -30,7 +30,7 @@
 ## 相关文档
 
 - 架构设计：`docs/architecture/components/personal-finance/DESIGN.md`
-- ADR-026：`docs/knowledge-base/by-category/project-experience/adr/ADR-202609-026-personal-finance-framework-L3.md`
-- ADR-027：`docs/knowledge-base/by-category/project-experience/adr/ADR-202609-027-fin-l4-system-design.md`
+- ADR-026：`../../../../architecture/adr/ADR-202609-026-personal-finance-framework-L3.md`
+- ADR-027：`../../../../architecture/adr/ADR-202609-027-fin-l4-system-design.md`
 - 系统代码：`finance-engine/`
 

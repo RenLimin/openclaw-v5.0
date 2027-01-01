@@ -959,7 +959,7 @@ L4 专有业务
 
 ### 5.5 统一错误契约
 
-> 跨层错误协议,定义见 [ADR-202608-011](../knowledge-base/by-category/project-experience/adr/ADR-202608-011-unified-error-contract.md)
+> 跨层错误协议,定义见 [ADR-202608-011](adr/ADR-202608-011-unified-error-contract.md)
 
 所有层(L0-L4)产生的错误统一使用以下结构:
 
@@ -995,7 +995,7 @@ L4 专有业务
 
 ### 5.7 会话边界护栏（2026-11-03）
 
-> 详见 [ADR-202611-036](../knowledge-base/by-category/project-experience/adr/ADR-202611-036-session-boundary-guard.md) 与组件 DESIGN-DETAIL（`L2-infra/components/session-boundary-guard/`）
+> 详见 [ADR-202611-036](adr/ADR-202611-036-session-boundary-guard.md) 与组件 DESIGN-DETAIL（`L2-infra/components/session-boundary-guard/`）
 
 **问题**：会话隔离只约束上下文可见性，不约束 agent 主动的跨会话写入。FB-20261103-03 串台事故中，agent 将消息注入 pinned/live 会话做旁路排查，其回执携带无关任务上下文混入用户回复。行为规则依赖模型自觉，明知规范仍可能违反。
 
@@ -1539,7 +1539,7 @@ L4 专有业务
 | 类别 | 沉淀位置 | 说明 |
 |---|---|---|
 | 事故红线 | `AGENTS.md`（含「事故」段落 25 个 / 去重事故日期 20 个；红线口径以 `INCIDENT-REDLINES-index` C-01~C-16 为准，见 §11 说明） | 路径假象 / 抽取假象 / force-add / 定时接线 / git index / 隔离测试 / 报表截断等 |
-| 架构决策 | `docs/knowledge-base/by-category/project-experience/adr/`（32 份，权威目录）+ `docs/architecture/adr/`（9 份，含 035 镜像；全库去重 40 份，**双目录分裂待归并**，见 §11 说明） | 每项重大决策的上下文/选择/后果 |
+| 架构决策 | `docs/architecture/adr/`（**40 篇，唯一权威目录**，2027-01-01 归并完成） | 每项重大决策的上下文/选择/后果 |
 | 资产台账 | `docs/architecture/01-asset-inventory.md` + `L2-infra/components/config/capability-registry/registry.yaml` | 全量资产 + 能力台账 |
 | 评估编号集 | `reports/system-inventory/`（LEV / V5 / V6 系列；V7 为预留前缀） | 历轮评估的编号整改项 |
 | 方法论 | `docs/architecture/BUILD-RULES-asset-construction-v2.0.md` / `docs/architecture/RULES-MAP-system-norms-v1.0.md` | FDE/Ontology/Harness 三支柱 + 规则族 |
