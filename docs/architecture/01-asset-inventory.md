@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2027-01-01 11:48 UTC+08:00
+最后生成：2027-01-02 00:04 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../architecture/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -70,14 +70,15 @@
 
 ## L2 — 技能资产 (Skills)
 
-**总计** 130 个（可用 118）
+**总计** 131 个（可用 119）
 
 | 来源 | 数量 | 说明 |
 |---|---|---|
+| `agents-skills-project` | 32 | — |
 | `openclaw-bundled` | 52 | OpenClaw 内置（随版本升级） |
 | `openclaw-custodian` | 4 | — |
-| `openclaw-extra` | 48 | 插件附带技能 |
-| `openclaw-managed` | 26 | 已安装的托管技能 |
+| `openclaw-extra` | 18 | 插件附带技能 |
+| `openclaw-managed` | 25 | 已安装的托管技能 |
 
 ### 自建技能（按层分布）
 
@@ -101,6 +102,7 @@
 | L3 通用业务 | `bangcle-project-summary` | Bangcle 项目信息汇总：业务目标是汇总项目交付实施情况，从 ONES 等系统汇总客户名下全部项目/产品/工作项/交付物/责任人，... | `L3-business/skills/bangcle-project-summary` |
 | L3 通用业务 | `contract-approval` | 销售合同审批工作流：起草、分级审批、风险扫描、合同生成、归档。基于《民法典》合同编 + CLM 7 阶段方法论。L3 纯逻辑核心，L4... | `L3-business/skills/contract-approval` |
 | L3 通用业务 | `customer-rectification-report` | 客户《项目复盘与整改报告》正式 Word 交付物编制：把客户现场反馈的 N 条问题，编制成固定六章四附件、逐条含整改措施/责任方/时限... | `L3-business/skills/customer-rectification-report` |
+| L3 通用业务 | `project-delivery-ledger` | 项目交付台账技能（L3 通用业务层，PDL-001）。以纯函数 validate_ledger 校验履约项/合同/验收实体的交付台账模... | `L3-business/skills/project-delivery-ledger` |
 | L2 基础设施 | `custom-asset-assessment` | 系统自定义资产全盘梳理 → 对照架构契约与 AI Agent 原生能力评估 → 产出编号整改方案的可复用工作流（L2 治理层）。编排复... | `L2-infra/skills/custom-asset-assessment` |
 | L2 基础设施 | `dag-orchestrator` | DAG 工作流编排器。将复杂任务分解为有向无环图（DAG），支持并行执行和变量传递。 | `L2-infra/skills/dag-orchestrator` |
 | L2 基础设施 | `git-index-misalignment-diagnosis` | Git 跟踪状态三连证诊断。在输出「未跟踪/未提交/丢失/需补提交」强结论或执行 git add/commit 写操作前，强制在仓库根... | `L2-infra/skills/git-index-misalignment-diagnosis` |
@@ -115,7 +117,7 @@
 | L2 基础设施 | `system-health-check` | 系统全量检测技能（L2 基础设施层）。一键运行健康检查并输出结构化报告：含系统全量检查（配置完整性 / 组件健康，8 大类约 30 项... | `L2-infra/skills/system-health-check` |
 | L2 基础设施 | `web-ui-design` | Web UI 设计开发系统级最佳实践沉淀（L2 基础设施层）。覆盖内容分层、视觉层次、一致性、简化任务等通用现代 Web UI 设计原... | `L2-infra/skills/web-ui-design` |
 
-_自建技能总计: 31 个（L2: 13, L3: 7, L4: 11, 根目录: 0）_
+_自建技能总计: 32 个（L2: 13, L3: 8, L4: 11, 根目录: 0）_
 
 ## L2 — Agent 资产
 
@@ -326,8 +328,8 @@ _自建技能总计: 31 个（L2: 13, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `c77a1fdb` |
-| Commit 数 | 1297 |
+| HEAD | `a70af70a` |
+| Commit 数 | 1324 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
