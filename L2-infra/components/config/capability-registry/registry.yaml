@@ -1835,6 +1835,22 @@ capabilities:
     notes: "把「全盘梳理自定义资产→对照架构契约与 AI Agent 原生能力评估→编号整改方案」固化为可复用流程；编排复用 system-asset-inventory 引擎 + registry 门禁；强制三源取证、机器复验、只信事实；输出增量重评报告 + LEV/V5 编号整改集。治理技能族成员：family=governance-skill-family；depends_on=[skill-system-asset-inventory, capability_registry]（编排依赖，schema 不支持字段故写 notes，V6-3 口径）；lifecycle 回退 draft（FDE 未验收，2026-12-31 BUILD），验收+VERIFICATION+sign-off 后升 stable。"
     supersedes: []
 
+  - id: skill-project-delivery-ledger
+    lifecycle: stable
+    version: v1.0.0
+    name: 项目交付台账（skill，PDL-001）
+    layer: L3
+    domain: delivery
+    authority: authoritative
+    scheduling: on_demand
+    interfaces: [delivery, ledger, validation, skill]
+    runtime_binding: path_cli
+    native_deps: [python3]
+    entry:
+      - "L3-business/skills/project-delivery-ledger/SKILL.md"
+    notes: "L4 CPR 父契约；validate_ledger 纯函数零 IO（registry notes 明示）；68 测试全绿（2026-12-30 VERIFICATION）。2027-01-01 W3 补 SKILL.md 时同步补 registry 条目（REVIEW/对账发现的真实缺口）。"
+    supersedes: []
+
   - id: build-rules-ai-capability
     lifecycle: stable
     version: v1.0.0

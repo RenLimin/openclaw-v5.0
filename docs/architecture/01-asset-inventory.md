@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2027-01-02 00:06 UTC+08:00
+最后生成：2027-01-02 00:13 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../architecture/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -328,8 +328,8 @@ _自建技能总计: 32 个（L2: 13, L3: 8, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `ca51ebba` |
-| Commit 数 | 1325 |
+| HEAD | `61f9c8c6` |
+| Commit 数 | 1327 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -345,7 +345,7 @@ _自建技能总计: 32 个（L2: 13, L3: 8, L4: 11, 根目录: 0）_
 | `backup` | 0 | 0 | 0 | `L2-infra/components/backup` |
 | `browser-automation` | 5 | 0 | 3 | `L2-infra/components/browser-automation` |
 | `capability-router` | 15 | 0 | 7 | `L2-infra/components/capability-router` |
-| `config` | 32 | 0 | 13 | `L2-infra/components/config` |
+| `config` | 33 | 0 | 13 | `L2-infra/components/config` |
 | `context-guardian` | 0 | 0 | 0 | `L2-infra/components/context-guardian` |
 | `context-management` | 8 | 0 | 3 | `L2-infra/components/context-management` |
 | `credentials` | 6 | 0 | 3 | `L2-infra/components/credentials` |
@@ -494,7 +494,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 > 维护：`L2-infra/components/config/capability-registry/registry.yaml`
 > 门禁：pre-commit `--check --staged`（重复家族脚本命中即阻断并指出权威入口）
 
-**共 116 项能力**（更新于 2026-12-29）
+**共 117 项能力**（更新于 2026-12-29）
 
 | 能力 ID | 名称 | 类型 | 层 | 权威入口 |
 |---|---|---|---|---|
@@ -599,6 +599,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 | `skill-product-manager-expert` | 产品管理专家（skill，统一入口） | — | L4 | `L4-proprietary/skills/product-manager-expert/SKILL.md` |
 | `skill-system-asset-inventory` | 系统资产全量盘点（skill，只读审计） | — | L2 | `L2-infra/skills/system-asset-inventory/SKILL.md` |
 | `skill-custom-asset-assessment` | 自定义资产全盘评估→整改工作流（编排盘点引擎，不重造盘点器） | — | L2 | `L2-infra/skills/custom-asset-assessment/SKILL.md` |
+| `skill-project-delivery-ledger` | 项目交付台账（skill，PDL-001） | — | L3 | `L3-business/skills/project-delivery-ledger/SKILL.md` |
 | `build-rules-ai-capability` | 资产建设统一规则（Ontology×Harness×FDE 三支柱） | — | L2 | `docs/architecture/BUILD-RULES-asset-construction-v2.0.md` |
 | `run-rules-agent-operation` | 运行与应答统一规则 v2.1（P0-P3 体系 + 生命周期反馈 + 分级体量 + 交付质量闭环） | — | L2 | `docs/architecture/RUN-RULES-agent-operation-v2.1.md` |
 | `incident-redlines-index` | 事故红线索引（族 C 工程纪律，16 条） | — | L2 | `docs/architecture/INCIDENT-REDLINES-index-v1.0.md` |

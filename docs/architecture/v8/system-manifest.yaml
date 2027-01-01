@@ -1,7 +1,7 @@
 # system-manifest.yaml（生成物，不手写；手写视为漂移）
 schema: system-manifest/v1
 generated_from: L2-infra/components/config/capability-registry/capability_registry.py
-generated_at: 2027-01-02T00:09:50+0800
+generated_at: 2027-01-02T00:11:57+0800
 baseline:
   architecture_version: '8.0'
 components:
@@ -941,6 +941,14 @@ components:
     --validate
   - python3 L2-infra/components/config/capability-registry/capability_registry.py
     --coverage
+- id: skill-project-delivery-ledger
+  name: 项目交付台账（skill，PDL-001）
+  layer: L3
+  lifecycle: stable
+  path: L3-business/skills/project-delivery-ledger
+  scheduling: on_demand
+  entry:
+  - L3-business/skills/project-delivery-ledger/SKILL.md
 - id: build-rules-ai-capability
   name: 资产建设统一规则（Ontology×Harness×FDE 三支柱）
   layer: L2
