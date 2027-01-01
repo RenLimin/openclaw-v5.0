@@ -2,8 +2,8 @@
 id: DESIGN-OUTLINE-v8.0
 title: 可移植 AI 系统架构总纲 v8.0 — 设计总纲（DESIGN OUTLINE）
 date: 2027-01-01
-stage: DESIGN
-status: in_review
+stage: BUILD
+status: completed_w6
 task: task-20270101-001
 ---
 
@@ -277,3 +277,45 @@ task: task-20270101-001
 | 2 | 一类任务的方案**尝试过程**（含失败）也沉淀，避免同失败反复，是否进知识库 | 知识库只有 `correct/`+`adr/`，**无失败尝试类**（真缺口） | 08 §4.4.1 新增 **ATT 失败尝试卡**（`attempts/`，带 `capability` 归并键 + dead-end 状态）；进三查，dead-end 重走须书面说明 |
 | 3 | BDMS 暴露的 Web UI 设计 / 模拟点击功能测试是弱项，需加强 | 底座 browser-automation 已 **stable v1.1**（Chrome/CDP/会话复用），但点击级 E2E 链未闭合 | 08 §4.6 走**升级现有**（非新建）：补 page_actions DSL/选择器策略/点击级 E2E 套件；Web 资产 VERIFY 强制点击级 E2E；BDMS 首试点 |
 | 4 | 系统级增加**规则冲突识别与解决** | 优先级/仲裁逻辑已有（RULES-MAP §4：P0>安全>C>A>B>P3），**缺机器识别** | 08 §4.7 继承优先级 + 新增规则登记（rule_id/family/priority/authority/gate）+ `rule_conflict_check.py`（conflict/drift/dangling）；00 §4 加治理行 |
+
+---
+
+## 10. BUILD/W6 Sign-off（2027-01-01~02，无人值守落位）
+
+### 10.1 Owner 授权链
+
+| 时间（GMT+8） | Owner 指令 | 来源 |
+|---|---|---|
+| 2027-01-01 23:49 | 「解锁BUILD，今晚无人值守状态下完成！」 | WebChat（gateway-owner / Limin Ren） |
+| 2027-01-01 23:51 | 「注：W6同意正式落位！我明天看最终结果」 | 同上 |
+
+### 10.2 落位范围（W0–W6 全闭环）
+
+| 波次 | 内容 | 状态 | 关键提交 |
+|---|---|---|---|
+| W0 | 基线冻结（git HEAD / registry 116 / OpenClaw 2026.12.1） | ✅ 完成 | `10-w0-baseline.md` |
+| W1 | v8 目录落位 + 16 篇骨架 + 00 总纲 405 行 | ✅ 完成 | `90fa8291` |
+| W2 | v7.3 内容拆入 + 12 篇迁移对照表 + ≥80% 覆盖 | ✅ 完成 | `a70af70a` / `183e86ae` / `ef55ee98` |
+| W3 | 中性投影生成器 + 6 类入口投影 + 32 skills 投影 + AGENTS.md 导航块 | ✅ 完成 | `ca51ebba` / `ad87c5f8` |
+| W4 | 生成器（--emit-architecture-view / --emit-manifest）+ manifest_reconcile 守卫 + runbook | ✅ 完成 | `61f9c8c6` / `b342eeb9` / `b6762e39` |
+| W5 | 日级调度接入 + pre-commit step 13 + v8.0 ADR-040 | ✅ 完成 | `a6ed2ba2` / `19305510` |
+| W6 | v7.3 迁移指针 + REDLINES v8 指针 + 正式生产声明 + sign-off 留痕 | 🔄 本次提交 | — |
+
+### 10.3 已知遗留（不阻断落位）
+
+| # | 项目 | 原因 | 后续 |
+|---|---|---|---|
+| 1 | C-09/C-16 红线分级矛盾 | 权威 REDLINES 需 owner 明示裁决，不得擅自调整 | 待 owner 裁决后修订 v1.1 |
+| 2 | AGENTS.md 88KiB > Codex 32KiB | Codex 直读本体（W3 已知披露） | 规则分级路线图，2027 Q1 落地 |
+| 3 | 3 个未登记 plist | gateway / ledger-view / bdms.server | scheduler-guard audit 报 unregistered，待 owner 裁决 |
+| 4 | 首次 fresh-machine blind drill | 需真实空 macOS 环境验证 ≤120min | **2027-01-31 硬承诺**，完成后提交 drill-report |
+| 5 | cron_retry.sh ❌ | scheduler-guard audit 历史遗留 | 后续补登记或豁免 |
+
+### 10.4 验证快照（W6 落位时）
+
+- registry：117 entry（补登 skill-project-delivery-ledger +1）
+- manifest：117 entry，三向对账一致
+- health 探针：7/7 全绿
+- 总纲：405 行（≤500）
+- v8 文档：16 篇 + runbook + system-manifest + ADR-040
+- OpenClaw：2026.12.1 (6a27c35)
