@@ -133,3 +133,9 @@ entries:
   schedule: 每天 04:30 --apply --retention-days 21
   status: scheduled
   note: 2026-12-16 新建——BDMS ad-hoc 备份（purge/consolidate/data backup_*）TTL 自动清理；白名单 glob + resolve 根约束 + 默认 dry-run，活库 bdms.db/revenue.db 结构上不可删；隔离测试 4 组通过（删旧留新/活库无损）；launchd bootstrap+kickstart 实测 exit 0；保留期 21 天覆盖月度对账
+
+- script: /Users/bangcle/.openclaw/workspace/L2-infra/components/config/capability-registry/manifest_reconcile.py
+  plist: /Users/bangcle/Library/LaunchAgents/ai.openclaw.manifest-reconcile.plist
+  schedule: 每天 04:15
+  status: scheduled
+  note: "v8.0 可移植层日级守卫 — registry↔manifest↔磁盘三向对账（--strict 失败即告警，对应 14-portability §7；W5 接入）"
