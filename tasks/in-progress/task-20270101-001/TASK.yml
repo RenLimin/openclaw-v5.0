@@ -3,7 +3,7 @@ name: 可移植 AI 系统架构总纲（Portable AI System Architecture）
 status: in-progress
 priority: high
 created_at: 2027-01-01T17:40:00+08:00
-updated_at: 2027-01-01T23:25:00+08:00
+updated_at: 2027-01-01T23:52:00+08:00
 owner: main-agent
 
 scope:
@@ -61,3 +61,4 @@ artifacts:
 | 2027-01-01 23:05 | REVIEW-1 整改完成：B1/B2/B3/B4 + MAJOR 全处置，提交 a43c0416→a0a3b453 已推送；00 404 行；11 篇 W2 对照表；首次 drill 硬承诺 1/31。C-09/C-16 分级挂 owner 裁决 |
 | 2027-01-01 23:10 | owner 指示发起 REVIEW-2（独立上下文复审：4 BLOCKER 闭环验证 + 新一致性 + R1–R7）；基线 a0a3b453 |
 | 2027-01-01 23:20 | REVIEW-2 复审完成（research/09）：有条件可进 BUILD；0 BLOCKER/0 FAIL；判据 A 2CLOSED/5PARTIAL、R 3CLOSED/4PARTIAL；12 项 MINOR 已全清零（提交 bd371fba+1d317305）；待 owner：C-09/C-16 分级 + OUTLINE §8 5 项 sign-off |
+| 2027-01-01 23:49 | **owner 解锁 BUILD**（原话「解锁BUILD，今晚无人值守状态下完成！」）；裁决：C-09→B 级 / C-16→A 级；OUTLINE §8 五项全确认；夜班执行 W0–W5，**不做 W6**（W6 需人工 sign-off + v8.0 自身 ADR） |
