@@ -3,7 +3,7 @@ name: 可移植 AI 系统架构总纲（Portable AI System Architecture）
 status: in-progress
 priority: high
 created_at: 2027-01-01T17:40:00+08:00
-updated_at: 2027-01-01T22:40:00+08:00
+updated_at: 2027-01-01T23:10:00+08:00
 owner: main-agent
 
 scope:
@@ -58,3 +58,5 @@ artifacts:
 | 2027-01-01 22:35 | 删前复核纠正误判：finance_engine 是被跟踪 symlink（非垃圾），改记 W3 跨平台适配；contracts.db 待 owner 确认 trash |
 | 2027-01-01 22:36 | owner 确认删除 contracts.db* → 已 trash（可恢复 ~/.Trash/l4-contracts-db-residue-20270101_223700）；并确认 4 条建议 + 审计全部优化已落地 |
 | 2027-01-01 22:40 | owner 指示发起 REVIEW：独立上下文审计设计稿，对照 discovery §6 7 条 + OUTLINE §0.1 R1-R7；REVIEW 报告仅写入 tasks/in-progress/task-20270101-001/research/08-design-review.md，禁止碰 docs/architecture/ 生产文件 |
+| 2027-01-01 23:05 | REVIEW-1 整改完成：B1/B2/B3/B4 + MAJOR 全处置，提交 a43c0416→a0a3b453 已推送；00 404 行；11 篇 W2 对照表；首次 drill 硬承诺 1/31。C-09/C-16 分级挂 owner 裁决 |
+| 2027-01-01 23:10 | owner 指示发起 REVIEW-2（独立上下文复审：4 BLOCKER 闭环验证 + 新一致性 + R1–R7）；基线 a0a3b453 |
