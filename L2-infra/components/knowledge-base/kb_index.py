@@ -366,6 +366,16 @@ def validate(docs: list[Doc]) -> int:
 
     # 断链（导航页已在上方单独处理）
     known = {d.doc_id for d in docs if d.doc_id}
+    # ADR 唯一权威目录（ADR-202601-040）：迁出 KB 后，正文引用的 ADR ID 从 architecture/adr 补集
+    for _, root in ADR_SCAN_ROOTS:
+        if root.is_dir():
+            for p in root.rglob("ADR-*.md"):
+                rec = _adr_record(p)
+                kind, num, month = rec.get("serial") or (None, None, None)
+                if kind == "full" and month:
+                    known.add(f"ADR-{month}-{num:03d}")
+                elif kind == "short" and num:
+                    known.add(f"ADR-{num}")
     for d in docs:
         if Path(d.path).name in NAV:
             continue
