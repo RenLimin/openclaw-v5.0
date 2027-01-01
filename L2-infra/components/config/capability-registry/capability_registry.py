@@ -1139,6 +1139,125 @@ def cmd_check(args, reg: Registry) -> int:
 
 # -----------------------------------------------------------
 
+def cmd_emit_architecture_view(reg: Registry) -> int:
+    """生成 Mermaid 架构全景图（B4 决策：结构图由 registry 生成，不手画）。
+
+    v8.0 14-portability §2：总纲 §2/§3.4 图为生成视图，图注标生成命令 + 时间 + registry sha。
+    """
+    import hashlib
+    import datetime
+
+    registry_sha = hashlib.sha256(REGISTRY.read_bytes()).hexdigest()[:12]
+    now = datetime.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z")
+
+    by_layer: dict[str, list[Capability]] = {}
+    for c in reg.capabilities:
+        by_layer.setdefault(c.layer, []).append(c)
+
+    lines = [
+        "```mermaid",
+        "flowchart TB",
+        '  subgraph EXT["外部通道 / 依赖"]',
+        '    CH["消息通道<br/>WebChat·WeCom·Telegram…"]',
+        '    SVC["外部服务<br/>OA·GitHub·Tavily…"]',
+        "  end",
+    ]
+    # L4 → L3 → L2 → L1 → L0（registry layer 分组）
+    layer_order = ["L4", "L3", "L2", "L1", "L0"]
+    for layer in layer_order:
+        caps = by_layer.get(layer, [])
+        label = f"{layer}（{len(caps)} 个 entry）"
+        lines.append(f'  subgraph {layer}["{label}"]')
+        # 每层最多展示 12 个节点，超则合并为「…等 N 个」
+        shown = caps[:12]
+        for c in shown:
+            safe = c.name.replace('"', "'")
+            lines.append(f'    {layer}_{c.id}["{safe}"]')
+        if len(caps) > 12:
+            lines.append(f'    {layer}_more["…等 {len(caps)-12} 个"]')
+        lines.append("  end")
+    for i in range(len(layer_order) - 1):
+        a, b = layer_order[i], layer_order[i + 1]
+        lines.append(f"  {a} --> {b}")
+    lines.append("  CH --> L1")
+    lines.append("  L2 -.只读.-> SVC")
+    lines.append('  subgraph X["横切关注点"]')
+    lines.append('    XC["安全·合规·可观测·成本<br/>知识管理·Prompt 治理·建设方法论"]')
+    lines.append("  end")
+    lines.append("  X -.贯穿.-> L4 & L3 & L2 & L1 & L0")
+    lines.append("```")
+    lines.append("")
+    lines.append(" > 生成视图（registry 生成，不手画）：`capability_registry.py --emit-architecture-view`")
+    lines.append(f" > 生成时间：{now} · registry sha：`{registry_sha}` · 层内 entry 数：{sum(len(v) for v in by_layer.values())}")
+    print("\n".join(lines))
+    return 0
+
+
+def cmd_emit_manifest(reg: Registry, output: str | None = None) -> int:
+    """生成 system-manifest.yaml（应然态清单，registry 视图）。
+
+    v8.0 14-portability §3：schema system-manifest/v1；生成物不手写；
+    含 components（registry 全量）+ credentials_slots（槽位）+ scheduling。
+    """
+    import datetime
+
+    now = datetime.datetime.now().astimezone().strftime("%Y-%m-%dT%H:%M:%S%z")
+    manifest = {
+        "schema": "system-manifest/v1",
+        "generated_from": "L2-infra/components/config/capability-registry/capability_registry.py",
+        "generated_at": now,
+        "baseline": {
+            "architecture_version": "8.0",
+        },
+        "components": [],
+        "credentials_slots": [
+            {"name": "TAVILY_API_KEY", "source": "secret_store",
+             "replay": "openclaw secrets store set TAVILY_API_KEY <value>"},
+            {"name": "DEEPSEEK_API_KEY", "source": "secret_store",
+             "replay": "openclaw secrets store set DEEPSEEK_API_KEY <value>"},
+            {"name": "LONGCAT_API_KEY", "source": "secret_store",
+             "replay": "openclaw secrets store set LONGCAT_API_KEY <value>"},
+            {"name": "CODING_PLAN_API_KEY", "source": "secret_store",
+             "replay": "openclaw secrets store set CODING_PLAN_API_KEY <value>"},
+        ],
+        "scheduling": [],
+    }
+    for c in reg.capabilities:
+        # path 推导：layer 目录 + 组件名（entry 首行路径取目录前缀，兜底 layer 目录）
+        path_guess = ""
+        if c.entry:
+            first = c.entry[0]
+            # bash L2-infra/.../script.sh 或 python3 -m pkg → 取脚本目录或包名
+            for tok in first.split():
+                if ("/" in tok or tok.startswith("L2-infra") or tok.startswith("L3-business") or tok.startswith("L4-proprietary")):
+                    path_guess = tok.rsplit("/", 1)[0] if "/" in tok else tok
+                    break
+        entry = {
+            "id": c.id,
+            "name": c.name,
+            "layer": c.layer,
+            "lifecycle": c.lifecycle,
+            "path": path_guess or c.ssot or c.docs[0] if c.docs else path_guess or c.ssot,
+            "scheduling": c.scheduling,
+        }
+        if c.entry:
+            entry["entry"] = c.entry
+        manifest["components"].append(entry)
+        if c.scheduling and c.scheduling not in ("none", "on_demand"):
+            manifest["scheduling"].append({"id": c.id, "scheduling": c.scheduling})
+
+    text = "# system-manifest.yaml（生成物，不手写；手写视为漂移）\n" + yaml.safe_dump(
+        manifest, allow_unicode=True, sort_keys=False
+    )
+    if output:
+        Path(output).parent.mkdir(parents=True, exist_ok=True)
+        Path(output).write_text(text, encoding="utf-8")
+        print(f"✅ manifest 已写入 {output}")
+    else:
+        print(text)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="能力注册表：查询已建能力 + 防重复建设门禁")
     ap.add_argument("--query", help="按关键词查能力（如 ones / oa / browser）")
@@ -1171,6 +1290,12 @@ def main(argv: list[str] | None = None) -> int:
                     help="配合 --query：只返回 authoritative 条目（过滤 overlap/deprecated）")
     ap.add_argument("--verbose", "-v", action="store_true", help="显示说明/入口细节")
     ap.add_argument("--json", action="store_true", help="结构化输出（--query/--list 时生效）")
+    ap.add_argument("--emit-architecture-view", action="store_true",
+                    help="生成 Mermaid 架构全景图（v8.0 14-portability §2，B4 决策：图不手画）")
+    ap.add_argument("--emit-manifest", action="store_true",
+                    help="生成 system-manifest.yaml 应然态清单（v8.0 14-portability §3，registry 视图）")
+    ap.add_argument("--manifest-output", default=None,
+                    help="--emit-manifest 输出路径（默认 stdout）")
     args = ap.parse_args(argv)
 
     reg = load_registry()
@@ -1199,6 +1324,10 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_validate(args, reg)
     if args.lifecycle:
         return cmd_lifecycle(args, reg)
+    if args.emit_architecture_view:
+        return cmd_emit_architecture_view(reg)
+    if args.emit_manifest:
+        return cmd_emit_manifest(reg, args.manifest_output)
 
     ap.print_help()
     return 1

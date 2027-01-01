@@ -1,0 +1,1106 @@
+# system-manifest.yaml（生成物，不手写；手写视为漂移）
+schema: system-manifest/v1
+generated_from: L2-infra/components/config/capability-registry/capability_registry.py
+generated_at: 2027-01-02T00:09:50+0800
+baseline:
+  architecture_version: '8.0'
+components:
+- id: ai-knowledge-base
+  name: AI 知识库（多 agent 实例 + 导入 + 业务本体 + 反馈回流）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/components/ai-knowledge-base/cli
+  scheduling: scheduled
+  entry:
+  - python3 L2-infra/components/ai-knowledge-base/cli/main.py
+- id: backup
+  name: 备份（SQLite 加密 / 官方全量）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/components/backup
+  scheduling: scheduled
+  entry:
+  - bash L2-infra/components/backup/backup.sh --daily
+  - bash L2-infra/components/backup/backup.sh --full
+- id: browser-automation
+  name: 浏览器自动化基础设施（隔离 Chrome 幂等管理 + 批处理会话复用）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/components/browser-automation/scripts
+  scheduling: on_demand
+  entry:
+  - python3 L2-infra/components/browser-automation/scripts/ensure_chrome.py ensure
+  - python3 L2-infra/components/browser-automation/scripts/ensure_chrome.py status
+  - python3 L2-infra/components/browser-automation/scripts/ensure_chrome.py stop
+  - python3 L2-infra/components/browser-automation/scripts/browser_session.py status
+- id: config
+  name: 配置管理（快照/审计/hook 安装/版本变更门禁）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/components/config
+  scheduling: on_demand
+  entry:
+  - bash L2-infra/components/config/config.sh apply
+  - bash L2-infra/components/config/config.sh audit
+  - bash L2-infra/components/config/install-hooks.sh
+  - python3 L2-infra/components/config/safe_commit.py
+  - python3 L2-infra/components/config/asset_gate.py --mode staged
+  - python3 L2-infra/components/config/version_consistency_check.py
+  - python3 L2-infra/components/config/change_management_check.py
+  - python3 L2-infra/components/config/shared_file_lock.py acquire <path>
+- id: context-guardian
+  name: 上下文守护（插件）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/components/context-guardian/tests
+  scheduling: on_demand
+  entry:
+  - node --test L2-infra/components/context-guardian/tests/test_core.js
+- id: feedback-guard
+  name: 反馈规范守护（插件，RUN-RULES v2.1 §一·b 落地）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/plugins/feedback-guard/tests
+  scheduling: on_demand
+  entry:
+  - node --test L2-infra/plugins/feedback-guard/tests/
+- id: context-management
+  name: 上下文管理（窗口探测 / 子代理守护 / 压缩健康门禁）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/components/context-management
+  scheduling: scheduled
+  entry:
+  - python3 L2-infra/components/context-management/probe_context_window.py
+  - python3 L2-infra/components/context-management/subagent_ctx_guard.py
+  - python3 L2-infra/components/context-management/compaction_gate.py
+- id: credentials
+  name: 凭据管理（扫描 / 审计 / GitHub 同步）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/components/credentials
+  scheduling: on_demand
+  entry:
+  - bash L2-infra/components/credentials/credentials.sh audit
+  - bash L2-infra/components/credentials/credentials.sh github-sync
+  - python3 L2-infra/components/credentials/github_credential_sync.py --check
+  - python3 L2-infra/components/credentials/github_credential_sync.py --check --require-scope
+    workflow
+- id: delivery-quality
+  name: 交付质量反馈（记录 / 评审）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/components/delivery-quality
+  scheduling: on_demand
+  entry:
+  - python3 L2-infra/components/delivery-quality/record.py --domain <d> --dimension
+    <d> --severity <s>
+  - python3 L2-infra/components/delivery-quality/review.py
+- id: gateway-safety
+  name: 网关安全（安全重启 / 预检守卫）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/components/gateway-safety/scripts
+  scheduling: on_demand
+  entry:
+  - bash L2-infra/components/gateway-safety/scripts/safe_restart.sh
+  - python3 L2-infra/components/gateway-safety/scripts/pre_restart_guard.py
+- id: knowledge-base
+  name: 知识库（索引 / 检索 / 重建）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/components/knowledge-base
+  scheduling: on_demand
+  entry:
+  - python3 L2-infra/components/knowledge-base/kb_index.py --query <关键词>
+  - python3 -m knowledge_base.cli search <kw> --mode hybrid -n 10
+- id: logs
+  name: 日志收集（骨架，由 observability 代理）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/components/logs
+  scheduling: on_demand
+  entry:
+  - L2-infra/components/logs/ (骨架；日志收集走 observability)
+- id: maintenance
+  name: 维护（记忆维护 / 仓库健康）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/scripts/maintenance
+  scheduling: scheduled
+  entry:
+  - bash L2-infra/scripts/maintenance/memory_maintenance.sh
+  - bash L2-infra/scripts/maintenance/repo_health.sh
+  - bash L2-infra/scripts/error_handler/scan_errors.sh
+- id: memory-embedding
+  name: 记忆与嵌入（openclaw memory）
+  layer: L2
+  lifecycle: stable
+  path: ''
+  scheduling: on_demand
+  entry:
+  - openclaw memory search <关键词>
+  - openclaw memory status
+- id: product-kb-embedding
+  name: 本地按需 embedding（llama-server + embeddinggemma-300m）
+  layer: L4
+  lifecycle: stable
+  path: L4-proprietary/components/product-kb/scripts
+  scheduling: on_demand
+  entry:
+  - L4-proprietary/components/product-kb/scripts/ensure_embedding.sh start
+  - L4-proprietary/components/product-kb/scripts/ensure_embedding.sh stop
+  - L4-proprietary/components/product-kb/scripts/ensure_embedding.sh health
+- id: model-scheduling
+  name: 模型调度（配额 / 恢复 / 路由 / 错峰限流）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/components/model-scheduling/scripts
+  scheduling: scheduled
+  entry:
+  - python3 L2-infra/components/model-scheduling/scripts/check_quota_and_restore.py
+    --detail
+  - bash L2-infra/components/model-scheduling/setup.sh
+  - python3 L2-infra/components/model-scheduling/scripts/proxy.py --help
+- id: observability
+  name: 可观测性（网关看门狗 / channel 恢复 / 网络定责探针）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/components/observability
+  scheduling: scheduled
+  entry:
+  - bash L2-infra/components/observability/gateway_watchdog.sh
+  - python3 L2-infra/components/observability/scripts/net_probe.py
+- id: ocr-digitalization
+  name: OCR 文档数字化（扫描件/图片 → 文本 + 签名印章检测）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/components/ocr-digitalization/scripts
+  scheduling: on_demand
+  entry:
+  - python3 L2-infra/components/ocr-digitalization/scripts/ocr_main.py --help
+  - python3 L2-infra/components/ocr-digitalization/scripts/ocr_engine/cli.py --help
+- id: office-generation
+  name: Office 文档生成（Excel / PPT / Word）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/components/office-generation
+  scheduling: on_demand
+  entry:
+  - 'python3 -c "from office_engine import OfficeDocument; print(''OK'')"  # 库接口，工作目录需含
+    L2-infra/components/office-generation/src'
+  - 'python3 -c "from office_engine import OfficeConverter; print(''OK'')"  # 格式转换（LibreOffice
+    headless）'
+- id: persistence
+  name: 持久化（SQLite 迁移 / schema）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra.components.persistence.migration
+  scheduling: on_demand
+  entry:
+  - 'python3 -c "import L2-infra.components.persistence.migration as m; print(''OK'')"  #
+    或 python3 L2-infra/components/persistence/migration.py'
+  - L2-infra/components/persistence/schemas/v001_init.py
+- id: sandbox
+  name: 沙箱（隔离执行 / 健康检查）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/components/sandbox/scripts
+  scheduling: on_demand
+  entry:
+  - python3 L2-infra/components/sandbox/scripts/cli.py --help
+  - python3 L2-infra/components/sandbox/scripts/sandbox.py --help
+- id: scheduler-guard
+  name: 调度守卫（LaunchAgent 审计）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/components/scheduler-guard
+  scheduling: scheduled
+  entry:
+  - python3 L2-infra/components/scheduler-guard/audit.py
+- id: session-boundary-guard
+  name: 会话边界守卫（插件）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/components/session-boundary-guard/tests
+  scheduling: on_demand
+  entry:
+  - node --test L2-infra/components/session-boundary-guard/tests/
+- id: session-isolation
+  name: 会话隔离（task/state/event-log）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/components/session-isolation/scripts
+  scheduling: on_demand
+  entry:
+  - python3 L2-infra/components/session-isolation/scripts/cli.py --health
+  - python3 L2-infra/components/session-isolation/scripts/cli.py task-init --id <id>
+  - python3 L2-infra/components/session-isolation/scripts/cli.py state-write --scope
+    <s> --data <json>
+- id: session-recovery
+  name: 会话恢复（task_tracker / 断点重试）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/components/session-recovery/scripts
+  scheduling: scheduled
+  entry:
+  - python3 L2-infra/components/session-recovery/scripts/task_tracker.py current --json
+  - python3 L2-infra/components/session-recovery/scripts/check_and_retry.py
+- id: system-governor
+  name: 系统治理（审计 P1~P6 / 归位）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/components/system-governor/scripts
+  scheduling: on_demand
+  entry:
+  - python3 L2-infra/components/system-governor/scripts/governor.py audit
+  - python3 L2-infra/components/system-governor/scripts/governor.py audit --apply
+- id: tool-policy
+  name: 工具策略（审计 / 健康）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/components/tool-policy
+  scheduling: on_demand
+  entry:
+  - bash L2-infra/components/tool-policy/tool_policy_audit.sh
+  - bash L2-infra/components/tool-policy/tool_policy_audit.sh --health
+- id: web-common
+  name: Web 通用（FastAPI 应用基座）
+  layer: L2
+  lifecycle: stable
+  path: ''
+  scheduling: on_demand
+  entry:
+  - python3 -m uvicorn bdms.web.main:app --host 127.0.0.1 --port 8000
+- id: workspace-temp-cleanup
+  name: 工作区临时文件清理
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/components/workspace-temp-cleanup/scripts
+  scheduling: on_demand
+  entry:
+  - python3 L2-infra/components/workspace-temp-cleanup/scripts/tempcleanctl.py dry-run
+  - python3 L2-infra/components/workspace-temp-cleanup/scripts/tempcleanctl.py clean
+    --yes
+- id: wecom-ax-collector
+  name: 企业微信 macOS AX 采集（只读无障碍，零注入）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/components/wecom-ax-collector/scripts
+  scheduling: on_demand
+  entry:
+  - python3 L2-infra/components/wecom-ax-collector/scripts/wecom_collector.py --config
+    L2-infra/components/wecom-ax-collector/config.example.json --check
+  - python3 L2-infra/components/wecom-ax-collector/scripts/wecom_collector.py --config
+    L2-infra/components/wecom-ax-collector/config.example.json --list
+  - python3 L2-infra/components/wecom-ax-collector/scripts/wecom_collector.py --config
+    L2-infra/components/wecom-ax-collector/config.example.json --once
+  - python3 -m pytest L2-infra/components/wecom-ax-collector/tests/
+  - sh L2-infra/components/wecom-ax-collector/scripts/build_engine.sh images --only-message
+    --out /tmp/wecom_imgs
+  - python3 L2-infra/components/wecom-ax-collector/scripts/wecom_collector.py --config
+    L2-infra/components/wecom-ax-collector/config.example.json --recover
+- id: memory-promotion-gate
+  name: 记忆晋升门禁（dreaming 死锁旁路 / 召回信号累积）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/components/memory-promotion-gate/scripts
+  scheduling: scheduled
+  entry:
+  - python3 L2-infra/components/memory-promotion-gate/scripts/promote.py --dry-run
+  - python3 L2-infra/components/memory-promotion-gate/scripts/promote.py --apply
+  - python3 L2-infra/components/memory-promotion-gate/scripts/promote.py --stats
+  - bash L2-infra/components/memory-promotion-gate/scripts/scheduled_promote.sh
+- id: capability-router
+  name: 能力路由（意图检索/注入编排，P0→P4 全闭环）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/components/capability-router/scripts
+  scheduling: on_demand
+  entry:
+  - python3 L2-infra/components/capability-router/scripts/router.py
+  - python3 L2-infra/components/capability-router/scripts/index_builder.py
+  - python3 -m pytest L2-infra/components/capability-router/tests/
+- id: contract-approval
+  name: 合同审批（L3 纯逻辑核心）
+  layer: L3
+  lifecycle: stable
+  path: ''
+  scheduling: on_demand
+  entry:
+  - python3 -c "from contract_approval import *; print('OK')"
+- id: contract-management
+  name: 合同管理（解析 / 审查 / 风险扫描 / 本体适配）
+  layer: L3
+  lifecycle: stable
+  path: L3-business/components/contract-management/contract_management
+  scheduling: on_demand
+  entry:
+  - python3 L3-business/components/contract-management/contract_management/contract_auditor.py
+  - python3 L3-business/components/contract-management/contract_management/risk_scanner.py
+- id: delivery-management-framework
+  name: 交付管理框架（DMS CLI）
+  layer: L3
+  lifecycle: stable
+  path: L3-business/components/delivery-management-framework
+  scheduling: on_demand
+  entry:
+  - python3 L3-business/components/delivery-management-framework/dms_cli.py --help
+- id: dms-framework
+  name: DMS 框架（成员/项目/Web UI）
+  layer: L3
+  lifecycle: stable
+  path: L3-business/components/dms-framework
+  scheduling: on_demand
+  entry:
+  - python3 L3-business/components/dms-framework/dms.py --help
+  - python3 L3-business/components/dms-framework/dms.py webui start
+- id: finance-engine
+  name: 财务引擎（记账/贷款/保险）
+  layer: L3
+  lifecycle: stable
+  path: ''
+  scheduling: on_demand
+  entry:
+  - python3 -c "from finance_engine import *; print('OK')"
+- id: personal-health-engine
+  name: 健康引擎（评分/生命体征）
+  layer: L3
+  lifecycle: stable
+  path: ''
+  scheduling: on_demand
+  entry:
+  - python3 -c "from personal_health_engine import *; print('OK')"
+- id: personal-health-management
+  name: 健康管理（档案/体检/仓储）
+  layer: L3
+  lifecycle: stable
+  path: ''
+  scheduling: on_demand
+  entry:
+  - python3 -c "from personal_health_management import *; print('OK')"
+- id: office-business
+  name: 办公业务（模板/角色/知识库）
+  layer: L3
+  lifecycle: stable
+  path: L3-business/components/office-business/templates
+  scheduling: on_demand
+  entry:
+  - cat L3-business/components/office-business/templates/index.json | python3 -m json.tool
+- id: bangcle-contract
+  name: 合同智能审查（contractctl）
+  layer: L4
+  lifecycle: stable
+  path: L4-proprietary/components/bangcle-contract/cli
+  scheduling: on_demand
+  entry:
+  - python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py --help
+  - python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py oa-fetch
+    --oa-billid <id>
+  - python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py oa-project-mgmt
+    --requestid <rid> --workflow wf_916|wf_815|wf_820
+  - python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py oa-approval
+    --raw-dir tmp/oa-pif/raw --out-dir <dir>
+  - python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py clauses
+    --file <contract.txt|docx|pdf> [--out <json>]
+  - python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py history-delivery
+    --contract-no <XSZS…> [--end-user <name>] [--out <json>]
+  - 'python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py oa-workflow-audit
+    --requestid <rid> [--out <dir>]  # v1.13 OA流程附件审计（DOM级真实附件判定，只读）'
+- id: bangcle-ppt
+  name: Bangcle PPT 模板系统
+  layer: L4
+  lifecycle: stable
+  path: L4-proprietary/components/bangcle-ppt/pptx-automizer
+  scheduling: on_demand
+  entry:
+  - node L4-proprietary/components/bangcle-ppt/pptx-automizer/build_final.cjs
+  - L4-proprietary/skills/bangcle-ppt/SKILL.md
+- id: bdms
+  name: BDMS 交付管理系统（Web + 数据库）
+  layer: L4
+  lifecycle: stable
+  path: ''
+  scheduling: on_demand
+  entry:
+  - python3 -m uvicorn bdms.web.main:app --host 127.0.0.1 --port 8000
+  - 'python3 L4-proprietary/components/bdms/scripts/bdms_release_gate.py --fast   #
+    发布门禁(无浏览器)'
+  - 'python3 L4-proprietary/components/bdms/scripts/bdms_release_gate.py          #
+    发布门禁(全量含真机)'
+- id: bdms-cockpit
+  name: 交付经营驾驶舱（九级状态机/确收度/风险闭环/受控KPI/重点客户）
+  layer: L4
+  lifecycle: stable
+  path: ''
+  scheduling: on_demand
+  entry:
+  - PYTHONPATH=src python3 -m uvicorn bdms.modules.cockpit.web.app:app --host 127.0.0.1
+    --port 8391
+  - L4-proprietary/components/bdms/src/bdms/modules/cockpit/ (state_engine/recognition/risk_engine/kpi_registry/importer/manual_input/web)
+- id: cissp-trainer
+  name: CISSP 训练器
+  layer: L4
+  lifecycle: stable
+  path: ''
+  scheduling: on_demand
+  entry:
+  - PYTHONPATH=src python3 -m cissp_trainer.cli init --sample
+  - PYTHONPATH=src python3 -m cissp_trainer.web.main
+- id: customer-delivery-intelligence
+  name: 客户交付智能工作流（CDI）
+  layer: L4
+  lifecycle: stable
+  path: ''
+  scheduling: on_demand
+  entry:
+  - python3 -m runner.main decide
+  - python3 -m runner.main start --customer <name>
+- id: delivery-center
+  name: 交付中心（采集器/月报/导出）
+  layer: L4
+  lifecycle: stable
+  path: ''
+  scheduling: on_demand
+  entry:
+  - python3 -c "from delivery_center.v1.collectors import oa_collector, ones_collector"
+  - L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/ (oa/ones/iam_auth/workhour/wecom)
+- id: fin-l4
+  name: 家庭个人理财 FIN-L4
+  layer: L4
+  lifecycle: stable
+  path: ''
+  scheduling: on_demand
+  entry:
+  - python3 -m fin_l4.cli --help
+  - python3 -m fin_l4.cli account list
+  - python3 L4-proprietary/components/fin-l4/src/fin_l4/run_web.py
+- id: office-contract
+  name: 合同编制（contractctl，L4 持久化编排）
+  layer: L4
+  lifecycle: stable
+  path: ''
+  scheduling: on_demand
+  entry:
+  - python3 -m cli.contractctl init
+  - python3 -m cli.contractctl create
+- id: product-kb
+  name: 产品知识库（查询 / 标的匹配 / OA 同步）
+  layer: L4
+  lifecycle: stable
+  path: ''
+  scheduling: scheduled
+  entry:
+  - python3 -m product_kb.cli query <关键词>
+- id: revenue-recognition
+  name: 收入确认（v1）
+  layer: L4
+  lifecycle: stable
+  path: ''
+  scheduling: on_demand
+  entry:
+  - python3 -m revenue_recognition.v1.main
+- id: oa-session
+  name: OA 会话建立与复用
+  layer: L4
+  lifecycle: stable
+  path: L4-proprietary/components/bangcle-contract/cli
+  scheduling: on_demand
+  entry:
+  - python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py oa-login
+  - L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/iam_auth.py::iam_credentials
+- id: oa-contract-fetch
+  name: OA 合同原文/附件拉取
+  layer: L4
+  lifecycle: stable
+  path: L4-proprietary/components/bangcle-contract/cli
+  scheduling: on_demand
+  entry:
+  - python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py oa-fetch
+    --oa-billid <id>
+  - L4-proprietary/components/bangcle-contract/services/oa::get_contract_with_fallback
+- id: oa-attach-ui-download
+  name: OA 单据附件 UI 端到端直接下载
+  layer: L4
+  lifecycle: stable
+  path: L4-proprietary/components/bangcle-contract/cli
+  scheduling: on_demand
+  entry:
+  - python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py oa-dl-attach
+    <requestid> <out_dir> [--name-contains <子串>] [--expect-contract-no <合同号>] [--list]
+  - L4-proprietary/components/bangcle-contract/services/oa/ui_download.py::download_request_attachments
+  - L4-proprietary/components/bangcle-contract/services/oa/ui_download.py::list_request_attachments
+- id: jira-rest-readonly
+  name: JIRA 内网 Server 版 REST 只读取数
+  layer: L4
+  lifecycle: stable
+  path: L4-proprietary/components/bangcle-contract/cli
+  scheduling: on_demand
+  entry:
+  - python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py jira-search
+    --ping
+  - python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py jira-search
+    --jql '<JQL>' [--fields <f>] [--json-out <p>]
+  - python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py jira-search
+    --saidi [--json-out <p>]
+  - L4-proprietary/components/bangcle-contract/services/jira/client.py::JiraClient
+  - L4-proprietary/components/bangcle-contract/services/jira/saidi_search.py::keyword_sweep/filter_saidi/classify
+- id: oa-ledger-export
+  name: OA 合同台账导出
+  layer: L4
+  lifecycle: stable
+  path: ''
+  scheduling: on_demand
+  entry:
+  - delivery_center.v1.collectors.oa_collector::collect_contract_ledger_chrome(month)
+- id: oa-contract-items-export
+  name: OA 合同分项明细导出（customid=233）
+  layer: L4
+  lifecycle: stable
+  path: ''
+  scheduling: on_demand
+  entry:
+  - delivery_center.v1.collectors.oa_collector::collect_contract_items_export(month)
+  - python3 -m delivery_center.v1.collectors.oa_collector 202612 --items-export
+- id: oa-workflow-ones
+  name: OA 工作流 → ONES 字段导出
+  layer: L4
+  lifecycle: stable
+  path: L4-proprietary/skills/ones-browser-export/scripts
+  scheduling: on_demand
+  entry:
+  - python3 L4-proprietary/skills/ones-browser-export/scripts/oa_workflow_ones.py
+    --code <OA编码>
+- id: oa-todo-dist
+  name: OA 待办分发
+  layer: L4
+  lifecycle: stable
+  path: L4-proprietary/skills/ones-browser-export/scripts
+  scheduling: on_demand
+  entry:
+  - python3 L4-proprietary/skills/ones-browser-export/scripts/oa_todo_dist.py --save
+- id: oa-project-mgmt
+  name: OA 项目实施管理批注（只读）
+  layer: L4
+  lifecycle: stable
+  path: L4-proprietary/components/bangcle-contract/cli
+  scheduling: on_demand
+  entry:
+  - python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py oa-project-mgmt
+    --requestid <rid> --workflow wf_916|wf_815|wf_820
+- id: ones-export
+  name: ONES 项目数据导出
+  layer: L4
+  lifecycle: deprecated
+  path: ''
+  scheduling: on_demand
+  entry:
+  - delivery_center.v1.collectors.ones_collector::collect(filter_name)
+  - delivery_center.v1.collectors.ones_export_auto::run_js/open_ones_page/click_export_item
+- id: ones-auth
+  name: ONES 认证（cookie 复用 + IAM 取码）
+  layer: L4
+  lifecycle: deprecated
+  path: delivery_center.v1.collectors.iam_auth::get_cookie/set_cookie
+  scheduling: on_demand
+  entry:
+  - delivery_center.v1.collectors.iam_auth::get_cookie/set_cookie/is_cookie_valid
+- id: script-output-compressor
+  name: L0 工具输出压缩中间件（已归档死件）
+  layer: L2
+  lifecycle: deprecated
+  path: L2-infra/scripts/.deprecated
+  scheduling: on_demand
+  entry:
+  - L2-infra/scripts/.deprecated/output_compressor.py
+- id: script-self-audit
+  name: 系统自审计脚本（已归档死件）
+  layer: L2
+  lifecycle: deprecated
+  path: L2-infra/scripts/.deprecated
+  scheduling: on_demand
+  entry:
+  - L2-infra/scripts/.deprecated/self_audit.py
+- id: script-session-ctx-watch
+  name: 会话上下文水位预警脚本（已归档死件）
+  layer: L2
+  lifecycle: deprecated
+  path: L2-infra/scripts/.deprecated
+  scheduling: on_demand
+  entry:
+  - L2-infra/scripts/.deprecated/session_ctx_watch.py
+- id: session-isolation-sharing
+  name: 会话隔离共享（早期设计，已合并入 session-isolation）
+  layer: L2
+  lifecycle: deprecated
+  path: L2-infra/components/.deprecated/session-isolation-sharing
+  scheduling: on_demand
+  entry:
+  - L2-infra/components/.deprecated/session-isolation-sharing/README.md
+- id: cissp-learning
+  name: CISSP 学习系统 v1（MVP，已废弃）
+  layer: L4
+  lifecycle: deprecated
+  path: L4-proprietary/components/.deprecated/cissp-learning
+  scheduling: on_demand
+  entry:
+  - L4-proprietary/components/.deprecated/cissp-learning/README.md
+- id: bdms-revenue-analysis-legacy
+  name: BDMS 确收分析报告旧版设计稿（已归档）
+  layer: L4
+  lifecycle: deprecated
+  path: L4-proprietary/components/.deprecated/bdms
+  scheduling: on_demand
+  entry:
+  - L4-proprietary/components/.deprecated/bdms/DESIGN-DETAIL-REVENUE-ANALYSIS-v1.0.md
+  - L4-proprietary/components/.deprecated/bdms/OPERATIONS-REVENUE-ANALYSIS-v1.0.md
+- id: browser-isolated-chrome
+  name: 隔离 Chrome 实例（专用 profile + CDP 端口）
+  layer: L2
+  lifecycle: stable
+  path: ~/.openclaw/data/chrome-profiles
+  scheduling: on_demand
+  entry:
+  - ~/.openclaw/data/chrome-profiles/oa-live + CDP http://127.0.0.1:9333
+  - Playwright connect_over_cdp
+- id: github-credential
+  name: GitHub 凭据链路与自检
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/components/credentials
+  scheduling: on_demand
+  entry:
+  - python3 L2-infra/components/credentials/github_credential_sync.py
+  - bash L2-infra/components/credentials/credentials.sh github-sync
+- id: skill-dag-orchestrator
+  name: DAG 工作流编排器（skill）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/skills/dag-orchestrator
+  scheduling: on_demand
+  entry:
+  - L2-infra/skills/dag-orchestrator/SKILL.md
+  - L2-infra/skills/dag-orchestrator/scripts/runner.py
+  - L2-infra/skills/dag-orchestrator/scripts/dispatch.py
+- id: skill-git-index-misalignment-diagnosis
+  name: Git 跟踪状态三连证诊断（skill）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/skills/git-index-misalignment-diagnosis
+  scheduling: on_demand
+  entry:
+  - L2-infra/skills/git-index-misalignment-diagnosis/SKILL.md
+  - python3 L2-infra/skills/git-index-misalignment-diagnosis/scripts/git_index_diagnose.py
+    <path> --claim untracked
+- id: skill-meeting-minutes
+  name: 会议纪要（skill）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/skills/meeting-minutes
+  scheduling: on_demand
+  entry:
+  - L2-infra/skills/meeting-minutes/SKILL.md
+  - python3 L2-infra/skills/meeting-minutes/scripts/verify_minutes.py --file <md>
+- id: skill-model-scheduling
+  name: 模型调度（skill）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/skills/model-scheduling
+  scheduling: on_demand
+  entry:
+  - L2-infra/skills/model-scheduling/SKILL.md
+- id: skill-ocr-digitalization
+  name: OCR 数字化（skill）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/skills/ocr-digitalization
+  scheduling: on_demand
+  entry:
+  - L2-infra/skills/ocr-digitalization/SKILL.md
+- id: skill-ontology-identity-gate
+  name: 本体身份门禁（skill）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/skills/ontology-identity-gate
+  scheduling: on_demand
+  entry:
+  - L2-infra/skills/ontology-identity-gate/SKILL.md
+- id: skill-pdf-toolkit
+  name: PDF 工具箱（skill）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/skills/pdf-toolkit/scripts
+  scheduling: on_demand
+  entry:
+  - python3 L2-infra/skills/pdf-toolkit/scripts/pdf_ops.py merge a.pdf b.pdf -o out.pdf
+  - python3 L2-infra/skills/pdf-toolkit/scripts/pdf_ops.py extract in.pdf -o out.pdf
+    --pages 1,3-5
+- id: skill-role-library
+  name: 角色库（skill）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/skills/role-library
+  scheduling: on_demand
+  entry:
+  - L2-infra/skills/role-library/SKILL.md
+- id: skill-system-governor
+  name: 系统治理（skill）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/skills/system-governor
+  scheduling: on_demand
+  entry:
+  - L2-infra/skills/system-governor/SKILL.md
+- id: skill-system-health-check
+  name: 系统健康检查（skill）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/skills/system-health-check/scripts
+  scheduling: on_demand
+  entry:
+  - python3 L2-infra/skills/system-health-check/scripts/health_check.py
+  - python3 L2-infra/skills/system-health-check/scripts/service_health_check.py --list
+- id: skill-web-ui-design
+  name: Web UI 设计（skill）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/skills/web-ui-design
+  scheduling: on_demand
+  entry:
+  - L2-infra/skills/web-ui-design/SKILL.md
+- id: skill-bangcle-customer-profile
+  name: 客户画像（skill）
+  layer: L3
+  lifecycle: stable
+  path: L3-business/skills/bangcle-customer-profile
+  scheduling: on_demand
+  entry:
+  - L3-business/skills/bangcle-customer-profile/SKILL.md
+- id: skill-bangcle-obligation-summary
+  name: 履约义务汇总（skill）
+  layer: L3
+  lifecycle: stable
+  path: L3-business/skills/bangcle-obligation-summary
+  scheduling: on_demand
+  entry:
+  - L3-business/skills/bangcle-obligation-summary/SKILL.md
+- id: skill-bangcle-project-report
+  name: 项目汇报材料（skill）
+  layer: L3
+  lifecycle: stable
+  path: L3-business/skills/bangcle-project-report
+  scheduling: on_demand
+  entry:
+  - L3-business/skills/bangcle-project-report/SKILL.md
+  - python3 L3-business/skills/bangcle-project-report/scripts/aggregate.py
+- id: skill-bangcle-project-retrospective
+  name: 项目复盘（skill）
+  layer: L3
+  lifecycle: stable
+  path: L3-business/skills/bangcle-project-retrospective
+  scheduling: on_demand
+  entry:
+  - L3-business/skills/bangcle-project-retrospective/SKILL.md
+- id: skill-customer-rectification-report
+  name: 客户整改报告（项目复盘与整改报告 Word 正式件，skill）
+  layer: L3
+  lifecycle: stable
+  path: L3-business/skills/customer-rectification-report
+  scheduling: on_demand
+  entry:
+  - L3-business/skills/customer-rectification-report/SKILL.md
+  - python3 L3-business/skills/customer-rectification-report/scripts/build_docx.py
+  - python3 L3-business/skills/customer-rectification-report/scripts/validate_report.py
+- id: skill-bangcle-project-summary
+  name: 项目信息汇总（skill）
+  layer: L3
+  lifecycle: stable
+  path: L3-business/skills/bangcle-project-summary
+  scheduling: on_demand
+  entry:
+  - L3-business/skills/bangcle-project-summary/SKILL.md
+- id: skill-contract-approval
+  name: 合同审批（skill）
+  layer: L3
+  lifecycle: stable
+  path: L3-business/skills/contract-approval
+  scheduling: on_demand
+  entry:
+  - L3-business/skills/contract-approval/SKILL.md
+  - python3 L3-business/skills/contract-approval/scripts/approval_engine.py init
+- id: skill-bangcle-ppt
+  name: Bangcle PPT 模板（skill）
+  layer: L4
+  lifecycle: stable
+  path: L4-proprietary/skills/bangcle-ppt
+  scheduling: on_demand
+  entry:
+  - L4-proprietary/skills/bangcle-ppt/SKILL.md
+- id: skill-bangcle-project-manager-expert
+  name: 项目管理专家（skill，统一入口）
+  layer: L4
+  lifecycle: stable
+  path: L4-proprietary/skills/bangcle-project-manager-expert
+  scheduling: on_demand
+  entry:
+  - L4-proprietary/skills/bangcle-project-manager-expert/SKILL.md
+- id: skill-bdms-revenue-forecast
+  name: BDMS 确收预算预测（skill）
+  layer: L4
+  lifecycle: stable
+  path: L4-proprietary/skills/bdms-revenue-forecast
+  scheduling: on_demand
+  entry:
+  - L4-proprietary/skills/bdms-revenue-forecast/SKILL.md
+- id: skill-bdms-web-ui-design
+  name: BDMS Web UI 设计（skill）
+  layer: L4
+  lifecycle: stable
+  path: L4-proprietary/skills/bdms-web-ui-design
+  scheduling: on_demand
+  entry:
+  - L4-proprietary/skills/bdms-web-ui-design/SKILL.md
+- id: skill-contract-manager-expert
+  name: 合同管理专家（skill，统一入口）
+  layer: L4
+  lifecycle: stable
+  path: L4-proprietary/skills/contract-manager-expert
+  scheduling: on_demand
+  entry:
+  - L4-proprietary/skills/contract-manager-expert/SKILL.md
+- id: skill-customer-delivery-intelligence
+  name: 客户交付智能（skill，统一入口）
+  layer: L4
+  lifecycle: stable
+  path: L4-proprietary/skills/customer-delivery-intelligence
+  scheduling: on_demand
+  entry:
+  - L4-proprietary/skills/customer-delivery-intelligence/SKILL.md
+- id: skill-fin-l4
+  name: 家庭理财 FIN-L4（skill）
+  layer: L4
+  lifecycle: stable
+  path: L4-proprietary/skills/fin-l4
+  scheduling: on_demand
+  entry:
+  - L4-proprietary/skills/fin-l4/SKILL.md
+- id: skill-ones-browser-export
+  name: ONES 浏览器导出（skill）
+  layer: L4
+  lifecycle: stable
+  path: L4-proprietary/skills/ones-browser-export
+  scheduling: on_demand
+  entry:
+  - L4-proprietary/skills/ones-browser-export/SKILL.md
+- id: skill-wecomcli-contact
+  name: 企业微信通讯录查询（skill）
+  layer: L4
+  lifecycle: stable
+  path: L4-proprietary/skills/wecomcli-contact/scripts
+  scheduling: on_demand
+  entry:
+  - python3 L4-proprietary/skills/wecomcli-contact/scripts/wecom_contact.py --name
+    <姓名>
+  - python3 L4-proprietary/skills/wecomcli-contact/scripts/wecom_contact.py --check
+- id: skill-product-kb
+  name: 产品知识库（skill）
+  layer: L4
+  lifecycle: stable
+  path: L4-proprietary/skills/product-kb
+  scheduling: on_demand
+  entry:
+  - L4-proprietary/skills/product-kb/SKILL.md
+- id: skill-product-manager-expert
+  name: 产品管理专家（skill，统一入口）
+  layer: L4
+  lifecycle: stable
+  path: L4-proprietary/skills/product-manager-expert
+  scheduling: on_demand
+  entry:
+  - L4-proprietary/skills/product-manager-expert/SKILL.md
+- id: skill-system-asset-inventory
+  name: 系统资产全量盘点（skill，只读审计）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/skills/system-asset-inventory
+  scheduling: on_demand
+  entry:
+  - L2-infra/skills/system-asset-inventory/SKILL.md
+  - python3 L2-infra/skills/system-asset-inventory/scripts/system_inventory.py
+  - python3 L2-infra/skills/system-asset-inventory/scripts/deploy_readiness.py
+- id: skill-custom-asset-assessment
+  name: 自定义资产全盘评估→整改工作流（编排盘点引擎，不重造盘点器）
+  layer: L2
+  lifecycle: draft
+  path: L2-infra/skills/custom-asset-assessment
+  scheduling: on_demand
+  entry:
+  - L2-infra/skills/custom-asset-assessment/SKILL.md
+  - L2-infra/skills/custom-asset-assessment/assets/report-template-v1.0.md
+  - python3 L2-infra/components/config/capability-registry/capability_registry.py
+    --validate
+  - python3 L2-infra/components/config/capability-registry/capability_registry.py
+    --coverage
+- id: build-rules-ai-capability
+  name: 资产建设统一规则（Ontology×Harness×FDE 三支柱）
+  layer: L2
+  lifecycle: stable
+  path: docs/architecture
+  scheduling: on_demand
+  entry:
+  - docs/architecture/BUILD-RULES-asset-construction-v2.0.md
+- id: run-rules-agent-operation
+  name: 运行与应答统一规则 v2.1（P0-P3 体系 + 生命周期反馈 + 分级体量 + 交付质量闭环）
+  layer: L2
+  lifecycle: stable
+  path: docs/architecture
+  scheduling: on_demand
+  entry:
+  - docs/architecture/RUN-RULES-agent-operation-v2.1.md
+- id: incident-redlines-index
+  name: 事故红线索引（族 C 工程纪律，16 条）
+  layer: L2
+  lifecycle: stable
+  path: docs/architecture
+  scheduling: on_demand
+  entry:
+  - docs/architecture/INCIDENT-REDLINES-index-v1.0.md
+- id: isolation-test-safety
+  name: 隔离测试防误触门禁（set -euo pipefail + cd 保护）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/components/config
+  scheduling: on_demand
+  entry:
+  - L2-infra/components/config/isolation_test_safety_check.py
+- id: rules-map-system-norms
+  name: 系统规范全景图（规则地图 + 优先级关系）
+  layer: L2
+  lifecycle: stable
+  path: docs/architecture
+  scheduling: on_demand
+  entry:
+  - docs/architecture/RULES-MAP-system-norms-v1.0.md
+- id: research-ontology-enterprise-semantics
+  name: 调研：Ontology 企业级业务语义（五要素）
+  layer: L2
+  lifecycle: stable
+  path: docs/research
+  scheduling: on_demand
+  entry:
+  - docs/research/RESEARCH-ontology-enterprise-semantics-v1.0.md
+- id: research-fde-spec-driven
+  name: 调研：FDE 专家式建设方法论（Spec-Driven Development）
+  layer: L2
+  lifecycle: stable
+  path: docs/research
+  scheduling: on_demand
+  entry:
+  - docs/research/RESEARCH-fde-spec-driven-construction-v1.0.md
+- id: research-harness-reliable-execution
+  name: 调研：AI Agent Harness 可靠流程执行
+  layer: L2
+  lifecycle: stable
+  path: docs/research
+  scheduling: on_demand
+  entry:
+  - docs/research/RESEARCH-harness-reliable-execution-v1.0.md
+- id: project-delivery-ledger
+  name: 交付台账方法论（PDL 契约+纯校验器）
+  layer: L3
+  lifecycle: stable
+  path: L3-business/skills/project-delivery-ledger
+  scheduling: on_demand
+  entry:
+  - python3 -m pytest L3-business/skills/project-delivery-ledger/tests -q
+- id: customer-project-register
+  name: 客户项目汇总台账引擎（CPR，OA×ONES 事实引擎）
+  layer: L4
+  lifecycle: draft
+  path: L4-proprietary/components/customer-project-register/cpr
+  scheduling: on_demand
+  entry:
+  - python3 L4-proprietary/components/customer-project-register/cpr/health.py
+  - python3 -m pytest L4-proprietary/components/customer-project-register/tests -q
+- id: answer-contract-guard
+  name: 回复契约守护（hook，openclaw.json 加载 + pre-commit 接线）
+  layer: L2
+  lifecycle: stable
+  path: hooks/answer-contract-guard
+  scheduling: event
+  entry:
+  - node --test hooks/answer-contract-guard/test.mjs
+- id: compaction-guard
+  name: 压缩守护（hook，openclaw.json 加载）
+  layer: L2
+  lifecycle: stable
+  path: hooks/compaction-guard
+  scheduling: event
+  entry:
+  - node hooks/compaction-guard/handler.js --help 2>/dev/null || true
+- id: answer-contract-spec
+  name: 回复契约规范体系（L2 prompts 检查器 + L3/L4 业务 answer-spec）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/prompts/tools
+  scheduling: on_demand
+  entry:
+  - python3 L2-infra/prompts/tools/check_answer_contract.py --help 2>/dev/null ||
+    true
+- id: system-full-audit
+  name: 系统全量审计（system_full_audit，双 launchd 实调）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/scripts
+  scheduling: scheduled
+  entry:
+  - python3 L2-infra/scripts/system_full_audit.py --mode asset --report
+  - python3 L2-infra/scripts/system_full_audit.py --mode health --report
+- id: archive-doc
+  name: 文档版本归档工具（M5 在役手动工具）
+  layer: L2
+  lifecycle: stable
+  path: L2-infra/scripts
+  scheduling: on_demand
+  entry:
+  - python3 L2-infra/scripts/archive_doc.py
+credentials_slots:
+- name: TAVILY_API_KEY
+  source: secret_store
+  replay: openclaw secrets store set TAVILY_API_KEY <value>
+- name: DEEPSEEK_API_KEY
+  source: secret_store
+  replay: openclaw secrets store set DEEPSEEK_API_KEY <value>
+- name: LONGCAT_API_KEY
+  source: secret_store
+  replay: openclaw secrets store set LONGCAT_API_KEY <value>
+- name: CODING_PLAN_API_KEY
+  source: secret_store
+  replay: openclaw secrets store set CODING_PLAN_API_KEY <value>
+scheduling:
+- id: ai-knowledge-base
+  scheduling: scheduled
+- id: backup
+  scheduling: scheduled
+- id: context-management
+  scheduling: scheduled
+- id: maintenance
+  scheduling: scheduled
+- id: model-scheduling
+  scheduling: scheduled
+- id: observability
+  scheduling: scheduled
+- id: scheduler-guard
+  scheduling: scheduled
+- id: session-recovery
+  scheduling: scheduled
+- id: memory-promotion-gate
+  scheduling: scheduled
+- id: product-kb
+  scheduling: scheduled
+- id: answer-contract-guard
+  scheduling: event
+- id: compaction-guard
+  scheduling: event
+- id: system-full-audit
+  scheduling: scheduled
