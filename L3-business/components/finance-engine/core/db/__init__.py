@@ -1,6 +1,6 @@
 """数据库层 — Repository 导出"""
 
-from finance_engine.core.db.repositories import (
+from .repositories import (
     BaseRepository,
     FamilyRepository,
     AccountRepository,

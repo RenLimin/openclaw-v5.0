@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2027-01-02 00:04 UTC+08:00
+最后生成：2027-01-02 00:06 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../architecture/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -328,8 +328,8 @@ _自建技能总计: 32 个（L2: 13, L3: 8, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `a70af70a` |
-| Commit 数 | 1324 |
+| HEAD | `ca51ebba` |
+| Commit 数 | 1325 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -380,7 +380,7 @@ _自建技能总计: 32 个（L2: 13, L3: 8, L4: 11, 根目录: 0）_
 | `contract-management` | 32 | 13 | 15 | `L3-business/components/contract-management` |
 | `delivery-management-framework` | 40 | 0 | 10 | `L3-business/components/delivery-management-framework` |
 | `dms-framework` | 50 | 0 | 17 | `L3-business/components/dms-framework` |
-| `finance-engine` | 25 | 0 | 8 | `L3-business/components/finance-engine` |
+| `finance-engine` | 26 | 0 | 8 | `L3-business/components/finance-engine` |
 | `office-business` | 0 | 0 | 0 | `L3-business/components/office-business` |
 | `personal-health-engine` | 0 | 0 | 0 | `L3-business/components/personal-health-engine` |
 | `personal-health-management` | 30 | 0 | 7 | `L3-business/components/personal-health-management` |

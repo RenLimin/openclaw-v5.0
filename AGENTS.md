@@ -2,6 +2,16 @@
 
 This folder is home. Treat it that way.
 
+## v8.0 架构导航（中性总纲投影源，2027-01-01 起）
+
+> 本文件是 v8.0 中性投影层的**规则单点**（docs/architecture/v8/03 §8）：
+> - **架构总纲**：`docs/architecture/v8/00-system-architecture-v8.md`（≤500 行薄总纲）
+> - **文档集**：`docs/architecture/v8/01~15`（分层/横切/资产规范/可移植/宪法）
+> - **资产权威**：`L2-infra/components/config/capability-registry/registry.yaml`（唯一资产模型）
+> - **跨系统入口**：`CLAUDE.md` / `.cursor/rules/AGENTS.mdc` / `gemini/settings.json` 等由 `adapters/sync-adapters.py` 生成（勿手改）
+> - **v7.3 历史基线**：`docs/architecture/00-system-architecture.md`（只读）
+> 架构变更 → 改 v8 文档集；本文件规则正文不复制，只引用。
+
 ## 规范导航速查（截断前必读）
 
 > **Agent 反馈行为唯一权威源**：`docs/architecture/RUN-RULES-agent-operation-v2.1.md` §一·b
