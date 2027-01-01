@@ -237,12 +237,57 @@ P0 身份宪法
 
 ---
 
-## 6. 命名规则（继承 v7.3 §7.4，未改动）
+## 6. 命名规则（继承 v7.3 §7.4，2027-01-01 补回完整表）
 
-- **目录/组件**：全小写 kebab-case，名词性；L4 专有实例加 `bangcle-` 前缀（专家 skill 入口例外，见 v7.3 §7.4.1）
-- **组件编码**：L2 `INFRA-<DOMAIN>-<NNN>` · L3 `<DOMAIN>-GEN-<NNN>` · L4 `<DOMAIN>-BANGCLE-<NNN>`
-- **文档命名**：`PRD-/DESIGN-OUTLINE-/DESIGN-DETAIL-/VERIFICATION-/OPERATIONS-/IMPLEMENTATION-PLAN-<version>.md`
-- **Python**：包/模块 snake_case · CLI `<组件简称>ctl` · 类 PascalCase · 常量 UPPER_SNAKE
+### 6.1 目录 / 组件命名
+
+| 层级 | 位置 | 规则 | 示例 |
+|---|---|---|---|
+| L2 | `L2-infra/components/<name>` | 全小写 kebab-case，名词性，基础设施能力 | `ai-knowledge-base` / `model-scheduling` |
+| L3 | `L3-business/components/<name>` | 全小写 kebab-case，通用业务能力 | `contract-management` / `finance-engine` |
+| L4 | `L4-proprietary/components/<name>` | 全小写 kebab-case；Bangcle 专有实例以 `bangcle-` 前缀 | `bangcle-contract` / `product-kb` |
+
+规则：
+- 一律 **kebab-case**（小写 + 连字符），不用下划线/驼峰/空格
+- 名称用**名词/名词短语**，不带动词、版本号、公司名以外的限定词
+- L4 专有实例默认加 `bangcle-` 前缀（历史命名如 `product-kb` 保留兼容）
+- **L4 专家统一入口（skill）不强制 `bangcle-` 前缀**：`*-manager-expert` / `*-expert` 类统一入口属于 skill（位于 `L4-proprietary/skills/`），用于意图识别与路由协调；`product-manager-expert`（PME-001）、`contract-manager-expert`（CME-001）、`bangcle-project-manager-expert`（PJME-001）三种写法均合规（Rex 拍板，2026-10-30，方案 A）
+
+### 6.2 组件编码（ID）
+
+| 层级 | 前缀 | 格式 | 示例 |
+|---|---|---|---|
+| L2 | `INFRA-` | `<PREFIX><DOMAIN>-<NNN>` | `INFRA-KB-001` |
+| L3 | 业务域缩写 | `<DOMAIN>-GEN-<NNN>` | `CLM-GEN-001` |
+| L4 | 业务域缩写 | `<DOMAIN>-BANGCLE-<NNN>` | `CLM-BANGCLE-001` |
+
+- 编码大写、连字符分隔；`GEN` = 通用（L3），`BANGCLE` = Bangcle 实例（L4）
+- 历史编码（如 `SCA-001`、`ADR-018`）在原文档保留，新组件统一按本表
+
+### 6.3 文档命名规范
+
+| 类型 | 命名规则 | 示例 |
+|------|---------|------|
+| 需求 | `PRD-<topic>-<version>.md` | `PRD-v1.0.md` |
+| 大纲 | `DESIGN-OUTLINE-<topic>-<version>.md` | `DESIGN-OUTLINE-v1.0.md` |
+| 详细设计 | `DESIGN-DETAIL-<module>-<version>.md` | `DESIGN-DETAIL-CONTRACT-STATE-v1.0.md` |
+| 测试方案 | `VERIFICATION-<topic>-<version>.md` | `VERIFICATION-v1.0.md` |
+| 操作手册 | `OPERATIONS-<topic>-<version>.md` | `OPERATIONS-v1.0.md` |
+| 开发计划 | `IMPLEMENTATION-PLAN-<version>.md` | `IMPLEMENTATION-PLAN-v1.0.md` |
+| 验收报告 | `VERIFICATION-<phase>-<version>.md` | `VERIFICATION-Phase1-v1.0.md` |
+| 变更记录 | `CHANGELOG-<topic>.md` | `CHANGELOG.md` |
+
+- version 语义化：`v1.0` 起，小修订 `v1.1`，大版本 `v2.0`
+
+### 6.4 Python 包 / 模块 / CLI 命名
+
+| 对象 | 规则 | 示例 |
+|---|---|---|
+| Python 包目录 | snake_case | `contract_management/` |
+| 模块文件 | snake_case | `state_machine.py` |
+| CLI 命令 | 小写，组件简称 + `ctl` | `contractctl` |
+| 类名 | PascalCase 名词 | `ContractService` |
+| 常量 | UPPER_SNAKE | `MAX_RETRY` |
 
 ---
 

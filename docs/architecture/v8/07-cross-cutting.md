@@ -44,9 +44,75 @@
 | Git 协作隔离 | `docs/conventions/github-collaboration.md` |
 | 多会话建设 | `docs/conventions/multi-session-build.md` |
 
-## 3. 继承的运行时契约（v7.3 §5.5–5.7）
+## 3. 继承的运行时契约（v7.3 §5.5–5.7 全文拆入）
 
-- 统一错误信封（§5.5）· Gateway 重启安全与压缩守护（§5.6）· 会话边界护栏（§5.7）。
+### 3.1 统一错误契约（v7.3 §5.5，ADR-202608-011）
+
+> 跨层错误协议，定义见 `adr/ADR-202608-011-unified-error-contract.md`。所有层（L0–L4）错误统一结构：
+
+| 字段 | 说明 |
+|---|---|
+| `code` | 全局唯一，格式 `ERR_{LAYER}_{TYPE}` |
+| `severity` | Sev1 致命 / Sev2 严重 / Sev3 警告 / Sev4 信息 |
+| `recoverable` | 系统能否自动恢复 |
+| `retryable` | 是否可以重试 |
+| `message` | 人类可读描述 |
+| `context` | 至少含 `layer` + `component` |
+
+**已分类的历史错误**：见 ADR-011 §6.4。
+
+### 3.2 Gateway 重启安全与压缩守护（v7.3 §5.6，2026-10-27）
+
+> 详见 `components/error-handling/DESIGN.md` §4.5 与 `components/context-management/DESIGN.md` §2.2。
+
+**问题**：自动压缩在 180s 硬超时处反复失败；config-patch 触发的重启又打断进行中的压缩，形成「超时 → 重启 → 大上下文仍在 → 再超时」循环。
+
+**机制**（判据 + 拦截 + 入口 + 配置）：
+
+| 层 | 资产 | 职责 |
+|---|---|---|
+| 判据 | `compaction-guard` hook（`hooks/compaction-guard/`） | 订阅 `session:compact:before/after`，写 `~/.openclaw/state/compaction-state.json` |
+| 拦截 | `pre_restart_guard.py` | 有新鲜 in-flight 压缩 → rc=1 硬阻断；超 6 分钟视为 stale |
+| 入口 | `safe_restart.sh` | 所有主动重启必先过 guard |
+| 配置 | `compaction.timeoutSeconds=300` | 180→300，热加载 |
+
+**铁律**：agent/脚本发起的重启一律走 `safe_restart.sh`，禁止裸调 `openclaw gateway restart`（会绕过 guard）。错误扫描器检测到压缩失败时**绝不自动重启**。
+
+**架构边界**：config-patch 触发的进程内自动重启**无外部否决点**，in-process hook 只能观察、无法 cancel；缓解仅能靠「改配置前手动跑 guard + 优先热加载」。
+
+### 3.3 会话边界护栏（v7.3 §5.7，2026-11-03，ADR-202611-036）
+
+> 详见 `adr/ADR-202611-036-session-boundary-guard.md` 与 `L2-infra/components/session-boundary-guard/`。
+
+**问题**：会话隔离只约束上下文可见性，不约束 agent 主动的跨会话写入（FB-20261103-03 串台事故）。
+
+**机制**（判据 + 拦截 + 审计 + 配置）：
+
+| 层 | 资产 | 职责 |
+|---|---|---|
+| 判据 | `session-boundary-guard` 插件（`before_tool_call`） | 匹配 `sessions_send`/`sessions_spawn(visible)`，目标 sessionKey 前缀 `agent:main:dashboard:` → 拦截（requireApproval 或 block，fail-closed 15s） |
+| 拦截 | 插件返回值 `block`/`requireApproval` | 调用不生效，或需显式批准 |
+| 审计 | 插件写 state 日志（`~/.openclaw/state/session-boundary-guard.jsonl`） | 每次拦截记录来源/目标/工具/决策 |
+| 配置 | `plugins.entries.session-boundary-guard.config` | 拦截模式（approve/block）、allow 前缀白名单 |
+
+**放行路径**：`sessions_spawn` 普通 subagent（`agent:main:subagent:*`）· resume 自己 paused child · cron/wecom 会话 · `conversations_send/turn`（外部渠道）。
+
+**架构边界**：判据基于 sessionKey 前缀稳定契约，**不查询实时会话状态**；护栏失效方向安全（插件加载失败 → block，fail-closed）；合法通知走 allow 白名单（默认最小集）。
+
+## 4. 横切关注点在每层的要求（v7.3 §4 全文拆入）
+
+横切关注点**不构成独立层**，而是贯穿 L0~L4 的约束与能力。
+
+| 关注点 | 在每层的要求 | 当前状态 | 标记 |
+|---|---|---|---|
+| 安全 | 凭据管理、权限边界、输入校验、审计日志 | 凭据管理已上线 | 🚧 |
+| 合规 | 数据驻留、隐私、监管要求 | 架构预留 | 📋 |
+| 可观测 | 日志、指标、追踪、告警 | 架构预留（当前依赖运行时 + 业务日志） | 📋 |
+| 成本 | 资源使用、API 调用、外部服务计费 | 架构预留 | 📋 |
+| 组织协作 | 文档、决策记录、知识沉淀 | 已上线（知识库 + ADR + EXP） | ✅ |
+| 知识管理 | 知识库分层、经验沉淀、ADR | 已上线（轻量方案） | ✅ |
+| 建设方法论 | FDE/Ontology/Harness；横切约束，不构成独立层 | 已上线（三支柱成文） | ✅ |
+| Prompt 治理 | 应答契约（P0-P3）、证据分级、数据时效、降级规则、实体归一 | 已上线（ADR-202610-035） | ✅ |
 
 ---
 
