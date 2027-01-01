@@ -76,7 +76,16 @@ L1_runtime/
 | 上下文管理 | 自动压缩 + 溢出防护状态机 |
 | 健康检查 | 运行时自检 |
 
-**OpenClaw 特有概念**（仅适配层内部，L2–L4 不可见）：`tools.profile`/`tools.alsoAllow`（→ToolPolicy）· `plugins.allow`（→PluginRegistry）· `SecretRef`（→CredentialProvider）· `heartbeat`（→HealthCheck）· `compaction.model`（→ContextManager）。
+**OpenClaw 特有概念**（仅适配层内部，L2–L4 不可见）：
+
+| 概念 | 说明 | L2–L4 是否可见 |
+|---|---|---|
+| `tools.profile` | 工具白名单配置 | ❌ 抽象为 ToolPolicy |
+| `tools.alsoAllow` | 工具追加允许 | ❌ 抽象为 ToolPolicy |
+| `plugins.allow` | 插件白名单 | ❌ 抽象为 PluginRegistry |
+| `SecretRef` | 凭据引用机制 | ❌ 抽象为 CredentialProvider |
+| `heartbeat` | 心跳轮询 | ❌ 抽象为 HealthCheck |
+| `compaction.model` | 压缩模型委托 | ❌ 抽象为 ContextManager |
 
 ---
 
@@ -95,12 +104,18 @@ L1_runtime/
 
 > 继承 v7.3 §3.2.5。**以 launchctl / scheduler-guard 实查为准**（文档不固化易过时计数）。
 
-| L1 能力 | 状态 |
-|---|---|
-| Agent Loop / 记忆 / 配置 / 凭据 / 沙箱 / 上下文 / 健康 | ✅ 全量使用 |
-| 工具执行 | ✅ 使用（ToolPolicy） |
-| 定时调度 | ✅ 使用（实查为准） |
-| 通道接入 | ⚠️ 部分（WeCom + webchat） |
+| L1 能力 | 使用状态 | 说明 |
+|---|---|---|
+| Agent Loop | ✅ 全量使用 | 主 agent + 定时任务隔离运行 |
+| 工具执行 | ✅ 使用 | 通过 ToolPolicy 控制可见工具集 |
+| 记忆 | ✅ 全量使用 + 自建监控 | 语义检索 + 健康监控 |
+| 定时调度 | ✅ 使用 | 以 launchctl / scheduler-guard 实查为准 |
+| 通道接入 | ⚠️ 部分使用 | 当前：WeCom + webchat |
+| 配置管理 | ✅ 全量使用 | + 自建变更治理（ADR-007） |
+| 凭据管理 | ✅ 全量使用 | 集中式凭据存储 |
+| 沙箱隔离 | ✅ 已启用 | 容器后端，非主会话隔离 |
+| 上下文管理 | ✅ 全量使用 | 自动压缩 + 溢出防护状态机 |
+| 健康检查 | ✅ 全量使用 | 全面自检 + 行为探针 |
 
 ---
 
