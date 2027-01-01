@@ -17,6 +17,21 @@
 - **48h 运维复盘**（EXP-20261003）：cron isolated / 僵尸 subagent / 凭据独立备份 / AGENTS.md 瘦身
 - **DEFECT-LEDGER**：29 份 VERIFICATION + 4 组件缺陷 + 34 脚本归并
 
+## 3. 沉淀位置索引（v7.3 §14 全文拆入）
+
+> **用途**：近一年建设过程中的问题、过程、沉淀，统一入口；供新建设**以史为鉴**。
+
+| 类别 | 沉淀位置 | 说明 |
+|---|---|---|
+| 事故红线 | `AGENTS.md`（事故段落；红线口径以 `INCIDENT-REDLINES-index` C-01~C-16 为准） | 路径假象 / 抽取假象 / force-add / 定时接线 / git index / 隔离测试 / 报表截断等 |
+| 架构决策 | `docs/architecture/adr/`（41 篇唯一权威目录，40 编号，023 双份） | 每项重大决策的上下文/选择/后果 |
+| 资产台账 | `docs/architecture/01-asset-inventory.md` + `registry.yaml` | 全量资产 + 能力台账 |
+| 评估编号集 | `reports/system-inventory/`（LEV / V5 / V6；V7 预留） | 历轮评估的编号整改项 |
+| 方法论 | `BUILD-RULES-asset-construction-v2.0.md` / `RULES-MAP-system-norms-v1.0.md` | FDE/Ontology/Harness 三支柱 + 规则族 |
+| 经验沉淀 | `docs/knowledge-base/by-category/project-experience/` | 经验卡片 |
+| 系统级设计 | `docs/architecture/DESIGN-OUTLINE-*.md` | 系统级设计大纲 |
+| 变更历史 | `12-change-history.md` | 逐版本变更记录 |
+
 ---
 
 ## W2 迁移对照（继承率可测）
