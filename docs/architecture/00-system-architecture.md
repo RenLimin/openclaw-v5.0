@@ -14,10 +14,10 @@
 
 | 字段 | 值 |
 |---|---|
-| 文档版本 | 7.0 (2027-01-01 — 按 Rex 指示升级：① §1.4 新增「建设方法论定位」（FDE/Ontology/Harness 为方法论支柱，非层）；② §11 术语表补充方法论/编号集/治理维度术语；③ §3.3 L2 技能表补登治理技能族 4 技能 + 指向系统级技能设计；④ §4 横切新增「建设方法论」行；⑤ §14 新增「近一年问题沉淀索引」；⑥ §12 变更历史登记) |
+| 文档版本 | 7.1 (2027-01-01 — 独立审计后 A 类修复：编号重排/技能台账补齐 13·8·11/计数实测校准/状态映射表/术语补全，B 类规则级待 owner 拍板。前版 7.0：① §1.4 新增「建设方法论定位」（FDE/Ontology/Harness 为方法论支柱，非层）；② §11 术语表补充方法论/编号集/治理维度术语；③ §3.3 L2 技能表补登治理技能族 4 技能 + 指向系统级技能设计；④ §4 横切新增「建设方法论」行；⑤ §14 新增「近一年问题沉淀索引」；⑥ §12 变更历史登记) |
 | 文档状态 | active |
-| 运行时 cron | 1 active (Memory Dreaming Promotion) + 2 disabled (Heartbeat/Skill Review) |
-| 决策状态 | 5 层架构已锁定(ADR-012); 32 份 ADR accepted; L3 全部资产 5 件套完成; L4 组件已上线（见 §4 资产清单）; Prompt 规则体系 P0-P3 纵切层已定(ADR-202610-035) |
+| 运行时 cron | **以 launchctl / scheduler-guard 实查为准**；文档不固化易过时计数（2027-01-01 实测在册 LaunchAgent 5 个有 PID，loaded 任务 20+） |
+| 决策状态 | 5 层架构已锁定(ADR-012); 32 份 ADR accepted; L3 全部资产 5 件套完成; L4 组件已上线（见 §3.5 与 `docs/architecture/01-asset-inventory.md`）; Prompt 规则体系 P0-P3 纵切层已定(ADR-202610-035) |
 | 配套文档 | `../knowledge-base/README.md` |
 | 待办 | 详见演进路线各阶段（L3 已完成，知识库自建系统 0/7 触发条件暂缓） |
 
@@ -73,6 +73,19 @@
 
 **回写规则**: 每次开发迭代完成后,更新对应的状态标记 + 记录版本号/日期。
 
+**状态体系映射表**（registry 生命周期 ↔ 文档 emoji ↔ 含义）：
+
+| registry 生命周期 | 文档 emoji | 含义 |
+|---|---|---|
+| `draft` | 📐 设计态 / 📋 架构预留 / 🚧 部分就绪 / 🔨 开发中 / 🧪 测试中 | 未验收，任何未升 stable 的状态 |
+| `stable` | ✅ 已上线 | 已验收，生产稳定 |
+| `deprecated` | 🗑️ 已废弃（**统一用此图标**；旧文 🗂️ 已弃用 等价，逐步归一） | 被替代/下线 |
+| `archived` | （无 emoji，归档态） | 归档保留，registry 现无实例（2027-01-01 实测） |
+
+> registry 生命周期合法值 `draft/stable/deprecated/archived`（`capability_registry.py` LEGAL_LIFECYCLE）；
+> 现网分布 106 stable / 8 deprecated / 2 draft / 0 archived。两套体系不可混用：emoji 描述**开发阶段**，
+> registry 生命周期描述**治理状态**；「stable ↔ ✅ 已上线」是唯一等价对。
+
 ---
 ### 1.3 原生优先原则（全局开发设计规范）
 
@@ -109,7 +122,7 @@
 
 | 支柱 | 回答 | 定位 | 权威源 |
 |---|---|---|---|
-| **FDE**（Spec-Driven Development） | 怎么造 | 五阶段门禁 INTAKE→DISCOVERY→DESIGN→REVIEW→BUILD→VERIFY；约束建设顺序，禁止跳过设计直接写代码 | `docs/architecture/BUILD-RULES-asset-construction-v2.0.md` |
+| **FDE**（Spec-Driven Development） | 怎么造 | 5 阶段门禁 DISCOVERY→DESIGN→REVIEW→BUILD→VERIFY（INTAKE 为可选阶段 0）；约束建设顺序，禁止跳过设计直接写代码 | `docs/architecture/BUILD-RULES-asset-construction-v2.0.md` |
 | **Ontology**（本体论） | 懂什么 | 业务语义模型（MVBO 五要素：对象/关系/规则/动作/权限）；承载业务需求，规则封装为确定性校验器 | `docs/research/RESEARCH-ontology-enterprise-semantics-v1.0.md` |
 | **Harness**（可靠执行） | 怎么跑 | 运行可靠性（检查点/幂等/审批中断/trace/调度接线对账）；约束运行行为 | `docs/research/RESEARCH-harness-reliable-execution-v1.0.md` |
 
@@ -129,7 +142,7 @@
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │              横切关注点 (Cross-Cutting Concerns)            │
-│   安全 · 合规 · 可观测 · 成本 · 组织协作 · 知识管理         │
+│  安全·合规·可观测·成本·组织协作·知识管理·Prompt治理·建设方法论 │
 └─────────────────────────────────────────────────────────────┘
                           ▲
 ┌─────────────────────────────────────────────────────────────┐
@@ -282,16 +295,6 @@ L0 包含两个同级子层：
 - **最小契约**: 只抽象当前实际需要的接口,不为未来假设过度设计
 - **适配层隔离**: 每个运行时一个适配层,放在 `L1_runtime/adapters/<runtime>/` 目录下（物理目录用下划线 `L1_runtime`：它是可被 `import` 的 Python 包，连字符是非法标识符）
 
-#### 3.2.3 编码规范（强制）
-
-> 硬性规则，保障移植性：
-> - ❌ L2-L4 代码不允许 `import openclaw`（除非通过 L1 适配层导入）
-> - ❌ L2-L4 代码不允许直接调用 `openclaw.*` 方法
-> - ✅ 所有运行时能力必须通过 `L1_runtime` 抽象接口调用
-> - ✅ 切换运行时只需要修改 L1 适配层，不需要修改 L2-L4
-> 
-> **理由**：保障跨 AI Agent 移植性——不同运行时只需要换适配层，业务层代码不动。
-
 #### 3.2.1 L1 最小能力契约
 
 Agent 运行时必须提供以下能力,无论底层框架是什么:
@@ -370,14 +373,24 @@ L1_runtime/
 
 **OpenClaw 版本**: 2026.9.8 (fc23bc8) (适配层需同步更新)
 
-#### 3.2.4 L1 能力使用盘点(2026-08-24 实查)
+#### 3.2.4 编码规范（强制）
+
+> 硬性规则，保障移植性：
+> - ❌ L2-L4 代码不允许 `import openclaw`（除非通过 L1 适配层导入）
+> - ❌ L2-L4 代码不允许直接调用 `openclaw.*` 方法
+> - ✅ 所有运行时能力必须通过 `L1_runtime` 抽象接口调用
+> - ✅ 切换运行时只需要修改 L1 适配层，不需要修改 L2-L4
+> 
+> **理由**：保障跨 AI Agent 移植性——不同运行时只需要换适配层，业务层代码不动。
+
+#### 3.2.5 L1 能力使用盘点(2026-08-24 实查)
 
 | L1 能力 | 使用状态 | 说明 |
 |---|---|---|
 | Agent Loop | ✅ 全量使用 | 主 agent + 定时任务隔离运行 |
 | 工具执行 | ✅ 使用 | 通过 ToolPolicy 控制可见工具集 |
 | 记忆 | ✅ 全量使用 + 自建监控 | 语义检索 + 健康监控 |
-| 定时调度 | ✅ 使用 | 1 个 enabled 调度任务(heartbeat:main, 30m) |
+| 定时调度 | ✅ 使用 | 以 launchctl / scheduler-guard 实查为准（文档不固化易过时计数） |
 | 通道接入 | ⚠️ 部分使用 | 当前: WeCom + webchat |
 | 配置管理 | ✅ 全量使用 | + 自建变更治理(ADR-007) |
 | 凭据管理 | ✅ 全量使用 | 集中式凭据存储 |
@@ -385,7 +398,7 @@ L1_runtime/
 | 上下文管理 | ✅ 全量使用 | 自动压缩 + 溢出防护状态机 |
 | 健康检查 | ✅ 全量使用 | 全面自检 + 行为探针 |
 
-#### 3.2.5 L1 自建组件（2026-09-11 纳入）
+#### 3.2.6 L1 自建组件（2026-09-11 纳入）
 
 L1 层除适配层外，还包含以下自建组件。这些组件**仅依赖 L1 抽象契约**，为 L2/L3 提供横切能力。
 
@@ -453,6 +466,13 @@ L1 层除适配层外，还包含以下自建组件。这些组件**仅依赖 L1
 | **system-governor** | `L2-infra/skills/system-governor/` | 运行态资产治理（L0–L3 闸门 + 4 类处置建议；组件 `governor.py`） | ✅ 已上线 |
 | **system-health-check** | `L2-infra/skills/system-health-check/` | 系统健康检查 | ✅ 已上线 |
 | **custom-asset-assessment** | `L2-infra/skills/custom-asset-assessment/` | 契约符合性评估 + 编号整改方案 + 归档（只写报告，不执行清理） | 🚧 建设中（draft，验收后升 stable） |
+
+| **git-index-misalignment-diagnosis** | `L2-infra/skills/git-index-misalignment-diagnosis/` | git index 与工作区不一致的诊断与处置（隔离 index 提交、index 假象识别） | ✅ 已上线 |
+| **meeting-minutes** | `L2-infra/skills/meeting-minutes/` | 会议纪要技能：录音/转写 → 结构化纪要 + 待办提取 | ✅ 已上线 |
+| **model-scheduling** | `L2-infra/skills/model-scheduling/` | 模型调度技能层（与组件 `model-scheduling` 同名，技能入口） | ✅ 已上线 |
+| **ontology-identity-gate** | `L2-infra/skills/ontology-identity-gate/` | 本体身份门禁：资产身份/本体一致性校验（与 assessment 同构范式） | ✅ 已上线 |
+| **pdf-toolkit** | `L2-infra/skills/pdf-toolkit/` | PDF 工具集：解析/拆分/合并/提取 | ✅ 已上线 |
+| **web-ui-design** | `L2-infra/skills/web-ui-design/` | Web UI 设计规范与实现（Tokens + 视觉回归） | ✅ 已上线 |
 
 > **L2 技能体系系统级设计**：见 `docs/architecture/DESIGN-OUTLINE-system-skill-governance-v1.0.md`（全资产技能分类法、加载顺序、治理族、命名/生命周期/归档统一规则）。
 
@@ -687,6 +707,10 @@ L1 层除适配层外，还包含以下自建组件。这些组件**仅依赖 L1
 | **bangcle-customer-profile** | `L3-business/skills/bangcle-customer-profile/` | 客户画像分析：制定客户画像（环境/要求/定制/安全等级/安全需求） | ✅ 已上线 |
 | **contract-approval** | `L3-business/skills/contract-approval/` | 销售合同审批工作流（L3 纯逻辑技能，L4 实例见 bangcle-contract） | ✅ 已上线 |
 
+| **bangcle-project-report** | `L3-business/skills/bangcle-project-report/` | 项目报告生成 | ✅ 已上线 |
+| **customer-rectification-report** | `L3-business/skills/customer-rectification-report/` | 客户整改报告 | ✅ 已上线 |
+| **project-delivery-ledger** | `L3-business/skills/project-delivery-ledger/` | 项目交付台账（PDL，ADR-202612-038） | ✅ 已上线 |
+
 > L3 项目管理四技能（summary/obligation/retrospective/customer-profile）统一由 L4 入口 `bangcle-project-manager-expert`（PJME-001）路由协调。
 
 ### L4 专有业务组件
@@ -716,6 +740,9 @@ L1 层除适配层外，还包含以下自建组件。这些组件**仅依赖 L1
 | **ones-browser-export** | `L4-proprietary/skills/ones-browser-export/` | ONES 浏览器自动化数据导出（osascript 控制 Chrome 导出 CSV） | ✅ 已上线 |
 | **bdms-web-ui-design** | `L4-proprietary/skills/bdms-web-ui-design/` | BDMS 交付中心 Web UI 设计规范 | ✅ 已上线 |
 | **fin-l4** | `L4-proprietary/skills/fin-l4/` | 家庭及个人理财技能层（FIN-L4）：记账/预算/投资/债务/保险/税务 6 大模块 | ✅ 已上线 |
+| **bdms-revenue-forecast** | `L4-proprietary/skills/bdms-revenue-forecast/` | BDMS 收入预测 | ✅ 已上线 |
+| **customer-delivery-intelligence** | `L4-proprietary/skills/customer-delivery-intelligence/` | 客户交付智能 | ✅ 已上线 |
+| **wecomcli-contact** | `L4-proprietary/skills/wecomcli-contact/` | 企业微信通讯录技能 | ✅ 已上线 |
 
 **已废弃组件**:
 
@@ -724,8 +751,8 @@ L1 层除适配层外，还包含以下自建组件。这些组件**仅依赖 L1
 | CISSP 学习系统(v1) | `L4-proprietary/components/.deprecated/cissp-learning/` | 已被 cissp-trainer(v2) 替代 |
 
 
-**L2 组件建设状态**: **27 个 L2 基础设施组件目录**,其中已建设完成（含 OPERATIONS/VERIFICATION 证据或 README+实质代码）以《系统资产清单》自动登记为准,设计/骨架态组件在下表标注（会话任务编排已并入会话隔离与共享组件）。
-全库 DESIGN*.md 共 **31 份**，分布于 L2/L3/L4 各组件目录；`docs/architecture/components/` 目录下为 **6 份浏览器自动化（browser-automation）专项设计文档**。
+**L2 组件建设状态**: **30 个 L2 基础设施组件目录**（实测 2027-01-01；以 registry 自动登记为准）,其中已建设完成（含 OPERATIONS/VERIFICATION 证据或 README+实质代码）以《系统资产清单》自动登记为准,设计/骨架态组件在下表标注（会话任务编排已并入会话隔离与共享组件）。
+全库 DESIGN*.md 覆盖 **43 个组件目录**（L2 29 + L3 7 + L4 7，实测 2027-01-01；文件总数 147 份），分布于 L2/L3/L4 各组件目录；`docs/architecture/components/` 目录下为 **6 份浏览器自动化（browser-automation）专项设计文档**。
 
 ### 新增 L2 基础设施组件（2026-09-11 纳入）
 
@@ -852,7 +879,7 @@ L4 专有业务
 | **流程扩展** | 继承 L3 流程,插入专有步骤 | `checkout` L3 + `risk_assessment` L4 |
 | **接口扩展** | L4 暴露专有 API,不影响 L3 | `/api/proprietary/*` |
 
-**当前**: ✅ 已上线 — 10 个 L4 组件目录（已建设完成情况以《系统资产清单》自动登记为准）
+**当前**: ✅ 已上线 — 11 个 L4 组件目录（实测 2027-01-01）（已建设完成情况以《系统资产清单》自动登记为准）
 
 **已建设组件** (通用框架 → 专有实例):
 
@@ -1320,14 +1347,14 @@ L4 专有业务
 
 ## 9. 依赖与选型约束
 
-### 8.1 强依赖
+### 9.1 强依赖
 
 | 依赖 | 用途 | 约束 |
 |---|---|---|
 | Node.js v26.7.0 | Agent 运行时基础 | 跟随运行时最低版本 |
 | macOS 26.5.2 | 当前运行平台 | 跨平台时需注意服务管理差异 |
 
-### 8.1.1 运行时服务管理
+### 9.1.1 运行时服务管理
 
 > 运行时以系统服务方式启动,通过 LaunchAgent(macOS)或 systemd(Linux)管理。
 
@@ -1342,7 +1369,7 @@ L4 专有业务
 2. 清理 workspace 目录时必须同步停用对应服务
 3. 监听地址默认绑 `127.0.0.1`,全网卡暴露需显式理由
 
-### 8.2 选型边界
+### 9.2 选型边界
 
 | 类别 | 可选 | 不可选 |
 |---|---|---|
@@ -1415,12 +1442,12 @@ L4 专有业务
 | **CredentialProvider** | 凭据管理抽象(替代运行时的 SecretRef 直接调用) |
 | **ContextManager** | 上下文管理抽象(替代运行时的 compaction 配置直接访问) |
 | **HealthCheck** | 健康检查抽象(替代运行时的 heartbeat/doctor 直接调用) |
-| **FDE** | 五阶段建设流程（INTAKE→DISCOVERY→DESIGN→REVIEW→BUILD→VERIFY），建设方法论支柱（§1.4） |
-| **Ontology / MVBO** | 本体论；五要素 对象(M) 关系(V) 规则(B) 动作(O) 权限（§1.4） |
+| **FDE** | 借自 Forward Deployed Engineering，本系统释义为 Spec-Driven Development；5 阶段门禁 DISCOVERY→DESIGN→REVIEW→BUILD→VERIFY（INTAKE 为可选阶段 0），建设方法论支柱（§1.4） |
+| **Ontology / MVBO** | 本体论（Ontology）；MVBO=最小可行业务本体（Minimum Viable Business Ontology，调研稿仅展开到 Minimum Viable）；五要素：对象/关系/规则/动作/权限（§1.4） |
 | **Harness** | 可靠执行（检查点/幂等/审批中断/trace），建设方法论支柱（§1.4） |
 | **治理 4 维** | 发现 / 登记 / 版本变更 / 归档（资产治理口径） |
 | **生命周期** | draft / stable / deprecated / archived（registry 强制四选一） |
-| **编号集** | LEV / V5 / V6 / V7（评估编号前缀）；R1–R7（owner 决策项） |
+| **编号集** | LEV（10 份，`reports/system-inventory/LEV-*.md`）；V5（`13-…v5.2固定模板`）；V6（`14-…v6.0固定模板`）；**V7 为预留前缀，尚无 V7 报告**；R1–R7（owner 决策项） |
 | **加载优先级** | 官方 Skills 加载顺序 1–7（1 最高） |
 
 ---
@@ -1429,6 +1456,7 @@ L4 专有业务
 
 | 日期 | 版本 | 变更 |
 |---|---|---|
+| 2027-01-01 | **7.1** | **独立审计 A 类修复（P0/P1/P2 事实与结构类）**：① §3.2 子节重排为 3.2.1 契约→3.2.2 适配→3.2.3 默认运行时→3.2.4 编码→3.2.5 能力盘点→3.2.6 自建组件（消除双 3.2.3 与倒挂）；② §9 子节 8.1/8.1.1/8.2 → 9.1/9.1.1/9.2；③ §3.3 技能台账补齐 L2 +6 / L3 +3 / L4 +3（13/8/11，与 registry 一致）；④ 组件计数实测校准（L2 27→30、L4 10→11、DESIGN 31→43 目录/147 文件）；⑤ §1.2 补**状态体系映射表**（registry 四态 ↔ emoji ↔ 含义，统一弃用图标 🗑️）；⑥ §11 术语补 FDE 全称渊源 / MVBO 中文全称 / V7 标预留；⑦ §14 事故红线与 ADR 口径修正 + 方法论路径补全；⑧ 调度描述改为「以 launchctl/scheduler-guard 实查为准」；⑨ §2.1 横切框补 Prompt 治理 + 建设方法论；⑩ §0 错误引用 §4→§3.5。**B 类（两套建设流程仲裁/ADR 目录归并/registry 前缀）待 owner 拍板**。 |
 | 2027-01-01 | **7.0** | **按 Rex 指示升级（架构文档=所有建设起点）**：① §1.4 新增「建设方法论定位」——FDE/Ontology/Harness 为**方法论支柱**（怎么造/懂什么/怎么跑），**不构成独立层、不作问题起点、只承载与约束业务需求**，冲突优先级 P0>架构>方法论；② §11 术语表补 FDE/MVBO/Harness/治理 4 维/生命周期/编号集/加载优先级；③ §3.3 L2 技能表补登**治理技能族 4 技能**（system-asset-inventory / system-governor / system-health-check / custom-asset-assessment）并指向系统级技能设计；④ §4 横切新增「建设方法论」行；⑤ §14 新增「近一年问题沉淀索引」；⑥ §0 元信息加「所有系统建设的起点」声明；⑦ 新增系统级设计 `DESIGN-OUTLINE-system-skill-governance-v1.0.md`。 |
 | 2026-11-27 | **6.1** | **能力路由与编排层 + L0-gateway 处置（ADR-037，Rex 拍板）**：① 新增 L2 基础设施组件 `capability-router`（模块：index_builder / intent / retriever / injector / planner / dag_bridge / registry_client；复用 `dag-orchestrator` 引擎不自建，降级回退现状），PRD + DESIGN-OUTLINE + ADR 三件套已出；② **L0-gateway 三组件正式移交运行时原生通道**（原生优先铁律 §1.3；§3.2.3 映射表逐条 ✅），归档为参考设计，§3.1.1 / §3.1.2 状态由 📐 骨架 → 📋 架构预留，骨架代码保留；③ ADR 原编号 ADR-202611-036 与 `docs/knowledge-base/.../ADR-202611-036-session-boundary-guard.md` 撞号，按 §10.1 递增序号规范改为 **ADR-037**；④ 新增 §8 ADR-037 行、§12 本行。 |
 | 2026-10-30 | **6.0** | **Agent Prompt 规则体系（ADR-202610-035）**：① 确立 Prompt 规则为贯穿 L0~L4 的正交纵切层，内部 P0 身份宪法 / P1 通用应答契约 / P2 域应答契约 / P3 能力技能四级；② 明确「规则即代码」与「规则即指令」边界（22 条 CHECK_RULES 等确定性规则留代码层，证据/维度/定级等约束进 P1/P2）；③ 新增 P1 spec（L2-infra/prompts/answer-spec-base.md）+ P2 三域 spec（L3-business/prompts/project-answer-spec.md、contract-answer-spec.md；L4-proprietary/prompts/product-answer-spec.md）；④ 9 个 skill（4 项目子 skill + contract-approval + product-kb + 3 入口）补「应答规范」强制引用；⑤ 新增 §4 Prompt 治理行、§8 ADR-202610-035、§12 本行；资产清单补 Prompt 资产分类。 |
@@ -1464,7 +1492,7 @@ L4 专有业务
 | 2026-09-02 | 2.10 | 新增 L4 销售合同审批模块(SCA-001,ADR-018): 分级审批流程(按金额4级) + 风险扫描(基于民法典13项) + 合同生成(docx) + 审计追踪。Skill 形式交付,可独立使用。端到端验证通过。 |
 | 2026-09-02 | 2.11 | 新增 L2 OCR 文档数字化组件(OCR-001,ADR-023): 扫描件/图片→高精度文本。RapidOCR主引擎+Paddle可选+600DPI+8版本预处理+版面分析+合同场景40+规则纠错。与Office文档生成(ADR-016)形成一读一写对偶。10页扫描件合同实测通过。 |
 | 2026-09-03 | **3.0** | **L3 家庭及个人理财通用框架(FIN)启动: 6 个 FIN 组件设计齐备(ADR-026 accepted), DESIGN.md v1.0, 架构 v3.0 同步** |
-| 2026-11-01 | **5.5** | **BDMS 按定稿原型前端重建完成（P1–P4）**: ①P1 base 布局品牌化（方形B标/深蓝侧栏/236↔68 折叠/数字右对齐/焦点环）；②P2 月报 4 子页签工作流重构（ctxbar+步骤条+导入/校准/问题清单/审批+审批时间线）；③P3 全页面标题副标题对齐；④P4 审批时间线字段回填 + 首页动态账期 + 启动迁移（`web/main.py` lifespan 修迁移不执行根因）；⑤遗留项清零（英文文案中文化+logo 去白描边）；⑥回归套件固化（32 项 UI 回归 + 9 页视觉 golden，41 项全绿）；⑦历史备份归档至 `archive/`；⑧架构文档/资产清单同步对齐。** |
+| 2026-11-01 | **5.10** | **BDMS 按定稿原型前端重建完成（P1–P4）**: ①P1 base 布局品牌化（方形B标/深蓝侧栏/236↔68 折叠/数字右对齐/焦点环）；②P2 月报 4 子页签工作流重构（ctxbar+步骤条+导入/校准/问题清单/审批+审批时间线）；③P3 全页面标题副标题对齐；④P4 审批时间线字段回填 + 首页动态账期 + 启动迁移（`web/main.py` lifespan 修迁移不执行根因）；⑤遗留项清零（英文文案中文化+logo 去白描边）；⑥回归套件固化（32 项 UI 回归 + 9 页视觉 golden，41 项全绿）；⑦历史备份归档至 `archive/`；⑧架构文档/资产清单同步对齐。** |
 | 2026-10-04 | **4.8** | **全量资产文档补齐 + 架构文档与实际对齐 + 系统升级 2026.9.8**: ① L3 7 组件 PRD+OUTLINE+VERIF+OPS (28份); ② L2 19 组件 VERIFICATION+OPERATIONS (38份); ③ L4 补入 revenue-recognition; ④ 架构文档 §7.6 全部标记 ✅; ⑤ OpenClaw 版本 2026.7.2→2026.9.8; ⑥ USER.md/MEMORY.md 瘦身。 |
 | 2026-09-01 | **2.9** | **L4 交付中心运营引擎(BDMS v1.0)完整发布**: 24 个 Python 文件,3157 行代码。M1 数据采集(5个采集器) + M2 业务引擎(4个) + M3 报告生成(2个) + M4 审批流程 + M5 调度监控。端到端验证通过。**（注：2026-11 重建后实测 109 文件/30079 行，见 v5.5） |
 | 2026-09-12 | **4.4** | **L2 logs 组件补录**: 补录 `L2-infra/components/logs/` 到 L2 组件表（骨架阶段，有 README + DESIGN.md 但未在文档声明）。 |
@@ -1490,11 +1518,11 @@ L4 专有业务
 
 | 类别 | 沉淀位置 | 说明 |
 |---|---|---|
-| 事故红线 | `AGENTS.md`（26 条事故记录 + 11 条红线） | 路径假象 / 抽取假象 / force-add / 定时接线 / git index / 隔离测试 / 报表截断等 |
-| 架构决策 | `docs/knowledge-base/by-category/project-experience/adr/`（32 份 ADR） | 每项重大决策的上下文/选择/后果 |
+| 事故红线 | `AGENTS.md`（含「事故」段落 25 个 / 去重事故日期 20 个；红线口径以 `INCIDENT-REDLINES-index` C-01~C-16 为准，见 §11 说明） | 路径假象 / 抽取假象 / force-add / 定时接线 / git index / 隔离测试 / 报表截断等 |
+| 架构决策 | `docs/knowledge-base/by-category/project-experience/adr/`（32 份，权威目录）+ `docs/architecture/adr/`（9 份，含 035 镜像；全库去重 40 份，**双目录分裂待归并**，见 §11 说明） | 每项重大决策的上下文/选择/后果 |
 | 资产台账 | `docs/architecture/01-asset-inventory.md` + `L2-infra/components/config/capability-registry/registry.yaml` | 全量资产 + 能力台账 |
-| 评估编号集 | `reports/system-inventory/`（V5/V6/V7 系列） | 历轮评估的编号整改项 |
-| 方法论 | `BUILD-RULES-asset-construction-v2.0.md` / `RULES-MAP-system-norms-v1.0.md` | FDE/Ontology/Harness 三支柱 + 规则族 |
+| 评估编号集 | `reports/system-inventory/`（LEV / V5 / V6 系列；V7 为预留前缀） | 历轮评估的编号整改项 |
+| 方法论 | `docs/architecture/BUILD-RULES-asset-construction-v2.0.md` / `docs/architecture/RULES-MAP-system-norms-v1.0.md` | FDE/Ontology/Harness 三支柱 + 规则族 |
 | 经验沉淀 | `docs/knowledge-base/by-category/project-experience/` | 经验卡片 |
 | 系统级设计 | `docs/architecture/DESIGN-OUTLINE-*.md`（含技能体系设计） | 系统级设计大纲 |
 | 变更历史 | 本文档 §12 | 逐版本变更记录 |
