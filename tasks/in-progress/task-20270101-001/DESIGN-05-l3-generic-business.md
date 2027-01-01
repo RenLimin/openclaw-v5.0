@@ -1,24 +1,35 @@
 # 05 · L3 通用业务层（v8.0）
 
 > **定位**：继承 v7.3 §3.4。
-> **继承来源**：`docs/architecture/00-system-architecture.md §3.4`（v7.3 内容拆分继承，非重写）
-> **迁移状态**：W2 待拆入全文（本文件为 W1 骨架 + 内容摘要）
+> **继承来源**：`docs/architecture/00-system-architecture.md §3.4`
+> **迁移状态**：W1 骨架 + 三源对账（2027-01-01，见 `research/07`）；W2 拆入全文
+> **计数口径**：以 registry + 磁盘对账为准，本篇不固化总数。
 
 ---
 
-## 内容摘要
+## 1. 层契约
 
-- 7 个通用业务组件（DMS / PPT / 模型调度 / 合同管理 / 交付管理 / 财务引擎 / 办公业务…）
-- 跨场景通用业务能力；运行时无关
-- 组件编码 `<DOMAIN>-GEN-<NNN>`；目录 `L3-business/components/<name>`
-- 5 件套文档已补齐（2026-10-04）
+- 跨场景通用业务能力；**运行时无关**（只依赖 L1/L2，不绑定具体 AI 系统）。
+- 组件编码 `<DOMAIN>-GEN-<NNN>`；目录 `L3-business/components/<name>`。
+- 5 件套文档（继承 v7.3 §7）。
+
+## 2. 组件全景（registry/磁盘对账 2027-01-01）
+
+| 域 | 组件 |
+|---|---|
+| 文档/办公 | dms-framework · office-business |
+| 合同 | contract-approval · contract-management |
+| 财务 | finance-engine（权威，kebab-case） |
+| 交付 | delivery-management-framework |
+| 健康 | personal-health-engine · personal-health-management |
+
+> **现存 symlink（不可删）**：`finance_engine` 是被 git 跟踪的**符号链接 → finance-engine**（目录 kebab-case 命名 + Python `import finance_engine` 需 snake_case 的兼容手段，registry 测试命令依赖它）。
+> **可移植性隐患（W3 处理）**：symlink 在 Windows（`core.symlinks=false`）检出会断，与 03 §8.3/14「禁 symlink」原则冲突；迁移期改为 import 适配/包目录，**当前不得删除**（删了 `from finance_engine import *` 即断）。
 
 ---
 
 ## 迁移说明
 
-- **继承**：v7.3 对应章节全文（W2 拆入）
-- **新增**：见各篇标注的「v8.0 增补」
-- **不改**：已锁定的契约与 ADR 编号
-
-> 数字不手写：资产计数由 registry 生成，本篇不固化易过时数字。
+- **继承**：v7.3 §3.4 全文（W2 拆入）
+- **新增**：三源对账去重说明（finance_engine 残留）
+- **不改**：已锁定契约与 ADR 编号

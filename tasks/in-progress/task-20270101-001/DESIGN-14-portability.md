@@ -77,7 +77,7 @@ components:
     health: L2-infra/components/knowledge-base/health.py
     scheduling: null
     portable: false
-  # ... registry 177 entry 全量
+  # ... registry 全量 entry（计数实时生成，不手写）
 credentials_slots:
   - name: TAVILY_API_KEY
     source: secret_store

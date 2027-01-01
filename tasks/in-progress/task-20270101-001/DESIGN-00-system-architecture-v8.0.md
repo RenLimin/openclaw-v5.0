@@ -115,7 +115,7 @@ flowchart TB
     L3A["DMS·PPT·模型调度<br/>技能治理…"]
   end
   subgraph L2["L2 基础设施层（只依赖 L1 契约）"]
-    L2A["19 组件<br/>registry·KB·backup<br/>config·scheduler…"]
+    L2A["组件群<br/>registry·KB·backup<br/>config·scheduler…"]
   end
   subgraph L1["L1 运行时抽象层（最小契约）"]
     L1A["adapter·config·health<br/>+ adapters/ 适配槽生成器"]
@@ -189,8 +189,8 @@ flowchart TB
   subgraph ASSET["资产目录（物理归属，禁跨层放）"]
     A02["L0-install/<br/>registry·manifest·contract"]
     A03["L1_runtime/<br/>adapters/ + 5 横切组件"]
-    A04["L2-infra/components/<br/>19 组件 + browser-automation"]
-    A05["L3-business/components/<br/>7 通用组件"]
+    A04["L2-infra/components/<br/>基础设施组件群（含 browser-automation）"]
+    A05["L3-business/components/<br/>通用业务组件群"]
     A06["L4-proprietary/<br/>7 专有组件 + 专家 skill"]
   end
 
@@ -256,7 +256,7 @@ flowchart TB
 | **两树复制** | workspace(git) + state(~/.openclaw) 统一 backup/restore 编排（不自研同步器） |
 | **system-manifest** | 应然态清单（registry 视图）+ lockfile（版本指纹），日级对账 |
 | **中性总纲** | `AGENTS.md` = 本文的跨系统投影；规则单点，各系统入口生成 |
-| **中性技能库** | `.agents/skills/` 标准六字段；37 skill 私有字段收敛进 metadata |
+| **中性技能库** | `.agents/skills/` 标准六字段；各层 skill 私有字段收敛进 metadata |
 | **适配槽生成器** | `adapters/sync-adapters.py` 幂等生成各系统入口（Claude/Gemini/WorkBuddy/Cursor/OpenAI） |
 | **复制验收** | fresh-machine runbook（≤120min）+ 健康探针 + 季度 restore drill |
 
@@ -268,18 +268,20 @@ flowchart TB
 
 ## 6. 资产与规则索引
 
-> **数字不手写**：以下计数由 registry/脚本生成，文档只留指针。
+> **数字不手写**：以下全部计数/清单由 registry/脚本实时生成，文档只留权威源与生成命令；快照值见 `research/07-existing-assets-audit.md`（2027-01-01）。
 
-| 类别 | 权威源 | 生成/维护 |
+| 类别 | 权威源（生成） | 生成/校验命令 |
 |---|---|---|
-| 组件资产（L2 19 / L3 7 / L4 7） | `L2-infra/components/config/capability_registry.py` | registry 177 entry |
-| 资产清单 | `docs/architecture/01-asset-inventory.md` | `gen_asset_inventory.py` 生成 |
-| 架构决策 | `docs/architecture/adr/`（41 篇） | ADR 编号不可变 |
-| 经验卡片 | `docs/knowledge-base/by-category/project-experience/`（32 张） | kb_index 工具链 |
-| 事故红线 | `INCIDENT-REDLINES-index-v1.0.md`（16 条） | 事故驱动 |
-| 门禁 | `.pre-commit-config.yaml`（13 步） | 机器执行 |
-| 技能 | `L4-proprietary/skills/` 等（37 个）→ `.agents/skills/` 投影 | adapters 生成 |
-| 运行时资产 | `L0-install/manifest/`（system-assets / deployment-map） | 安装层 |
+| 全部能力（组件/skill/脚本/文档混合 entry） | `L2-infra/components/config/capability-registry/registry.yaml` | `capability_registry.py --list/--validate` |
+| 分层组件目录（L1 5 / L2 / L3 / L4） | registry `layer` 字段 + 磁盘对账 | `capability_registry.py --coverage` |
+| 资产清单 | `docs/architecture/01-asset-inventory.md` | `gen_asset_inventory.py --check` |
+| 架构决策 | `docs/architecture/adr/` | ADR 跨目录普查（门禁 step 3） |
+| 经验卡片（成功 EXP + 失败 ATT） | `docs/knowledge-base/by-category/project-experience/{correct,attempts}/` | `kb_index.py --validate` |
+| 事故红线 | `INCIDENT-REDLINES-index-v1.0.md`（16 条 S/A/B） | 事故驱动 |
+| 机器门禁 | `asset_gate.py` 单一入口（pre-commit/safe_commit/CI） | 实际 step 以 asset_gate 为准 |
+| 技能（仓内 → `.agents/skills/` 投影） | 各层 `skills/` | adapters 生成 |
+| 运行时/部署资产 | `L0-install/manifest/`（system-assets / deployment-map） | 安装层 |
+| 调度 | 28 plist ↔ `scheduler-guard/manifest.yaml` 对账 | `scheduler-guard/audit.py` |
 
 ---
 
@@ -360,7 +362,7 @@ flowchart TB
 | `01-layering-contract.md` | 分层契约（§2/§3 细节） |
 | `02-l0-installation.md` | L0 安装层 |
 | `03-l1-runtime-abstraction.md` | L1 运行时抽象 + **adapters 适配槽** |
-| `04-l2-infrastructure.md` | L2 基础设施（19 组件） |
+| `04-l2-infrastructure.md` | L2 基础设施（组件清单 registry 生成） |
 | `05-l3-generic-business.md` | L3 通用业务 |
 | `06-l4-proprietary-business.md` | L4 专有业务 |
 | `07-cross-cutting.md` | 横切关注点（§4 细节） |
@@ -373,6 +375,8 @@ flowchart TB
 | `14-portability.md` | **可移植性完整设计** |
 | `15-constitution.md` | **宪法条款**（S/A 级 8 红线升格） |
 | `../INCIDENT-REDLINES-index-v1.0.md` | 事故红线全索引（B 级 8 条留此） |
+
+> **外部权威源不复制**：版本/变更、提交、验收、Git 协作、多会话、AI 能力工程、运行应答、规则地图等主题的唯一权威文件，见 `07-cross-cutting.md §2`（规则/规范家族表）。
 
 ---
 
