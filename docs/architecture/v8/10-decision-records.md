@@ -2,7 +2,7 @@
 
 > **定位**：继承 v7.3 §8 + `docs/architecture/adr/`。
 > **继承来源**：`docs/architecture/00-system-architecture.md §8；docs/architecture/adr/`（v7.3 内容拆分继承，非重写）
-> **迁移状态**：W1 骨架 + 实质索引（实测 2027-01-01）；W2 拆入 v7.3 §8 全文
+> **迁移状态**：已迁移（W2 完成，v7.3 §8 内容拆入）
 > **计数口径**：ADR 数量以 `docs/architecture/adr/` 目录为准（实测 41 文件 / 40 编号）。
 
 ---

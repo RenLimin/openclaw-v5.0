@@ -2,7 +2,7 @@
 
 > **定位**：继承 v7.3 §14 + `INCIDENT-REDLINES-index-v1.0.md` + `DEFECT-LEDGER-2026-11-20` + 调研 6。
 > **继承来源**：`docs/architecture/00-system-architecture.md §14；INCIDENT-REDLINES-index-v1.0.md`（v7.3 内容拆分继承，非重写）
-> **迁移状态**：已迁移（W2 完成，见 W2 迁移对照表）（已落位 v8 文档集，W2 迁移完成）
+> **迁移状态**：已迁移（W2 完成，见 W2 迁移对照表）
 
 ---
 
