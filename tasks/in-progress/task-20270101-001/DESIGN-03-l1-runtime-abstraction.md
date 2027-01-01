@@ -61,7 +61,7 @@ L1_runtime/
 
 ## 4. 当前默认运行时：OpenClaw
 
-> 继承 v7.3 §3.2.3。OpenClaw 2026.9.8（fc23bc8），通过适配层实现 L1 契约。
+> 继承 v7.3 §3.2.3。OpenClaw 2026.12.1（6a27c35，实测 2027-01-01），通过适配层实现 L1 契约。
 
 | L1 契约 | OpenClaw 实现 |
 |---|---|
@@ -115,7 +115,7 @@ L1_runtime/
 | error-handler | `L1_runtime/components/error-handler/` | 统一错误处理（分级/重试/降级/熔断） | ✅ 已实现 |
 
 > **定位**：L1 组件**仅依赖 L1 抽象契约**；L2 组件依赖 L1 + 可能依赖其他 L2。
-> **登记口径**：上述组件以 `registry.yaml` 的 `path:` 注释/清单登记（registry 不按普通 capability id 命中，见 research/07 §C）；W2 需在 registry 明确其登记方式（id 或 path 清单）。
+> **登记口径（实测 2027-01-01，待 W2 裁决）**：registry `scope_exemptions` 豁免 4 个 L1 组件（agent-registry/context-bus/error-handler/telemetry）；**tool-policy 物理上双位置存在**（`L1_runtime/components/tool-policy` 与 `L2-infra/components/tool-policy` 各自独立实现，非 symlink），registry 仅按 **L2 entry**（L595）登记。W2 必须裁决 tool-policy 归属（收敛到 L1 并豁免，或保留 L2）并同步 04 篇，见 research/07 §C。
 
 ---
 
@@ -168,6 +168,14 @@ flowchart LR
 | 记忆/知识库 | ✅ 自建 | ⚠️ 文件 | ⚠️ 平台 | ⚠️ 文件 |
 
 **Always**：生成器按 profile 生成，不支持项写「降级声明」；**Never**：静默丢失能力。
+
+---
+
+## W2 迁移对照（继承率可测）
+
+| 源（v7.3） | 必带内容 | 验收判据 |
+|---|---|---|
+| §3.2 | §3.2.1 十项契约（含说明列）· §3.2.2 适配层目录规范 · §3.2.3 OpenClaw 映射 · §3.2.4/3.2.5 编码规范/能力盘点 · §3.2.6 L1 自建组件（含状态） | 契约 10 项无删除；适配层目录结构逐字保留；tool-policy 归属已裁决（见 §7 注记） |
 
 ---
 

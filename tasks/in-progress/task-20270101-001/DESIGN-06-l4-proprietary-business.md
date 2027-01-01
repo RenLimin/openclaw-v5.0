@@ -26,7 +26,7 @@
 | **办公/知识** | bangcle-ppt · product-kb |
 | **培训** | cissp-trainer |
 
-> `L4-proprietary/components/` 下另有未跟踪残留 `contracts.db*`（52K + wal/shm，非 git 跟踪）——磁盘卫生项，待 owner 确认后 trash，不计入资产。
+> `L4-proprietary/components/` 下原有未跟踪残留 `contracts.db*`（52K + wal/shm，非 git 跟踪，活库为 `L3-business/contracts.db`）——**owner 2027-01-01 22:36 确认后已移入可恢复回收站**（`~/.Trash/l4-contracts-db-residue-20270101_223700/`），原位置已清空，git 无变化（被 .gitignore 覆盖）。
 
 ## 3. 三源对账补登记录
 

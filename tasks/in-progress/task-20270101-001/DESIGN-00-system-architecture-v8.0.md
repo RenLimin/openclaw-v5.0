@@ -175,7 +175,8 @@ L1 → 任何上层              (禁止 — 反向)
 ### 3.4 逻辑层 ↔ 文档 ↔ 资产归属图谱（防跨边界/资产冲突）
 
 > **本节回应「后续开发不跨边界、不冲突」**：每个逻辑层归一篇文档、归一批资产目录；新资产先在图上定位，再开工。
-> **机器可判**：registry 每个 entry 强制 `layer` + `domain` + `path`，跨层引用由 §4.5 成熟度门禁与 layer 校验拦截。
+> **机器可判**：registry 每个 entry 强制 `layer` + `domain` + `path`，跨层引用由 08 §4.5 成熟度门禁与 layer 校验拦截。
+> ⚠️ **生成视图（B4 决策）**：本归属图谱与 §2 同为设计稿占位；正式落位时由 `capability_registry.py --emit-architecture-view` 生成（图内不手写组件数，见 OUTLINE §0.3）。
 
 ```mermaid
 flowchart TB
@@ -192,7 +193,7 @@ flowchart TB
     A03["L1_runtime/<br/>adapters/ + 5 横切组件"]
     A04["L2-infra/components/<br/>基础设施组件群（含 browser-automation）"]
     A05["L3-business/components/<br/>通用业务组件群"]
-    A06["L4-proprietary/<br/>7 专有组件 + 专家 skill"]
+    A06["L4-proprietary/<br/>专有组件 + 专家 skill（计数由 registry 生成）"]
   end
 
   subgraph ENTRY["新资产入口校验（开工前）"]
@@ -214,7 +215,7 @@ flowchart TB
 **读图三条铁律**：
 1. **一个资产只归一层一目录**（registry `layer` 单值）；拿不准层级 → 停，回 ADR-001 + 问 owner，不猜。
 2. **依赖只许向下**（L4→L3→L2→L1→L0）；跨层/反向引用在 REVIEW 阶段判不合格。
-3. **同能力已 ≥L1 → 走「升级现有」**（§4.5），不得新开目录重做。
+3. **同能力已 ≥L1 → 走「升级现有」**（见 08 §4.5 成熟度门禁），不得新开目录重做。
 
 > 各层资产的完整清单（随 registry 实时生成，不在此手写计数）：`01-asset-inventory.md`。
 
@@ -395,7 +396,7 @@ flowchart TB
 | `13-lessons-index.md` | 近一年问题沉淀（16 红线 + 6 根因） |
 | `14-portability.md` | **可移植性完整设计** |
 | `15-constitution.md` | **宪法条款**（S/A 级 8 红线升格） |
-| `../INCIDENT-REDLINES-index-v1.0.md` | 事故红线全索引（B 级 8 条留此） |
+| `INCIDENT-REDLINES-index-v1.0.md`（同目录） | 事故红线全索引（B 级 8 条留此） |
 
 > **外部权威源不复制**：版本/变更、提交、验收、Git 协作、多会话、AI 能力工程、运行应答、规则地图等主题的唯一权威文件，见 `07-cross-cutting.md §2`（规则/规范家族表）。
 

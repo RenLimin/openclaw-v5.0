@@ -52,7 +52,7 @@ flowchart LR
 
 ### 2.1 state 树逐项清单（B3 补，实测 2027-01-01）
 
-> 两树模型不得只画目录名——每项须给 **路径 / 来源 / 版本 / 复制方式 / 重放步骤**。下表为清单框架，正式值由 `capability_registry.py --emit-manifest` 生成。
+> 两树模型不得只画目录名——每项须给 **路径 / 数量（实测）/ 来源 / 复制方式 / 重放步骤**（版本由 lockfile 承担，见 §4）。下表为清单框架，正式值由 `capability_registry.py --emit-manifest` 生成。
 
 | 项 | 路径（实测） | 数量（实测） | 来源 | 复制方式 | 重放步骤 |
 |---|---|---|---|---|---|
@@ -60,7 +60,7 @@ flowchart LR
 | 插件自带 skills | `~/.openclaw/plugin-skills/` | 19（wecomcli-* 等） | 随插件安装 | 插件重装后自动生成 | S4 |
 | 插件 | `~/.openclaw/plugins/` | 2（feedback-guard / model-scheduling） | 自建 | git + enable | S4 |
 | agents | `~/.openclaw/agents/` | 8 | 配置生成 | 官方 backup | S3 |
-| 调度 | `~/Library/LaunchAgents/` | 本系统 28 plist（manifest 登记 26） | launchd | `launchctl bootstrap` + manifest 登记 | S5；未登记 3 个（ledger-view / bdms.server / gateway）须豁免或登记（见 07 §F） |
+| 调度 | `~/Library/LaunchAgents/` | 本系统 28 plist（manifest 登记 26） | launchd | `launchctl bootstrap` + manifest 登记 | S5；未登记 3 个（ledger-view / bdms.server / gateway）须豁免或登记（详见 research/07-existing-assets-audit.md §F） |
 | 配置 | `~/.openclaw/openclaw.json` | 1 | 配置 | 官方 backup（脱敏快照 + 漂移检测） | S2 |
 | 状态库 | `~/.openclaw/*.db` | 实测若干 | 运行时 | 官方 backup | S2 |
 | 凭据 | `~/.openclaw/secrets/` + keychain | 槽位制 | — | **零凭据**，只槽位清单 | S6 人工重放 |
@@ -119,7 +119,7 @@ scheduling:
 schema: system-lock/v1
 generated_at: <ts>
 runtime:
-  openclaw: "2026.9.8"        # 实测版本
+  openclaw: "2026.12.1"     # 实测版本（6a27c35，2027-01-01）
   node: "v26.14.0"
   python: "3.14"
 architecture: "8.0"
