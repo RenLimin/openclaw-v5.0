@@ -1,7 +1,7 @@
 # 持久化适配 (L2 基础设施组件)
 
 > 本文档是 [系统架构](../00-system-architecture.md) 的 L2 组件设计文档。
-> 决策记录: [ADR-202608-006](./ADR-202608-006-persistence-adapter.md)
+> 决策记录: [ADR-202608-006](../../adr/ADR-202608-006-persistence-adapter.md)
 
 ## 1. 定位
 

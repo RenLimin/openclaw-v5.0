@@ -8,7 +8,7 @@
 # 退出码: 0=健康, 1=发现问题
 #
 # 设计: docs/architecture/components/tool-policy/DESIGN.md
-# ADR:  docs/knowledge-base/by-category/project-experience/adr/ADR-202608-008-tool-policy-governance.md
+# ADR:  docs/architecture/adr/ADR-202608-008-tool-policy-governance.md
 
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel 2>/dev/null || echo "$HOME/.openclaw/workspace")"

@@ -11,7 +11,7 @@
 #   bash scripts/credentials.sh github-sync               # 同步 GitHub 凭据链路 + 自检
 #
 # 参考: docs/architecture/components/credentials/DESIGN.md
-# ADR: docs/knowledge-base/by-category/project-experience/adr/ADR-202608-005-credential-management.md
+# ADR: docs/architecture/adr/ADR-202608-005-credential-management.md
 
 set -euo pipefail
 

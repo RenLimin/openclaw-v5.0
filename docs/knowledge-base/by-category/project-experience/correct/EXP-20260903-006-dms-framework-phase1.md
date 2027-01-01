@@ -68,5 +68,5 @@ default（标准）/ agile（敏捷）/ waterfall（瀑布），开箱即用。
 Phase 2：5 个通用模块（project/milestone/deliverable/risk/raci）
 
 ## 参考
-- [ADR-025](ADR-202609-025-delivery-management-framework.md)
+- [ADR-025](../../../../architecture/adr/ADR-202609-025-delivery-management-framework.md)
 - [DESIGN.md](../../../../../L3-business/components/delivery-management-framework/DESIGN-v1.0.md)

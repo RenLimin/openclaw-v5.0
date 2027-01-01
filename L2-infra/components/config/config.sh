@@ -11,7 +11,7 @@
 #   bash scripts/config.sh scan              # 凭据泄漏扫描（推送前）
 #
 # 设计: docs/architecture/components/config/DESIGN.md
-# ADR:  docs/knowledge-base/by-category/project-experience/adr/ADR-202608-007-config-management.md
+# ADR:  docs/architecture/adr/ADR-202608-007-config-management.md
 
 set -euo pipefail
 

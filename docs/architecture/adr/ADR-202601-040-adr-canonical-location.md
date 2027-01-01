@@ -29,7 +29,7 @@ superseded_by: null
 - **D2 物理归位保审计链**：KB/adr 32 篇全部 `git mv` 至 architecture/adr（保 rename 历史，
   完整序列号 `ADR-YYYYMM-NNN` **一律不改**，编码即身份）；`ADR-202610-035` 以 KB 权威超集版
   为准，删除 architecture 残缺镜像副本。
-- **D3 KB 留指针**：KB/adr 保留 README 指针索引（40 篇编号→新址映射），历史引用可追溯；
+- **D3 KB 留指针**：KB/adr 保留 README 指针索引（40 篇编号→新址映射，落库后共 41 篇），历史引用可追溯；
   tasks/done 与 memory 等历史快照**不回改**（保审计链，与 ADR-202612-039 D4 同则）。
 - **D4 机器依赖改道**：`gen_asset_inventory.py`、`system-assets.yaml` 的 ADR 路径指向
   architecture/adr；`kb_index.py` 扫描根不变（kb 根 rglob 对 README 无害，保持 KB 覆盖完整性）。
@@ -47,13 +47,13 @@ superseded_by: null
 
 ## 影响
 
-- 新增/修改：本 ADR；architecture/adr（40 篇）；KB/adr/README.md；gen_asset_inventory.py；
+- 新增/修改：本 ADR；architecture/adr（40 篇迁移 + 本篇 = 41）；KB/adr/README.md；gen_asset_inventory.py；
   system-assets.yaml；架构文档 §8（补全 41 行）/§11/§14；24 个活引用文件；01-asset-inventory.md。
 - 不变：ADR 编号体系；tasks/done、memory 历史；KB 其余内容（EXP/业务知识）。
 - 门禁：`kb_index.py --adr-audit`（arch 40 + component 1，exit 0）；`gen_asset_inventory --check`。
 
 ## 后果复核
 
-- 迁移后 arch/adr=40 篇、KB/adr 仅 README；`--adr-audit` 无 hard 错误。
+- 迁移后 arch/adr=41 篇（40 迁移 + 本篇）、KB/adr 仅 README；`--adr-audit` 无 hard 错误。
 - 若未来新增 ADR：一律落 `docs/architecture/adr/`；KB 侧只留经验卡片（EXP-*）。
 - 引用方迁移完成 24 文件；遗留的 bdms ADR-202610-001（从未落库的预留编号）已在引用处注明。
