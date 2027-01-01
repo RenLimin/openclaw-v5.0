@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2027-01-01 11:42 UTC+08:00
+最后生成：2027-01-01 11:48 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../architecture/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -234,7 +234,7 @@ _自建技能总计: 31 个（L2: 13, L3: 7, L4: 11, 根目录: 0）_
 
 | 类别 | 数量 | 来源 |
 |---|---|---|
-| ADR（架构决策记录，唯一权威目录） | 40 | `docs/architecture/adr/` |
+| ADR（架构决策记录，唯一权威目录） | 41 | `docs/architecture/adr/` |
 | EXP（经验卡片） | 32 | `docs/knowledge-base/**` |
 | 模板 | 4 | `docs/knowledge-base/templates/` |
 
@@ -242,6 +242,7 @@ _自建技能总计: 31 个（L2: 13, L3: 7, L4: 11, 根目录: 0）_
 
 | 文件 | 状态 |
 |---|---|
+| [`ADR-202601-040-adr-canonical-location`](../architecture/adr/ADR-202601-040-adr-canonical-location.md) | accepted |
 | [`ADR-202608-001-four-layer-architecture`](../architecture/adr/ADR-202608-001-four-layer-architecture.md) | accepted |
 | [`ADR-202608-002-knowledge-base-three-dimensions`](../architecture/adr/ADR-202608-002-knowledge-base-three-dimensions.md) | accepted |
 | [`ADR-202608-003-knowledge-base-evolution-path`](../architecture/adr/ADR-202608-003-knowledge-base-evolution-path.md) | accepted |
@@ -325,8 +326,8 @@ _自建技能总计: 31 个（L2: 13, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `3ac8f601` |
-| Commit 数 | 1295 |
+| HEAD | `c77a1fdb` |
+| Commit 数 | 1297 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
