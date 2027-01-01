@@ -201,6 +201,6 @@ engine.register_capability(Capability(
 ## 参考
 - 代码：`L3-business/components/delivery-management-framework/raci/raci.py`
 - 测试：`L3-business/components/delivery-management-framework/tests/test_raci.py`
-- 相关 ADR：[ADR-025](../adr/ADR-202609-025-delivery-management-framework.md)
+- 相关 ADR：[ADR-025](../../../../architecture/adr/ADR-202609-025-delivery-management-framework.md)
 - 姊妹能力：[状态机引擎](EXP-20260915-021-dms-state-machine-capability.md) / [事件总线](EXP-20260915-023-dms-event-bus-capability.md)
 - 方法论：PMBOK 8th / RACI Matrix 标准

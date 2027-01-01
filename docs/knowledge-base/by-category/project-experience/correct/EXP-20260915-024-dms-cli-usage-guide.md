@@ -317,5 +317,5 @@ print(list(cli._commands.keys()))  # 列出所有命令名
 - 代码：`L3-business/components/delivery-management-framework/cli/cli.py`
 - 入口：`L3-business/components/delivery-management-framework/dms_cli.py`
 - 测试：`L3-business/components/delivery-management-framework/tests/test_cli.py`
-- 相关 ADR：[ADR-025](../adr/ADR-202609-025-delivery-management-framework.md)
+- 相关 ADR：[ADR-025](../../../../architecture/adr/ADR-202609-025-delivery-management-framework.md)
 - 姊妹能力：[模块注册引擎](EXP-20260915-020-dms-module-registry-capability.md)

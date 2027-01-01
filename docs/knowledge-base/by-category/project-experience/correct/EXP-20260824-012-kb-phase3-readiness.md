@@ -123,6 +123,6 @@ README 显式警告不要在 bundle 内编辑回写 —— 避免选项 E 被否
 
 ## 6. 关联
 
-- [ADR-202608-003](../adr/ADR-202608-003-knowledge-base-evolution-path.md) — 三阶段 + 七触发条件
+- [ADR-202608-003](../../../../architecture/adr/ADR-202608-003-knowledge-base-evolution-path.md) — 三阶段 + 七触发条件
 - [EXP-20260823-008](./EXP-20260823-008-kb-phase3-evaluation.md) — 首次七条件实测（同为 0/7）
 - [EXP-20260823-010](./EXP-20260823-010-heuristics-instead-of-evidence.md) — 本卡拒绝凑指标的依据

@@ -166,6 +166,6 @@ ADR-007 原本就有这四步，我省了第四步。
 ## 6. 相关
 
 - [EXP-20260823-009](./EXP-20260823-009-review-selective-citation-and-drift-taxonomy.md) — 选择性引用（同源病灶的后期形态）
-- [ADR-202608-005](../adr/ADR-202608-005-credential-management.md) — 凭据管理（已补 WeCom 不兼容记录）
-- [ADR-202608-007](../adr/ADR-202608-007-config-management.md) — 配置四步法（本轮省了第四步）
-- [ADR-202608-008](../adr/ADR-202608-008-tool-policy-governance.md) — 静默失败原则 + 决策 4 已查清
+- [ADR-202608-005](../../../../architecture/adr/ADR-202608-005-credential-management.md) — 凭据管理（已补 WeCom 不兼容记录）
+- [ADR-202608-007](../../../../architecture/adr/ADR-202608-007-config-management.md) — 配置四步法（本轮省了第四步）
+- [ADR-202608-008](../../../../architecture/adr/ADR-202608-008-tool-policy-governance.md) — 静默失败原则 + 决策 4 已查清

@@ -145,5 +145,5 @@ print(registry.get_dependency_order())  # ['project', 'my_module']
 ## 参考
 - 代码：`L3-business/components/delivery-management-framework/registry/module_registry.py`
 - 测试：`L3-business/components/delivery-management-framework/tests/test_registry.py`
-- 相关 ADR：[ADR-025](../adr/ADR-202609-025-delivery-management-framework.md)
+- 相关 ADR：[ADR-025](../../../../architecture/adr/ADR-202609-025-delivery-management-framework.md)
 - 姊妹能力：[RACI 引擎](EXP-20260915-022-dms-raci-capability.md) / [状态机引擎](EXP-20260915-021-dms-state-machine-capability.md)

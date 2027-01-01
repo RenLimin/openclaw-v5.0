@@ -194,6 +194,6 @@ manifest = ModuleManifest(
 ## 参考
 - 代码：`L3-business/components/delivery-management-framework/event_bus/event_bus.py`
 - 测试：`L3-business/components/delivery-management-framework/tests/test_event_bus.py`
-- 相关 ADR：[ADR-025](../adr/ADR-202609-025-delivery-management-framework.md)
+- 相关 ADR：[ADR-025](../../../../architecture/adr/ADR-202609-025-delivery-management-framework.md)
 - 姊妹能力：[模块注册引擎](EXP-20260915-020-dms-module-registry-capability.md) / [RACI 引擎](EXP-20260915-022-dms-raci-capability.md)
 - 模式参考：Enterprise Integration Patterns — Publish-Subscribe Channel
