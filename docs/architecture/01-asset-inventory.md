@@ -4,9 +4,9 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2027-01-01 11:41 UTC+08:00
+最后生成：2027-01-01 11:42 UTC+08:00
 
-本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/ADR-202608-001-four-layer-architecture.md)）。
+本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../architecture/adr/ADR-202608-001-four-layer-architecture.md)）。
 
 **安全边界**：本清单只记录资产的**存在与元信息**，绝不包含凭据值、token、密钥内容。
 
@@ -206,7 +206,7 @@ _自建技能总计: 31 个（L2: 13, L3: 7, L4: 11, 根目录: 0）_
 
 | 资产 | 路径 | 职责 |
 |---|---|---|
-| ADR-202611-036 决策 ⚠️缺失 | `docs/knowledge-base/by-category/project-experience/adr/ADR-202611-036-session-boundary-guard.md` | 机制性拦截 agent 向 pinned/live 会话注入消息/任务（FB-20261103-03）；sessionKey 前缀判据，不依赖实时状态查询 |
+| ADR-202611-036 决策 | `docs/architecture/adr/ADR-202611-036-session-boundary-guard.md` | 机制性拦截 agent 向 pinned/live 会话注入消息/任务（FB-20261103-03）；sessionKey 前缀判据，不依赖实时状态查询 |
 | 护栏插件 | `L2-infra/components/session-boundary-guard/` | before_tool_call 插件：匹配 sessions_send/sessions_spawn(visible)，目标 agent:main:dashboard:* → requireApproval/block（fail-closed 15s）；纯逻辑 core.js 零依赖可单测 |
 | 审计日志 | `~/.openclaw/state/session-boundary-guard.jsonl` | 每次拦截记录来源/目标/工具/决策（ts/sourceSessionKey/toolName/targetSessionKey/decision/mode），反哺 delivery-quality |
 
@@ -216,7 +216,7 @@ _自建技能总计: 31 个（L2: 13, L3: 7, L4: 11, 根目录: 0）_
 
 | 资产 | 路径 | 职责 |
 |---|---|---|
-| ADR-035 决策 ⚠️缺失 | `docs/knowledge-base/by-category/project-experience/adr/ADR-202610-035-prompt-rule-system.md` | Prompt 规则为贯穿 L0~L4 的正交纵切层；P0-P3 四级 + 规则即代码/指令边界 |
+| ADR-035 决策 | `docs/architecture/adr/ADR-202610-035-prompt-rule-system.md` | Prompt 规则为贯穿 L0~L4 的正交纵切层；P0-P3 四级 + 规则即代码/指令边界 |
 | P1 通用应答契约 | `L2-infra/prompts/answer-spec-base.md` | 证据分级强制时间戳、数据时效/降级、claim-引文绑定、溯源链、交付自检（v1.2） |
 | P1 输出格式契约 | `L2-infra/prompts/format-spec-base.md` | 报告型统一信封 F1-F5(H1/元信息/数据基准/§0溯源/质量信号)+report/receipt判定(v1.0) |
 | P2 项目域契约 | `L3-business/prompts/project-answer-spec.md` | 项目/进度/风险维度合格判据（v1.2，跨域机制直接适用 P1） |
@@ -234,12 +234,11 @@ _自建技能总计: 31 个（L2: 13, L3: 7, L4: 11, 根目录: 0）_
 
 | 类别 | 数量 | 来源 |
 |---|---|---|
-| ADR（架构决策记录） | 0 | `docs/knowledge-base/**` |
-| ADR（架构目录） | 40 | `docs/architecture/adr/` |
+| ADR（架构决策记录，唯一权威目录） | 40 | `docs/architecture/adr/` |
 | EXP（经验卡片） | 32 | `docs/knowledge-base/**` |
 | 模板 | 4 | `docs/knowledge-base/templates/` |
 
-### ADR 清单（架构目录）
+### ADR 清单（架构目录·唯一权威）
 
 | 文件 | 状态 |
 |---|---|
@@ -326,8 +325,8 @@ _自建技能总计: 31 个（L2: 13, L3: 7, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `d8a7aaac` |
-| Commit 数 | 1294 |
+| HEAD | `3ac8f601` |
+| Commit 数 | 1295 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 

@@ -676,7 +676,7 @@ def render_session_boundary_guard() -> list[str]:
     rows = [
         (
             "ADR-202611-036 决策",
-            "docs/knowledge-base/by-category/project-experience/adr/ADR-202611-036-session-boundary-guard.md",
+            "docs/architecture/adr/ADR-202611-036-session-boundary-guard.md",
             "机制性拦截 agent 向 pinned/live 会话注入消息/任务（FB-20261103-03）；sessionKey 前缀判据，不依赖实时状态查询",
         ),
         (
@@ -709,7 +709,7 @@ def render_prompt_governance() -> list[str]:
     root = Path(__file__).resolve().parents[3]
     rows = [
         ("ADR-035 决策",
-         "docs/knowledge-base/by-category/project-experience/adr/ADR-202610-035-prompt-rule-system.md",
+         "docs/architecture/adr/ADR-202610-035-prompt-rule-system.md",
          "Prompt 规则为贯穿 L0~L4 的正交纵切层；P0-P3 四级 + 规则即代码/指令边界"),
         ("P1 通用应答契约",
          "L2-infra/prompts/answer-spec-base.md",
@@ -793,15 +793,14 @@ def render_docs() -> list[str]:
     kb = REPO_ROOT / "docs" / "knowledge-base"
     arch = REPO_ROOT / "docs" / "architecture" / "adr"
 
-    kb_adrs = sorted(kb.rglob("ADR-*.md")) if kb.is_dir() else []
+    kb_adrs = []  # 2027-01-01 归并：ADR 唯一权威目录为 architecture/adr，KB/adr 已迁（保留 README 指针）
     arch_adrs = sorted(arch.glob("ADR-*.md")) if arch.is_dir() else []
     exps = sorted(kb.rglob("EXP-*.md")) if kb.is_dir() else []
     templates = sorted((kb / "templates").glob("*.md")) if (kb / "templates").is_dir() else []
 
     lines.append("| 类别 | 数量 | 来源 |")
     lines.append("|---|---|---|")
-    lines.append(f"| ADR（架构决策记录） | {len(kb_adrs)} | `docs/knowledge-base/**` |")
-    lines.append(f"| ADR（架构目录） | {len(arch_adrs)} | `docs/architecture/adr/` |")
+    lines.append(f"| ADR（架构决策记录，唯一权威目录） | {len(arch_adrs)} | `docs/architecture/adr/` |")
     lines.append(f"| EXP（经验卡片） | {len(exps)} | `docs/knowledge-base/**` |")
     lines.append(f"| 模板 | {len(templates)} | `docs/knowledge-base/templates/` |")
     lines.append("")
@@ -820,8 +819,7 @@ def render_docs() -> list[str]:
             lines.append(f"| [`{p.stem}`](../{rel.as_posix()}) | {status} |")
         lines.append("")
 
-    render_group("ADR 清单（知识库）", kb_adrs)
-    render_group("ADR 清单（架构目录）", arch_adrs)
+    render_group("ADR 清单（架构目录·唯一权威）", arch_adrs)
     render_group("经验卡片清单", exps)
     return lines
 
@@ -856,7 +854,7 @@ def build_document(data: dict) -> str:
         f"最后生成：{now}",
         "",
         "本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织"
-        "（层级定义见 [ADR-202608-001](../knowledge-base/by-category/project-experience/adr/"
+        "（层级定义见 [ADR-202608-001](../architecture/adr/"
         "ADR-202608-001-four-layer-architecture.md)）。",
         "",
         "**安全边界**：本清单只记录资产的**存在与元信息**，绝不包含凭据值、token、密钥内容。",

@@ -198,7 +198,7 @@ docs:
   knowledge_base:
     - id: adr-collection
       name: ADR 架构决策记录
-      path: docs/knowledge-base/by-category/project-experience/adr/
+      path: docs/architecture/adr/
       type: docs
     - id: exp-collection
       name: 经验卡片
