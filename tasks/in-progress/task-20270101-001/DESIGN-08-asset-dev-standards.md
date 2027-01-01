@@ -1,7 +1,7 @@
 # 08 · 资产开发规范（v8.0）
 
 > **定位**：系统资产建设的**强制规范**。继承 v7.3 §7 与 `BUILD-RULES-asset-construction-v2.0.md`，
-> 新增 7 条「经验硬规则」（来自 2026 年一年成败沉淀，调研 6；§4.4.1/§4.6/§4.7 为 owner 2027-01-01 补充建议）。
+> 新增 8 条「经验硬规则」（来自 2026 年一年成败沉淀，调研 6；§4.4.1/§4.6/§4.7/§4.8 为 owner 2027-01-01 补充建议）。
 > **权威分工**：本文件 = 架构层强制规范；`BUILD-RULES-v2.0.md` = 三支柱详细规则（不复制，引用）。
 > **门禁**：本文件每条 Always 都有对应机器门禁（§5 门禁映射表）。
 
@@ -197,6 +197,25 @@ P0 身份宪法
 **Always**：新增规则必须声明 family + priority + authority + machine_gate（继承 BUILD-RULES §8.1）；无登记的规则不具强制力。
 **Never**：下位规则覆盖上位（如 skill 局部规则凌驾安全红线）；发现冲突就地静默忽略。
 
+### 4.8 架构文档家族自适用（dogfooding，v8.0 新增 · owner 建议）
+
+> **问题/担心**：架构文档及其家族的变更，会不会跳过它自己制定的变更管理规则？
+> **核查结论**：部分守（00-system-architecture 在 shared-files A 层，必走 safe_commit + 锁；asset_gate step12/13 在跑），但有真缺口：L3「owner 拍板 + ADR」只是文字无机器强制；conventions/、RULES-MAP、REDLINES、v8 文档集不在锁清单；v7.3 只读基线无机器保护。
+
+**架构文档家族范围**（本条款适用）：`docs/architecture/00-03*`、`BUILD-RULES*`、`RUN-RULES*`、`RULES-MAP*`、`INCIDENT-REDLINES*`、`docs/conventions/*`、v8 文档集 01–15、`AGENTS.md`。
+
+**Always**：
+- 该家族任何变更一律按 **L3 系统级变更**走（version-management §2.1）：FDE 对应阶段 + **owner sign-off + ADR + 迁移指引**；紧急修复走追认。
+- 必须走 `safe_commit.py`（隔离 index）+ 共享文件锁/CAS；上述家族全部纳入 `shared-files.yaml` A 层。
+- 每次变更必须有变更史表格（继承 step12）+ ADR 回链。
+- **元规则自举**：`version-management.md` 自身的修改 = 最高门槛（owner + ADR），防「管规则的规则」被悄悄改。
+
+**Never**：裸 git 改架构家族文件；不附 ADR/sign-off 落 L3 变更；就地覆盖只读历史基线（v7.3 仅放行「加迁移指针」一次白名单）。
+
+**机器门禁**：新增 `architecture_change_gate.py`（step 16）——触达家族清单 → 校验关联 ADR id + sign-off 标记，缺则阻断；v7.3 基线目录默认拒写。
+
+> **v8.0 自身即首个自适用样本**：W6 正式落位 `docs/architecture/` 前补 ADR + owner sign-off + 迁移指引。
+
 ---
 
 ## 5. 门禁映射表（规则 → 机器执行）
@@ -211,6 +230,7 @@ P0 身份宪法
 | §4.5 成熟度 | `kb_index --duplicate` + registry `maturity` | 待建 |
 | §4.6 Web 点击级 E2E | VERIFY 阶段 e2e 证据校验 + archive 阻断 | 待建（底座 stable v1.1） |
 | §4.7 规则冲突 | `rule_conflict_check.py`（conflict/drift/dangling） | 待建 |
+| §4.8 架构家族自适用 | `architecture_change_gate.py`（step 16：ADR+sign-off+基线保护）+ 扩 shared-files A 层 | 待建 |
 | 已有（继承） | step 0–13（凭据/清单/KB/契约/防重/登记/自校验/生命周期/SKILL/生成物/UTC/调度） | ✅ 在跑 |
 
 > **原则**（继承 BUILD-RULES §四）：规则必须转成机器门禁，能机器判的一律做成 hook/CI/状态机，禁止只停留在文档。
@@ -248,5 +268,5 @@ P0 身份宪法
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
-| v8.0 | 2027-01-01 | 新增 §3 任务模式矩阵 + §4 七条经验硬规则（三查前置/版本隔离/模式固化/沉淀闭环[含 ATT 失败尝试卡]/成熟度5级/Web 点击级 E2E/规则冲突识别）+ §5 门禁映射；继承 v7.3 §7 与 BUILD-RULES v2.0 |
+| v8.0 | 2027-01-01 | 新增 §3 任务模式矩阵 + §4 八条经验硬规则（三查前置/版本隔离/模式固化/沉淀闭环[含 ATT]/成熟度5级/Web 点击级 E2E/规则冲突识别/架构家族自适用）+ §5 门禁映射；继承 v7.3 §7 与 BUILD-RULES v2.0 |
 | v7.3 | 2026-12 | §7.2 开发流程仲裁（8 步 × FDE 5 阶段） |
