@@ -84,7 +84,7 @@
 
 **对本系统的落地结构（三块，全部基于现有资产，不重写）**：
 1. **AGENTS.md 中性总纲**：身份宪法 + 架构引用 + 运行时无关规则 + 资产索引 + 能力声明（capability profile）；架构文档 00-system-architecture.md 仍为 SSOT，总纲是它的跨系统投影，规则事实不双写。
-2. **.agents/skills/ 中性技能库**：现有 37 个层内 skill 已是标准六字段形态（实读确认），私有扩展收敛进 metadata 即可跨系统复用。
+2. **.agents/skills/ 中性技能库**：现有层内 skill（实测 32：L2 13/L3 8/L4 11）已是标准六字段形态（实读确认），私有扩展收敛进 metadata 即可跨系统复用。
 3. **adapters/ 每系统适配槽生成器**（sync-adapters.py，幂等 + diff 校验）：生成每系统入口文件（Claude CLAUDE.md @import / Gemini settings.fileName / WorkBuddy 自定义指令文本 / Cursor .mdc / CrewAI-ADK YAML），作为 **L1 适配层新增职责**（与 ADR-012 一致，不新建层）。
 
 ## 6.6 一年成败经验回顾（第二轮·调研 6，主会话提炼）
