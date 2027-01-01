@@ -79,7 +79,7 @@
 |---|---|---|
 | `draft` | 📐 设计态 / 📋 架构预留 / 🚧 部分就绪 / 🔨 开发中 / 🧪 测试中 | 未验收，任何未升 stable 的状态 |
 | `stable` | ✅ 已上线 | 已验收，生产稳定 |
-| `deprecated` | 🗑️ 已废弃（**统一用此图标**；旧文 🗂️ 已弃用 等价，逐步归一） | 被替代/下线 |
+| `deprecated` | 🗑️ 已废弃（**全仓统一图标**，旧 🗂️ 已清零） | 被替代/下线 |
 | `archived` | （无 emoji，归档态） | 归档保留，registry 现无实例（2027-01-01 实测） |
 
 > registry 生命周期合法值 `draft/stable/deprecated/archived`（`capability_registry.py` LEGAL_LIFECYCLE）；
@@ -688,7 +688,7 @@ L1 层除适配层外，还包含以下自建组件。这些组件**仅依赖 L1
 | 交付管理框架(DMS) | ADR-025 | `L3-business/components/delivery-management-framework/` | 通用交付运营框架 | ✅ 已上线 |
 | 个人理财通用框架 | ADR-026/027 | `docs/architecture/components/personal-finance/` (仅 DESIGN.md) | 个人理财引擎基类/规范（设计态） | 📐 设计态 |
 | DMS 核心框架 | — | `L3-business/components/dms-framework/` | DMS 底层引擎：工作流/状态机/事件总线/RACI/数据库迁移/WebUI | ✅ 已上线 |
-| CISSP 学习系统 | — | `L4-proprietary/components/.deprecated/cissp-learning/` | CISSP 知识图谱 + 学习计划 + 测验 + 笔记 + 进度跟踪（L3 壳已合并入 deprecated，实现在 .deprecated 完整保留；L4 继承实现见 cissp-trainer） | 🗂️ 已弃用 |
+| CISSP 学习系统 | — | `L4-proprietary/components/.deprecated/cissp-learning/` | CISSP 知识图谱 + 学习计划 + 测验 + 笔记 + 进度跟踪（L3 壳已合并入 deprecated，实现在 .deprecated 完整保留；L4 继承实现见 cissp-trainer） | 🗑️ 已废弃 |
 | 健康引擎 | — | `L3-business/components/personal-health-engine/` | 6 大健康评分引擎(评分/生命体征/运动/营养/睡眠/压力)（骨架阶段，README/DESIGN 自述无实现） | 📐 设计态 |
 | 健康管理系统 | — | `L3-business/components/personal-health-management/` | 体检/健康计划/用药/指标/风险评估/档案管理 | ✅ 已上线 |
 | 办公业务组件 | ADR-029 | `L3-business/components/office-business/` | 合同/方案/报告/演示模板 + 角色定义 + 变量系统 | ✅ 已上线 |
@@ -1125,20 +1125,34 @@ L4 专有业务
 - ❌ 禁止测试文档只有自动化用例、没有人工操作手册
 - ❌ 禁止操作手册缺失"故障排查"章节
 
-### 7.2 开发流程（强制 8 步，不可跳步）
+### 7.2 开发流程（8 步交付物 × FDE 5 阶段门禁）
+
+> **仲裁（Rex 2027-01-01 拍板）**：§7 的 8 步 = **交付物模板与强制文档清单**；§1.4 的 FDE 5 阶段 = **阶段门禁**。
+> 两者**互补不互斥**，映射如下（建一个资产 = 走完 FDE 阶段，每阶段产出对应交付物）：
+
+| FDE 阶段 | 对应交付物（§7） | 门禁 |
+|---|---|---|
+| （阶段 0）INTAKE 可选 | —（需求澄清，go/clarify/kill） | 需求明确才进 DISCOVERY |
+| DISCOVERY | PRD（需求 + 验收标准） | 0 未决项 + 可测 + 业务方签字 |
+| DESIGN | DESIGN-OUTLINE + DESIGN-DETAIL | 双向追溯 / 简单性 / **owner sign-off**；未过审禁止开工 |
+| REVIEW | 独立上下文审计（非作者自审） | 契约逐条核对 + 独立审计通过 |
+| BUILD | IMPLEMENTATION-PLAN + 代码（按 Phase） | 每 Phase 交付验收 |
+| VERIFY | VERIFICATION（含人工手册）+ OPERATIONS | 真实 HTTP/模拟人工 E2E + 独立审计 |
+
+> **优先级**：P0 身份宪法 > 架构本文档 > 事故红线（族 C）> 资产建设规则（族 A，含 FDE）> 运行应答规则（族 B）> 技能层（P3）——详见 `RULES-MAP-system-norms-v1.0.md` §4。
 
 ```
-1. 明确需求      — PRD（产品需求文档）
-2. 设计大纲      — DESIGN-OUTLINE（整体架构 + 模块划分）
-3. 详细设计      — DESIGN-DETAIL（接口契约 + 数据模型 + 技术方案）
-4. 测试方案      — VERIFICATION（含人工操作手册附录）
-5. 操作手册      — OPERATIONS（安装/启动/操作/故障排查）
-6. 开发计划      — IMPLEMENTATION-PLAN（Phase 拆分 + 工时估算）
-7. 开发建设      — 按 Phase 逐步实现，每 Phase 交付验收
-8. E2E 验证      — 自动化测试 + 人工审核（按操作手册逐条执行）
+1. 明确需求      — PRD（产品需求文档）          ← FDE DISCOVERY
+2. 设计大纲      — DESIGN-OUTLINE              ← FDE DESIGN
+3. 详细设计      — DESIGN-DETAIL               ← FDE DESIGN
+4. 测试方案      — VERIFICATION（含人工手册）    ← FDE VERIFY 准出物（设计期先定）
+5. 操作手册      — OPERATIONS                   ← FDE VERIFY 准出物
+6. 开发计划      — IMPLEMENTATION-PLAN          ← FDE BUILD 输入
+7. 开发建设      — 按 Phase 实现                ← FDE BUILD
+8. E2E 验证      — 自动化 + 人工审核            ← FDE VERIFY（+ 独立 REVIEW 贯穿）
 ```
 
-**通过标准**：8 步全部完成 + Rex 明确"通过"。
+**通过标准**：8 步全部完成 + FDE 阶段门禁全过 + Rex 明确"通过"。
 
 ### 7.3 已知问题与教训（持续更新）
 
@@ -1416,12 +1430,17 @@ L4 专有业务
 
 ### 10.4 组件资产版本状态
 
-| 状态 | 含义 | 架构文档标记 |
-|---|---|---|
-| 📐 设计态 | 仅设计文档，未开发 | `📐 设计态` |
-| 🚧 建设中 | 开发进行中，未验收 | `🚧 建设中` |
-| ✅ 已上线 | 验证通过，可交付 | `✅ 已上线` |
-| 🗑️ 已废弃 | 被替代/下线 | `🗑️ 已废弃` |
+> **状态体系已归一**（Rex 2027-01-01 拍板）：组件资产状态统一以 **§1.2 状态体系映射表**为准
+> （registry 四态 ↔ 文档 emoji ↔ 含义）。本节不再单列第二套状态定义，避免双口径。
+>
+> | registry 生命周期 | 文档标记 |
+> |---|---|
+> | `draft` | 📐 / 📋 / 🚧 / 🔨 / 🧪（未验收的开发阶段） |
+> | `stable` | ✅ 已上线 |
+> | `deprecated` | 🗑️ 已废弃 |
+> | `archived` | 归档态（无 emoji） |
+>
+> 旧文 🗂️ 已弃用 已全部改为 🗑️ 已废弃（全仓清零）。
 
 ---
 
@@ -1456,6 +1475,7 @@ L4 专有业务
 
 | 日期 | 版本 | 变更 |
 |---|---|---|
+| 2027-01-01 | **7.2** | **Rex 拍板落地（B 类规则级）**：① §7.2 开发流程仲裁——8 步交付物 × FDE 5 阶段映射表（INTAKE 可选 0；DISCOVERY→PRD；DESIGN→OUTLINE+DETAIL；REVIEW→独立上下文审计；BUILD→IMPLEMENTATION-PLAN+代码；VERIFY→VERIFICATION+OPERATIONS）；优先级补回事故红线程（P0>架构>族C>族A>族B>P3）；② 状态体系批量统一——§10.4 四态表删除、归并引用 §1.2 映射表；全仓 🗂️ 已弃用 → 🗑️ 已废弃（状态标记清零）；③ ADR 目录归并（见下行 7.3）。 |
 | 2027-01-01 | **7.1** | **独立审计 A 类修复（P0/P1/P2 事实与结构类）**：① §3.2 子节重排为 3.2.1 契约→3.2.2 适配→3.2.3 默认运行时→3.2.4 编码→3.2.5 能力盘点→3.2.6 自建组件（消除双 3.2.3 与倒挂）；② §9 子节 8.1/8.1.1/8.2 → 9.1/9.1.1/9.2；③ §3.3 技能台账补齐 L2 +6 / L3 +3 / L4 +3（13/8/11，与 registry 一致）；④ 组件计数实测校准（L2 27→30、L4 10→11、DESIGN 31→43 目录/147 文件）；⑤ §1.2 补**状态体系映射表**（registry 四态 ↔ emoji ↔ 含义，统一弃用图标 🗑️）；⑥ §11 术语补 FDE 全称渊源 / MVBO 中文全称 / V7 标预留；⑦ §14 事故红线与 ADR 口径修正 + 方法论路径补全；⑧ 调度描述改为「以 launchctl/scheduler-guard 实查为准」；⑨ §2.1 横切框补 Prompt 治理 + 建设方法论；⑩ §0 错误引用 §4→§3.5。**B 类（两套建设流程仲裁/ADR 目录归并/registry 前缀）待 owner 拍板**。 |
 | 2027-01-01 | **7.0** | **按 Rex 指示升级（架构文档=所有建设起点）**：① §1.4 新增「建设方法论定位」——FDE/Ontology/Harness 为**方法论支柱**（怎么造/懂什么/怎么跑），**不构成独立层、不作问题起点、只承载与约束业务需求**，冲突优先级 P0>架构>方法论；② §11 术语表补 FDE/MVBO/Harness/治理 4 维/生命周期/编号集/加载优先级；③ §3.3 L2 技能表补登**治理技能族 4 技能**（system-asset-inventory / system-governor / system-health-check / custom-asset-assessment）并指向系统级技能设计；④ §4 横切新增「建设方法论」行；⑤ §14 新增「近一年问题沉淀索引」；⑥ §0 元信息加「所有系统建设的起点」声明；⑦ 新增系统级设计 `DESIGN-OUTLINE-system-skill-governance-v1.0.md`。 |
 | 2026-11-27 | **6.1** | **能力路由与编排层 + L0-gateway 处置（ADR-037，Rex 拍板）**：① 新增 L2 基础设施组件 `capability-router`（模块：index_builder / intent / retriever / injector / planner / dag_bridge / registry_client；复用 `dag-orchestrator` 引擎不自建，降级回退现状），PRD + DESIGN-OUTLINE + ADR 三件套已出；② **L0-gateway 三组件正式移交运行时原生通道**（原生优先铁律 §1.3；§3.2.3 映射表逐条 ✅），归档为参考设计，§3.1.1 / §3.1.2 状态由 📐 骨架 → 📋 架构预留，骨架代码保留；③ ADR 原编号 ADR-202611-036 与 `docs/knowledge-base/.../ADR-202611-036-session-boundary-guard.md` 撞号，按 §10.1 递增序号规范改为 **ADR-037**；④ 新增 §8 ADR-037 行、§12 本行。 |
