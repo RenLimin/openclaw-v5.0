@@ -218,7 +218,7 @@ def test_tracked_py_excludes_untracked_wip():
 def test_tracked_tests_top_level_only():
     """测试计数保持旧口径：仅 tests/ 顶层，嵌套子目录不计。"""
     mod = _load_module()
-    assert mod._tracked_tests("L2-infra/components/web-common") == 2
+    assert mod._tracked_tests("L3-business/components/web-common") == 2
     assert mod._tracked_tests("L4-proprietary/components/bangcle-contract") == 3
 
 

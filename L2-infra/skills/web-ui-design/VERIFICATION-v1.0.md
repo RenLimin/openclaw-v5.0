@@ -57,4 +57,4 @@
 
 1. **无落地实现/测试**：本 skill 仅沉淀规范文本，没有组件实现或自动化测试；SKILL.md「工程实践 · 测试验证」要求「浏览器自动化模拟人工测试 + 零 JS 错误」，但该要求只能约束**使用本规范的项目**，无法在本 skill 内自测。→ 建议在具体承接项目（如 L4 bdms-web-ui-design）的验收文档中回链本规范并记录走查结果。
 2. **L4 关联对象单薄**：`L4-proprietary/skills/bdms-web-ui-design/` 只有 SKILL.md，无 DESIGN/VERIFICATION，无法核对其是否真正遵循 L2 规范。建议补齐或在本文档记录映射关系。
-3. **组件规范层未见配套实现**：DESIGN-DETAIL 第 2 节列了按钮/输入框/表格等组件规范，但 `L2-infra/components/web-common` 等既有实现是否与之对齐未做逐项核对（超出本次 10 个 skill 的验收范围，建议单独立项）。
+3. **组件规范层未见配套实现**：DESIGN-DETAIL 第 2 节列了按钮/输入框/表格等组件规范，但 `L3-business/components/web-common` 等既有实现是否与之对齐未做逐项核对（超出本次 10 个 skill 的验收范围，建议单独立项）。

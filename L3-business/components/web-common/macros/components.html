@@ -1,0 +1,594 @@
+{# =============================================================
+   components.html — 通用组件宏
+   ============================================================= #}
+
+{# ---------------------------------------------------------
+   card — 卡片容器
+   用法:
+     {% from "macros/components.html" import card with context %}
+     {% call card(title="标题", actions=[...]) %}
+         卡片内容
+     {% endcall %}
+   --------------------------------------------------------- #}
+{% macro card(title="", actions=None, class_="", id="") %}
+<div class="card {{ class_ }}" {% if id %}id="{{ id }}"{% endif %}>
+    {% if title or actions %}
+    <div class="card-title">
+        <span>{{ title }}</span>
+        {% if actions %}
+        <div class="card-actions">
+            {% for action in actions %}
+                {% if action.url %}
+                    <a href="{{ action.url }}"
+                       class="btn btn-sm {% if action.variant %}btn-{{ action.variant }}{% endif %}">
+                        {{ action.label }}
+                    </a>
+                {% else %}
+                    <button class="btn btn-sm {% if action.variant %}btn-{{ action.variant }}{% endif %}"
+                            {% if action.onclick %}onclick="{{ action.onclick }}"{% endif %}>
+                        {{ action.label }}
+                    </button>
+                {% endif %}
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+    {{ caller() if caller else '' }}
+</div>
+{% endmacro %}
+
+{# ---------------------------------------------------------
+   stat_card — 统计数字卡片
+   用法:
+     {{ stat_card(label="待审批", value=42, variant="primary", sub="等待处理") }}
+   --------------------------------------------------------- #}
+{% macro stat_card(label, value, variant="", sub="", icon="") %}
+<div class="stat-card">
+    <div class="stat-label">
+        {% if icon %}<span>{{ icon }}</span> {% endif %}{{ label }}
+    </div>
+    <div class="stat-value {% if variant %}{{ variant }}{% endif %}">{{ value }}</div>
+    {% if sub %}<div class="stat-sub">{{ sub }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{# ---------------------------------------------------------
+   dashboard_grid — 统计卡片网格容器
+   用法:
+     {% call dashboard_grid() %}
+         {{ stat_card(...) }}
+         {{ stat_card(...) }}
+     {% endcall %}
+   --------------------------------------------------------- #}
+{% macro dashboard_grid() %}
+<div class="dashboard-grid">
+    {{ caller() if caller else '' }}
+</div>
+{% endmacro %}
+
+{# ---------------------------------------------------------
+   table — 数据表格
+   用法:
+     {% from "macros/components.html" import table with context %}
+     {{ table(
+         columns=[
+             {"key": "name", "label": "名称"},
+             {"key": "amount", "label": "金额", "align": "right", "num": true}
+         ],
+         rows=[{name: "A", amount: 100}, ...],
+         row_actions=[...]
+     ) }}
+   --------------------------------------------------------- #}
+{% macro table(columns, rows, row_actions=None, empty_text="暂无数据", id="") %}
+<div class="table-wrapper">
+    <table class="table" {% if id %}id="{{ id }}"{% endif %}>
+        <thead>
+            <tr>
+                {% for col in columns %}
+                    <th class="{% if col.align == 'right' or col.num %}num{% endif %}">
+                        {{ col.label }}
+                    </th>
+                {% endfor %}
+                {% if row_actions %}
+                    <th>操作</th>
+                {% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% if not rows or rows|length == 0 %}
+                <tr>
+                    <td colspan="{{ columns|length + (1 if row_actions else 0) }}"
+                        class="text-muted" style="text-align:center; padding: 30px;">
+                        {{ empty_text }}
+                    </td>
+                </tr>
+            {% else %}
+                {% for row in rows %}
+                    <tr>
+                        {% for col in columns %}
+                            <td class="{% if col.align == 'right' or col.num %}num{% endif %}">
+                                {% if col.render %}{{ col.render(row)|safe }}{% else %}{{ row[col.key] if col.key in row else '' }}{% endif %}
+                            </td>
+                        {% endfor %}
+                        {% if row_actions %}
+                            <td>
+                                <div class="actions">
+                                    {% for action in row_actions %}
+                                        {% if action.url_key %}
+                                            <a href="{{ row[action.url_key] }}"
+                                               class="btn btn-sm {% if action.variant %}btn-{{ action.variant }}{% endif %}">
+                                                {{ action.label }}
+                                            </a>
+                                        {% elif action.onclick_key %}
+                                            <button class="btn btn-sm {% if action.variant %}btn-{{ action.variant }}{% endif %}"
+                                                    onclick="{{ row[action.onclick_key] }}">
+                                                {{ action.label }}
+                                            </button>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                            </td>
+                        {% endif %}
+                    </tr>
+                {% endfor %}
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+{% endmacro %}
+
+{# ---------------------------------------------------------
+   badge — 徽章/状态标签
+   用法:
+     {{ badge("已通过", variant="success") }}
+   --------------------------------------------------------- #}
+{% macro badge(text, variant="muted") %}
+<span class="badge {{ variant }}">{{ text }}</span>
+{% endmacro %}
+
+{# ---------------------------------------------------------
+   progress_bar — 进度条
+   用法:
+     {{ progress_bar(percent=75, variant="primary", label="75%") }}
+   --------------------------------------------------------- #}
+{% macro progress_bar(percent, variant="primary", label="") %}
+<div class="progress-bar">
+    <div class="progress-fill {{ variant }}" style="width: {{ percent }}%"></div>
+</div>
+{% if label %}<div class="progress-label text-muted" style="font-size: 0.8rem; margin-top: 4px;">{{ label }}</div>{% endif %}
+{% endmacro %}
+
+{# ---------------------------------------------------------
+   chart_container — 图表容器
+   用法:
+     {% call chart_container(id="myChart", title="趋势图", height=300) %}
+         <canvas id="myChartCanvas"></canvas>
+     {% endcall %}
+   --------------------------------------------------------- #}
+{% macro chart_container(id="", title="", height=200, actions=None) %}
+<div class="card chart-container">
+    {% if title or actions %}
+    <div class="card-title">
+        <span>{{ title }}</span>
+        {% if actions %}
+        <div class="card-actions">
+            {% for action in actions %}
+                <button class="btn btn-sm" {% if action.onclick %}onclick="{{ action.onclick }}"{% endif %}>
+                    {{ action.label }}
+                </button>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+    <div class="chart-body" style="height: {{ height }}px;" {% if id %}id="{{ id }}"{% endif %}>
+        {{ caller() if caller else '' }}
+    </div>
+</div>
+{% endmacro %}
+
+{# ---------------------------------------------------------
+   pagination — 分页
+   用法:
+     {{ pagination(current=2, total_pages=10, on_click="loadPage") }}
+   --------------------------------------------------------- #}
+{% macro pagination(current, total_pages, on_click="", href_template="", info_text="") %}
+<div class="pagination">
+    {% if href_template %}
+        <a href="{{ href_template.replace('{page}', (current - 1)|string) }}"
+           class="btn btn-sm {% if current <= 1 %}disabled{% endif %}"
+           {% if current <= 1 %}aria-disabled="true"{% endif %}>
+            上一页
+        </a>
+    {% else %}
+        <button class="btn btn-sm"
+                {% if current <= 1 %}disabled{% endif %}
+                {% if on_click %}onclick="{{ on_click }}({{ current - 1 }})"{% endif %}>
+            上一页
+        </button>
+    {% endif %}
+
+    <span class="page-info">
+        {% if info_text %}
+            {{ info_text }}
+        {% else %}
+            第 {{ current }} / {{ total_pages }} 页
+        {% endif %}
+    </span>
+
+    {% if href_template %}
+        <a href="{{ href_template.replace('{page}', (current + 1)|string) }}"
+           class="btn btn-sm {% if current >= total_pages %}disabled{% endif %}"
+           {% if current >= total_pages %}aria-disabled="true"{% endif %}>
+            下一页
+        </a>
+    {% else %}
+        <button class="btn btn-sm"
+                {% if current >= total_pages %}disabled{% endif %}
+                {% if on_click %}onclick="{{ on_click }}({{ current + 1 }})"{% endif %}>
+            下一页
+        </button>
+    {% endif %}
+</div>
+{% endmacro %}
+
+{# ---------------------------------------------------------
+   filter_bar — 筛选栏
+   用法:
+     {% call filter_bar(fields=[...]) %}{% endcall %}
+   或者用 macro 参数形式：
+     {{ filter_bar(fields=[
+         {"type": "select", "label": "状态", "id": "status", "options": [("1","通过")]},
+         {"type": "text", "label": "名称", "id": "name", "placeholder": "搜索..."},
+     ], submit_onclick="loadData()", reset_onclick="resetFilters()") }}
+   --------------------------------------------------------- #}
+{% macro filter_bar(fields, submit_label="筛选", reset_label="重置", submit_onclick="", reset_onclick="") %}
+<div class="filter-bar">
+    {% for field in fields %}
+        <div class="form-group">
+            <label>{{ field.label }}</label>
+            {% if field.type == "select" %}
+                <select id="{{ field.id }}" name="{{ field.name or field.id }}">
+                    {% if field.placeholder %}
+                        <option value="">{{ field.placeholder }}</option>
+                    {% endif %}
+                    {% for opt in field.options %}
+                        <option value="{{ opt.0 if opt is iterable and opt is not mapping else opt.value }}"
+                                {% if field.default and (opt.0 if opt is iterable and opt is not mapping else opt.value) == field.default %}selected{% endif %}>
+                            {{ opt.1 if opt is iterable and opt is not mapping else opt.label }}
+                        </option>
+                    {% endfor %}
+                </select>
+            {% elif field.type == "date" %}
+                <input type="date" id="{{ field.id }}" name="{{ field.name or field.id }}"
+                       {% if field.default %}value="{{ field.default }}"{% endif %}
+                       {% if field.range_group %}data-range="{{ field.range_from if field.range_from else 'from' if field.id.endswith('From') or field.id.endswith('from') or field.id.endswith('_start') else 'to' if field.id.endswith('To') or field.id.endswith('to') or field.id.endswith('_end') else 'from' }}" data-range-group="{{ field.range_group }}"{% endif %}
+                       {% if field.shortcuts %}data-shortcuts="true"{% endif %}
+                       {% if field.date_format %}data-date-format="{{ field.date_format }}"{% endif %}
+                       {% if field.min_date %}data-min-date="{{ field.min_date }}"{% endif %}
+                       {% if field.max_date %}data-max-date="{{ field.max_date }}"{% endif %}>
+            {% elif field.type == "date-range" %}
+                <input type="date" id="{{ field.id }}" name="{{ field.name or field.id }}"
+                       data-range="from" data-range-group="{{ field.range_group or field.id }}"
+                       {% if field.default_from %}value="{{ field.default_from }}"{% endif %}
+                       {% if field.shortcuts %}data-shortcuts="true"{% endif %}
+                       {% if field.min_date %}data-min-date="{{ field.min_date }}"{% endif %}
+                       {% if field.max_date %}data-max-date="{{ field.max_date }}"{% endif %}
+                       placeholder="开始日期" style="margin-bottom: 4px;">
+                <input type="date" id="{{ field.id }}_to" name="{{ field.name or field.id }}_to"
+                       data-range="to" data-range-group="{{ field.range_group or field.id }}"
+                       {% if field.default_to %}value="{{ field.default_to }}"{% endif %}
+                       {% if field.shortcuts %}data-shortcuts="true"{% endif %}
+                       placeholder="结束日期">
+            {% elif field.type == "number" %}
+                <input type="number" id="{{ field.id }}" name="{{ field.name or field.id }}"
+                       placeholder="{{ field.placeholder or '' }}"
+                       {% if field.default %}value="{{ field.default }}"{% endif %}>
+            {% else %}
+                <input type="text" id="{{ field.id }}" name="{{ field.name or field.id }}"
+                       placeholder="{{ field.placeholder or '' }}"
+                       {% if field.default %}value="{{ field.default }}"{% endif %}>
+            {% endif %}
+        </div>
+    {% endfor %}
+    {% if submit_onclick %}
+    <div class="form-group" style="display: flex; align-items: flex-end;">
+        <button class="btn btn-primary" onclick="{{ submit_onclick }}">{{ submit_label }}</button>
+    </div>
+    {% endif %}
+    {% if reset_onclick %}
+    <div class="form-group" style="display: flex; align-items: flex-end;">
+        <button class="btn" onclick="{{ reset_onclick }}">{{ reset_label }}</button>
+    </div>
+    {% endif %}
+</div>
+{% endmacro %}
+
+{# ---------------------------------------------------------
+   info_grid — 详情信息网格
+   用法:
+     {{ info_grid(items=[
+         {"label": "合同号", "value": "HT2026001"},
+         {"label": "金额", "value": "¥10,000"},
+     ]) }}
+   --------------------------------------------------------- #}
+{% macro info_grid(items) %}
+<div class="info-grid">
+    {% for item in items %}
+        <div class="info-item">
+            <div class="info-label">{{ item.label }}</div>
+            <div class="info-value">
+                {% if item.badge_variant %}
+                    <span class="badge {{ item.badge_variant }}">{{ item.value }}</span>
+                {% else %}
+                    {{ item.value }}
+                {% endif %}
+            </div>
+        </div>
+    {% endfor %}
+</div>
+{% endmacro %}
+
+{# ============================================================
+   Modal 对话框组件
+   ============================================================ #}
+{% macro modal(id, title="", size="md", closable=True) %}
+{#
+  通用 Modal 对话框组件。
+  
+  参数:
+    - id: Modal DOM ID（必填，用于 JS 控制）
+    - title: 标题文字
+    - size: 尺寸 sm/md/lg/xl（默认 md）
+    - closable: 是否显示关闭按钮 / ESC 关闭（默认 True）
+  
+  使用方法:
+    {% call modal(id="my-modal", title="确认操作") %}
+      <p>确定要执行此操作吗？</p>
+    {% endcall %}
+    
+    JS:
+      openModal('my-modal')
+      closeModal('my-modal')
+      
+  内容区：放在 call ... endcall 之间
+  底部按钮：使用 modal-footer class，或在 call 内自定义
+#}
+<div id="{{ id }}" class="modal-overlay" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.55);z-index:9999;justify-content:center;align-items:center;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);" onclick="if(event.target===this)closeModal('{{ id }}')">
+  <div class="modal-content" style="background:var(--c-bg, #fff);border-radius:14px;box-shadow:0 25px 80px -15px rgba(0,0,0,0.35),0 0 0 1px rgba(255,255,255,0.05);{% if size=='sm' %}width:320px;{% elif size=='lg' %}width:560px;{% elif size=='xl' %}width:720px;{% else %}width:440px;{% endif %}max-width:92vw;overflow:hidden;animation:modalIn 0.18s ease-out;">
+    {% if title or closable %}
+    <div class="modal-header" style="padding:1.25rem 1.5rem 0.875rem;border-bottom:1px solid var(--c-border, #e5e7eb);display:flex;align-items:center;justify-content:space-between;">
+      <h3 style="margin:0;font-size:1rem;font-weight:600;letter-spacing:-0.01em;color:var(--c-text, #111827);">{{ title }}</h3>
+      {% if closable %}
+      <button onclick="closeModal('{{ id }}')" style="background:none;border:none;font-size:1.25rem;cursor:pointer;color:var(--c-muted, #9ca3af);padding:0.25rem 0.5rem;line-height:1;border-radius:6px;" onmouseover="this.style.background='var(--c-surface, #f3f4f6)'" onmouseout="this.style.background='transparent'">×</button>
+      {% endif %}
+    </div>
+    {% endif %}
+    <div class="modal-body" style="padding:1.25rem 1.5rem;">
+      {{ caller() }}
+    </div>
+  </div>
+</div>
+{% endmacro %}
+
+{# ============================================================
+   Toast 通知组件
+   ============================================================ #}
+{% macro toast_container() %}
+{#
+  Toast 通知容器。每个页面只需放一个，放在 body 末尾。
+  JS: toast('消息内容', 'success|error|warning|info', duration)
+#}
+<div id="toast-container" style="position:fixed;top:1.5rem;right:1.5rem;z-index:10000;display:flex;flex-direction:column;gap:0.5rem;pointer-events:none;"></div>
+{% endmacro %}
+
+{# ============================================================
+   Modal + Toast 通用 JS（放在页面 </body> 前）
+   ============================================================ #}
+{% macro modal_toast_js() %}
+<script>
+  // ===== Modal =====
+  function openModal(id) {
+    const m = document.getElementById(id);
+    if (m) { m.style.display = 'flex'; }
+  }
+  function closeModal(id) {
+    const m = document.getElementById(id);
+    if (m) { m.style.display = 'none'; }
+  }
+  // ESC 关闭所有 Modal
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.modal-overlay').forEach(function(m) {
+        if (m.style.display !== 'none') m.style.display = 'none';
+      });
+    }
+  });
+  
+  // ===== Toast =====
+  function toast(message, type, duration) {
+    type = type || 'info';
+    duration = duration || 3000;
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+    
+    const bgColors = {
+      success: '#10b981',
+      error: '#ef4444',
+      warning: '#f59e0b',
+      info: 'var(--c-surface-2, #f3f4f6)'
+    };
+    const textColors = {
+      success: '#fff',
+      error: '#fff',
+      warning: '#fff',
+      info: 'var(--c-text, #111827)'
+    };
+    
+    const el = document.createElement('div');
+    el.style.cssText = [
+      'background:' + (bgColors[type] || bgColors.info),
+      'color:' + (textColors[type] || textColors.info),
+      'padding:0.75rem 1rem',
+      'border-radius:10px',
+      'font-size:0.875rem',
+      'font-weight:500',
+      'box-shadow:0 10px 30px -10px rgba(0,0,0,0.25)',
+      'pointer-events:auto',
+      'animation:toastIn 0.25s ease-out',
+      'min-width:200px',
+      'max-width:360px',
+      'border:1px solid ' + (type === 'info' ? 'var(--c-border, #e5e7eb)' : 'transparent')
+    ].join(';');
+    el.textContent = message;
+    container.appendChild(el);
+    
+    setTimeout(function() {
+      el.style.animation = 'toastOut 0.2s ease-in forwards';
+      setTimeout(function() { el.remove(); }, 200);
+    }, duration);
+  }
+  toast.success = function(msg, d) { return toast(msg, 'success', d); };
+  toast.error = function(msg, d) { return toast(msg, 'error', d); };
+  toast.warning = function(msg, d) { return toast(msg, 'warning', d); };
+  toast.info = function(msg, d) { return toast(msg, 'info', d); };
+  
+  // ===== Confirm Modal 快捷方法 =====
+  // 使用 showConfirm(title, message, onOk) 快速弹确认框
+  // 依赖页面中有 id="confirm-modal" 的 Modal（可由 modal() macro 生成）
+  let _confirmCallback = null;
+  function showConfirm(title, message, onOk) {
+    const modal = document.getElementById('confirm-modal');
+    if (!modal) {
+      // 找不到 confirm-modal DOM，静默失败
+      console.warn('showConfirm: confirm-modal not found');
+      if (onOk) onOk();
+      return;
+    }
+    const titleEl = modal.querySelector('.confirm-title') || modal.querySelector('.modal-header h3');
+    const msgEl = modal.querySelector('.confirm-message') || modal.querySelector('.modal-body p');
+    if (titleEl) titleEl.textContent = title;
+    if (msgEl) msgEl.textContent = message;
+    _confirmCallback = onOk;
+    openModal('confirm-modal');
+  }
+  function confirmOk() {
+    if (_confirmCallback) _confirmCallback();
+    closeModal('confirm-modal');
+    _confirmCallback = null;
+  }
+  function confirmCancel() {
+    closeModal('confirm-modal');
+    _confirmCallback = null;
+  }
+</script>
+<style>
+  @keyframes modalIn {
+    from { opacity:0; transform:translateY(-8px) scale(0.97); }
+    to { opacity:1; transform:translateY(0) scale(1); }
+  }
+  @keyframes toastIn {
+    from { opacity:0; transform:translateX(20px); }
+    to { opacity:1; transform:translateX(0); }
+  }
+  @keyframes toastOut {
+    from { opacity:1; transform:translateX(0); }
+    to { opacity:0; transform:translateX(20px); }
+  }
+</style>
+{% endmacro %}
+
+{# ============================================================
+   Dropdown 下拉菜单组件
+   ============================================================ #}
+{% macro dropdown(id, trigger_text="", trigger_class="", items=None, searchable=False, align="left") %}
+{#
+  Dropdown 下拉菜单。依赖 static/js/dropdown.js。
+  参数:
+    - id: 下拉 DOM ID（必填）
+    - trigger_text: 触发器文字
+    - trigger_class: 触发器附加 class（如 btn btn-primary）
+    - items: 菜单项列表 [{label, value, type(optional: divider/header), active}]
+    - searchable: 是否显示搜索框
+    - align: left/right 对齐
+  事件监听:
+    el.addEventListener('dropdown:select', e => console.log(e.detail))
+#}
+<div class="dropdown" data-dropdown id="{{ id }}">
+    <button class="dropdown-trigger {{ trigger_class }}" data-dropdown-toggle
+            aria-haspopup="true" aria-expanded="false">
+        {{ trigger_text }} <span class="dropdown-caret">▾</span>
+    </button>
+    <div class="dropdown-menu {% if align == 'right' %}dropdown-menu-right{% endif %}" data-dropdown-menu role="menu">
+        {% if searchable %}
+        <input type="text" class="dropdown-search" data-dropdown-search placeholder="搜索..." aria-label="搜索">
+        {% endif %}
+        {% for item in items or [] %}
+            {% if item.type == 'divider' %}
+                <div class="dropdown-divider"></div>
+            {% elif item.type == 'header' %}
+                <div class="dropdown-header">{{ item.label }}</div>
+            {% else %}
+                <button type="button" class="dropdown-item {% if item.active %}active{% endif %}"
+                        data-dropdown-item data-value="{{ item.value or item.label }}"
+                        role="menuitem">{{ item.label }}</button>
+            {% endif %}
+        {% endfor %}
+    </div>
+</div>
+{% endmacro %}
+
+{# ============================================================
+   Tabs 标签页组件
+   ============================================================ #}
+{% macro tabs(id, tabs=None, default_tab="", save_state=False) %}
+{#
+  Tabs 标签页。依赖 static/js/tabs.js。
+  参数:
+    - id: Tabs DOM ID（必填）
+    - tabs: [{id, label, content(HTML string)}]
+    - default_tab: 默认激活标签 id
+    - save_state: 是否保存激活状态到 localStorage
+  用法:
+    {{ tabs(id="my-tabs", tabs=[
+        {"id": "tab1", "label": "概览", "content": "<p>内容 1</p>"},
+        {"id": "tab2", "label": "详情", "content": "<p>内容 2</p>"},
+    ], default_tab="tab1") }}
+#}
+<div class="tabs" data-tabs id="{{ id }}"
+     {% if save_state %}data-tabs-key="{{ id }}-active"{% endif %}
+     {% if default_tab %}data-default-tab="{{ default_tab }}"{% endif %}>
+    <div class="tabs-nav" role="tablist">
+        {% for tab in tabs or [] %}
+            <button type="button" class="tabs-tab" role="tab" data-tab="{{ tab.id }}"
+                    aria-selected="false" tabindex="-1">{{ tab.label }}</button>
+        {% endfor %}
+    </div>
+    <div class="tabs-panels">
+        {% for tab in tabs or [] %}
+            <div class="tabs-panel" role="tabpanel" data-panel="{{ tab.id }}" hidden>{{ tab.content|safe }}</div>
+        {% endfor %}
+    </div>
+</div>
+{% endmacro %}
+
+{# ============================================================
+   Confirm Modal 快捷组件
+   ============================================================ #}
+{% macro confirm_modal(id="confirm-modal") %}
+{#
+  确认对话框（配合 modal_toast_js 的 showConfirm 使用）。
+  用法:
+    {{ confirm_modal() }}
+    <script>showConfirm('确认删除?', '此操作不可恢复', function(){ ... })</script>
+#}
+{% call modal(id=id, title="确认操作") %}
+    <p class="confirm-message" style="margin:0;color:var(--c-text-secondary);font-size:0.9375rem;">确定要执行此操作吗？</p>
+    <div class="modal-footer" style="padding:1rem 0 0;">
+        <button class="btn" onclick="confirmCancel()">取消</button>
+        <button class="btn btn-danger" onclick="confirmOk()">确认</button>
+    </div>
+{% endcall %}
+{% endmacro %}
+

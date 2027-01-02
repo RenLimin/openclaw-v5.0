@@ -18,6 +18,7 @@
 | 域 | 组件 |
 |---|---|
 | 文档/办公 | dms-framework · office-business |
+| web-common | 通用 Web UI 组件库（macros+static+主题），原 L2 上收 | project |
 | 合同 | contract-approval · contract-management |
 | 财务 | finance-engine（权威，kebab-case） |
 | 交付 | delivery-management-framework |

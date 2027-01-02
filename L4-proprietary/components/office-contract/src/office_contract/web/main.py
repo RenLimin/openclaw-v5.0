@@ -1,6 +1,6 @@
 """
 Office Contract Web UI — FastAPI 主入口
-基于 L2 web-common 组件库构建
+基于 L3 web-common 组件库构建
 """
 
 import os
@@ -27,10 +27,10 @@ from office_contract import config
 STATIC_DIR = os.path.join(_WEB_DIR, "static")
 TEMPLATES_DIR = os.path.join(_WEB_DIR, "templates")
 
-# ── L2 web-common 组件库 ──
+# ── L3 web-common 组件库 ──
 # 从 openclaw-v5.0 根目录定位 web-common
 _PROJECT_ROOT = Path(_WEB_DIR).resolve().parents[5]  # openclaw-v5.0/
-_WEB_COMMON_DIR = _PROJECT_ROOT / "L2-infra" / "components" / "web-common"
+_WEB_COMMON_DIR = _PROJECT_ROOT / "L3-business" / "components" / "web-common"
 _WEB_COMMON_MACROS = _WEB_COMMON_DIR / "macros"
 _WEB_COMMON_STATIC = _WEB_COMMON_DIR / "static"
 

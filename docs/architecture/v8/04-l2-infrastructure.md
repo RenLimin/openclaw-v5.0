@@ -24,7 +24,7 @@
 | **知识/记忆** | knowledge-base · ai-knowledge-base · memory-embedding · **memory-promotion-gate** |
 | **可靠性/自守护** | backup · observability · logs · persistence · sandbox · delivery-quality · **context-guardian** · context-management · session-boundary-guard · session-isolation · session-recovery · **gateway-safety** |
 | **调度** | scheduler-guard |
-| **浏览器/Web** | browser-automation（stable v1.1）· web-common |
+| **浏览器/Web** | browser-automation（stable v1.1） |
 | **办公/采集** | office-generation · ocr-digitalization · **wecom-ax-collector**（企微 AX **只读**采集，宪法 C-01 机器实现） |
 | **凭据** | credentials |
 | **模型** | model-scheduling |

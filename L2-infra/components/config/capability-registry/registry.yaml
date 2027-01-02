@@ -608,18 +608,18 @@ capabilities:
     supersedes: []
 
   - id: web-common
-    domain: infra
+    domain: project
     lifecycle: stable
     version: v1.0.0
     name: Web 通用（FastAPI 应用基座）
-    layer: L2
+    layer: L3
     authority: authoritative
     interfaces: [web, fastapi, uvicorn, common]
     runtime_binding: none
     native_deps: [git]
     entry:
       - "python3 -m uvicorn bdms.web.main:app --host 127.0.0.1 --port 8000"
-    release_gate_exempt: "纯 Web 组件库/基座（macros+static/js+css），无自有生产 app/路由（examples/templates 为文档演示，examples/demo_app.py 仅示例）；契约由使用方（bdms 等 5 组件）承担，不重复登记。"
+    release_gate_exempt: "纯 Web 组件库/基座（macros+static/js+css），无自有生产 app/路由（examples/templates 为文档演示，examples/demo_app.py 仅示例）；契约由使用方（bdms 等 6 组件）承担，不重复登记。"
     supersedes: []
 
   - id: workspace-temp-cleanup

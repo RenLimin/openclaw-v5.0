@@ -1,6 +1,6 @@
 """
 FIN-L4 Web UI — FastAPI 主应用
-基于 L2 web-common 组件库构建
+基于 L3 web-common 组件库构建
 """
 
 from fastapi import FastAPI, Request, HTTPException
@@ -18,9 +18,9 @@ BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 TEMPLATES_DIR = BASE_DIR / "templates"
 
-# ── L2 web-common 组件库 ──
+# ── L3 web-common 组件库 ──
 _PROJECT_ROOT = BASE_DIR.resolve().parents[5]  # openclaw-v5.0/
-_WEB_COMMON_DIR = _PROJECT_ROOT / "L2-infra" / "components" / "web-common"
+_WEB_COMMON_DIR = _PROJECT_ROOT / "L3-business" / "components" / "web-common"
 _WEB_COMMON_MACROS = _WEB_COMMON_DIR / "macros"
 _WEB_COMMON_STATIC = _WEB_COMMON_DIR / "static"
 

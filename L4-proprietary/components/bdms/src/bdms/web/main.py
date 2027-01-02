@@ -1,6 +1,6 @@
 """BDMS Web UI — FastAPI 主应用。
 
-基于 L2 web-common 组件库构建，与 delivery-center 保持一致的 UI 规范。
+基于 L3 web-common 组件库构建，与 delivery-center 保持一致的 UI 规范。
 确收全链路（2026-12-18 组件精简后）：
   1. 经营驾驶舱（POB 九级态 / 风险 / KPI）
   2. 收入管理（财报数据展示 / 对比分析 / 收入预估 / 确收分析）
@@ -21,11 +21,11 @@ BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 TEMPLATES_DIR = BASE_DIR / "templates"
 
-# ── L2 web-common 组件库 ──
+# ── L3 web-common 组件库 ──
 def _find_web_common() -> Path | None:
-    """从当前文件向上查找 L2-infra/components/web-common。"""
+    """从当前文件向上查找 L3-business/components/web-common。"""
     for p in [BASE_DIR.resolve(), *BASE_DIR.resolve().parents]:
-        cand = p / "L2-infra" / "components" / "web-common"
+        cand = p / "L3-business" / "components" / "web-common"
         if cand.is_dir():
             return cand
     return None

@@ -33,13 +33,13 @@ jobs:
         # - 业务组件（bdms 等）依赖本机服务/生产数据，CI 无服务 → 由 service_guard
         #   自动 skip（不是假绿）。本步骤只断言 examples 真跑且通过。
         run: |
-          cd L2-infra/components/web-common
+          cd L3-business/components/web-common
           python -m pytest tests/visual/examples -v -p no:cacheprovider
       - name: Assert examples actually ran
         if: always()
         run: |
           # 防"全 skip 当成功"：examples 必须至少 1 个用例非 skip。
-          cd L2-infra/components/web-common
+          cd L3-business/components/web-common
           OUT=$(python -m pytest tests/visual/examples -q -p no:cacheprovider 2>&1)
           echo "$OUT"
           echo "$OUT" | grep -qE "1 passed|passed" || { echo "❌ examples 未真跑/未通过"; exit 1; }
@@ -49,4 +49,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: visual-test-diff
-          path: 'L2-infra/components/web-common/tests/visual/diff/'
+          path: 'L3-business/components/web-common/tests/visual/diff/'

@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2027-01-02 13:13 UTC+08:00
+最后生成：2027-01-02 13:39 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../architecture/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -330,8 +330,8 @@ _自建技能总计: 32 个（L2: 13, L3: 8, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `66c75903` |
-| Commit 数 | 1336 |
+| HEAD | `129cae7f` |
+| Commit 数 | 1337 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -370,7 +370,6 @@ _自建技能总计: 32 个（L2: 13, L3: 8, L4: 11, 根目录: 0）_
 | `session-recovery` | 13 | 0 | 5 | `L2-infra/components/session-recovery` |
 | `system-governor` | 20 | 0 | 6 | `L2-infra/components/system-governor` |
 | `tool-policy` | 0 | 0 | 0 | `L2-infra/components/tool-policy` |
-| `web-common` | 14 | 4 | 2 | `L2-infra/components/web-common` |
 | `wecom-ax-collector` | 8 | 0 | 4 | `L2-infra/components/wecom-ax-collector` |
 | `workspace-temp-cleanup` | 5 | 0 | 1 | `L2-infra/components/workspace-temp-cleanup` |
 
@@ -386,6 +385,7 @@ _自建技能总计: 32 个（L2: 13, L3: 8, L4: 11, 根目录: 0）_
 | `office-business` | 0 | 0 | 0 | `L3-business/components/office-business` |
 | `personal-health-engine` | 0 | 0 | 0 | `L3-business/components/personal-health-engine` |
 | `personal-health-management` | 30 | 0 | 7 | `L3-business/components/personal-health-management` |
+| `web-common` | 14 | 4 | 2 | `L3-business/components/web-common` |
 
 ### L4 专有业务
 
@@ -408,7 +408,7 @@ _自建技能总计: 32 个（L2: 13, L3: 8, L4: 11, 根目录: 0）_
 ## L2 / L3 / L4 已建设完成组件（自动登记）
 
 > 由 `gen_asset_inventory.discover_completed_components()` 全盘扫描，
-> 完成判据：含 OPERATIONS/VERIFICATION/STATUS 证据，或 README + 实质代码。当前 48 个。
+> 完成判据：含 OPERATIONS/VERIFICATION/STATUS 证据，或 README + 实质代码。当前 49 个。
 
 ### L2 基础设施
 
@@ -441,7 +441,7 @@ _自建技能总计: 32 个（L2: 13, L3: 8, L4: 11, 根目录: 0）_
 | session-recovery — 会话失败自动重试与断点记忆（v1.2 SQLite） | 走**条件 UPDATE**，归属不匹配 rowcount=0 → exit 2 拒绝，绝不写入。 | `L2-infra/components/session-recovery` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 | system-governor | — | `L2-infra/components/system-governor` | `OPERATIONS-system-governor-v1.0.md`, `VERIFICATION-system-governor-v1.0.md` |
 | tool-policy | — | `L2-infra/components/tool-policy` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
-| 🧩 Web Common — L2 通用 Web UI 组件库 | 1. **零依赖**：仅 Jinja2 + FastAPI，不引入 React/Vue 等前端框架 | `L2-infra/components/web-common` | `OPERATIONS-v1.0.md`, `OPERATIONS-v2.0.md`, `VERIFICATION-v1.0.md` |
+| web-common | — | `L2-infra/components/web-common` | `OPERATIONS-v1.0.md`, `OPERATIONS-v2.0.md`, `VERIFICATION-v1.0.md` |
 | wecom-ax-collector | — | `L2-infra/components/wecom-ax-collector` | `VERIFICATION-v1.0.md` |
 | workspace-temp-cleanup | — | `L2-infra/components/workspace-temp-cleanup` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 ### L3 通用业务
@@ -455,6 +455,7 @@ _自建技能总计: 32 个（L2: 13, L3: 8, L4: 11, 根目录: 0）_
 | Finance Engine — L3 通用理财引擎 | L3 通用业务层组件：纯函数式理财计算引擎，不持有数据、不访问 DB、不做持久化。 | `L3-business/components/finance-engine` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 | office-business | — | `L3-business/components/office-business` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 | personal-health-management | — | `L3-business/components/personal-health-management` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
+| 🧩 Web Common — L3 通用 Web UI 组件库 | 1. **零依赖**：仅 Jinja2 + FastAPI，不引入 React/Vue 等前端框架 | `L3-business/components/web-common` | `OPERATIONS-v1.0.md`, `OPERATIONS-v2.0.md`, `VERIFICATION-v1.0.md` |
 ### L4 专有业务
 
 | 名称 | 描述 | 路径 | 完成证据 |
@@ -527,7 +528,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 | `session-recovery` | 会话恢复（task_tracker / 断点重试） | — | L2 | `python3 L2-infra/components/session-recovery/scripts/task_tracker.py current --json` |
 | `system-governor` | 系统治理（审计 P1~P6 / 归位） | — | L2 | `python3 L2-infra/components/system-governor/scripts/governor.py audit` |
 | `tool-policy` | 工具策略（审计 / 健康） | — | L2 | `bash L2-infra/components/tool-policy/tool_policy_audit.sh` |
-| `web-common` | Web 通用（FastAPI 应用基座） | — | L2 | `python3 -m uvicorn bdms.web.main:app --host 127.0.0.1 --port 8000` |
+| `web-common` | Web 通用（FastAPI 应用基座） | — | L3 | `python3 -m uvicorn bdms.web.main:app --host 127.0.0.1 --port 8000` |
 | `workspace-temp-cleanup` | 工作区临时文件清理 | — | L2 | `python3 L2-infra/components/workspace-temp-cleanup/scripts/tempcleanctl.py dry-run` |
 | `wecom-ax-collector` | 企业微信 macOS AX 采集（只读无障碍，零注入） | — | L2 | `python3 L2-infra/components/wecom-ax-collector/scripts/wecom_collector.py --config L2-infra/c...` |
 | `memory-promotion-gate` | 记忆晋升门禁（dreaming 死锁旁路 / 召回信号累积） | — | L2 | `python3 L2-infra/components/memory-promotion-gate/scripts/promote.py --dry-run` |

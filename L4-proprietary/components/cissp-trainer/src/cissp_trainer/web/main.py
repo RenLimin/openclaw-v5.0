@@ -32,8 +32,8 @@ from cissp_trainer.learning_path import init_preset_paths
 
 STATIC_DIR = _WEB_DIR / "static"
 TEMPLATES_DIR = _WEB_DIR / "templates"
-_WEB_COMMON_MACROS = _PROJECT_ROOT / "L2-infra" / "components" / "web-common" / "macros"
-_WEB_COMMON_STATIC = _PROJECT_ROOT / "L2-infra" / "components" / "web-common" / "static"
+_WEB_COMMON_MACROS = _PROJECT_ROOT / "L3-business" / "components" / "web-common" / "macros"
+_WEB_COMMON_STATIC = _PROJECT_ROOT / "L3-business" / "components" / "web-common" / "static"
 
 
 def setup_web_common(app: FastAPI, templates: Jinja2Templates, brand_name: str = "CISSP Trainer",

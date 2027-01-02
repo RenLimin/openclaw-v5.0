@@ -1,7 +1,7 @@
 # system-manifest.yaml（生成物，不手写；手写视为漂移）
 schema: system-manifest/v1
 generated_from: L2-infra/components/config/capability-registry/capability_registry.py
-generated_at: 2027-01-02T00:11:57+0800
+generated_at: 2027-01-02T13:14:29+0800
 baseline:
   architecture_version: '8.0'
 components:
@@ -266,7 +266,7 @@ components:
   - bash L2-infra/components/tool-policy/tool_policy_audit.sh --health
 - id: web-common
   name: Web 通用（FastAPI 应用基座）
-  layer: L2
+  layer: L3
   lifecycle: stable
   path: ''
   scheduling: on_demand
@@ -931,7 +931,7 @@ components:
 - id: skill-custom-asset-assessment
   name: 自定义资产全盘评估→整改工作流（编排盘点引擎，不重造盘点器）
   layer: L2
-  lifecycle: draft
+  lifecycle: stable
   path: L2-infra/skills/custom-asset-assessment
   scheduling: on_demand
   entry:
@@ -1024,7 +1024,7 @@ components:
 - id: customer-project-register
   name: 客户项目汇总台账引擎（CPR，OA×ONES 事实引擎）
   layer: L4
-  lifecycle: draft
+  lifecycle: stable
   path: L4-proprietary/components/customer-project-register/cpr
   scheduling: on_demand
   entry:
