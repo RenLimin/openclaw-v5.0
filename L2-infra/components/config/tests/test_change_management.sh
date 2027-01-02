@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # 变更管理门禁的隔离自测（防误触铁律：set -euo pipefail + mktemp -d + 绝对路径）
 set -euo pipefail
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../" && pwd)"
 
 TESTDIR=$(mktemp -d /tmp/cm-test.XXXXXX)
 trap 'rm -rf "$TESTDIR"' EXIT
 cd "$TESTDIR" || exit 1
 [ "$(pwd)" = "$TESTDIR" ] || { echo "❌ cwd 断言失败"; exit 1; }
 
-SCRIPT="/Users/bangcle/.openclaw/workspace/L2-infra/components/config/change_management_check.py"
+SCRIPT="${REPO_ROOT}/L2-infra/components/config/change_management_check.py"
 fail=0
 
 # --- 用例 1：改 registry 不同步 inventory → 应拦 ---

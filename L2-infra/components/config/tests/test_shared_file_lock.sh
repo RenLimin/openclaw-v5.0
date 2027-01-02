@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # 共享文件锁 v1.1 隔离自测（token 凭证模型，无会话 env 注入）
 set -euo pipefail
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../" && pwd)"
 
 TESTDIR=$(mktemp -d /tmp/lock-test.XXXXXX)
 trap 'rm -rf "$TESTDIR"' EXIT
 cd "$TESTDIR" || exit 1
 [ "$(pwd)" = "$TESTDIR" ] || { echo "❌ cwd 断言失败"; exit 1; }
 
-SCRIPT="/Users/bangcle/.openclaw/workspace/L2-infra/components/config/shared_file_lock.py"
-LOCKDIR="/Users/bangcle/.openclaw/workspace/state/locks"
+SCRIPT="${REPO_ROOT}/L2-infra/components/config/shared_file_lock.py"
+LOCKDIR="${REPO_ROOT}/state/locks"
 TARGET="AGENTS.md"
 fail=0
 
@@ -97,12 +98,13 @@ else
     fail=1
 fi
 # 复原 baseBlob
-python3 - "$LOCKFILE" <<'PYEOF'
+python3 - "$LOCKFILE" "$REPO_ROOT" <<'PYEOF'
 import sys, yaml, subprocess
 p = sys.argv[1]
+repo_root = sys.argv[2]
 d = yaml.safe_load(open(p))
 r = subprocess.run(["git", "rev-parse", "HEAD:AGENTS.md"], capture_output=True, text=True,
-                   cwd="/Users/bangcle/.openclaw/workspace")
+                   cwd=repo_root)
 d["baseBlob"] = r.stdout.strip()
 yaml.safe_dump(d, open(p, "w"), sort_keys=False)
 PYEOF

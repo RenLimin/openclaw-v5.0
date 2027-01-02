@@ -5,7 +5,7 @@
 # 真实 OCR 引擎逻辑由组件 L2-infra/components/ocr-digitalization/tests 覆盖（7 个测试文件）。
 set -euo pipefail
 
-REPO_ROOT="/Users/bangcle/.openclaw/workspace"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 SKILL_SCRIPTS="${REPO_ROOT}/L2-infra/skills/ocr-digitalization/scripts"
 COMPONENT_SCRIPTS="${REPO_ROOT}/L2-infra/components/ocr-digitalization/scripts"
 TESTDIR=$(mktemp -d /tmp/ocr-skill-selftest.XXXXXX) || exit 1

@@ -3,7 +3,7 @@
 # set -euo pipefail：cd 失败即终止；绝对路径写操作；mktemp 持久化；测试后 git status 对比基线
 set -euo pipefail
 
-REPO_ROOT="/Users/bangcle/.openclaw/workspace"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 SKILL_DIR="${REPO_ROOT}/L2-infra/skills/system-asset-inventory"
 TESTDIR=$(mktemp -d /tmp/system-inventory-selftest.XXXXXX) || exit 1
 echo "TESTDIR=${TESTDIR}"

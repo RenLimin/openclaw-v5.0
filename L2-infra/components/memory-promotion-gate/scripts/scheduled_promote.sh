@@ -14,7 +14,7 @@
 # 日志：append 到组件 logs/scheduled.log，供 observability/error-scan 巡检，不静默。
 set -u
 
-WORKSPACE="/Users/bangcle/.openclaw/workspace"
+WORKSPACE="${HOME}/.openclaw/workspace"
 COMPONENT_DIR="$WORKSPACE/L2-infra/components/memory-promotion-gate"
 PYTHON="/opt/homebrew/bin/python3"
 PROMOTE="$COMPONENT_DIR/scripts/promote.py"

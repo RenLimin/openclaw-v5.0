@@ -10,47 +10,47 @@ TRASH="/usr/bin/trash"
 
 declare -a TARGETS=(
   # === tmp 陈旧子项 ===
-  /Users/bangcle/.openclaw/tmp/tmp*
-  /Users/bangcle/.openclaw/tmp/pytest-of-bangcle
-  /Users/bangcle/.openclaw/tmp/openclaw-git-backup-*
-  /Users/bangcle/.openclaw/tmp/playwright-artifacts-*
-  /Users/bangcle/.openclaw/tmp/TemporaryDirectory.*
-  /Users/bangcle/.openclaw/tmp/mat-debug-*.log
-  /Users/bangcle/.openclaw/tmp/openclaw-exec-*.log
-  /Users/bangcle/.openclaw/tmp/openclaw-web-fetch-*.log
-  /Users/bangcle/.openclaw/tmp/openclaw-tool-result-*.log
-  /Users/bangcle/.openclaw/tmp/tt-int-*
-  /Users/bangcle/.openclaw/tmp/ra_p2_*
-  /Users/bangcle/.openclaw/tmp/ra_colchk_*
-  /Users/bangcle/.openclaw/tmp/test_office_contract_e2e.db-*
-  /Users/bangcle/.openclaw/tmp/fin-dash-test-*
-  /Users/bangcle/.openclaw/tmp/safeidx.*
-  /Users/bangcle/.openclaw/tmp/openpyxl.*
-  /Users/bangcle/.openclaw/tmp/selenium-manager*
-  /Users/bangcle/.openclaw/tmp/openclaw-update-run-handoff-*
-  /Users/bangcle/.openclaw/tmp/openclaw-npm-plugin-rollback-*
-  /Users/bangcle/.openclaw/tmp/openclaw-managed-peer-plan-*
-  /Users/bangcle/.openclaw/tmp/openclaw-501
-  /Users/bangcle/.openclaw/tmp/openclaw-501.state.lock
-  /Users/bangcle/.openclaw/tmp/node-workspace-transfer
-  /Users/bangcle/.openclaw/tmp/fs-safe-*
-  /Users/bangcle/.openclaw/tmp/a6dbg.*
-  /Users/bangcle/.openclaw/tmp/agent-cli
-  /Users/bangcle/.openclaw/tmp/agent-git
-  /Users/bangcle/.openclaw/tmp/oc-br-*
-  /Users/bangcle/.openclaw/tmp/plugin-captures
+  ${HOME}/.openclaw/tmp/tmp*
+  ${HOME}/.openclaw/tmp/pytest-of-bangcle
+  ${HOME}/.openclaw/tmp/openclaw-git-backup-*
+  ${HOME}/.openclaw/tmp/playwright-artifacts-*
+  ${HOME}/.openclaw/tmp/TemporaryDirectory.*
+  ${HOME}/.openclaw/tmp/mat-debug-*.log
+  ${HOME}/.openclaw/tmp/openclaw-exec-*.log
+  ${HOME}/.openclaw/tmp/openclaw-web-fetch-*.log
+  ${HOME}/.openclaw/tmp/openclaw-tool-result-*.log
+  ${HOME}/.openclaw/tmp/tt-int-*
+  ${HOME}/.openclaw/tmp/ra_p2_*
+  ${HOME}/.openclaw/tmp/ra_colchk_*
+  ${HOME}/.openclaw/tmp/test_office_contract_e2e.db-*
+  ${HOME}/.openclaw/tmp/fin-dash-test-*
+  ${HOME}/.openclaw/tmp/safeidx.*
+  ${HOME}/.openclaw/tmp/openpyxl.*
+  ${HOME}/.openclaw/tmp/selenium-manager*
+  ${HOME}/.openclaw/tmp/openclaw-update-run-handoff-*
+  ${HOME}/.openclaw/tmp/openclaw-npm-plugin-rollback-*
+  ${HOME}/.openclaw/tmp/openclaw-managed-peer-plan-*
+  ${HOME}/.openclaw/tmp/openclaw-501
+  ${HOME}/.openclaw/tmp/openclaw-501.state.lock
+  ${HOME}/.openclaw/tmp/node-workspace-transfer
+  ${HOME}/.openclaw/tmp/fs-safe-*
+  ${HOME}/.openclaw/tmp/a6dbg.*
+  ${HOME}/.openclaw/tmp/agent-cli
+  ${HOME}/.openclaw/tmp/agent-git
+  ${HOME}/.openclaw/tmp/oc-br-*
+  ${HOME}/.openclaw/tmp/plugin-captures
   # === backups 明确废弃子目录（有 workspace 对应物/清理残留）===
-  /Users/bangcle/.openclaw/backups/douyin_output-cleanup-20260906
-  /Users/bangcle/.openclaw/backups/workspace-cleanup-20260904
-  /Users/bangcle/.openclaw/backups/o6-feedback-20261218-112612
+  ${HOME}/.openclaw/backups/douyin_output-cleanup-20260906
+  ${HOME}/.openclaw/backups/workspace-cleanup-20260904
+  ${HOME}/.openclaw/backups/o6-feedback-20261218-112612
 )
 
 # 保护：运行时活文件绝不 trash
 PROTECTED=(
-  /Users/bangcle/.openclaw/tmp/node-compile-cache
-  /Users/bangcle/.openclaw/tmp/agent-git/git
-  /Users/bangcle/.openclaw/tmp/openclaw-501
-  /Users/bangcle/.openclaw/tmp/plugin-captures
+  ${HOME}/.openclaw/tmp/node-compile-cache
+  ${HOME}/.openclaw/tmp/agent-git/git
+  ${HOME}/.openclaw/tmp/openclaw-501
+  ${HOME}/.openclaw/tmp/plugin-captures
 )
 
 total_freed=0
@@ -77,4 +77,4 @@ done
 
 echo ""
 echo "=== 完成: trashed $trashed_count 项 ==="
-echo "tmp 剩余: $(du -sh /Users/bangcle/.openclaw/tmp 2>/dev/null | cut -f1)"
+echo "tmp 剩余: $(du -sh ${HOME}/.openclaw/tmp 2>/dev/null | cut -f1)"

@@ -4,13 +4,14 @@
 #       且正则直接从 git-hooks/pre-commit 源提取（源改了测试自动跟随，防漂移）。
 # 防误触铁律：set -euo pipefail + mktemp -d + cd 断言 + 绝对路径写操作。
 set -euo pipefail
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../" && pwd)"
 
 TESTDIR=$(mktemp -d /tmp/step13-test.XXXXXX)
 trap 'rm -rf "$TESTDIR"' EXIT
 cd "$TESTDIR" || exit 1
 [ "$(pwd)" = "$TESTDIR" ] || { echo "❌ cwd 断言失败"; exit 1; }
 
-REPO="/Users/bangcle/.openclaw/workspace"
+REPO="${REPO_ROOT}"
 HOOK="$REPO/L2-infra/components/config/git-hooks/pre-commit"
 fail=0
 

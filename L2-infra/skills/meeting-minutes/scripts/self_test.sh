@@ -3,7 +3,7 @@
 # 边界：纯本地校验逻辑（UTF-8/引用匹配/待办/必填模块），不连任何外部服务。
 set -euo pipefail
 
-REPO_ROOT="/Users/bangcle/.openclaw/workspace"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 SKILL_DIR="${REPO_ROOT}/L2-infra/skills/meeting-minutes"
 SCRIPT="${SKILL_DIR}/scripts/verify_minutes.py"
 TESTDIR=$(mktemp -d /tmp/meeting-minutes-selftest.XXXXXX) || exit 1

@@ -3,7 +3,7 @@
 # 策略：检测超时 → 判断根因 → 自动修复 → 重试
 set -uo pipefail
 
-LOG_FILE="/Users/bangcle/.openclaw/workspace/memory/timeout-recovery.log"
+LOG_FILE="${HOME}/.openclaw/workspace/memory/timeout-recovery.log"
 TIMESTAMP=$(date '+%Y-%m-%d %H:%M:%S')
 
 log() { echo "[$TIMESTAMP] $1" | tee -a "$LOG_FILE"; }

@@ -4,7 +4,7 @@
 # 铁律：绝对路径兜底，不依赖 PATH；-m cli.main 须在组件根运行；绝不 source zshrc。
 set -euo pipefail
 
-KB_ROOT="/Users/bangcle/.openclaw/workspace/L2-infra/components/ai-knowledge-base"
+KB_ROOT="${HOME}/.openclaw/workspace/L2-infra/components/ai-knowledge-base"
 PY="$KB_ROOT/.venv/bin/python"
 CONFIG="$KB_ROOT/configs/personal-kb.yaml"
 HOST="127.0.0.1"

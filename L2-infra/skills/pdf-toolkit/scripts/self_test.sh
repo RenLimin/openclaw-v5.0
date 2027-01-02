@@ -3,7 +3,7 @@
 # 隔离规范：set -euo pipefail + mktemp + 绝对路径 + git 基线。不依赖网络。
 set -euo pipefail
 
-REPO_ROOT="/Users/bangcle/.openclaw/workspace"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 SCRIPT="${REPO_ROOT}/L2-infra/skills/pdf-toolkit/scripts/pdf_ops.py"
 TESTDIR=$(mktemp -d /tmp/pdf-toolkit-selftest.XXXXXX) || exit 1
 trap 'rm -rf "$TESTDIR"' EXIT

@@ -12,7 +12,7 @@
 
 set -u
 
-COMP_DIR="/Users/bangcle/.openclaw/workspace/L2-infra/components/observability"
+COMP_DIR="${HOME}/.openclaw/workspace/L2-infra/components/observability"
 LOG_FILE="${COMP_DIR}/logs/gateway-watchdog.log"
 PYTHON="/opt/homebrew/bin/python3"
 TIMESTAMP=$(date '+%Y-%m-%d %H:%M:%S')

@@ -3,7 +3,7 @@
 # 设计原则：只读 + 生成建议 + 写摘要文件，不自动修改 USER.md / MEMORY.md
 set -uo pipefail
 
-WORKSPACE="/Users/bangcle/.openclaw/workspace"
+WORKSPACE="${HOME}/.openclaw/workspace"
 cd "$WORKSPACE" || exit 1
 
 MEMORY_DIR="$WORKSPACE/memory"

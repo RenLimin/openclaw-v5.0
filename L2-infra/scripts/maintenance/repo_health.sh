@@ -3,7 +3,7 @@
 # 输出结构化报告，不自动修改任何东西
 set -uo pipefail
 
-WORKSPACE="/Users/bangcle/.openclaw/workspace"
+WORKSPACE="${HOME}/.openclaw/workspace"
 cd "$WORKSPACE" || exit 1
 
 OUTPUT_FILE="$WORKSPACE/memory/repo-health-latest.md"

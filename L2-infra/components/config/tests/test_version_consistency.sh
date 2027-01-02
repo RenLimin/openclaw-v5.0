@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # 版本三源一致检查的隔离自测（防误触铁律：set -euo pipefail + mktemp -d + 绝对路径）
 set -euo pipefail
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../" && pwd)"
 
 TESTDIR=$(mktemp -d /tmp/vc-test.XXXXXX)
 trap 'rm -rf "$TESTDIR"' EXIT
 cd "$TESTDIR" || exit 1
 [ "$(pwd)" = "$TESTDIR" ] || { echo "❌ cwd 断言失败"; exit 1; }
 
-SCRIPT="/Users/bangcle/.openclaw/workspace/L2-infra/components/config/version_consistency_check.py"
-REPO="/Users/bangcle/.openclaw/workspace"
+SCRIPT="${REPO_ROOT}/L2-infra/components/config/version_consistency_check.py"
+REPO="${REPO_ROOT}"
 
 fail=0
 
