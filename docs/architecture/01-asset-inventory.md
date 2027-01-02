@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2027-01-02 13:39 UTC+08:00
+最后生成：2027-01-02 13:41 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../architecture/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -330,8 +330,8 @@ _自建技能总计: 32 个（L2: 13, L3: 8, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `129cae7f` |
-| Commit 数 | 1337 |
+| HEAD | `008e8e69` |
+| Commit 数 | 1338 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -408,7 +408,7 @@ _自建技能总计: 32 个（L2: 13, L3: 8, L4: 11, 根目录: 0）_
 ## L2 / L3 / L4 已建设完成组件（自动登记）
 
 > 由 `gen_asset_inventory.discover_completed_components()` 全盘扫描，
-> 完成判据：含 OPERATIONS/VERIFICATION/STATUS 证据，或 README + 实质代码。当前 49 个。
+> 完成判据：含 OPERATIONS/VERIFICATION/STATUS 证据，或 README + 实质代码。当前 48 个。
 
 ### L2 基础设施
 
@@ -441,7 +441,6 @@ _自建技能总计: 32 个（L2: 13, L3: 8, L4: 11, 根目录: 0）_
 | session-recovery — 会话失败自动重试与断点记忆（v1.2 SQLite） | 走**条件 UPDATE**，归属不匹配 rowcount=0 → exit 2 拒绝，绝不写入。 | `L2-infra/components/session-recovery` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 | system-governor | — | `L2-infra/components/system-governor` | `OPERATIONS-system-governor-v1.0.md`, `VERIFICATION-system-governor-v1.0.md` |
 | tool-policy | — | `L2-infra/components/tool-policy` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
-| web-common | — | `L2-infra/components/web-common` | `OPERATIONS-v1.0.md`, `OPERATIONS-v2.0.md`, `VERIFICATION-v1.0.md` |
 | wecom-ax-collector | — | `L2-infra/components/wecom-ax-collector` | `VERIFICATION-v1.0.md` |
 | workspace-temp-cleanup | — | `L2-infra/components/workspace-temp-cleanup` | `OPERATIONS-v1.0.md`, `VERIFICATION-v1.0.md` |
 ### L3 通用业务

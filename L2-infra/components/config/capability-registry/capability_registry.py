@@ -864,10 +864,20 @@ def _new_asset_dirs(files: list[str] | None = None,
       - range（CI）：**base**（区间起点；head 已含区间新增，查 head 必误判存量）
     判定：路径前缀在 exists_ref 中不存在。已存在的资产（哪怕本次改了很多文件）
     不算新资产，避免误伤并行会话对存量资产的正常改动。
+    W7-C 增强（2027-01-02）：跨层移动（如 web-common L2→L3）时，新路径在 HEAD
+    不存在会误判为「新增资产」。若 registry 已登记同 id 资产（layer 变更但 id
+    不变），视为存量资产移动，不算新增。
     """
     if files is None:
         files = _git_changed_files(staged=True)
     dirs = set()
+    # 存量 id 集合（跨层移动识别）：registry 所有已登记资产 id（不分层）
+    _reg_ids = set()
+    try:
+        _reg = yaml.safe_load(REGISTRY.read_text(encoding="utf-8"))
+        _reg_ids = {c.get("id") for c in _reg.get("capabilities", []) if c.get("id")}
+    except Exception:
+        pass
     for f in files:
         m = re.match(r"^(L[234]-[a-z-]+)/(components|skills)/([^/]+)/", f)
         if not m:
@@ -879,6 +889,9 @@ def _new_asset_dirs(files: list[str] | None = None,
         )
         if probe.returncode == 0:
             continue  # 已存在于 exists_ref → 存量资产，不是新增
+        # W7-C：registry 已登记同 id → 跨层移动/重命名，非新增
+        if m.group(3) in _reg_ids:
+            continue
         dirs.add(key)
     return dirs
 
