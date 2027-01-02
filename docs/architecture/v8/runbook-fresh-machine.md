@@ -44,9 +44,16 @@ git rev-parse HEAD   # 记录目标 commit（复制源）
 ```bash
 # L0 安装层六步流水线（L0-install/installer/）
 bash L0-install/installer/install.sh   # env_probe → select → install → init_adapter → verify → snapshot
+
+# 安装 git hooks（否则 config health 探针失败：pre-commit/pre-push 未装）
+# drill 2027-01-02 实测：全新 clone 后 .git/hooks 未含 canonical hooks →
+# capability_registry --validate 报 config 探针失败。装后自洽。
+bash L2-infra/components/config/install-hooks.sh
 ```
 
-**验收**：`L0-install/contract/test_contract.py` 通过（L1 十项能力验证）。
+**验收**：`L0-install/contract/test_contract.py` 通过（L1 十项能力验证）；
+`bash L2-infra/components/config/install-hooks.sh --check` 全绿（无「未安装/已漂移」）；
+`python3 L2-infra/components/config/capability-registry/capability_registry.py --validate` 探针全过。
 
 ## S4. 恢复 state 树（≤20 min）
 
