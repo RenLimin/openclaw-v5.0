@@ -69,11 +69,6 @@ GOVERNANCE_TOOLS = {
 #   cat2 纯通用能力（OCR/browser/office/prompts，无业务语义）
 #   cat3 进程外 CLI / 治理薄入口 / 测试夹具
 _ADR041: dict[str, tuple[set[str], str, str]] = {
-    # cat1：合同本体 → L2 ai-kb（收敛单点，待 L3 端口）
-    "L4-proprietary/components/bangcle-contract/_bootstrap.py": (
-        {"L2"}, "cat1", "l2_aikb bootstrap（ontology 运行时路径，待 C7 L3 端口）"),
-    "L4-proprietary/components/bangcle-contract/contract_review/ontology_bridge/_paths.py": (
-        {"L2"}, "cat1", "ontology sys.path 单点（四份已收敛，待 C7 L3 端口）"),
     # cat2：纯通用能力
     "L4-proprietary/components/bangcle-contract/contract_review/digitize.py": (
         {"L2"}, "cat2", "OCR 通用引擎（ocr-digitalization，无业务语义）"),

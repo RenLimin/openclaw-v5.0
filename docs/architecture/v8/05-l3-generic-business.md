@@ -35,7 +35,7 @@
 | 健康管理系统 | — | `L3-business/components/personal-health-management/` | 体检/健康计划/用药/指标/风险评估/档案管理 | ✅ 已上线 |
 | 办公业务组件 | ADR-029 | `L3-business/components/office-business/` | 合同/方案/报告/演示模板 + 角色定义 + 变量系统 | ✅ 已上线 |
 | 家庭理财引擎 | ADR-026/027 | `L3-business/components/finance-engine/` | 账户/贷款/保险/投资/利率/建议 6 大引擎 + Web UI | ✅ 已上线 |
-| 通用合同管理专家 | — | `L3-business/components/contract-management/` | 通用合同管理纯逻辑核心（状态机/风险规则/分级审批/金额工具/OA 连接器抽象），CLM-GEN-001 | ✅ 已上线 |
+| 通用合同管理专家 | — | `L3-business/components/contract-management/` | 通用合同管理纯逻辑核心（状态机/风险规则/分级审批/金额工具/OA 连接器抽象），CLM-GEN-001；**C7（2027-01-02）**：新增 `ontology_runtime` 运行时端口（L3→L2 运营本体路径注入 + 符号 re-export，ADR-041 类别1 消除） | ✅ 已上线 |
 
 > **命名对齐**：`finance_engine` 是 `finance-engine` 的 symlink，两者等价。
 

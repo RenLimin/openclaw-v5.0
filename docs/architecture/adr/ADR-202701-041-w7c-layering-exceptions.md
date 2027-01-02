@@ -20,6 +20,7 @@ W7-C 已消除/修正三类：
 ## 处置后的层扫描结果
 
 - L4→L2：27 → 18（web-common 6 处已消；剩余 18 处为允许例外或待 L3 端口）
+- **C7 后**：L4→L2 cat1 2 处消除（见下）→ 16
 - L2→L3/L4：1 真反向（BrowserAdapter）已消；剩余 4 处为测试夹具（allowlist）
 - L3→上层：0
 
@@ -29,9 +30,11 @@ W7-C 已消除/修正三类：
 
 `bangcle-contract/contract_review/ontology_bridge/*`（bridge/connector/oa_connector/registry）
 引用 L2 ai-knowledge-base（AIKB/ProposalService/Toolchain/WritebackConnector/IdentityService）。
-**处置**：已收敛四份重复 `_ensure_paths` 为单点 `_paths.py`（本 ADR 提交）；L3
-`contract-management` 补 `ontology_runtime` 薄端口（集中 sys.path + re-export）为**后续待办**
-（C7，需 L3 建设窗口）。过渡期本条作为 allowlist 例外登记。
+**处置**：已收敛四份重复 `_ensure_paths` 为单点 `_paths.py`（本 ADR 提交）；
+**C7 已完成（2027-01-02）**：L3 `contract-management` 新增 `ontology_runtime`
+运行时端口（`ensure_l2_paths()` 集中 L3→L2 路径注入 + `load_ontology()` re-export 9 符号）；
+L4 侧 `_paths.py`/`_bootstrap.py` 改为 L4→L3 端口委托（只注入 L3 根，不再出现 L2 层路径
+字面量），ADR-041 类别1 两条 allowlist 登记**已移除**。层扫描例外 19→15（C9 -2 + C7 -2）。
 
 ### 类别2：纯通用能力（无业务语义）→ allowlist 例外，不造 L3 薄包装
 
@@ -67,7 +70,7 @@ W7-C 已消除/修正三类：
 
 ## 后续待办（需 owner/建设窗口）
 
-- C7：L3 contract-management 补 `ontology_runtime` 端口，消除类别1的 4 处 bridge 穿透
+- ~~C7：L3 contract-management 补 `ontology_runtime` 端口，消除类别1的 4 处 bridge 穿透~~ **✅ 2027-01-02 完成**：`ontology_runtime.py`（ensure_l2_paths + load_ontology 9 符号），L4 `_paths.py`/`_bootstrap.py` 改 L4→L3 委托，cat1 2 条登记移除；L3 测试 147 passed（purity 白名单 + 措辞去专有 token）、L4 666 passed
 - C8：ocr_engine / office-generation 打包为可安装包（消除 sys.path 手法）
 - ~~C9：delivery-center 三处 collector 重复回退块抽共用 `_browser_batch.py`（L4 内部收敛）~~ **✅ 2027-01-02 完成**：单点 `_browser_batch.py`（`make_batch()`/`load_browser_batch()`），三处调用收敛，穿透 3 处→1 处（allowlist 同步迁移），delivery-center 测试 252 passed；最终消除待 C8 打包
 

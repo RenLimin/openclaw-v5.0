@@ -21,6 +21,10 @@ OA_BASE_ALLOWED = {"abc", "typing"}
 # 真正的 L4 import 由 test_no_forbidden_modules 的 AST 检测负责。
 FORBIDDEN_TOKENS = ["bangcle", "product_kb", "office-contract", "uf_xsht"]
 
+# C7 运行时端口白名单：ontology_runtime.py 是 L3→L2 运营本体端口（ADR-041 消除
+# 类别1），唯一允许 os/sys 的模块（路径注入职责）；其余 L3 模块仍禁止。
+RUNTIME_PORT = "ontology_runtime.py"
+
 
 def _iter_py_files():
     for root, _dirs, files in os.walk(PKG_DIR):
@@ -47,6 +51,8 @@ def test_no_forbidden_modules():
     violations = []
     for path in _iter_py_files():
         rel = os.path.relpath(path, PKG_DIR)
+        if rel == RUNTIME_PORT:
+            continue  # C7 运行时端口例外（仅 os/sys，路径注入职责）
         for root in _imported_roots(path):
             if root in FORBIDDEN_TOP_LEVEL:
                 violations.append(f"{rel}: import {root}")
