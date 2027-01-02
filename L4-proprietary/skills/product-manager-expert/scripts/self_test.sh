@@ -3,7 +3,7 @@
 # 边界：不连外部；用构造的 sqlite db（对齐真实 product_kb schema）验证 A–D 检查真实触发。
 set -euo pipefail
 
-REPO_ROOT="/Users/bangcle/.openclaw/workspace"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 SCRIPT="${REPO_ROOT}/L4-proprietary/skills/product-manager-expert/scripts/audit_kb.py"
 TESTDIR=$(mktemp -d /tmp/pm-audit-selftest.XXXXXX) || exit 1
 trap 'rm -rf "$TESTDIR"' EXIT

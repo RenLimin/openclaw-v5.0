@@ -27,7 +27,7 @@ import re
 import sys
 from pathlib import Path
 
-REPO = Path("/Users/bangcle/.openclaw/workspace")
+REPO = Path(__file__).resolve().parents[3]
 REG_DIR = REPO / "L2-infra/components/config/capability-registry"
 sys.path.insert(0, str(REG_DIR))
 import capability_registry as cr  # noqa: E402

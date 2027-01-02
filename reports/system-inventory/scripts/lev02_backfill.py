@@ -15,7 +15,7 @@ import re
 import sys
 from pathlib import Path
 
-REPO = Path("/Users/bangcle/.openclaw/workspace")
+REPO = Path(__file__).resolve().parents[3]
 REG = REPO / "L2-infra/components/config/capability-registry/registry.yaml"
 SCAN = REPO / "reports/system-inventory/lev02-binding-scan.json"
 

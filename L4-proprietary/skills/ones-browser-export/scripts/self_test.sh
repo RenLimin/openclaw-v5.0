@@ -3,7 +3,7 @@
 # 边界：不连真实 ONES（需 storage_state 会话）；只测纯函数 + 无会话显式降级 + 语法。
 set -euo pipefail
 
-REPO_ROOT="/Users/bangcle/.openclaw/workspace"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 SCRIPTS="${REPO_ROOT}/L4-proprietary/skills/ones-browser-export/scripts"
 TESTDIR=$(mktemp -d /tmp/ones-export-selftest.XXXXXX) || exit 1
 trap 'rm -rf "$TESTDIR"' EXIT

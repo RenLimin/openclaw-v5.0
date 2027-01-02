@@ -4,7 +4,7 @@
 # 验证：① _fmt_user 纯函数归一；② 无凭据环境 check 不误报 ok；③ CLI --check 出口。
 set -euo pipefail
 
-REPO_ROOT="/Users/bangcle/.openclaw/workspace"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 SKILL_DIR="${REPO_ROOT}/L4-proprietary/skills/wecomcli-contact"
 SCRIPT="${SKILL_DIR}/scripts/wecom_contact.py"
 TESTDIR=$(mktemp -d /tmp/wecom-contact-selftest.XXXXXX) || exit 1
