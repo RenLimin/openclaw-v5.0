@@ -34,13 +34,26 @@ W7 解决了「层与层之间的 import 拓扑」，但层扫描器留下的 **
 |---|---|---|---|---|
 | plist launchd 绝对路径 | 126 | 20 | ⚠️ launchd 必需绝对路径，但硬编码用户名 | 生成器改用 `$HOME`/变量（D-6） |
 | sh 脚本硬编码 | 55 | 13 | ❌ 真债（换用户即断） | 改 `$HOME`/`$(dirname $0)`（W8-B） |
-| Python 测试夹具硬编码 | 44 | ~15 | ❌ 真债 | 改 fixture/相对路径（W8-B） |
+| Python 测试夹具硬编码 | 44 | ~15 | ⚠️ 初判真债，**W8-B 实测修正为 2 处** | uid 反查真实 HOME（已修 `532ea9e9`） |
 | Python 生产代码硬编码 | 0 | 0 | ✅ 无债 | — |
 | 运行副产物（logs/data/.venv/.db）被 git 跟踪 | 2879 | — | ⚠️ 仓库卫生债 | 脱管/ignore（D-7） |
 | 未登记资产 webdisk-kb-capture | 27 py | 0 tests | ⚠️ 身份待裁决 | D-2 |
 
 > sh 大头：`backlog-clean-b4.sh`（37 处）；plist 大头：20 个 LaunchAgent。
 > 运行副产物 2879 处硬编码多为 logs/data 内的路径记录，是仓库卫生问题（git 跟踪了不该跟踪的文件），非代码债。
+
+### 2.3 W8-B 实测修正（2027-01-02 晚）
+
+| 初判 | 实测 | 处置 |
+|---|---|---|
+| 测试夹具 44 处真债 | **仅 2 处真债**（HOME 硬依赖）；余 35 处是样本输入字符串/断言字面量 | 已修 2 处 `532ea9e9`；余不改（避免无意义 churn） |
+| plist 126 处真债 | launchd 绝对路径（平台固有约束），D-6 裁决维持 | 不动 |
+| setup_agents.sh 4 处 | openclaw.json 配置生成值（语义上须绝对路径） | 保留 |
+| deploy_readiness.py 4 处 | 检查器**故意**匹配 `/Users/bangcle` 以报告检出数（功能本身） | 保留 |
+| generate_dr_*.log / .coverage | 未跟踪运行副产物（git 未入库） | 无脱管动作 |
+
+> W8-D12 判据实测方法：`HOME=/tmp/fakehome PYTHONPATH=<user-site> pytest`，
+> 真债仅出现在「测试自身依赖真实 HOME」的两处；其余样本字符串不解析 HOME 故通过。
 
 ## 3. 范围（波次，W8-A 已执行完毕）
 
