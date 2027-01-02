@@ -1155,7 +1155,8 @@ def cmd_check(args, reg: Registry) -> int:
 def cmd_emit_architecture_view(reg: Registry, output: str | None = None) -> int:
     """生成 Mermaid 架构全景图（B4 决策：结构图由 registry 生成，不手画）。
 
-    v8.0 14-portability §2：总纲 §2/§3.4 图为生成视图，图注标生成命令 + 时间 + registry sha。
+    v8.0 14-portability §2：总纲 §2 系统全景图为生成视图，图注标生成命令 + 时间 + registry sha。
+    （§3.4 归属图谱为设计图，只画文档↔资产↔入口校验静态关系，不由本器重绘。）
     output 缺省 → stdout；指定文件 → 以标记区间（<!-- ARCH-VIEW:BEGIN --> …
     <!-- ARCH-VIEW:END -->）替换写入（生成物不手工合并，防漂移）。
     """
