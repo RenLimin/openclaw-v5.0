@@ -42,17 +42,18 @@ def _temp_data_dir(tmp_path, monkeypatch):
 
 
 @pytest.fixture
-def fake_adapter_cls(monkeypatch):
-    """mock BrowserAdapter，避免真实 CDP/Playwright。"""
-    created = []
+def fake_adapter_cls():
+    """返回 FakeAdapter 类（W7-C 新契约：BrowserBatch(adapter_factory=...) 注入）。"""
 
     class FakeAdapter:
+        created = []
+
         def __init__(self, headless=False):
             self.headless = headless
             self.launch_calls = []
             self.close_calls = 0
             self.navigate_calls = []
-            created.append(self)
+            FakeAdapter.created.append(self)
 
         def launch(self, cdp_url=None):
             self.launch_calls.append(cdp_url)
@@ -65,21 +66,13 @@ def fake_adapter_cls(monkeypatch):
         def navigate(self, url, wait_network_idle=True, timeout=30000):
             self.navigate_calls.append((url, wait_network_idle))
 
-    fake_mod = type(sys)("fake_ba_mod")
-    fake_mod.BrowserAdapter = FakeAdapter
-    # 注入到 bs 的 import 路径
-    monkeypatch.setitem(sys.modules, "bdms", type(sys)("bdms"))
-    monkeypatch.setitem(sys.modules, "bdms.modules", type(sys)("bdms.modules"))
-    monkeypatch.setitem(sys.modules, "bdms.modules.integration", type(sys)("bdms.modules.integration"))
-    monkeypatch.setitem(sys.modules, "bdms.modules.integration.adapters", type(sys)("bdms.modules.integration.adapters"))
-    monkeypatch.setitem(sys.modules, "bdms.modules.integration.adapters.browser_adapter", fake_mod)
-    return created
+    return FakeAdapter
 
 
 # ---------- 引用计数 ----------
 
 def test_acquire_release_refcount(fake_adapter_cls):
-    b = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333")
+    b = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333", adapter_factory=fake_adapter_cls)
     assert b.ref_count == 0
     ad = b.acquire()
     assert b.ref_count == 1
@@ -90,28 +83,28 @@ def test_acquire_release_refcount(fake_adapter_cls):
 
 
 def test_acquire_reuses_connection(fake_adapter_cls):
-    b = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333")
+    b = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333", adapter_factory=fake_adapter_cls)
     ad1 = b.acquire()
     ad2 = b.acquire()  # 同实例内重复 acquire 复用
     assert ad1 is ad2
-    assert len(fake_adapter_cls) == 1  # 只建一个 adapter
+    assert len(fake_adapter_cls.created) == 1  # 只建一个 adapter
     assert len(ad1.launch_calls) == 1  # 只 launch 一次
     b.release()
 
 
 def test_refcount_persists_across_instances(fake_adapter_cls):
     """引用计数写入文件后，另一实例能读到（跨进程共享的持久化验证）。"""
-    b1 = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333")
+    b1 = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333", adapter_factory=fake_adapter_cls)
     b1.acquire()
     assert bs.REFCOUNT_FILE.exists()
-    b2 = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333")
+    b2 = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333", adapter_factory=fake_adapter_cls)
     assert b2.ref_count == 1  # 从文件读到，非内存
     b1.release()
     assert not bs.REFCOUNT_FILE.exists()  # 归零清理
 
 
 def test_release_only_closes_at_zero(fake_adapter_cls):
-    b = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333")
+    b = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333", adapter_factory=fake_adapter_cls)
     ad = b.acquire()
     b.release()  # 归零
     b.release()  # 再 release 不应再 close
@@ -121,10 +114,10 @@ def test_release_only_closes_at_zero(fake_adapter_cls):
 # ---------- 单飞 ----------
 
 def test_single_flight_blocks_second_batch(fake_adapter_cls):
-    b1 = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333")
+    b1 = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333", adapter_factory=fake_adapter_cls)
     b1.acquire()
     try:
-        b2 = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333")
+        b2 = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333", adapter_factory=fake_adapter_cls)
         with pytest.raises(bs.BatchBusy):
             b2.acquire()
     finally:
@@ -132,10 +125,10 @@ def test_single_flight_blocks_second_batch(fake_adapter_cls):
 
 
 def test_no_single_flight_allows_second(fake_adapter_cls):
-    b1 = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333", single_flight=False)
+    b1 = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333", single_flight=False, adapter_factory=fake_adapter_cls)
     b1.acquire()
     try:
-        b2 = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333", single_flight=False)
+        b2 = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333", single_flight=False, adapter_factory=fake_adapter_cls)
         ad2 = b2.acquire()  # 不应抛
         assert ad2 is not None
         b2.release()
@@ -145,9 +138,9 @@ def test_no_single_flight_allows_second(fake_adapter_cls):
 
 def test_batch_lock_prevents_concurrent(fake_adapter_cls):
     """两个 BrowserBatch 实例并发 acquire：第二个应 BatchBusy。"""
-    b1 = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333")
+    b1 = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333", adapter_factory=fake_adapter_cls)
     b1.acquire()
-    b2 = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333")
+    b2 = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333", adapter_factory=fake_adapter_cls)
     with pytest.raises(bs.BatchBusy):
         b2.acquire()
     b1.release()
@@ -159,7 +152,7 @@ def test_stale_dead_pid_cleaned(fake_adapter_cls):
     # 写入一个「死 PID + 非零计数」的陈旧状态
     bs._write_refcount(3, 999999, time.time())
     assert bs._is_stale(bs._read_refcount()) is True
-    b = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333")
+    b = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333", adapter_factory=fake_adapter_cls)
     ad = b.acquire()  # 应清理陈旧后正常获取
     assert ad is not None
     b.release()
@@ -168,7 +161,7 @@ def test_stale_dead_pid_cleaned(fake_adapter_cls):
 def test_stale_timeout_cleaned(fake_adapter_cls):
     bs._write_refcount(3, os.getpid(), time.time() - bs.REFCOUNT_STALE_SEC - 10)
     assert bs._is_stale(bs._read_refcount()) is True
-    b = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333")
+    b = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333", adapter_factory=fake_adapter_cls)
     b.acquire()
     b.release()
 
@@ -181,7 +174,7 @@ def test_live_count_not_stale(fake_adapter_cls):
 # ---------- page_reset ----------
 
 def test_page_reset_navigates_about_blank(fake_adapter_cls):
-    b = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333")
+    b = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333", adapter_factory=fake_adapter_cls)
     ad = b.acquire()
     b.page_reset()
     assert ("about:blank", False) in ad.navigate_calls
@@ -189,7 +182,7 @@ def test_page_reset_navigates_about_blank(fake_adapter_cls):
 
 
 def test_page_reset_noop_without_connection():
-    b = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333")
+    b = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333", adapter_factory=fake_adapter_cls)
     b.page_reset()  # 不应抛
     assert b._adapter is None
 
@@ -197,7 +190,7 @@ def test_page_reset_noop_without_connection():
 # ---------- 上下文管理器 ----------
 
 def test_context_manager_acquires_and_releases(fake_adapter_cls):
-    with bs.BrowserBatch(cdp_url="http://127.0.0.1:9333") as b:
+    with bs.BrowserBatch(cdp_url="http://127.0.0.1:9333", adapter_factory=fake_adapter_cls) as b:
         assert b.ref_count >= 1
         assert b._adapter is not None
     assert b.ref_count == 0
@@ -206,7 +199,7 @@ def test_context_manager_acquires_and_releases(fake_adapter_cls):
 def test_context_manager_releases_on_exception(fake_adapter_cls):
     b = None
     with pytest.raises(RuntimeError):
-        with bs.BrowserBatch(cdp_url="http://127.0.0.1:9333") as batch:
+        with bs.BrowserBatch(cdp_url="http://127.0.0.1:9333", adapter_factory=fake_adapter_cls) as batch:
             b = batch
             raise RuntimeError("boom")
     assert b.ref_count == 0
@@ -214,27 +207,24 @@ def test_context_manager_releases_on_exception(fake_adapter_cls):
 
 # ---------- acquire 失败 ----------
 
-def test_acquire_fails_without_bdms(fake_adapter_cls, monkeypatch):
-    # 移除 bdms mock，模拟 ImportError
-    monkeypatch.setitem(sys.modules, "bdms.modules.integration.adapters.browser_adapter", None)
-    b = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333")
+def test_acquire_bad_factory_raises_batcherror():
+    # W7-C：adapter_factory 构造失败 → BatchError（fail-closed）
+    class Boom:
+        def __init__(self, headless=False):
+            raise RuntimeError("factory boom")
+
+    b = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333", adapter_factory=Boom)
     with pytest.raises(bs.BatchError):
         b.acquire()
 
 
-def test_acquire_cdp_failure_rolls_back_refcount(monkeypatch):
+def test_acquire_cdp_failure_rolls_back_refcount():
     class FailAdapter:
         def __init__(self, headless=False): pass
         def launch(self, cdp_url=None): raise RuntimeError("cdp down")
-    fake_mod = type(sys)("fake_mod")
-    fake_mod.BrowserAdapter = FailAdapter
-    monkeypatch.setitem(sys.modules, "bdms", type(sys)("bdms"))
-    monkeypatch.setitem(sys.modules, "bdms.modules", type(sys)("m"))
-    monkeypatch.setitem(sys.modules, "bdms.modules.integration", type(sys)("i"))
-    monkeypatch.setitem(sys.modules, "bdms.modules.integration.adapters", type(sys)("a"))
-    monkeypatch.setitem(sys.modules, "bdms.modules.integration.adapters.browser_adapter", fake_mod)
+        def close(self): pass
 
-    b = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333")
+    b = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333", adapter_factory=FailAdapter)
     with pytest.raises(bs.BatchError):
         b.acquire()
     assert b.ref_count == 0  # 失败回滚

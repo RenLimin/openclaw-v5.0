@@ -1458,7 +1458,11 @@ def collect_contract_items_export(
         sys.path.insert(0, str(_P(__file__).resolve().parents[7] / "L2-infra" / "components" / "browser-automation" / "scripts"))
         from browser_session import BrowserBatch
 
-    batch = BrowserBatch()
+    # W7-C：依赖反转——browser_session 不再 import bdms，adapter 经 factory 注入
+    # （同仓 bdms src 已在 collector 运行环境 path；取 BrowserAdapter 类作为工厂）
+    from bdms.modules.integration.adapters.browser_adapter import BrowserAdapter as _BdmsAdapter
+
+    batch = BrowserBatch(adapter_factory=_BdmsAdapter)
     adapter = batch.acquire()
     if adapter is None:
         print("[OA-ITEMS-EXPORT] ❌ 无法获取批处理会话（Chrome/CDP/单飞）")
@@ -1738,15 +1742,12 @@ def collect_months_batch(months: list[str], export_dir: Optional[str] = None,
         from pathlib import Path as _P
         sys.path.insert(0, str(_P(__file__).resolve().parents[7] / "L2-infra" / "components" / "browser-automation" / "scripts"))
         from browser_session import BrowserBatch
-    # 确保 bdms（BrowserAdapter）在 path（browser_session.acquire 内部 import）
-    import sys
-    from pathlib import Path as _P
-    _bdms_src = _P(__file__).resolve().parents[7] / "L4-proprietary" / "components" / "bdms" / "src"
-    if str(_bdms_src) not in sys.path:
-        sys.path.insert(0, str(_bdms_src))
+
+    # W7-C：adapter 经 factory 注入（同仓 bdms src 已在运行环境 path）
+    from bdms.modules.integration.adapters.browser_adapter import BrowserAdapter as _BdmsAdapter
 
     results: list[dict] = []
-    batch = BrowserBatch()
+    batch = BrowserBatch(adapter_factory=_BdmsAdapter)
     adapter = batch.acquire()
     try:
         for i, month in enumerate(months):

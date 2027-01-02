@@ -132,21 +132,14 @@ class FakeBrowserAdapter:
 
 
 @pytest.fixture
-def fake_bdms(monkeypatch):
-    """把 fake BrowserAdapter 注入到 browser_session 的 import 路径。"""
-    fake_mod = type(sys)("fake_ba_mod")
-    fake_mod.BrowserAdapter = FakeBrowserAdapter
-    for name in ("bdms", "bdms.modules", "bdms.modules.integration",
-                 "bdms.modules.integration.adapters"):
-        monkeypatch.setitem(sys.modules, name, type(sys)(name.split(".")[-1]))
-    monkeypatch.setitem(
-        sys.modules, "bdms.modules.integration.adapters.browser_adapter", fake_mod)
-    return fake_mod
+def fake_bdms():
+    """返回 fake BrowserAdapter 类，供 BrowserBatch(adapter_factory=...) 注入（W7-C 新契约）。"""
+    return FakeBrowserAdapter
 
 
 def test_batch_acquire_launches_once(fake_bdms):
     """批处理 acquire 只 launch 一次；重复 acquire 复用。"""
-    batch = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333")
+    batch = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333", adapter_factory=fake_bdms)
     ad1 = batch.acquire()
     ad2 = batch.acquire()
     assert ad1 is ad2
@@ -155,7 +148,7 @@ def test_batch_acquire_launches_once(fake_bdms):
 
 
 def test_batch_release_closes_at_zero(fake_bdms):
-    batch = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333")
+    batch = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333", adapter_factory=fake_bdms)
     ad = batch.acquire()
     batch.release()
     assert ad.close_calls == 1
@@ -163,7 +156,7 @@ def test_batch_release_closes_at_zero(fake_bdms):
 
 
 def test_batch_page_reset_navigates_blank(fake_bdms):
-    batch = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333")
+    batch = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333", adapter_factory=fake_bdms)
     ad = batch.acquire()
     ad._page.url = "https://ones.bangcle.com/project/"
     batch.page_reset()
@@ -173,7 +166,7 @@ def test_batch_page_reset_navigates_blank(fake_bdms):
 
 def test_batch_holds_through_all_tasks(fake_bdms):
     """模拟 collect_all_batch 流程：3 个任务共享 1 个连接，结束才释放。"""
-    batch = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333")
+    batch = bs.BrowserBatch(cdp_url="http://127.0.0.1:9333", adapter_factory=fake_bdms)
     ad = batch.acquire()
     tasks = ["t1", "t2", "t3"]
     completed = []

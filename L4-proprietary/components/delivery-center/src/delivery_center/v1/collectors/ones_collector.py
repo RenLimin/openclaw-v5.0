@@ -764,15 +764,12 @@ def collect_all_batch(export_dir: Optional[str] = None) -> list[str]:
         from pathlib import Path as _P
         sys.path.insert(0, str(_P(__file__).resolve().parents[7] / "L2-infra" / "components" / "browser-automation" / "scripts"))
         from browser_session import BrowserBatch
-    # 确保 bdms（BrowserAdapter）在 path（browser_session.acquire 内部 import）
-    import sys
-    from pathlib import Path as _P
-    _bdms_src = _P(__file__).resolve().parents[7] / "L4-proprietary" / "components" / "bdms" / "src"
-    if str(_bdms_src) not in sys.path:
-        sys.path.insert(0, str(_bdms_src))
+
+    # W7-C：adapter 经 factory 注入（同仓 bdms src 已在运行环境 path）
+    from bdms.modules.integration.adapters.browser_adapter import BrowserAdapter as _BdmsAdapter
 
     results: list[str] = []
-    batch = BrowserBatch()
+    batch = BrowserBatch(adapter_factory=_BdmsAdapter)
     adapter = batch.acquire()
     try:
         for i, f in enumerate(FILTERS):

@@ -43,15 +43,33 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Optional
 
-# ---------- 依赖路径自发现（2026-12-30 修复「需手动设 PYTHONPATH」缺陷）----------
-# BrowserAdapter 在同仓 L4-proprietary/components/bdms/src；本组件应自包含，
-# 禁止要求调用方手动设置 PYTHONPATH（VERIFICATION-v3.0 未覆盖此缺口）。
-# 按本文件相对位置推导仓库根，不依赖 cwd。
-_SCRIPT_DIR = Path(__file__).resolve().parent
-_REPO_ROOT = _SCRIPT_DIR.parents[3]  # scripts → browser-automation → components → L2-infra → 仓库根
-_BDMS_SRC = _REPO_ROOT / "L4-proprietary" / "components" / "bdms" / "src"
-if _BDMS_SRC.is_dir() and str(_BDMS_SRC) not in sys.path:
-    sys.path.insert(0, str(_BDMS_SRC))
+# ---------- 端口依赖（W7-C 2027-01-02：依赖反转，删除 L2→L4 反向 sys.path）----------
+# 原硬编码注入 L4-proprietary/components/bdms/src 引 BrowserAdapter（L2→L4 违规）。
+# 现改经 ports.py 的 BrowserPort 契约：默认 CdpBrowser（L2 自包含），
+# 或 BROWSER_ADAPTER_FACTORY 环境变量延迟 import L4 注入实现（DIP）。
+try:
+    from .ports import load_adapter_factory  # 包导入（scripts 为包时）
+    _PORTS_LOADED = True
+except ImportError:
+    try:
+        from ports import load_adapter_factory  # 裸导入（scripts 已在 sys.path，collectors 用法）
+        _PORTS_LOADED = True
+    except ImportError:
+        # 隔离加载（tests 用 spec_from_file_location）无包上下文：最小回退（默认 CdpBrowser 内联）
+        def load_adapter_factory():
+            import os
+            spec = os.environ.get("BROWSER_ADAPTER_FACTORY", "").strip()
+            if not spec:
+                from ports import CdpBrowser  # 同目录模块（隔离加载时由测试 fixture 注入）
+                return CdpBrowser
+            mod_name, _, attr = spec.partition(":")
+            import importlib
+            try:
+                return getattr(importlib.import_module(mod_name), attr)
+            except Exception:
+                from ports import CdpBrowser
+                return CdpBrowser
+        _PORTS_LOADED = True
 
 # ---------- 常量（与 ensure_chrome.py 对齐，可被测试 monkeypatch）----------
 DATA_DIR = Path.home() / ".openclaw" / "data" / "chrome-profiles"
@@ -138,10 +156,12 @@ class BrowserBatch:
 
     def __init__(self, cdp_url: Optional[str] = None,
                  lock_timeout: float = LOCK_TIMEOUT,
-                 single_flight: bool = True):
+                 single_flight: bool = True,
+                 adapter_factory: Optional[Any] = None):
         self._cdp_url = cdp_url or CDP_URL
         self._lock_timeout = lock_timeout
         self._single_flight = single_flight
+        self._adapter_factory = adapter_factory  # 延迟到 acquire() 解析（status/close 等 CLI 操作无需 adapter）
         self._lock_fp = None
         self._adapter = None
         self._owns_connection = False
@@ -258,17 +278,17 @@ class BrowserBatch:
         if self._adapter is not None:
             return self._adapter
 
-        # 首次：建立 CDP 连接
+        # 首次：建立 CDP 连接（W7-C：经 BrowserPort 契约 factory 注入，默认 CdpBrowser）
         try:
-            from bdms.modules.integration.adapters.browser_adapter import BrowserAdapter
-        except ImportError as exc:
+            factory = self._adapter_factory or load_adapter_factory()
+            adapter = factory(headless=False)
+        except Exception as exc:
             self._dec_ref()
             self._release_lock()
             raise BatchError(
-                "无法导入 BrowserAdapter（需在 bdms 环境运行或设置 PYTHONPATH）"
+                f"无法实例化浏览器适配器（需配置 BROWSER_ADAPTER_FACTORY 或默认 CdpBrowser）: {exc}"
             ) from exc
 
-        adapter = BrowserAdapter(headless=False)
         try:
             adapter.launch(cdp_url=self._cdp_url)
         except Exception as exc:
