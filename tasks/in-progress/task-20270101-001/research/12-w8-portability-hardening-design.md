@@ -58,11 +58,12 @@ W7 解决了「层与层之间的 import 拓扑」，但层扫描器留下的 **
 ## 3. 范围（波次，W8-A 已执行完毕）
 
 - **W8-A ✅（只读盘点，已跑）**：177 候选打标 + 全量硬编码扫描 + 未登记资产清单；输出 `/tmp/w8-audit.json`。
-- **W8-B（低风险可逆，可自动）**：
-  - sh 55 处去硬编码（改 `$HOME`/`$(dirname $0)`，逐个提交）；
-  - 测试夹具 44 处去硬编码（改 fixture/相对路径）；
-  - plist 生成器变量化（D-6，若需）；
-  - 运行副产物脱管 + `.gitignore`（D-7，卫生债，不删磁盘文件）。
+- **W8-B（低风险可逆，可自动）** ✅ 已完成（2027-01-02 晚）：
+  - sh 55 处去硬编码（backlog-clean 37 + 7 运行脚本 $HOME + 4 config 测试 + 4 L2 skill self_test）→ `94007afa`
+  - 测试夹具 HOME 硬依赖 3 处修（uid 反查）→ `532ea9e9` `d50b803e`
+  - web-common 视觉测试 7 文件 → `f3966c64`
+  - L4 skills self_test 3 + reports 盘点脚本 2 → `0e4cd764`
+  - 保留（判定非债）：plist launchd 绝对路径、setup_agents 配置生成值、deploy_readiness 检查器功能、样本输入字符串、backups 冻结归档。
 - **W8-C（需 owner 裁决）**：
   - webdisk-kb-capture 身份裁决（补登记+测试 vs 归档，见 D-2）；
   - C8 环境侧 `pip install -e office-engine/ocr-engine`（PEP 668，见 D-3）；
