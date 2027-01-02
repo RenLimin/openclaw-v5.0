@@ -3,7 +3,7 @@
 > **定位**：继承 v7.3 §8 + `docs/architecture/adr/`。
 > **继承来源**：`docs/architecture/00-system-architecture.md §8；docs/architecture/adr/`（v7.3 内容拆分继承，非重写）
 > **迁移状态**：已迁移（W2 完成，v7.3 §8 内容拆入）
-> **计数口径**：ADR 数量以 `docs/architecture/adr/` 目录为准（实测 41 文件 / 40 编号）。
+> **计数口径**：ADR 数量以 `docs/architecture/adr/` 目录为准（实测 43 文件 / 41 编号）。
 
 ---
 
@@ -13,12 +13,14 @@
 - **编号不可变身份**：撞号/镜像用 `canonical` / `copy_of` 声明；`ADR-202609-023` 权威稿 + 组件副本双份。
 - **旧式 ADR**：`ADR-202609-030` 无 frontmatter、正文标注 Accepted（保留历史形态）。
 
-## 2. ADR 索引（实测 41 篇，2027-01-01）
+## 2. ADR 索引（实测 43 篇，2027-01-02）
 
 > 权威清单以目录为准；本表为生成视图快照，W2 起由 `kb_index.py --adr-audit` 生成维护。
 
 | 编号 | 标题 | 文件 |
 |---|---|---|
+| 040 | v8.0 架构总纲 | ADR-202701-040-architecture-v8-0.md |
+| 041 | W7-C 跨层运行时适配例外与分层修正 | ADR-202701-041-w7c-layering-exceptions.md |
 | 040 | ADR 权威目录归并 | ADR-202601-040-adr-canonical-location.md |
 | 001 | 综合开放平台四层分层架构（L1~L4） | ADR-202608-001-four-layer-architecture.md |
 | 002 | 知识库 3 维矩阵（层级×阶段×类别） | ADR-202608-002-knowledge-base-three-dimensions.md |
@@ -62,6 +64,7 @@
 | 039 | 知识体系分层与引擎边界 | ADR-202612-039-knowledge-system-reconciliation.md |
 
 > 注：编号 202608-018 与 202609-018 同号段不同年，属历史编号，按「编号不可变」保留。
+> 注：编号 202601-040 与 202701-040 同尾号跨月复用（kb_index --adr-audit W1 警告），按「编号不可变」保留，引用写全序列号。
 
 ## 3. 机器守卫
 

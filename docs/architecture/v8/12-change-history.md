@@ -10,6 +10,10 @@
 
 | 日期 | 版本 | 变更 |
 |---|---|---|
+| 2027-01-02 | **8.1** | **W7 架构符合度审计 + W7-C 跨层收敛（task-20270101-001）**：① W7-A 只读审计——资产登记无缺口（81/81）、组件测试全覆盖、6 个 skill 补 self_test.sh（meeting-minutes/pdf-toolkit/ocr-digitalization/product-manager-expert/wecomcli-contact/ones-browser-export）；② 批次1——2 个 draft 转 stable（skill-custom-asset-assessment / customer-project-register，109 stable/0 draft/8 deprecated，`cdi.use_cpr` 保持 off）；③ 批次A——BrowserAdapter 依赖反转（唯一 L2→L4 反向依赖消除，L2 BrowserPort 端口 + L4 factory 注入）；④ 批次B——web-common 上收 L3（110 文件移动，6 个 L4 Web app 改经 L3，registry/05 文档/manifest 联动；门禁 `_new_asset_dirs` 补跨层移动识别）；⑤ 批次C——剩余 19 处 L4→L2 穿透分类处置：ontology_bridge 四份 `_ensure_paths` 收敛单点、test_oa_approval 硬编码绝对路径修相对、立 **ADR-202701-041** 登记例外（cat1 本体语义 2 过渡/cat2 纯通用 6/cat3 CLI·夹具 11）、v8 契约补 §2.1 运行时适配例外条款、层扫描器硬违规归零（0）且未登记违规 exit 1；⑥ §2 系统全景图改由 registry 生成（消除手工重绘占位）；⑦ 9-evolution-roadmap 过时计数修正（L2 30→62 / L3 9→18 / L4 11→37）。后续 C7（L3 contract-management ontology 端口）/C8（ocr/office 打包）/C9（collector 收敛）待 L3 建设窗口。 |
+
+| 日期 | 版本 | 变更 |
+|---|---|---|
 | 2027-01-01 | **8.0** | **可移植总纲**：薄总纲 + 文档集 + 中性投影；新增 §5 可移植设计、§2 一页 canvas、§3.4 层↔文档↔资产归属图谱、§4 规则冲突治理；v7.3 降历史基线 |
 
 | 日期 | 版本 | 变更 |

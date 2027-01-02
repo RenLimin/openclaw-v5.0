@@ -1152,10 +1152,12 @@ def cmd_check(args, reg: Registry) -> int:
 
 # -----------------------------------------------------------
 
-def cmd_emit_architecture_view(reg: Registry) -> int:
+def cmd_emit_architecture_view(reg: Registry, output: str | None = None) -> int:
     """生成 Mermaid 架构全景图（B4 决策：结构图由 registry 生成，不手画）。
 
     v8.0 14-portability §2：总纲 §2/§3.4 图为生成视图，图注标生成命令 + 时间 + registry sha。
+    output 缺省 → stdout；指定文件 → 以标记区间（<!-- ARCH-VIEW:BEGIN --> …
+    <!-- ARCH-VIEW:END -->）替换写入（生成物不手工合并，防漂移）。
     """
     import hashlib
     import datetime
@@ -1202,7 +1204,26 @@ def cmd_emit_architecture_view(reg: Registry) -> int:
     lines.append("")
     lines.append(" > 生成视图（registry 生成，不手画）：`capability_registry.py --emit-architecture-view`")
     lines.append(f" > 生成时间：{now} · registry sha：`{registry_sha}` · 层内 entry 数：{sum(len(v) for v in by_layer.values())}")
-    print("\n".join(lines))
+    block = "\n".join(lines)
+    if not output:
+        print(block)
+        return 0
+    # 落盘：标记区间替换（生成物不手工合并；区间外手写内容保留）
+    out = Path(output)
+    if not out.exists():
+        print(f"❌ 目标文档不存在: {output}", file=sys.stderr)
+        return 1
+    doc = out.read_text(encoding="utf-8")
+    begin = "<!-- ARCH-VIEW:BEGIN -->"
+    end = "<!-- ARCH-VIEW:END -->"
+    if begin not in doc or end not in doc:
+        print(f"❌ 目标文档缺少生成区间标记 {begin} … {end}（需先在文档中落位）", file=sys.stderr)
+        return 1
+    head, _, tail = doc.partition(begin)
+    _, _, tail = tail.partition(end)
+    new_doc = head + begin + "\n\n" + block + "\n\n" + end + tail
+    out.write_text(new_doc, encoding="utf-8")
+    print(f"✅ 架构视图已写入 {output}（registry sha {registry_sha}）")
     return 0
 
 
@@ -1305,6 +1326,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--json", action="store_true", help="结构化输出（--query/--list 时生效）")
     ap.add_argument("--emit-architecture-view", action="store_true",
                     help="生成 Mermaid 架构全景图（v8.0 14-portability §2，B4 决策：图不手画）")
+    ap.add_argument("--architecture-view-output", default=None,
+                    help="--emit-architecture-view 落盘目标文档（标记区间替换；缺省 stdout）")
     ap.add_argument("--emit-manifest", action="store_true",
                     help="生成 system-manifest.yaml 应然态清单（v8.0 14-portability §3，registry 视图）")
     ap.add_argument("--manifest-output", default=None,
@@ -1338,7 +1361,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.lifecycle:
         return cmd_lifecycle(args, reg)
     if args.emit_architecture_view:
-        return cmd_emit_architecture_view(reg)
+        return cmd_emit_architecture_view(reg, args.architecture_view_output)
     if args.emit_manifest:
         return cmd_emit_manifest(reg, args.manifest_output)
 

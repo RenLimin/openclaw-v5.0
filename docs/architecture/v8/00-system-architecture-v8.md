@@ -1,106 +1,6 @@
-# 系统架构 v8.0（总纲）
+> ✅ **生成视图（B4 决策）**：本图由 `capability_registry.py --emit-architecture-view` 生成（2027-01-02，registry sha 46411257d8a9），不手画；重生成见 §2 末图注命令。
 
-> **定位**：本系统建设的**总纲领**——涵盖系统规则、系统资产、跨系统可移植契约。
-> 本文是 v7.3 的**结构优化版**（非重建）：v7.3 全文保留为历史基线 `00-system-architecture.md`（只读）。
-> **单一事实来源**：架构契约以本文为准；历史决策以 ADR 41 篇为准；资产以 registry 为准。
->
-> **维护原则**：架构变了 → 改本文；架构决策变了 → 改本文 + 新增/更新 ADR；规则单点定义，投影不复制。
-> **所有系统建设的起点**：任何资产/技能/文档设计与建设以本文为唯一起点（Rex 2027-01-01）。
-> 2026-08-21 初始化 → 2026-08-24 运行时抽象 → v7.3 (2027-01-01 ADR 归并) → **v8.0 (2027-01-01 正式生产，W6 落位)**
-
----
-
-## 0. 元信息
-
-| 字段 | 值 |
-|---|---|
-| 文档版本 | **8.0**（2027-01-01 — 可移植总纲：薄总纲 + 文档集 + 中性投影；v7.3 降为历史基线） |
-| 文档状态 | active |
-| 决策状态 | 5 层架构锁定（ADR-012）；**41 篇 ADR accepted**（40 编号，023 双份）；L3 资产 5 件套完成；L4 组件已上线 |
-| 历史基线 | `00-system-architecture.md`（v7.3，1568 行，只读，内容拆分至本版本文档集 01–13） |
-| 配套文档 | 规则/规范家族权威源全表见 `07-cross-cutting.md §2`（含 conventions 6 篇 / AI-capability / RUN-RULES / RULES-MAP / REDLINES） |
-| 运行时 cron | **以 launchctl / scheduler-guard 实查为准**；文档不固化易过时计数 |
-| 待办 | 见 §8 演进路线（L3 完成；知识库自建系统 0/7 暂缓） |
-
----
-
-## 1. 设计原则
-
-| 原则 | 说明 |
-|---|---|
-| **分层自治** | 每层只依赖下层，禁止跨层调用 |
-| **契约稳定** | 层间通过明确接口契约通信，契约变更走 ADR |
-| **运行时抽象** | L2–L4 只依赖抽象契约，不绑定具体 Agent 运行时（ADR-012） |
-| **适配隔离** | 运行时切换只改 L1 适配层，不影响上层 |
-| **复用优先** | 专有业务从通用业务层继承，仅叠加专有规则 |
-| **治理横切** | 安全/合规/可观测/成本/组织协作作为横切关注点贯穿所有层 |
-| **演进可逆** | 扩展点允许演进，不破坏已有契约 |
-| **单一来源** | 架构以本文为准；**数字不手写，手写不数字**（资产计数由 registry 生成） |
-| **原生优先** | 运行时原生已有能力（并发/限流/队列/嵌套/会话），L2–L4 复用不重造 |
-| **可移植优先**（v8.0 新增） | 规则单点定义、资产文件化、零机器特征硬编码；总纲可投影到多 AI 系统（§5） |
-
-### 1.1 运行时选型原则
-
-> AI Agent 运行时是**可变因素**，系统安装部署后由使用人指定。
-
-| 原则 | 说明 |
-|---|---|
-| 安装时选型 | 安装完成后由使用人按业务需求选择运行时 |
-| 最小契约 | 运行时只需满足 L1 抽象契约（§3），不要求功能对等 |
-| 适配层隔离 | 每个运行时一个适配层，切换不影响 L2–L4 |
-| 当前默认 | **OpenClaw**（2026-08-24），非唯一选项 |
-
-**可选运行时**（示例）：OpenClaw ✅ 当前默认 · Claude Code 📋 · WorkBuddy 📋（v8.0 新增适配目标）· CrewAI 📋 · LangGraph 📋 · 自研 📋
-
-> **跨系统事实源**：`AGENTS.md`（中性总纲）+ `.agents/skills/`（中性技能库）+ `adapters/`（入口生成器），见 §5。
-
-### 1.2 开发状态标记
-
-| 标记 | 含义 |
-|---|---|
-| 📐 | 设计态（纯设计文档） |
-| 📋 | 架构预留（接口已定义，待落地） |
-| 🚧 | 部分就绪（核心已有，部分待开发） |
-| 🔨 | 开发中 |
-| 🧪 | 测试中 |
-| ✅ | 已上线 |
-| 🗑️ | 已废弃（全仓统一图标） |
-
-**registry 生命周期 ↔ 文档 emoji**：`draft` ↔ 📐📋🚧🔨🧪（未验收）· `stable` ↔ ✅ · `deprecated` ↔ 🗑️ · `archived` ↔ 无 emoji。
-registry 合法值 `draft/stable/deprecated/archived`（`capability_registry.py`）；现网 106 stable / 8 deprecated / 2 draft / 0 archived。
-
-### 1.3 原生优先原则（全局开发设计规范）
-
-> 适用：**所有 L2/L3/L4 新功能、新组件、新机制设计**。详细手册：`docs/conventions/dev-standards.md`（三查 + 六问）。
-
-| 场景 | 做法 |
-|---|---|
-| 运行时原生已有能力（并发/限流/队列/嵌套/会话生命周期） | **复用，不自己做** |
-| 原生之上的编排/增量逻辑 | **自建，放合适层** |
-| 不同运行时行为不一致 | **L1 适配层统一抽象** |
-| 运行时完全没有 | **评估后自建**（最小变更） |
-
-**新功能设计强制 Checklist**：① 查运行时原生 → ② 查现有 L2 资产 → ③ 查现有 L3/L4 资产 → ④ 确认职责边界 → ⑤ 确认分层位置 → ⑥ 确认可移植性。**不过 Checklist 不进入建设。**
-
-### 1.4 建设方法论定位（FDE / Ontology / Harness）
-
-> Rex 拍板（2027-01-01）：三者是**建设方法论**，不是架构层，承载与约束业务需求。
-
-| 支柱 | 回答 | 权威源 |
-|---|---|---|
-| **FDE** | 怎么造（5 阶段门禁） | `docs/architecture/BUILD-RULES-asset-construction-v2.0.md` |
-| **Ontology** | 懂什么（MVBO 语义模型） | `docs/research/RESEARCH-ontology-enterprise-semantics-v1.0.md` |
-| **Harness** | 怎么跑（可靠执行） | `docs/research/RESEARCH-harness-reliable-execution-v1.0.md` |
-
-三者**不构成独立层**，作为横切约束作用于全部层；冲突优先级：P0 身份宪法 > 架构本文 > 方法论规则。
-
----
-
-## 2. 系统全景（一页 canvas）
-
-> **本节兑现「结构清晰可见」**——一图纵览 4 层 + 横切 + 外部依赖 + 复制边界。
-> 细节见文档集 01–06；契约见 §3；可移植见 §5；资产见 §6。
-> ⚠️ **生成视图（B4 决策）**：本图为**手工重绘占位**（2027-01-01 落位，与设计稿一致）；W4 起由 `capability_registry.py --emit-architecture-view` 生成（不手画），生成后图注标生成命令 + 时间 + registry sha。
+<!-- ARCH-VIEW:BEGIN -->
 
 ```mermaid
 flowchart TB
@@ -108,32 +8,72 @@ flowchart TB
     CH["消息通道<br/>WebChat·WeCom·Telegram…"]
     SVC["外部服务<br/>OA·GitHub·Tavily…"]
   end
-
-  subgraph L4["L4 专有业务层（运行时无关）"]
-    L4A["BDMS·合同审批<br/>FIN-L4·OCR…"]
+  subgraph L4["L4（37 个 entry）"]
+    L4_product-kb-embedding["本地按需 embedding（llama-server + embeddinggemma-300m）"]
+    L4_bangcle-contract["合同智能审查（contractctl）"]
+    L4_bangcle-ppt["Bangcle PPT 模板系统"]
+    L4_bdms["BDMS 交付管理系统（Web + 数据库）"]
+    L4_bdms-cockpit["交付经营驾驶舱（九级状态机/确收度/风险闭环/受控KPI/重点客户）"]
+    L4_cissp-trainer["CISSP 训练器"]
+    L4_customer-delivery-intelligence["客户交付智能工作流（CDI）"]
+    L4_delivery-center["交付中心（采集器/月报/导出）"]
+    L4_fin-l4["家庭个人理财 FIN-L4"]
+    L4_office-contract["合同编制（contractctl，L4 持久化编排）"]
+    L4_product-kb["产品知识库（查询 / 标的匹配 / OA 同步）"]
+    L4_revenue-recognition["收入确认（v1）"]
+    L4_more["…等 25 个"]
   end
-  subgraph L3["L3 通用业务层（运行时无关）"]
-    L3A["DMS·PPT·模型调度<br/>技能治理…"]
+  subgraph L3["L3（18 个 entry）"]
+    L3_web-common["Web 通用（FastAPI 应用基座）"]
+    L3_contract-approval["合同审批（L3 纯逻辑核心）"]
+    L3_contract-management["合同管理（解析 / 审查 / 风险扫描 / 本体适配）"]
+    L3_delivery-management-framework["交付管理框架（DMS CLI）"]
+    L3_dms-framework["DMS 框架（成员/项目/Web UI）"]
+    L3_finance-engine["财务引擎（记账/贷款/保险）"]
+    L3_personal-health-engine["健康引擎（评分/生命体征）"]
+    L3_personal-health-management["健康管理（档案/体检/仓储）"]
+    L3_office-business["办公业务（模板/角色/知识库）"]
+    L3_skill-bangcle-customer-profile["客户画像（skill）"]
+    L3_skill-bangcle-obligation-summary["履约义务汇总（skill）"]
+    L3_skill-bangcle-project-report["项目汇报材料（skill）"]
+    L3_more["…等 6 个"]
   end
-  subgraph L2["L2 基础设施层（只依赖 L1 契约）"]
-    L2A["组件群<br/>registry·KB·backup<br/>config·scheduler…"]
+  subgraph L2["L2（62 个 entry）"]
+    L2_ai-knowledge-base["AI 知识库（多 agent 实例 + 导入 + 业务本体 + 反馈回流）"]
+    L2_backup["备份（SQLite 加密 / 官方全量）"]
+    L2_browser-automation["浏览器自动化基础设施（隔离 Chrome 幂等管理 + 批处理会话复用）"]
+    L2_config["配置管理（快照/审计/hook 安装/版本变更门禁）"]
+    L2_context-guardian["上下文守护（插件）"]
+    L2_feedback-guard["反馈规范守护（插件，RUN-RULES v2.1 §一·b 落地）"]
+    L2_context-management["上下文管理（窗口探测 / 子代理守护 / 压缩健康门禁）"]
+    L2_credentials["凭据管理（扫描 / 审计 / GitHub 同步）"]
+    L2_delivery-quality["交付质量反馈（记录 / 评审）"]
+    L2_gateway-safety["网关安全（安全重启 / 预检守卫）"]
+    L2_knowledge-base["知识库（索引 / 检索 / 重建）"]
+    L2_logs["日志收集（骨架，由 observability 代理）"]
+    L2_more["…等 50 个"]
   end
-  subgraph L1["L1 运行时抽象层（最小契约）"]
-    L1A["adapter·config·health<br/>+ adapters/ 适配槽生成器"]
+  subgraph L1["L1（0 个 entry）"]
   end
-  subgraph L0["L0 系统安装层"]
-    L0A["install 六步流水线<br/>manifest·契约测试"]
+  subgraph L0["L0（0 个 entry）"]
   end
-
+  L4 --> L3
+  L3 --> L2
+  L2 --> L1
+  L1 --> L0
   CH --> L1
-  L4 --> L3 --> L2 --> L1 --> L0
   L2 -.只读.-> SVC
-
   subgraph X["横切关注点"]
-    XC["安全·合规·可观测·成本<br/>知识管理·Prompt治理·建设方法论"]
+    XC["安全·合规·可观测·成本<br/>知识管理·Prompt 治理·建设方法论"]
   end
-  XC -.贯穿.-> L4 & L3 & L2 & L1 & L0
+  X -.贯穿.-> L4 & L3 & L2 & L1 & L0
 ```
+
+ > 生成视图（registry 生成，不手画）：`capability_registry.py --emit-architecture-view`
+ > 生成时间：2027-01-02 17:46 CST · registry sha：`46411257d8a9` · 层内 entry 数：117
+
+<!-- ARCH-VIEW:END -->
+
 
 **读图**：主链 `L4→L3→L2→L1→L0` 单向逐层（禁跨层/反向）；外部通道只进 L1；外部服务由 L2 只读调用；横切贯穿全层。
 
@@ -176,7 +116,7 @@ L1 → 任何上层              (禁止 — 反向)
 
 > **本节回应「后续开发不跨边界、不冲突」**：每个逻辑层归一篇文档、归一批资产目录；新资产先在图上定位，再开工。
 > **机器可判**：registry 每个 entry 强制 `layer` + `domain` + `path`，跨层引用由 08 §4.5 成熟度门禁与 layer 校验拦截。
-> ⚠️ **生成视图（B4 决策）**：本归属图谱与 §2 同为**手工重绘占位**（2027-01-01 落位）；W4 起由 `capability_registry.py --emit-architecture-view` 生成（图内不手写组件数）。
+> ✅ **归属图谱（B4 决策）**：图内**组件数不手写**（L4 计数由 registry 动态生成，见 §2 生成视图）；本图只画文档↔资产↔入口校验三类静态关系，属设计图，不随 registry 重绘。
 
 ```mermaid
 flowchart TB
