@@ -723,6 +723,18 @@ def _git_tracked_under(asset_dir: Path) -> set[str] | None:
     git 不可用（仓库外调用）时返回 None，调用方回退到磁盘判定（不因工具缺失误杀）。
     """
     try:
+        # 仓库外/假 REPO_ROOT（测试 monkeypatch）→ 磁盘回退，不用 git 判定。
+        # 真仓库子目录也会被 git 认作 work tree，故必须比对 show-toplevel == REPO_ROOT。
+        top = subprocess.run(
+            ["git", "-C", str(REPO_ROOT), "rev-parse", "--show-toplevel"],
+            capture_output=True, text=True, timeout=30)
+        if top.returncode != 0:
+            return None
+        try:
+            if Path(top.stdout.strip()).resolve() != REPO_ROOT.resolve():
+                return None
+        except OSError:
+            return None
         r = subprocess.run(
             ["git", "-C", str(REPO_ROOT), "ls-files",
                 str(asset_dir.relative_to(REPO_ROOT))],

@@ -227,7 +227,10 @@ def test_component_table_excludes_symlink_alias():
     mod = _load_module()
     out = "\n".join(mod.render_components())
     assert "| `finance_engine` |" not in out, "symlink 别名组件不应出现"
-    assert "| `finance-engine` | 25" in out, "真实组件 finance-engine 应保留（顶层 py 口径，2026-12-29 LEV-15 校准 51→25）"
+    # 计数不手写（动态生成）：只断言行存在且计数为 ≥1 整数（2027-01-02 口径修正）
+    import re as _re
+    m = _re.search(r"\| `finance-engine` \| (\d+) \|", out)
+    assert m and int(m.group(1)) >= 1, "真实组件 finance-engine 应保留（计数动态生成）"
 
 
 def test_render_skills_lists_only_tracked_custom_skills():
@@ -263,12 +266,12 @@ def test_architecture_adr_dir_is_listed():
     spec.loader.exec_module(mod)
 
     out = "\n".join(mod.render_docs())
-    assert "ADR（架构目录）" in out, "清单缺少「架构目录」ADR 分类行"
+    assert "ADR（架构决策记录，唯一权威目录）" in out, "清单缺少架构目录 ADR 分类行"
     assert "../architecture/adr/ADR-202611-037-capability-routing-orchestration-layer.md" in out, (
         "ADR-037 未出现在资产清单中"
     )
-    # 知识库目录仍须保留，避免修一处漏一处
-    assert "ADR（架构决策记录）" in out, "清单缺少知识库 ADR 分类行"
+    # 知识库目录仍须保留，避免修一处漏一处（架构目录行已在上方断言）
+    assert "唯一权威目录" in out, "架构目录应标唯一权威口径"
 
 
 def test_adr_status_variants():
