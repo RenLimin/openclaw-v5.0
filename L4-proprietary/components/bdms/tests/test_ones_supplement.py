@@ -19,6 +19,7 @@ from bdms.modules.revenue_forecast.ones_supplement import (
     METHOD_TIME,
     METHOD_PERIOD,
     SOFTWARE_PRODUCT_955,
+    _description_method,
     ItemRow,
     Obligation,
     aggregate_items,
@@ -366,6 +367,39 @@ def test_no_signal_still_unknown_review():
     assert out[0].revenue_method == ""
     assert out[0].confidence == "unknown"
     assert ("HT", "X") in review
+
+
+# ───── owner 2027-01-02 语义：泛词不臆造方法，次数决定时点/时段 ─────
+
+def test_description_fallback_generic_words_no_method():
+    """咨询/检测/评估/实施/服务 等泛词不再单凭关键词定方法（梆梆实际可能时点交付）。"""
+    for title in ("咨询服务", "技术咨询", "安全测评", "渗透检测", "实施服务", "服务费"):
+        assert _description_method(title) == "", f"{title} 应无信号进人工"
+
+
+def test_description_fallback_explicit_count_is_point():
+    """明确交付次数 → 时点法（咨询5次/检测10次/按次/一次性/单次）。"""
+    for title in ("咨询服务5次", "检测服务10次", "一次性评估", "按次计费", "检测1份报告"):
+        assert _description_method(title) == METHOD_TIME, f"{title} 应时点法"
+
+
+def test_description_fallback_upper_limit_is_period():
+    """仅明确上限次数 → 时段法（持续服务未精确次数）；上限优先于明确次数。"""
+    for title in ("服务上限3次", "服务不超过5次", "最多2次上门服务"):
+        assert _description_method(title) == METHOD_PERIOD, f"{title} 应时段法"
+
+
+def test_description_fallback_period_kw_still_period():
+    """明确持续义关键词（维保/驻场/订阅/续费/培训/运维/支持）→ 时段法。"""
+    for title in ("年度安全维保服务（12个月）", "驻场开发", "订阅服务",
+                  "续费", "安全培训", "运维支持"):
+        assert _description_method(title) == METHOD_PERIOD, f"{title} 应时段法"
+
+
+def test_description_fallback_license_point():
+    """软件/许可/硬件交付 → 时点法。"""
+    for title in ("软件许可", "硬件设备", "项目交付物"):
+        assert _description_method(title) == METHOD_TIME, f"{title} 应时点法"
 
 
 # ─────────────────────── 点3：缺失交付日期标记 ───────────────────────

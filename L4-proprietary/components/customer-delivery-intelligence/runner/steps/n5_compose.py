@@ -114,9 +114,26 @@ def run(state: dict) -> dict:
                 if obs:
                     classified = classify_cdi_obligations(obs, category_code="11")
                     # 替换 P3 占位：按 (合同,编码) 生成真实义务
+                    # owner 2027-01-02：消费端 fail-closed——unknown/low 无明确方法时
+                    # 不默认 over_time，不进 P3（避免把猜测当确收），转人工清单 + warning
                     new_po = []
                     for o in classified:
-                        method = "point_in_time" if (o.revenue_method or "").startswith("时点") else "over_time"
+                        m = (o.revenue_method or "").strip()
+                        if m.startswith("时点"):
+                            method = "point_in_time"
+                        elif m.startswith("时段"):
+                            method = "over_time"
+                        else:
+                            # 软件95/5 或 unknown/空 → 不臆造（95/5 是组合确收，非单一确认方式）
+                            if o.confidence in ("unknown", "low"):
+                                warns.append(
+                                    f"{c.contractNo}/{o.product_code or o.obligation_id}: "
+                                    f"收入方法无信号(conf={o.confidence}，basis={o.basis or '无'})，"
+                                    f"已排除出履约义务需人工复核")
+                                state["audit"]["warnings"].append(
+                                    f"{c.contractNo}/{o.product_code or o.obligation_id}: "
+                                    f"收入方法待人工（{o.basis or '无信号'}）")
+                            continue
                         new_po.append(PerformanceObligation(
                             obligationId=o.obligation_id,
                             contractNo=c.contractNo,
