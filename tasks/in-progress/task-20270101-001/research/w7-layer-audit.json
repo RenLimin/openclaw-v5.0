@@ -1,0 +1,1238 @@
+{
+  "file_counts": {
+    "L2": 497,
+    "L3": 326,
+    "L4": 755
+  },
+  "violations": [
+    {
+      "file": "L2-infra/components/browser-automation/scripts/browser_session.py",
+      "line": 52,
+      "owner": "L2",
+      "target": "L4",
+      "code": "_BDMS_SRC = _REPO_ROOT / \"L4-proprietary\" / \"components\" / \"bdms\" / \"src\""
+    },
+    {
+      "file": "L2-infra/components/knowledge-base/tests/test_kb_model_split.py",
+      "line": 148,
+      "owner": "L2",
+      "target": "L4",
+      "code": "sk = tmp_path / \"L4-proprietary/skills/real-skill\""
+    },
+    {
+      "file": "L2-infra/components/knowledge-base/tests/test_kb_validate_fixes.py",
+      "line": 9,
+      "owner": "L2",
+      "target": "L3",
+      "code": "但该文件实际在 ``L3-business/components/...`` ×3；``../../adr/`` 多退一级 ×3），"
+    },
+    {
+      "file": "L2-infra/components/knowledge-base/tests/test_kb_validate_fixes.py",
+      "line": 114,
+      "owner": "L2",
+      "target": "L3",
+      "code": "_write(tmp_path, \"L3-business/components/dms/DESIGN.md\", DESIGN_DOC)"
+    },
+    {
+      "file": "L2-infra/components/knowledge-base/tests/test_kb_validate_fixes.py",
+      "line": 131,
+      "owner": "L2",
+      "target": "L3",
+      "code": "- [DESIGN.md](../../../../../L3-business/components/dms/DESIGN.md)"
+    },
+    {
+      "file": "L4-proprietary/components/bangcle-contract/_bootstrap.py",
+      "line": 15,
+      "owner": "L4",
+      "target": "L2",
+      "code": "\"l2_aikb\": os.path.join(_ROOT, \"L2-infra\", \"components\", \"ai-knowledge-base\"),"
+    },
+    {
+      "file": "L4-proprietary/components/customer-delivery-intelligence/runner/docx_bridge.py",
+      "line": 14,
+      "owner": "L4",
+      "target": "L2",
+      "code": "OFFICE_SRC = REPO_ROOT / \"L2-infra/components/office-generation/src\""
+    },
+    {
+      "file": "L4-proprietary/components/fin-l4/src/fin_l4/web/main.py",
+      "line": 23,
+      "owner": "L4",
+      "target": "L2",
+      "code": "_WEB_COMMON_DIR = _PROJECT_ROOT / \"L2-infra\" / \"components\" / \"web-common\""
+    },
+    {
+      "file": "L4-proprietary/components/office-contract/src/office_contract/web/main.py",
+      "line": 33,
+      "owner": "L4",
+      "target": "L2",
+      "code": "_WEB_COMMON_DIR = _PROJECT_ROOT / \"L2-infra\" / \"components\" / \"web-common\""
+    },
+    {
+      "file": "L4-proprietary/components/cissp-trainer/src/cissp_trainer/web/main.py",
+      "line": 35,
+      "owner": "L4",
+      "target": "L2",
+      "code": "_WEB_COMMON_MACROS = _PROJECT_ROOT / \"L2-infra\" / \"components\" / \"web-common\" / \"macros\""
+    },
+    {
+      "file": "L4-proprietary/components/cissp-trainer/src/cissp_trainer/web/main.py",
+      "line": 36,
+      "owner": "L4",
+      "target": "L2",
+      "code": "_WEB_COMMON_STATIC = _PROJECT_ROOT / \"L2-infra\" / \"components\" / \"web-common\" / \"static\""
+    },
+    {
+      "file": "L4-proprietary/components/bangcle-ppt/src/bangcle_ppt/web/main.py",
+      "line": 33,
+      "owner": "L4",
+      "target": "L2",
+      "code": "_WEB_COMMON_MACROS = _PROJECT_ROOT / \"L2-infra\" / \"components\" / \"web-common\" / \"macros\""
+    },
+    {
+      "file": "L4-proprietary/components/bangcle-ppt/src/bangcle_ppt/web/main.py",
+      "line": 34,
+      "owner": "L4",
+      "target": "L2",
+      "code": "_WEB_COMMON_STATIC = _PROJECT_ROOT / \"L2-infra\" / \"components\" / \"web-common\" / \"static\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v2/web/main.py",
+      "line": 22,
+      "owner": "L4",
+      "target": "L2",
+      "code": "_WEB_COMMON_DIR = _PROJECT_ROOT / \"L2-infra\" / \"components\" / \"web-common\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/ones_collector.py",
+      "line": 765,
+      "owner": "L4",
+      "target": "L2",
+      "code": "sys.path.insert(0, str(_P(__file__).resolve().parents[7] / \"L2-infra\" / \"components\" / \"browser-automation\" / \"scripts\"))"
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/oa_collector.py",
+      "line": 1458,
+      "owner": "L4",
+      "target": "L2",
+      "code": "sys.path.insert(0, str(_P(__file__).resolve().parents[7] / \"L2-infra\" / \"components\" / \"browser-automation\" / \"scripts\"))"
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/oa_collector.py",
+      "line": 1739,
+      "owner": "L4",
+      "target": "L2",
+      "code": "sys.path.insert(0, str(_P(__file__).resolve().parents[7] / \"L2-infra\" / \"components\" / \"browser-automation\" / \"scripts\"))"
+    },
+    {
+      "file": "L4-proprietary/components/bangcle-contract/contract_review/digitize.py",
+      "line": 110,
+      "owner": "L4",
+      "target": "L2",
+      "code": "\"L2-infra\", \"components\", \"ocr-digitalization\", \"scripts\","
+    },
+    {
+      "file": "L4-proprietary/components/bangcle-contract/services/oa/enhance/ones_channel.py",
+      "line": 29,
+      "owner": "L4",
+      "target": "L2",
+      "code": "_REPO_ROOT / \"L2-infra\" / \"components\" / \"browser-automation\" / \"scripts\" / \"ensure_chrome.py\","
+    },
+    {
+      "file": "L4-proprietary/components/bangcle-contract/services/oa/enhance/ones_channel.py",
+      "line": 30,
+      "owner": "L4",
+      "target": "L2",
+      "code": "Path.home() / \".openclaw\" / \"workspace\" / \"L2-infra\" / \"components\""
+    },
+    {
+      "file": "L4-proprietary/components/bangcle-contract/contract_review/ontology_bridge/oa_connector.py",
+      "line": 33,
+      "owner": "L4",
+      "target": "L2",
+      "code": "os.path.join(root, \"L2-infra\", \"components\", \"ai-knowledge-base\"),"
+    },
+    {
+      "file": "L4-proprietary/components/bangcle-contract/contract_review/ontology_bridge/registry.py",
+      "line": 37,
+      "owner": "L4",
+      "target": "L2",
+      "code": "os.path.join(root, \"L2-infra\", \"components\", \"ai-knowledge-base\"),"
+    },
+    {
+      "file": "L4-proprietary/components/bangcle-contract/contract_review/ontology_bridge/bridge.py",
+      "line": 39,
+      "owner": "L4",
+      "target": "L2",
+      "code": "os.path.join(root, \"L2-infra\", \"components\", \"ai-knowledge-base\"),"
+    },
+    {
+      "file": "L4-proprietary/components/bangcle-contract/contract_review/ontology_bridge/connector.py",
+      "line": 38,
+      "owner": "L4",
+      "target": "L2",
+      "code": "os.path.join(root, \"L2-infra\", \"components\", \"ai-knowledge-base\"),"
+    },
+    {
+      "file": "L4-proprietary/components/bangcle-contract/tests/unit/test_oa_approval.py",
+      "line": 273,
+      "owner": "L4",
+      "target": "L2",
+      "code": "\"/Users/bangcle/.openclaw/workspace/L2-infra/prompts/tools/check_answer_contract.py\","
+    },
+    {
+      "file": "L4-proprietary/components/bdms/scripts/bdms_release_gate.py",
+      "line": 4,
+      "owner": "L4",
+      "target": "L2",
+      "code": "通用实现已上收到系统级引擎 L2-infra/components/config/release_gate.py；"
+    },
+    {
+      "file": "L4-proprietary/components/bdms/scripts/bdms_release_gate.py",
+      "line": 7,
+      "owner": "L4",
+      "target": "L2",
+      "code": "python3 L2-infra/components/config/release_gate.py --component bdms-web [--fast]"
+    },
+    {
+      "file": "L4-proprietary/components/bdms/scripts/bdms_release_gate.py",
+      "line": 18,
+      "owner": "L4",
+      "target": "L2",
+      "code": "ENGINE = REPO / \"L2-infra\" / \"components\" / \"config\" / \"release_gate.py\""
+    },
+    {
+      "file": "L4-proprietary/components/bdms/src/bdms/web/main.py",
+      "line": 26,
+      "owner": "L4",
+      "target": "L2",
+      "code": "\"\"\"从当前文件向上查找 L2-infra/components/web-common。\"\"\""
+    },
+    {
+      "file": "L4-proprietary/components/bdms/src/bdms/web/main.py",
+      "line": 28,
+      "owner": "L4",
+      "target": "L2",
+      "code": "cand = p / \"L2-infra\" / \"components\" / \"web-common\""
+    },
+    {
+      "file": "L4-proprietary/components/customer-project-register/tests/test_render_slice8.py",
+      "line": 36,
+      "owner": "L4",
+      "target": "L2",
+      "code": "REAL_TOOL = WORKSPACE_ROOT / \"L2-infra\" / \"prompts\" / \"tools\" / \\"
+    },
+    {
+      "file": "L4-proprietary/components/customer-project-register/cpr/render/check.py",
+      "line": 18,
+      "owner": "L4",
+      "target": "L2",
+      "code": "DEFAULT_TOOL_PATH = (_WORKSPACE_ROOT / \"L2-infra\" / \"prompts\" / \"tools\""
+    }
+  ],
+  "reviews": [],
+  "runtime_hits": [
+    {
+      "file": "L3-business/components/finance-engine/__init__.py",
+      "line": 14,
+      "owner": "L3",
+      "code": "端口: 8500 (不与 OpenClaw 18789 冲突)"
+    },
+    {
+      "file": "L3-business/components/contract-management/tests/test_party_extraction.py",
+      "line": 77,
+      "owner": "L3",
+      "code": "sample = \"/Users/bangcle/.openclaw/workspace/tmp/oa-757/886377/contract.txt\""
+    },
+    {
+      "file": "L3-business/components/finance-engine/fin004_rate/__init__.py",
+      "line": 34,
+      "owner": "L3",
+      "code": "CACHE_DIR = os.path.join(os.path.expanduser(\"~\"), \".openclaw\", \"cache\", \"fin004_rate\")"
+    },
+    {
+      "file": "L3-business/webdisk-kb-capture/solver/wd_download_batchdown.py",
+      "line": 20,
+      "owner": "L3",
+      "code": "ASSET = \"/Users/bangcle/.openclaw/workspace/L3-business/webdisk-kb-capture\""
+    },
+    {
+      "file": "L3-business/webdisk-kb-capture/solver/wd_download_batchdown.py",
+      "line": 23,
+      "owner": "L3",
+      "code": "DL = os.environ.get(\"WD_DL_DIR\") or \"/tmp/openclaw/downloads\"   # 实测 Chrome default_directory（Browser.setDownloadBehavior 在 headless 下不生效）"
+    },
+    {
+      "file": "L3-business/webdisk-kb-capture/solver/wd_cooling_probe.py",
+      "line": 15,
+      "owner": "L3",
+      "code": "ASSET = \"/Users/bangcle/.openclaw/workspace/L3-business/webdisk-kb-capture\""
+    },
+    {
+      "file": "L3-business/webdisk-kb-capture/probe/dbg.py",
+      "line": 2,
+      "owner": "L3",
+      "code": "ROOT='/Users/bangcle/.openclaw/workspace/L3-business/webdisk-kb-capture'"
+    },
+    {
+      "file": "L3-business/webdisk-kb-capture/probe/dbg.py",
+      "line": 3,
+      "owner": "L3",
+      "code": "DL='/tmp/openclaw/downloads'; FILES=ROOT+'/downloads/files'"
+    },
+    {
+      "file": "L3-business/webdisk-kb-capture/probe/fix_conflict_json.py",
+      "line": 4,
+      "owner": "L3",
+      "code": "DL='/tmp/openclaw/downloads'; FILES=os.path.join(ROOT,'downloads/files')"
+    },
+    {
+      "file": "L3-business/webdisk-kb-capture/probe/l19_parts.sh",
+      "line": 3,
+      "owner": "L3",
+      "code": "cd /Users/bangcle/.openclaw/workspace/L3-business/webdisk-kb-capture"
+    },
+    {
+      "file": "L3-business/webdisk-kb-capture/probe/l19_parts.sh",
+      "line": 8,
+      "owner": "L3",
+      "code": "DIR=/tmp/openclaw/downloads/l19parts; mkdir -p \"$DIR\"; rm -f \"$DIR\"/part_*"
+    },
+    {
+      "file": "L3-business/webdisk-kb-capture/probe/finish_l21.sh",
+      "line": 3,
+      "owner": "L3",
+      "code": "cd /Users/bangcle/.openclaw/workspace/L3-business/webdisk-kb-capture"
+    },
+    {
+      "file": "L3-business/webdisk-kb-capture/probe/finish_l21.sh",
+      "line": 12,
+      "owner": "L3",
+      "code": "TAR=/tmp/openclaw/downloads/p21_parts.tar"
+    },
+    {
+      "file": "L3-business/webdisk-kb-capture/probe/parts_download.py",
+      "line": 42,
+      "owner": "L3",
+      "code": "DIR=f'/tmp/openclaw/downloads/p{IDX}parts'"
+    },
+    {
+      "file": "L3-business/webdisk-kb-capture/probe/parts_download.py",
+      "line": 65,
+      "owner": "L3",
+      "code": "OUT=f'/tmp/openclaw/downloads/p{IDX}_parts.tar'"
+    },
+    {
+      "file": "L3-business/webdisk-kb-capture/probe/separate_conflicts.py",
+      "line": 4,
+      "owner": "L3",
+      "code": "DL='/tmp/openclaw/downloads'"
+    },
+    {
+      "file": "L3-business/webdisk-kb-capture/probe/finish_l21_morning.sh",
+      "line": 3,
+      "owner": "L3",
+      "code": "cd /Users/bangcle/.openclaw/workspace/L3-business/webdisk-kb-capture"
+    },
+    {
+      "file": "L3-business/webdisk-kb-capture/probe/finish_l21_morning.sh",
+      "line": 12,
+      "owner": "L3",
+      "code": "if $PY probe/archive_batch.py /tmp/openclaw/downloads/p21_parts.tar probe/heavy_large_batches.json 21 probe/large21_archived.json >> probe/p21.log 2>&1; then"
+    },
+    {
+      "file": "L3-business/webdisk-kb-capture/probe/fix_final3.py",
+      "line": 3,
+      "owner": "L3",
+      "code": "ROOT='/Users/bangcle/.openclaw/workspace/L3-business/webdisk-kb-capture'"
+    },
+    {
+      "file": "L3-business/webdisk-kb-capture/probe/fix_final3.py",
+      "line": 4,
+      "owner": "L3",
+      "code": "DL='/tmp/openclaw/downloads'; FILES=ROOT+'/downloads/files'"
+    },
+    {
+      "file": "L3-business/webdisk-kb-capture/probe/fix_final2.py",
+      "line": 3,
+      "owner": "L3",
+      "code": "ROOT='/Users/bangcle/.openclaw/workspace/L3-business/webdisk-kb-capture'"
+    },
+    {
+      "file": "L3-business/webdisk-kb-capture/probe/fix_final2.py",
+      "line": 4,
+      "owner": "L3",
+      "code": "DL='/tmp/openclaw/downloads'; FILES=ROOT+'/downloads/files'"
+    },
+    {
+      "file": "L3-business/webdisk-kb-capture/probe/fix_final.py",
+      "line": 3,
+      "owner": "L3",
+      "code": "ROOT='/Users/bangcle/.openclaw/workspace/L3-business/webdisk-kb-capture'"
+    },
+    {
+      "file": "L3-business/webdisk-kb-capture/probe/fix_final.py",
+      "line": 4,
+      "owner": "L3",
+      "code": "DL='/tmp/openclaw/downloads'; FILES=ROOT+'/downloads/files'"
+    },
+    {
+      "file": "L3-business/webdisk-kb-capture/probe/run_remaining.sh",
+      "line": 3,
+      "owner": "L3",
+      "code": "cd /Users/bangcle/.openclaw/workspace/L3-business/webdisk-kb-capture"
+    },
+    {
+      "file": "L3-business/webdisk-kb-capture/probe/run_remaining.sh",
+      "line": 12,
+      "owner": "L3",
+      "code": "TAR=$($PY -c \"import sys,glob,os;ts=glob.glob('/tmp/openclaw/downloads/*.tar');print(max(ts,key=os.path.getmtime))\")"
+    },
+    {
+      "file": "L3-business/webdisk-kb-capture/probe/wait_done.sh",
+      "line": 2,
+      "owner": "L3",
+      "code": "cd /Users/bangcle/.openclaw/workspace/L3-business/webdisk-kb-capture"
+    },
+    {
+      "file": "L3-business/webdisk-kb-capture/probe/run_large.sh",
+      "line": 3,
+      "owner": "L3",
+      "code": "cd /Users/bangcle/.openclaw/workspace/L3-business/webdisk-kb-capture"
+    },
+    {
+      "file": "L3-business/webdisk-kb-capture/probe/run_large.sh",
+      "line": 11,
+      "owner": "L3",
+      "code": "TAR=$(ls -t /tmp/openclaw/downloads/*.tar | head -1)"
+    },
+    {
+      "file": "L3-business/webdisk-kb-capture/probe/dl_batch.py",
+      "line": 12,
+      "owner": "L3",
+      "code": "DL='/tmp/openclaw/downloads'"
+    },
+    {
+      "file": "L3-business/webdisk-kb-capture/probe/fix_conflict_json2.py",
+      "line": 4,
+      "owner": "L3",
+      "code": "DL='/tmp/openclaw/downloads'; FILES=os.path.join(ROOT,'downloads/files')"
+    },
+    {
+      "file": "L3-business/webdisk-kb-capture/probe/l19_parts.py",
+      "line": 7,
+      "owner": "L3",
+      "code": "DIR='/tmp/openclaw/downloads/l19parts'; os.makedirs(DIR,exist_ok=True)"
+    },
+    {
+      "file": "L4-proprietary/skills/ones-browser-export/scripts/oa_todo_dist.py",
+      "line": 17,
+      "owner": "L4",
+      "code": "前置：OA storage_state（~/.openclaw/data/clm-oa-recon/state.json），过期先 refresh_oa_session()。"
+    },
+    {
+      "file": "L4-proprietary/skills/ones-browser-export/scripts/oa_todo_dist.py",
+      "line": 26,
+      "owner": "L4",
+      "code": "STATE = Path.home() / \".openclaw/data/clm-oa-recon/state.json\""
+    },
+    {
+      "file": "L4-proprietary/skills/ones-browser-export/scripts/self_test.sh",
+      "line": 6,
+      "owner": "L4",
+      "code": "REPO_ROOT=\"/Users/bangcle/.openclaw/workspace\""
+    },
+    {
+      "file": "L4-proprietary/skills/ones-browser-export/scripts/oa_workflow_ones.py",
+      "line": 38,
+      "owner": "L4",
+      "code": "OA_STATE = Path.home() / \".openclaw/data/clm-oa-recon/state.json\""
+    },
+    {
+      "file": "L4-proprietary/skills/product-manager-expert/scripts/self_test.sh",
+      "line": 6,
+      "owner": "L4",
+      "code": "REPO_ROOT=\"/Users/bangcle/.openclaw/workspace\""
+    },
+    {
+      "file": "L4-proprietary/skills/wecomcli-contact/scripts/self_test.sh",
+      "line": 7,
+      "owner": "L4",
+      "code": "REPO_ROOT=\"/Users/bangcle/.openclaw/workspace\""
+    },
+    {
+      "file": "L4-proprietary/components/customer-delivery-intelligence/runner/ledger_source.py",
+      "line": 8,
+      "owner": "L4",
+      "code": "DEFAULT_LEDGER = Path.home()/\".openclaw/data/oa_exports/contract_ledger_202611.xlsx\""
+    },
+    {
+      "file": "L4-proprietary/components/customer-delivery-intelligence/runner/steps/n2_collect.py",
+      "line": 23,
+      "owner": "L4",
+      "code": "EXISTING_ONES_SIGN = Path.home()/\".openclaw/data/ones_exports/2026周报-签约项目统计.csv\""
+    },
+    {
+      "file": "L4-proprietary/components/customer-delivery-intelligence/runner/steps/n2_collect.py",
+      "line": 25,
+      "owner": "L4",
+      "code": "EXISTING_ITEMS = Path.home()/\".openclaw/data/oa_exports/contract_items_{month}_api_raw.json\""
+    },
+    {
+      "file": "L4-proprietary/components/fin-l4/src/fin_l4/__init__.py",
+      "line": 14,
+      "owner": "L4",
+      "code": "端口: 8500 (不与 OpenClaw 18789 冲突)"
+    },
+    {
+      "file": "L4-proprietary/components/fin-l4/src/fin_l4/security/__init__.py",
+      "line": 10,
+      "owner": "L4",
+      "code": "- 不注册 OpenClaw 工具"
+    },
+    {
+      "file": "L4-proprietary/components/fin-l4/src/fin_l4/security/__init__.py",
+      "line": 12,
+      "owner": "L4",
+      "code": "- 与 OpenClaw 端口 18789 无冲突（L4 端口 8500）"
+    },
+    {
+      "file": "L4-proprietary/components/fin-l4/src/fin_l4/web/main.py",
+      "line": 22,
+      "owner": "L4",
+      "code": "_PROJECT_ROOT = BASE_DIR.resolve().parents[5]  # openclaw-v5.0/"
+    },
+    {
+      "file": "L4-proprietary/components/fin-l4/src/fin_l4/integration/__init__.py",
+      "line": 9,
+      "owner": "L4",
+      "code": "- 纯 Python 库，不注册 OpenClaw 工具"
+    },
+    {
+      "file": "L4-proprietary/components/office-contract/src/office_contract/web/main.py",
+      "line": 32,
+      "owner": "L4",
+      "code": "_PROJECT_ROOT = Path(_WEB_DIR).resolve().parents[5]  # openclaw-v5.0/"
+    },
+    {
+      "file": "L4-proprietary/components/product-kb/product_kb/index.py",
+      "line": 104,
+      "owner": "L4",
+      "code": "\"OPENAI_EMBEDDING_* env / openclaw.memory_search）注入，勿直接调用本方法。\""
+    },
+    {
+      "file": "L4-proprietary/components/product-kb/product_kb/cli.py",
+      "line": 42,
+      "owner": "L4",
+      "code": "help='OpenAI 兼容 /v1/embeddings 端点 URL（http://host:port/v1）。缺省依次尝试 env / openclaw 运行时。')"
+    },
+    {
+      "file": "L4-proprietary/components/product-kb/product_kb/cli.py",
+      "line": 220,
+      "owner": "L4",
+      "code": "_emb = get_adapter(\"openclaw\").get_embedding()"
+    },
+    {
+      "file": "L4-proprietary/components/product-kb/product_kb/cli.py",
+      "line": 224,
+      "owner": "L4",
+      "code": "print(\"[embedder] L1 适配层 embedding 注入（openclaw 运行时通道）\")"
+    },
+    {
+      "file": "L4-proprietary/components/product-kb/product_kb/cli.py",
+      "line": 392,
+      "owner": "L4",
+      "code": "_emb = get_adapter(\"openclaw\").get_embedding()"
+    },
+    {
+      "file": "L4-proprietary/components/product-kb/scripts/oa_sync_pipeline.sh",
+      "line": 55,
+      "owner": "L4",
+      "code": "echo \"水位: $(python3 -c \"import json;print(json.load(open('$HOME/.openclaw/data/product-kb-oa-sync/state.json'))['watermark'])\")\""
+    },
+    {
+      "file": "L4-proprietary/components/product-kb/scripts/fetch_oa_kb.py",
+      "line": 39,
+      "owner": "L4",
+      "code": "STATE_PATH = Path(os.path.expanduser(\"~/.openclaw/data/clm-oa-recon/state.json\"))"
+    },
+    {
+      "file": "L4-proprietary/components/product-kb/scripts/ensure_embedding.sh",
+      "line": 18,
+      "owner": "L4",
+      "code": "\"$HOME/.openclaw/tools/llama.cpp/b10534/macos-arm64/llama-server\""
+    },
+    {
+      "file": "L4-proprietary/components/product-kb/scripts/ensure_embedding.sh",
+      "line": 19,
+      "owner": "L4",
+      "code": "\"$HOME/.openclaw/tools/llama.cpp/b10534/darwin-arm64/llama-server\""
+    },
+    {
+      "file": "L4-proprietary/components/product-kb/scripts/ensure_embedding.sh",
+      "line": 20,
+      "owner": "L4",
+      "code": "\"$HOME/.openclaw/llama-cpp/b10534/darwin-arm64/llama-server\""
+    },
+    {
+      "file": "L4-proprietary/components/product-kb/scripts/oa_incremental_sync.py",
+      "line": 12,
+      "owner": "L4",
+      "code": "- 状态：~/.openclaw/data/product-kb-oa-sync/state.json"
+    },
+    {
+      "file": "L4-proprietary/components/product-kb/scripts/oa_incremental_sync.py",
+      "line": 13,
+      "owner": "L4",
+      "code": "- 清单：~/.openclaw/data/product-kb-oa-sync/manifests/run-<ts>.json"
+    },
+    {
+      "file": "L4-proprietary/components/product-kb/scripts/oa_incremental_sync.py",
+      "line": 17,
+      "owner": "L4",
+      "code": "覆盖更新时旧文件备份到 ~/.openclaw/data/product-kb-oa-sync/trash/<run-ts>/，"
+    },
+    {
+      "file": "L4-proprietary/components/product-kb/scripts/oa_incremental_sync.py",
+      "line": 48,
+      "owner": "L4",
+      "code": "SYNC_DIR = Path(os.path.expanduser(\"~/.openclaw/data/product-kb-oa-sync\"))"
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/tests/test_integration.py",
+      "line": 43,
+      "owner": "L4",
+      "code": "analysis_file = Path.home() / \".openclaw/workspace/docs/architecture/components/l4-delivery-center/references/report_structure_analysis.md\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/tests/test_v2_generator.py",
+      "line": 243,
+      "owner": "L4",
+      "code": "ones_dir = Path.home() / \".openclaw\" / \"data\" / \"ones_exports\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/db.py",
+      "line": 11,
+      "owner": "L4",
+      "code": "DB_PATH = Path.home() / \".openclaw\" / \"data\" / \"bdms.db\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/pipeline.py",
+      "line": 260,
+      "owner": "L4",
+      "code": "base_data = Path.home() / \".openclaw\" / \"data\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/scheduler.py",
+      "line": 4,
+      "owner": "L4",
+      "code": "实际 cron 任务通过 OpenClaw 的 automations 工具配置。"
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/scheduler.py",
+      "line": 27,
+      "owner": "L4",
+      "code": "\"message\": \"运行 BDMS 月度报告生成流程，月份为上月。步骤：1) python3 -m scripts.l4.delivery_center.pipeline YYYYMM --clean-only 2) python3 -m scripts.l4.delivery_center.main YYYYMM"
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/scheduler.py",
+      "line": 74,
+      "owner": "L4",
+      "code": "实际投递通过 OpenClaw 的 WeCom channel 实现。"
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/scheduler.py",
+      "line": 92,
+      "owner": "L4",
+      "code": "print(\"方式 1: 通过 OpenClaw CLI\")"
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/scheduler.py",
+      "line": 93,
+      "owner": "L4",
+      "code": "print(\"  openclaw cron add --name bdms-monthly-report ...\")"
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v2/db.py",
+      "line": 13,
+      "owner": "L4",
+      "code": "DB_PATH = Path.home() / \".openclaw\" / \"data\" / \"bdms_v2.db\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v2/compare_sheet.py",
+      "line": 17,
+      "owner": "L4",
+      "code": "GENERATED = str(Path.home() / \".openclaw\" / \"data\" / \"reports\" / \"交付月报-202606-v2.xlsx\")"
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v2/ones_exporter.py",
+      "line": 19,
+      "owner": "L4",
+      "code": "TARGET_DIR = Path.home() / \".openclaw\" / \"data\" / \"ones_exports\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v2/delivery_report_generator.py",
+      "line": 73,
+      "owner": "L4",
+      "code": "ONES_DIR = Path.home() / \".openclaw\" / \"data\" / \"ones_exports\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v2/delivery_report_generator.py",
+      "line": 76,
+      "owner": "L4",
+      "code": "REPORT_OUTPUT_DIR = Path.home() / \".openclaw\" / \"data\" / \"reports\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v2/apply_exact_format.py",
+      "line": 15,
+      "owner": "L4",
+      "code": "GEN_PATH = str(Path(os.environ.get(\"DELIVERY_REPORTS_DIR\") or (Path.home() / \".openclaw/data/reports\")) / \"交付月报-202606-v2.xlsx\")"
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v2/compare_all_summary.py",
+      "line": 9,
+      "owner": "L4",
+      "code": "_REPORTS_DIR = Path(os.environ.get(\"DELIVERY_REPORTS_DIR\") or (Path.home() / \".openclaw/data/reports\"))"
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v2/web/main.py",
+      "line": 21,
+      "owner": "L4",
+      "code": "_PROJECT_ROOT = BASE_DIR.resolve().parents[6]  # openclaw-v5.0/"
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v2/scripts/migrate_v1_to_v2.py",
+      "line": 29,
+      "owner": "L4",
+      "code": "ONES_DATA_DIR = Path.home() / \".openclaw\" / \"data\" / \"ones_exports\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v2/scripts/migrate_v1_to_v2.py",
+      "line": 30,
+      "owner": "L4",
+      "code": "BACKUP_DIR = Path.home() / \".openclaw\" / \"data\" / \"bdms_migration_backups\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v2/generators/build_stat_sheets.py",
+      "line": 25,
+      "owner": "L4",
+      "code": "ONES_DIR = Path.home() / \".openclaw\" / \"data\" / \"ones_exports\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v2/generators/build_v2_report.py",
+      "line": 132,
+      "owner": "L4",
+      "code": "self.ones_dir = ones_dir or Path.home() / \".openclaw\" / \"data\" / \"ones_exports\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v2/generators/build_v2_report.py",
+      "line": 138,
+      "owner": "L4",
+      "code": "self.output_dir = output_dir or Path.home() / \".openclaw\" / \"data\" / \"reports\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v2/services/report_service.py",
+      "line": 27,
+      "owner": "L4",
+      "code": "REPORT_OUTPUT_DIR = Path.home() / \".openclaw\" / \"data\" / \"reports\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/wecom_collector.py",
+      "line": 19,
+      "owner": "L4",
+      "code": "- wecom_mcp 是 MCP tool，需要通过 OpenClaw tool 系统调用"
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/wecom_collector.py",
+      "line": 31,
+      "owner": "L4",
+      "code": "EXPORT_DIR = Path.home() / \".openclaw\" / \"data\" / \"wecom_exports\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/workhour_collector.py",
+      "line": 31,
+      "owner": "L4",
+      "code": "EXPORT_DIR = Path.home() / \".openclaw\" / \"data\" / \"workhour_exports\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/iam_auth.py",
+      "line": 21,
+      "owner": "L4",
+      "code": "COOKIE_FILE = Path.home() / \".openclaw\" / \"data\" / \"iam_cookies.json\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/iam_auth.py",
+      "line": 22,
+      "owner": "L4",
+      "code": "SECRETS_DIR = Path.home() / \".openclaw\" / \"secrets\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/iam_auth.py",
+      "line": 402,
+      "owner": "L4",
+      "code": "cookie_file = Path.home() / \".openclaw\" / \"data\" / \"oa_exports\" / \"ones_auth.json\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/data_cleaner.py",
+      "line": 10,
+      "owner": "L4",
+      "code": "DATA_DIR = Path.home() / \".openclaw\" / \"data\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/ones_filter_query.py",
+      "line": 14,
+      "owner": "L4",
+      "code": "AUTH_FILE = Path.home() / '.openclaw' / 'data' / 'oa_exports' / 'ones_auth.json'"
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/ones_filter_query.py",
+      "line": 20,
+      "owner": "L4",
+      "code": "_secrets = Path.home() / '.openclaw' / 'secrets'"
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/ones_pyautogui.py",
+      "line": 21,
+      "owner": "L4",
+      "code": "OUTPUT_DIR = Path.home() / '.openclaw' / 'data' / 'ones_exports'"
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/ones_explore.py",
+      "line": 18,
+      "owner": "L4",
+      "code": "OUTPUT_DIR = Path.home() / '.openclaw' / 'data' / 'ones_exports'"
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/ones_explore.py",
+      "line": 20,
+      "owner": "L4",
+      "code": "AUTH_FILE = Path.home() / '.openclaw' / 'data' / 'oa_exports' / 'ones_auth.json'"
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/ones_collector.py",
+      "line": 6,
+      "owner": "L4",
+      "code": "1. 优先使用已保存的 cookie（~/.openclaw/data/oa_exports/ones_auth.json）"
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/ones_collector.py",
+      "line": 12,
+      "owner": "L4",
+      "code": "2. 邮箱密码（备用）：凭据取自 ~/.openclaw/secrets（ones.basic / iam.email_*）"
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/ones_collector.py",
+      "line": 32,
+      "owner": "L4",
+      "code": "EXPORT_DIR = Path.home() / \".openclaw\" / \"data\" / \"ones_exports\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/ones_collector.py",
+      "line": 33,
+      "owner": "L4",
+      "code": "AUTH_FILE = Path.home() / \".openclaw\" / \"data\" / \"oa_exports\" / \"ones_auth.json\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/ones_collector.py",
+      "line": 811,
+      "owner": "L4",
+      "code": "AUTH_FILE = Path.home() / \".openclaw\" / \"data\" / \"oa_exports\" / \"ones_auth.json\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/oa_collector.py",
+      "line": 53,
+      "owner": "L4",
+      "code": "DOWNLOAD_DIR = Path.home() / \".openclaw\" / \"data\" / \"oa_exports\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/oa_collector.py",
+      "line": 843,
+      "owner": "L4",
+      "code": "export_dir: 导出目录（默认 ~/.openclaw/data/oa_exports）"
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/oa_collector.py",
+      "line": 1438,
+      "owner": "L4",
+      "code": "export_dir: 导出目录（默认 ~/.openclaw/data/oa_exports）"
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/oa_collector.py",
+      "line": 1785,
+      "owner": "L4",
+      "code": "export_dir: 导出目录（默认 ~/.openclaw/data/oa_exports）"
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/ones_export_auto.py",
+      "line": 26,
+      "owner": "L4",
+      "code": "EXPORT_DIR = Path.home() / \".openclaw\" / \"data\" / \"ones_exports\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/engines/join_engine.py",
+      "line": 20,
+      "owner": "L4",
+      "code": "DB_PATH = Path.home() / \".openclaw\" / \"data\" / \"bdms.db\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/engines/month_rollup.py",
+      "line": 10,
+      "owner": "L4",
+      "code": "DATA_DIR = Path.home() / \".openclaw\" / \"data\" / \"bdms\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/generators/compute_and_store_stats.py",
+      "line": 12,
+      "owner": "L4",
+      "code": "ONES_DIR = Path.home() / \".openclaw\" / \"data\" / \"ones_exports\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/generators/compute_and_store_stats.py",
+      "line": 13,
+      "owner": "L4",
+      "code": "BDMS_DB = Path.home() / \".openclaw\" / \"data\" / \"bdms.db\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/generators/compute_and_store_stats.py",
+      "line": 14,
+      "owner": "L4",
+      "code": "OUTPUT_DIR = Path.home() / \".openclaw\" / \"data\" / \"reports\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/generators/approval_engine.py",
+      "line": 17,
+      "owner": "L4",
+      "code": "APPROVAL_DIR = Path.home() / \".openclaw\" / \"data\" / \"approvals\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/generators/build_stat_sheets.py",
+      "line": 14,
+      "owner": "L4",
+      "code": "ONES_DIR = Path.home() / \".openclaw\" / \"data\" / \"ones_exports\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/generators/build_stat_sheets.py",
+      "line": 15,
+      "owner": "L4",
+      "code": "BDMS_DB = Path.home() / \".openclaw\" / \"data\" / \"bdms.db\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/generators/build_stat_sheets.py",
+      "line": 2387,
+      "owner": "L4",
+      "code": "output_dir = Path.home() / \".openclaw\" / \"data\" / \"reports\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/generators/revenue_report.py",
+      "line": 22,
+      "owner": "L4",
+      "code": "OUTPUT_DIR = Path.home() / \".openclaw\" / \"data\" / \"reports\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/generators/delivery_report.py",
+      "line": 32,
+      "owner": "L4",
+      "code": "OUTPUT_DIR = Path.home() / \".openclaw\" / \"data\" / \"reports\""
+    },
+    {
+      "file": "L4-proprietary/components/delivery-center/src/delivery_center/v1/generators/build_legend_sheet.py",
+      "line": 212,
+      "owner": "L4",
+      "code": "output = Path.home() / '.openclaw' / 'data' / 'reports' / '图例测试.xlsx'"
+    },
+    {
+      "file": "L4-proprietary/components/bangcle-contract/services/jira/client.py",
+      "line": 8,
+      "owner": "L4",
+      "code": "或 ② 仓库外 ``~/.openclaw/data/jira/config.json``（chmod 600）读取。"
+    },
+    {
+      "file": "L4-proprietary/components/bangcle-contract/services/jira/client.py",
+      "line": 28,
+      "owner": "L4",
+      "code": "DEFAULT_CONFIG_PATH = Path.home() / \".openclaw\" / \"data\" / \"jira\" / \"config.json\""
+    },
+    {
+      "file": "L4-proprietary/components/bangcle-contract/services/oa/ui_download.py",
+      "line": 22,
+      "owner": "L4",
+      "code": "- 全程本地只读，凭据/会话只来自 ``~/.openclaw/data/clm-oa-recon/state.json``。"
+    },
+    {
+      "file": "L4-proprietary/components/bangcle-contract/services/oa/ui_download.py",
+      "line": 31,
+      "owner": "L4",
+      "code": "DEFAULT_STORAGE_STATE = Path.home() / \".openclaw\" / \"data\" / \"clm-oa-recon\" / \"state.json\""
+    },
+    {
+      "file": "L4-proprietary/components/bangcle-contract/services/oa/ledger.py",
+      "line": 34,
+      "owner": "L4",
+      "code": "Path.home() / \".openclaw\" / \"data\" / \"clm-oa-recon\" / \"state.json\""
+    },
+    {
+      "file": "L4-proprietary/components/bangcle-contract/services/oa/__init__.py",
+      "line": 7,
+      "owner": "L4",
+      "code": "合同原文为 OA 入站拉取，全程本地，不外发；凭据仅来自 ``~/.openclaw/secrets/``。"
+    },
+    {
+      "file": "L4-proprietary/components/bangcle-contract/services/oa/approval_log.py",
+      "line": 25,
+      "owner": "L4",
+      "code": "DEFAULT_STATE_PATH = Path.home() / \".openclaw\" / \"data\" / \"clm-oa-recon\" / \"state.json\""
+    },
+    {
+      "file": "L4-proprietary/components/bangcle-contract/services/oa/browser_fallback.py",
+      "line": 9,
+      "owner": "L4",
+      "code": "在 Cube 卡片 iframe#mainFrame 内提取字段与附件。凭据只读 ~/.openclaw/secrets/。"
+    },
+    {
+      "file": "L4-proprietary/components/bangcle-contract/services/oa/browser_fallback.py",
+      "line": 60,
+      "owner": "L4",
+      "code": "\"\"\"从 ~/.openclaw/secrets/iam.username / iam.password 读取。\"\"\""
+    },
+    {
+      "file": "L4-proprietary/components/bangcle-contract/services/oa/browser_fallback.py",
+      "line": 61,
+      "owner": "L4",
+      "code": "base = Path.home() / \".openclaw\" / \"secrets\""
+    },
+    {
+      "file": "L4-proprietary/components/bangcle-contract/services/oa/browser_fallback.py",
+      "line": 74,
+      "owner": "L4",
+      "code": "OA_STORAGE_STATE = Path.home() / \".openclaw\" / \"data\" / \"clm-oa-recon\" / \"state.json\""
+    },
+    {
+      "file": "L4-proprietary/components/bangcle-contract/services/oa/cube.py",
+      "line": 40,
+      "owner": "L4",
+      "code": "Path.home() / \".openclaw\" / \"data\" / \"clm-oa-recon\" / \"state.json\""
+    },
+    {
+      "file": "L4-proprietary/components/bangcle-contract/services/oa/enhance/ones_channel.py",
+      "line": 30,
+      "owner": "L4",
+      "code": "Path.home() / \".openclaw\" / \"workspace\" / \"L2-infra\" / \"components\""
+    },
+    {
+      "file": "L4-proprietary/components/bangcle-contract/services/oa/enhance/todo.py",
+      "line": 10,
+      "owner": "L4",
+      "code": "前置：OA storage_state（``~/.openclaw/data/clm-oa-recon/state.json``）；"
+    },
+    {
+      "file": "L4-proprietary/components/bangcle-contract/services/oa/enhance/todo.py",
+      "line": 22,
+      "owner": "L4",
+      "code": "DEFAULT_STATE = Path.home() / \".openclaw\" / \"data\" / \"clm-oa-recon\" / \"state.json\""
+    },
+    {
+      "file": "L4-proprietary/components/bangcle-contract/tests/unit/test_oa_enhance.py",
+      "line": 139,
+      "owner": "L4",
+      "code": "state = Path.home() / \".openclaw\" / \"data\" / \"clm-oa-recon\" / \"state.json\""
+    },
+    {
+      "file": "L4-proprietary/components/bangcle-contract/tests/unit/test_oa_fallback.py",
+      "line": 13,
+      "owner": "L4",
+      "code": "secrets_dir = tmp_path / \".openclaw\" / \"secrets\""
+    },
+    {
+      "file": "L4-proprietary/components/bangcle-contract/tests/unit/test_oa_approval.py",
+      "line": 273,
+      "owner": "L4",
+      "code": "\"/Users/bangcle/.openclaw/workspace/L2-infra/prompts/tools/check_answer_contract.py\","
+    },
+    {
+      "file": "L4-proprietary/components/bangcle-contract/tests/e2e/oa_session.py",
+      "line": 5,
+      "owner": "L4",
+      "code": "OA_STATE = os.path.expanduser(\"~/.openclaw/data/clm-oa-recon/state.json\")"
+    },
+    {
+      "file": "L4-proprietary/components/bdms/tests/test_ones_refresh.py",
+      "line": 7,
+      "owner": "L4",
+      "code": "CSV = Path(\"/Users/bangcle/.openclaw/data/ones_exports/签约项目统计_20261227.csv\")"
+    },
+    {
+      "file": "L4-proprietary/components/bdms/tests/test_revenue_analysis_p3_slice6_wiring.py",
+      "line": 131,
+      "owner": "L4",
+      "code": "base = tmp_path / \".openclaw\" / \"data\" / \"ones_exports\""
+    },
+    {
+      "file": "L4-proprietary/components/bdms/tests/test_revenue_analysis_p3_slice6_wiring.py",
+      "line": 146,
+      "owner": "L4",
+      "code": "base = tmp_path / \".openclaw\" / \"data\" / \"ones_exports\""
+    },
+    {
+      "file": "L4-proprietary/components/bdms/src/bdms/core/paths.py",
+      "line": 37,
+      "owner": "L4",
+      "code": "return _home_root(\"BDMS_ONES_DIR\", \".openclaw/data/ones_exports\")"
+    },
+    {
+      "file": "L4-proprietary/components/bdms/src/bdms/core/paths.py",
+      "line": 42,
+      "owner": "L4",
+      "code": "return _home_root(\"BDMS_OA_EXPORTS_DIR\", \".openclaw/data/oa_exports\")"
+    },
+    {
+      "file": "L4-proprietary/components/bdms/src/bdms/core/paths.py",
+      "line": 47,
+      "owner": "L4",
+      "code": "return _home_root(\"BDMS_REPORTS_DIR\", \".openclaw/data/reports\")"
+    },
+    {
+      "file": "L4-proprietary/components/bdms/src/bdms/core/wecom.py",
+      "line": 4,
+      "owner": "L4",
+      "code": "首次调用自动执行 auth init（使用 OpenClaw 配置中的 botId/secret）。"
+    },
+    {
+      "file": "L4-proprietary/components/bdms/src/bdms/core/wecom.py",
+      "line": 27,
+      "owner": "L4",
+      "code": "\"{state_dir}/npm/projects/wecom-wecom-openclaw-plugin-18f843d908__openclaw-generation__g-8f3a4349afa261a8/node_modules/@wecom/cli-darwin-arm64/bin/wecom-cli\","
+    },
+    {
+      "file": "L4-proprietary/components/bdms/src/bdms/core/wecom.py",
+      "line": 28,
+      "owner": "L4",
+      "code": "\"{state_dir}/npm/projects/wecom-wecom-openclaw-plugin-18f843d908__openclaw-generation__g-8f3a4349afa261a8/node_modules/@wecom/cli-darwin-x64/bin/wecom-cli\","
+    },
+    {
+      "file": "L4-proprietary/components/bdms/src/bdms/core/wecom.py",
+      "line": 29,
+      "owner": "L4",
+      "code": "\"{state_dir}/npm/projects/wecom-wecom-openclaw-plugin-18f843d908__openclaw-generation__g-8f3a4349afa261a8/node_modules/@wecom/cli-linux-arm64/bin/wecom-cli\","
+    },
+    {
+      "file": "L4-proprietary/components/bdms/src/bdms/core/wecom.py",
+      "line": 30,
+      "owner": "L4",
+      "code": "\"{state_dir}/npm/projects/wecom-wecom-openclaw-plugin-18f843d908__openclaw-generation__g-8f3a4349afa261a8/node_modules/@wecom/cli-linux-x64/bin/wecom-cli\","
+    },
+    {
+      "file": "L4-proprietary/components/bdms/src/bdms/core/wecom.py",
+      "line": 37,
+      "owner": "L4",
+      "code": "\"\"\"OpenClaw 状态目录。\"\"\""
+    },
+    {
+      "file": "L4-proprietary/components/bdms/src/bdms/core/wecom.py",
+      "line": 38,
+      "owner": "L4",
+      "code": "return Path(os.environ.get(\"OPENCLAW_STATE_DIR\", Path.home() / \".openclaw\"))"
+    },
+    {
+      "file": "L4-proprietary/components/bdms/src/bdms/core/wecom.py",
+      "line": 85,
+      "owner": "L4",
+      "code": "\"\"\"从 OpenClaw 配置读取 botId/secret。"
+    },
+    {
+      "file": "L4-proprietary/components/bdms/src/bdms/core/wecom.py",
+      "line": 90,
+      "owner": "L4",
+      "code": "3. openclaw.json 中的 channels.wecom 配置"
+    },
+    {
+      "file": "L4-proprietary/components/bdms/src/bdms/core/wecom.py",
+      "line": 108,
+      "owner": "L4",
+      "code": "cfg_file = _state_dir() / \"openclaw.json\""
+    },
+    {
+      "file": "L4-proprietary/components/bdms/src/bdms/modules/revenue_analysis/engine.py",
+      "line": 2029,
+      "owner": "L4",
+      "code": "base = Path.home() / \".openclaw\" / \"data\" / \"ones_exports\""
+    },
+    {
+      "file": "L4-proprietary/components/bdms/src/bdms/modules/revenue_analysis/engine.py",
+      "line": 2079,
+      "owner": "L4",
+      "code": "candidates.append(Path.home() / \".openclaw\" / \"data\" / \"bdms.db\")"
+    },
+    {
+      "file": "L4-proprietary/components/bdms/src/bdms/modules/revenue_forecast/ones_refresh.py",
+      "line": 27,
+      "owner": "L4",
+      "code": "ONES_EXPORTS = Path.home() / \".openclaw\" / \"data\" / \"ones_exports\""
+    },
+    {
+      "file": "L4-proprietary/components/bdms/src/bdms/modules/revenue_forecast/ones_refresh.py",
+      "line": 28,
+      "owner": "L4",
+      "code": "OA_EXPORTS = Path.home() / \".openclaw\" / \"data\" / \"oa_exports\""
+    },
+    {
+      "file": "L4-proprietary/components/bdms/src/bdms/modules/integration/connectors/wecom_doc_connector.py",
+      "line": 84,
+      "owner": "L4",
+      "code": "base = Path.home() / \".openclaw\" / \"data\" / \"wecom_exports\""
+    },
+    {
+      "file": "L4-proprietary/components/bdms/src/bdms/modules/integration/adapters/browser_adapter.py",
+      "line": 43,
+      "owner": "L4",
+      "code": "COOKIE_FILE = Path.home() / \".openclaw\" / \"data\" / \"iam_cookies.json\""
+    },
+    {
+      "file": "L4-proprietary/components/bdms/src/bdms/modules/integration/adapters/browser_adapter.py",
+      "line": 94,
+      "owner": "L4",
+      "code": "credentials: username_file/password_file（~/.openclaw/secrets/ 下 600 权限文件）"
+    },
+    {
+      "file": "L4-proprietary/components/bdms/src/bdms/modules/integration/adapters/browser_adapter.py",
+      "line": 227,
+      "owner": "L4",
+      "code": "base = Path.home() / \".openclaw\" / \"secrets\""
+    },
+    {
+      "file": "L4-proprietary/components/bdms/src/bdms/modules/integration/adapters/browser_adapter.py",
+      "line": 237,
+      "owner": "L4",
+      "code": "base = Path.home() / \".openclaw\" / \"secrets\""
+    },
+    {
+      "file": "L4-proprietary/components/bdms/src/bdms/modules/integration/adapters/browser_adapter.py",
+      "line": 515,
+      "owner": "L4",
+      "code": "logger.error(\"无 ONES 凭据（~/.openclaw/secrets/ones.basic），无法自动登录\")"
+    },
+    {
+      "file": "L4-proprietary/components/bdms/src/bdms/modules/integration/adapters/ones_graphql.py",
+      "line": 25,
+      "owner": "L4",
+      "code": "os.path.expanduser(\"~/.openclaw/data/ones_cookie.json\"))"
+    },
+    {
+      "file": "L4-proprietary/components/customer-project-register/tests/test_identity_resolver.py",
+      "line": 377,
+      "owner": "L4",
+      "code": "os.path.expanduser(\"~/.openclaw/data/oa_exports/contract_ledger_202610.xlsx\"))"
+    },
+    {
+      "file": "L4-proprietary/components/customer-project-register/tests/test_oa_ledger.py",
+      "line": 503,
+      "owner": "L4",
+      "code": "str(Path.home() / \".openclaw/data/oa_exports/contract_ledger_202610.xlsx\"))"
+    },
+    {
+      "file": "L4-proprietary/components/customer-project-register/cpr/adapters/oa_ledger.py",
+      "line": 66,
+      "owner": "L4",
+      "code": "str(Path.home() / \".openclaw/data/oa_exports/contract_ledger_202610.xlsx\"))"
+    }
+  ]
+}

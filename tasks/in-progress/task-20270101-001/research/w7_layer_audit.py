@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""W7 只读审计：扫描 L2/L3/L4 自建代码的跨层路径引用。
+
+口径见 research/11-w7-audit-design.md §3（W7-D01/D02/D03）。
+- 排除 .venv/site-packages/node_modules/__pycache__/.git/归档
+- 证据基于显式路径串（subprocess/source/sys.path/字符串都能抓到）
+- Python 纯模块名 import 因各层无统一包根，误报率高，本版不硬判，只单列
+输出 JSON 到 stdout 或 --out。
+"""
+from __future__ import annotations
+import argparse, json, re, sys
+from pathlib import Path
+
+WS = Path(__file__).resolve().parents[4]
+ROOTS = {"L2": "L2-infra", "L3": "L3-business", "L4": "L4-proprietary"}
+EXCLUDE_DIRS = {".venv", "venv", "site-packages", "node_modules", "__pycache__",
+                ".git", "backups", "archive", "analysis_output", ".pytest_cache"}
+CODE_EXT = {".py", ".sh"}
+LAYER_RE = re.compile(r"(L2-infra|L3-business|L4-proprietary)")
+RUNTIME_RE = re.compile(r"\b(openclaw|gateway)\b", re.IGNORECASE)
+
+# 违规矩阵：owner 层 -> 不允许直接引用的目标层
+FORBIDDEN = {
+    "L4": {"L2"},                 # L4 必须经 L3；L4→L1/L0 另列 review
+    "L3": {"L4"},                 # 反向依赖
+    "L2": {"L3", "L4"},           # 反向依赖
+}
+REVIEW = {  # 不硬判违规，需人工确认是否有适配层/ADR
+    "L4": {"L1", "L0"},
+    "L3": {"L1", "L0"},
+}
+
+
+def layer_of(p: Path) -> str | None:
+    rel = p.relative_to(WS)
+    top = rel.parts[0]
+    for lyr, root in ROOTS.items():
+        if top == root:
+            return lyr
+    return None
+
+
+def iter_files():
+    for root in ROOTS.values():
+        base = WS / root
+        for p in base.rglob("*"):
+            if not p.is_file() or p.suffix not in CODE_EXT:
+                continue
+            if any(part in EXCLUDE_DIRS for part in p.relative_to(WS).parts):
+                continue
+            yield p
+
+
+# 治理横切工具白名单：职责就是扫全仓（路径串非依赖），进 allowlist 消噪
+# （2027-01-02 W7：L2 引 L3/L4 的 102 条合法命中）
+GOVERNANCE_TOOLS = {
+    "L2-infra/components/config",
+    "L2-infra/skills/system-asset-inventory",
+    "L2-infra/components/system-governor",
+    "L2-infra/scripts/system_full_audit.py",
+    "L2-infra/skills/system-health-check",
+}
+
+
+def target_layer(token: str) -> str:
+    return {"L2-infra": "L2", "L3-business": "L3", "L4-proprietary": "L4"}[token]
+
+
+def scan() -> dict:
+    violations, reviews, runtime_hits = [], [], []
+    counts = {"L2": 0, "L3": 0, "L4": 0}
+    for p in iter_files():
+        owner = layer_of(p)
+        if not owner:
+            continue
+        counts[owner] += 1
+        try:
+            text = p.read_text(encoding="utf-8", errors="replace")
+        except Exception:
+            continue
+        for lineno, raw in enumerate(text.splitlines(), 1):
+            stripped = raw.strip()
+            if stripped.startswith("#"):
+                continue  # 纯注释不算证据
+            for m in LAYER_RE.finditer(raw):
+                tgt = target_layer(m.group(1))
+                if tgt == owner:
+                    continue
+                # 治理横切工具白名单：扫描全仓是职责，路径串非依赖
+                rel = str(p.relative_to(WS))
+                if any(rel == g or rel.startswith(g + "/") for g in GOVERNANCE_TOOLS):
+                    continue
+                rec = {"file": rel, "line": lineno,
+                       "owner": owner, "target": tgt, "code": stripped[:160]}
+                if tgt in FORBIDDEN.get(owner, set()):
+                    violations.append(rec)
+                elif tgt in REVIEW.get(owner, set()):
+                    reviews.append(rec)
+            # 运行时直调候选（L3/L4 中出现 openclaw/gateway 调用）
+            if owner in ("L3", "L4") and RUNTIME_RE.search(raw):
+                if not stripped.startswith("#"):
+                    runtime_hits.append({"file": str(p.relative_to(WS)), "line": lineno,
+                                         "owner": owner, "code": stripped[:160]})
+    return {"file_counts": counts, "violations": violations,
+            "reviews": reviews, "runtime_hits": runtime_hits}
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out")
+    args = ap.parse_args()
+    r = scan()
+    out = json.dumps(r, ensure_ascii=False, indent=2)
+    if args.out:
+        Path(args.out).write_text(out, encoding="utf-8")
+    print(f"扫描自建代码文件 {sum(r['file_counts'].values())} 个 {r['file_counts']}")
+    print(f"硬违规 {len(r['violations'])} | 待确认 {len(r['reviews'])} | 运行时直调候选 {len(r['runtime_hits'])}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

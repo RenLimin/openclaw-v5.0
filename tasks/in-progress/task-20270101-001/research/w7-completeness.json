@@ -1,0 +1,825 @@
+{
+  "summary": {
+    "total": 81,
+    "components": 49,
+    "skills": 32,
+    "component_code_no_test": 0,
+    "skill_no_selftest": 0,
+    "component_no_doc": 0,
+    "component_code_no_test_list": [],
+    "skill_no_selftest_list": [],
+    "component_no_doc_list": []
+  },
+  "assets": [
+    {
+      "layer": "L2-infra",
+      "kind": "components",
+      "name": "ai-knowledge-base",
+      "dir": "L2-infra/components/ai-knowledge-base",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "README.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "components",
+      "name": "backup",
+      "dir": "L2-infra/components/backup",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-DETAIL-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "components",
+      "name": "browser-automation",
+      "dir": "L2-infra/components/browser-automation",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "components",
+      "name": "capability-router",
+      "dir": "L2-infra/components/capability-router",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "components",
+      "name": "config",
+      "dir": "L2-infra/components/config",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-DETAIL-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "components",
+      "name": "context-guardian",
+      "dir": "L2-infra/components/context-guardian",
+      "has_code": false,
+      "has_tests": false,
+      "doc": "DESIGN-DETAIL-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "components",
+      "name": "context-management",
+      "dir": "L2-infra/components/context-management",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-DETAIL-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "components",
+      "name": "credentials",
+      "dir": "L2-infra/components/credentials",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-DETAIL-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "components",
+      "name": "delivery-quality",
+      "dir": "L2-infra/components/delivery-quality",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "components",
+      "name": "gateway-safety",
+      "dir": "L2-infra/components/gateway-safety",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "components",
+      "name": "knowledge-base",
+      "dir": "L2-infra/components/knowledge-base",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-DETAIL-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "components",
+      "name": "logs",
+      "dir": "L2-infra/components/logs",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-DETAIL-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "components",
+      "name": "maintenance",
+      "dir": "L2-infra/components/maintenance",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-DETAIL-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "components",
+      "name": "memory-embedding",
+      "dir": "L2-infra/components/memory-embedding",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-DETAIL-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "components",
+      "name": "memory-promotion-gate",
+      "dir": "L2-infra/components/memory-promotion-gate",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-v1.1-recall-gate.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "components",
+      "name": "model-scheduling",
+      "dir": "L2-infra/components/model-scheduling",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-DETAIL-v1.0.md",
+      "has_health": true
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "components",
+      "name": "observability",
+      "dir": "L2-infra/components/observability",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-DETAIL-channel-recovery-v1.0.md",
+      "has_health": true
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "components",
+      "name": "ocr-digitalization",
+      "dir": "L2-infra/components/ocr-digitalization",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-DETAIL-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "components",
+      "name": "office-generation",
+      "dir": "L2-infra/components/office-generation",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-DETAIL-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "components",
+      "name": "persistence",
+      "dir": "L2-infra/components/persistence",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-DETAIL-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "components",
+      "name": "sandbox",
+      "dir": "L2-infra/components/sandbox",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-DETAIL-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "components",
+      "name": "scheduler-guard",
+      "dir": "L2-infra/components/scheduler-guard",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-v1.1-schedule-intent.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "components",
+      "name": "session-boundary-guard",
+      "dir": "L2-infra/components/session-boundary-guard",
+      "has_code": false,
+      "has_tests": false,
+      "doc": "DESIGN-DETAIL-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "components",
+      "name": "session-isolation",
+      "dir": "L2-infra/components/session-isolation",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-DETAIL-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "components",
+      "name": "session-recovery",
+      "dir": "L2-infra/components/session-recovery",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-DETAIL-task-tracker-v1.1.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "components",
+      "name": "system-governor",
+      "dir": "L2-infra/components/system-governor",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "components",
+      "name": "tool-policy",
+      "dir": "L2-infra/components/tool-policy",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-DETAIL-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "components",
+      "name": "web-common",
+      "dir": "L2-infra/components/web-common",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "COMPONENT-REVIEW-v2.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "components",
+      "name": "wecom-ax-collector",
+      "dir": "L2-infra/components/wecom-ax-collector",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "components",
+      "name": "workspace-temp-cleanup",
+      "dir": "L2-infra/components/workspace-temp-cleanup",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-DETAIL-CLEAN-ENGINE-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "skills",
+      "name": "custom-asset-assessment",
+      "dir": "L2-infra/skills/custom-asset-assessment",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "skills",
+      "name": "dag-orchestrator",
+      "dir": "L2-infra/skills/dag-orchestrator",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "skills",
+      "name": "git-index-misalignment-diagnosis",
+      "dir": "L2-infra/skills/git-index-misalignment-diagnosis",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "skills",
+      "name": "meeting-minutes",
+      "dir": "L2-infra/skills/meeting-minutes",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "SKILL.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "skills",
+      "name": "model-scheduling",
+      "dir": "L2-infra/skills/model-scheduling",
+      "has_code": false,
+      "has_tests": false,
+      "doc": "SKILL.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "skills",
+      "name": "ocr-digitalization",
+      "dir": "L2-infra/skills/ocr-digitalization",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "README.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "skills",
+      "name": "ontology-identity-gate",
+      "dir": "L2-infra/skills/ontology-identity-gate",
+      "has_code": false,
+      "has_tests": false,
+      "doc": "SKILL.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "skills",
+      "name": "pdf-toolkit",
+      "dir": "L2-infra/skills/pdf-toolkit",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "SKILL.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "skills",
+      "name": "role-library",
+      "dir": "L2-infra/skills/role-library",
+      "has_code": false,
+      "has_tests": false,
+      "doc": "SKILL.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "skills",
+      "name": "system-asset-inventory",
+      "dir": "L2-infra/skills/system-asset-inventory",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "SKILL.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "skills",
+      "name": "system-governor",
+      "dir": "L2-infra/skills/system-governor",
+      "has_code": false,
+      "has_tests": false,
+      "doc": "SKILL.md",
+      "has_health": false
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "skills",
+      "name": "system-health-check",
+      "dir": "L2-infra/skills/system-health-check",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "SKILL.md",
+      "has_health": true
+    },
+    {
+      "layer": "L2-infra",
+      "kind": "skills",
+      "name": "web-ui-design",
+      "dir": "L2-infra/skills/web-ui-design",
+      "has_code": false,
+      "has_tests": false,
+      "doc": "DESIGN-DETAIL.md",
+      "has_health": false
+    },
+    {
+      "layer": "L3-business",
+      "kind": "components",
+      "name": "contract-approval",
+      "dir": "L3-business/components/contract-approval",
+      "has_code": false,
+      "has_tests": false,
+      "doc": "DESIGN-DETAIL-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L3-business",
+      "kind": "components",
+      "name": "contract-management",
+      "dir": "L3-business/components/contract-management",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "docs/*.md",
+      "has_health": false
+    },
+    {
+      "layer": "L3-business",
+      "kind": "components",
+      "name": "delivery-management-framework",
+      "dir": "L3-business/components/delivery-management-framework",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-DETAIL-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L3-business",
+      "kind": "components",
+      "name": "dms-framework",
+      "dir": "L3-business/components/dms-framework",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-DETAIL-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L3-business",
+      "kind": "components",
+      "name": "finance-engine",
+      "dir": "L3-business/components/finance-engine",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-DETAIL-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L3-business",
+      "kind": "components",
+      "name": "office-business",
+      "dir": "L3-business/components/office-business",
+      "has_code": false,
+      "has_tests": false,
+      "doc": "DESIGN-DETAIL-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L3-business",
+      "kind": "components",
+      "name": "personal-health-engine",
+      "dir": "L3-business/components/personal-health-engine",
+      "has_code": false,
+      "has_tests": false,
+      "doc": "DESIGN-DETAIL-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L3-business",
+      "kind": "components",
+      "name": "personal-health-management",
+      "dir": "L3-business/components/personal-health-management",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-DETAIL-v1.0.md",
+      "has_health": true
+    },
+    {
+      "layer": "L3-business",
+      "kind": "skills",
+      "name": "bangcle-customer-profile",
+      "dir": "L3-business/skills/bangcle-customer-profile",
+      "has_code": false,
+      "has_tests": true,
+      "doc": "SKILL.md",
+      "has_health": false
+    },
+    {
+      "layer": "L3-business",
+      "kind": "skills",
+      "name": "bangcle-obligation-summary",
+      "dir": "L3-business/skills/bangcle-obligation-summary",
+      "has_code": false,
+      "has_tests": true,
+      "doc": "SKILL.md",
+      "has_health": false
+    },
+    {
+      "layer": "L3-business",
+      "kind": "skills",
+      "name": "bangcle-project-report",
+      "dir": "L3-business/skills/bangcle-project-report",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "SKILL.md",
+      "has_health": false
+    },
+    {
+      "layer": "L3-business",
+      "kind": "skills",
+      "name": "bangcle-project-retrospective",
+      "dir": "L3-business/skills/bangcle-project-retrospective",
+      "has_code": false,
+      "has_tests": true,
+      "doc": "SKILL.md",
+      "has_health": false
+    },
+    {
+      "layer": "L3-business",
+      "kind": "skills",
+      "name": "bangcle-project-summary",
+      "dir": "L3-business/skills/bangcle-project-summary",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "SKILL.md",
+      "has_health": false
+    },
+    {
+      "layer": "L3-business",
+      "kind": "skills",
+      "name": "contract-approval",
+      "dir": "L3-business/skills/contract-approval",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "README.md",
+      "has_health": false
+    },
+    {
+      "layer": "L3-business",
+      "kind": "skills",
+      "name": "customer-rectification-report",
+      "dir": "L3-business/skills/customer-rectification-report",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN.md",
+      "has_health": false
+    },
+    {
+      "layer": "L3-business",
+      "kind": "skills",
+      "name": "project-delivery-ledger",
+      "dir": "L3-business/skills/project-delivery-ledger",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "SKILL.md",
+      "has_health": false
+    },
+    {
+      "layer": "L4-proprietary",
+      "kind": "components",
+      "name": "bangcle-contract",
+      "dir": "L4-proprietary/components/bangcle-contract",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "docs/*.md",
+      "has_health": false
+    },
+    {
+      "layer": "L4-proprietary",
+      "kind": "components",
+      "name": "bangcle-ppt",
+      "dir": "L4-proprietary/components/bangcle-ppt",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-DETAIL-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L4-proprietary",
+      "kind": "components",
+      "name": "bdms",
+      "dir": "L4-proprietary/components/bdms",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-DETAIL-CONTRACT-MANAGEMENT-v2.1.md",
+      "has_health": false
+    },
+    {
+      "layer": "L4-proprietary",
+      "kind": "components",
+      "name": "cissp-trainer",
+      "dir": "L4-proprietary/components/cissp-trainer",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-DETAIL-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L4-proprietary",
+      "kind": "components",
+      "name": "customer-delivery-intelligence",
+      "dir": "L4-proprietary/components/customer-delivery-intelligence",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "SKILL.md",
+      "has_health": false
+    },
+    {
+      "layer": "L4-proprietary",
+      "kind": "components",
+      "name": "customer-project-register",
+      "dir": "L4-proprietary/components/customer-project-register",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "VERIFICATION-v1.0.md",
+      "has_health": true
+    },
+    {
+      "layer": "L4-proprietary",
+      "kind": "components",
+      "name": "delivery-center",
+      "dir": "L4-proprietary/components/delivery-center",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-DETAIL-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L4-proprietary",
+      "kind": "components",
+      "name": "fin-l4",
+      "dir": "L4-proprietary/components/fin-l4",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-DETAIL-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L4-proprietary",
+      "kind": "components",
+      "name": "office-contract",
+      "dir": "L4-proprietary/components/office-contract",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-DETAIL-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L4-proprietary",
+      "kind": "components",
+      "name": "product-kb",
+      "dir": "L4-proprietary/components/product-kb",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "README.md",
+      "has_health": false
+    },
+    {
+      "layer": "L4-proprietary",
+      "kind": "components",
+      "name": "revenue-recognition",
+      "dir": "L4-proprietary/components/revenue-recognition",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "DESIGN-DETAIL-v1.0.md",
+      "has_health": false
+    },
+    {
+      "layer": "L4-proprietary",
+      "kind": "skills",
+      "name": "bangcle-ppt",
+      "dir": "L4-proprietary/skills/bangcle-ppt",
+      "has_code": false,
+      "has_tests": false,
+      "doc": "SKILL.md",
+      "has_health": false
+    },
+    {
+      "layer": "L4-proprietary",
+      "kind": "skills",
+      "name": "bangcle-project-manager-expert",
+      "dir": "L4-proprietary/skills/bangcle-project-manager-expert",
+      "has_code": false,
+      "has_tests": false,
+      "doc": "SKILL.md",
+      "has_health": false
+    },
+    {
+      "layer": "L4-proprietary",
+      "kind": "skills",
+      "name": "bdms-revenue-forecast",
+      "dir": "L4-proprietary/skills/bdms-revenue-forecast",
+      "has_code": false,
+      "has_tests": false,
+      "doc": "SKILL.md",
+      "has_health": false
+    },
+    {
+      "layer": "L4-proprietary",
+      "kind": "skills",
+      "name": "bdms-web-ui-design",
+      "dir": "L4-proprietary/skills/bdms-web-ui-design",
+      "has_code": false,
+      "has_tests": false,
+      "doc": "SKILL.md",
+      "has_health": false
+    },
+    {
+      "layer": "L4-proprietary",
+      "kind": "skills",
+      "name": "contract-manager-expert",
+      "dir": "L4-proprietary/skills/contract-manager-expert",
+      "has_code": false,
+      "has_tests": false,
+      "doc": "SKILL.md",
+      "has_health": false
+    },
+    {
+      "layer": "L4-proprietary",
+      "kind": "skills",
+      "name": "customer-delivery-intelligence",
+      "dir": "L4-proprietary/skills/customer-delivery-intelligence",
+      "has_code": false,
+      "has_tests": false,
+      "doc": "SKILL.md",
+      "has_health": false
+    },
+    {
+      "layer": "L4-proprietary",
+      "kind": "skills",
+      "name": "fin-l4",
+      "dir": "L4-proprietary/skills/fin-l4",
+      "has_code": false,
+      "has_tests": false,
+      "doc": "SKILL.md",
+      "has_health": false
+    },
+    {
+      "layer": "L4-proprietary",
+      "kind": "skills",
+      "name": "ones-browser-export",
+      "dir": "L4-proprietary/skills/ones-browser-export",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "SKILL.md",
+      "has_health": false
+    },
+    {
+      "layer": "L4-proprietary",
+      "kind": "skills",
+      "name": "product-kb",
+      "dir": "L4-proprietary/skills/product-kb",
+      "has_code": false,
+      "has_tests": false,
+      "doc": "SKILL.md",
+      "has_health": false
+    },
+    {
+      "layer": "L4-proprietary",
+      "kind": "skills",
+      "name": "product-manager-expert",
+      "dir": "L4-proprietary/skills/product-manager-expert",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "SKILL.md",
+      "has_health": false
+    },
+    {
+      "layer": "L4-proprietary",
+      "kind": "skills",
+      "name": "wecomcli-contact",
+      "dir": "L4-proprietary/skills/wecomcli-contact",
+      "has_code": true,
+      "has_tests": true,
+      "doc": "SKILL.md",
+      "has_health": false
+    }
+  ]
+}
