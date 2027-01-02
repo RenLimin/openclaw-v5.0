@@ -14,6 +14,17 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
 OFFICE_SRC = REPO_ROOT / "L2-infra/components/office-generation/src"
 
 
+def _load_word_engine():
+    """C8：优先已安装包（pip install office-engine），失败回退仓内 src。"""
+    try:
+        from office_engine.word_engine import WordDocument  # 已安装包
+    except ImportError:
+        if str(OFFICE_SRC) not in sys.path:
+            sys.path.insert(0, str(OFFICE_SRC))
+        from office_engine.word_engine import WordDocument  # 仓内 src（fallback）
+    return WordDocument
+
+
 def _short_party(name: str) -> str:
     n = (name or "").replace("中国建设银行股份有限公司", "")
     return n or "总行"
@@ -21,9 +32,7 @@ def _short_party(name: str) -> str:
 
 def render_docx(art: ArtifactSet, customer: str, out_path: str,
                 date_label: str) -> str:
-    if str(OFFICE_SRC) not in sys.path:
-        sys.path.insert(0, str(OFFICE_SRC))
-    from office_engine.word_engine import WordDocument  # 既有引擎
+    WordDocument = _load_word_engine()
 
     w = WordDocument()
     w.set_font_default("Microsoft YaHei", 11)

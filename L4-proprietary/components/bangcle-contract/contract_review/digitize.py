@@ -89,8 +89,8 @@ class OCRAdapter:
     ``digitalize_document_v5``，实际组件入口为
     ``digitalize_document``），故这里做**防御式适配**：
 
-    - 通过 sys.path 注入 L2 OCR 组件 scripts 目录（依赖方向 L4→L2，
-      不修改 L2）；
+    - C8：默认来源由已安装包（pip install ocr-engine）元数据推导，
+      未安装时回退仓内 scripts（路径注入仅 fallback）；
     - 优先解析实际存在的入口函数；两者都拿不到时抛 DigitizeError，
       调用方据此把合同标记为"未数字化"（DETAIL §9）。
 
@@ -102,7 +102,19 @@ class OCRAdapter:
 
     @staticmethod
     def _default_l2_scripts_dir() -> str:
-        # 组件根/../../.. -> 仓库根；再进 L2 OCR scripts
+        """C8：默认来源 = 已安装包（pip install ocr-engine）的包目录；
+        未安装时回退仓内 scripts（路径仅 fallback，非唯一手段）。"""
+        try:
+            import importlib.metadata as _md
+            dist = _md.distribution("ocr-engine")
+            for f in (dist.files or []):
+                if f.parts[:1] == ("ocr_engine",) and len(f.parts) >= 2:
+                    pkg_dir = dist.locate_file(f)
+                    # 定位到包父目录（含 ocr_engine/ 的目录）
+                    return str(pkg_dir.parent)
+        except Exception:
+            pass
+        # fallback：仓内 scripts（组件根上溯）
         component_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         repo_root = os.path.dirname(os.path.dirname(os.path.dirname(component_root)))
         return os.path.join(
@@ -119,7 +131,7 @@ class OCRAdapter:
         if scripts_dir not in sys.path:
             sys.path.insert(0, scripts_dir)
         try:
-            import ocr_engine  # L2 包
+            import ocr_engine  # L2 包（已安装包目录或仓内 scripts，由 _default 推导）
         except Exception as exc:
             raise DigitizeError(f"无法导入 L2 ocr_engine: {exc}") from exc
 

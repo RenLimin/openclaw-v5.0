@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "office-engine"
+version = "1.0.0"
+description = "Office 文档生成引擎（Word/Excel/PPT），仓内 L2 组件打包定义（C8）"
+requires-python = ">=3.10"
+# 不声明重依赖（python-docx/openpyxl/pptx 由消费环境既有），装包不拉取
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+office_engine = ["templates/*"]

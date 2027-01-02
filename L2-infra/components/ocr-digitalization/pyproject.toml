@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ocr-engine"
+version = "1.0.0"
+description = "OCR 数字文档识别引擎（tesseract/easyocr/rapidocr 后端），仓内 L2 组件打包定义（C8）"
+requires-python = ">=3.10"
+# 不声明后端重依赖（tesseract/easyocr/paddleocr 由消费环境按需具备），装包不拉取
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["scripts"]
+
+[tool.setuptools.package-data]
+ocr_engine = ["**/*"]

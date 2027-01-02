@@ -46,7 +46,8 @@ L4 侧 `_paths.py`/`_bootstrap.py` 改为 L4→L3 端口委托（只注入 L3 �
 | customer-project-register/cpr/render/check.py:18 | prompts/tools/check_answer_contract.py | 答案校验 CLI（进程外） |
 
 理由：OCR/browser/office/prompts 均为跨层通用设施，无业务语义；L3 无对应端口组件，
-硬造薄包装=过度设计。中期可选：将 ocr_engine / office-generation 打包为可安装包消除 sys.path。
+硬造薄包装=过度设计。C8（2027-01-02）已补：两组件 pyproject.toml 打包定义
+（office-engine / ocr-engine）+ L4 消费方路径降级 fallback（digitize 默认源由包元数据推导，docx_bridge 优先已安装包）。
 
 ### 类别3：进程外 CLI / 治理薄入口 / 测试夹具
 
@@ -71,7 +72,7 @@ L4 侧 `_paths.py`/`_bootstrap.py` 改为 L4→L3 端口委托（只注入 L3 �
 ## 后续待办（需 owner/建设窗口）
 
 - ~~C7：L3 contract-management 补 `ontology_runtime` 端口，消除类别1的 4 处 bridge 穿透~~ **✅ 2027-01-02 完成**：`ontology_runtime.py`（ensure_l2_paths + load_ontology 9 符号），L4 `_paths.py`/`_bootstrap.py` 改 L4→L3 委托，cat1 2 条登记移除；L3 测试 147 passed（purity 白名单 + 措辞去专有 token）、L4 666 passed
-- C8：ocr_engine / office-generation 打包为可安装包（消除 sys.path 手法）
+- ~~C8：ocr_engine / office-generation 打包为可安装包（消除 sys.path 手法）~~ **✅ 2027-01-02 完成（打包定义 + 双通道降级）**：两组件新增 pyproject.toml；digitize `_default_l2_scripts_dir` 改包元数据推导（未安装回退仓内），docx_bridge 优先已安装包；彻底消除需环境 `pip install -e`（PEP 668 环境策略，待执行窗口）
 - ~~C9：delivery-center 三处 collector 重复回退块抽共用 `_browser_batch.py`（L4 内部收敛）~~ **✅ 2027-01-02 完成**：单点 `_browser_batch.py`（`make_batch()`/`load_browser_batch()`），三处调用收敛，穿透 3 处→1 处（allowlist 同步迁移），delivery-center 测试 252 passed；最终消除待 C8 打包
 
 ## 签名
