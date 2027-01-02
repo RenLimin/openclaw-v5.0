@@ -16,3 +16,21 @@ probe/*cookie*
 probe/*ticket*
 probe/*token*
 probe/*down_code*
+
+# W8-C D-2=A 补登记：probe 运行状态产物（代码运行时重新生成，不入库）
+probe/*_archived.json
+probe/*_spec.json
+probe/*_targets.json
+probe/acquired_fids.json
+probe/remaining_fids.json
+probe/next_targets.json
+probe/state.json
+probe/*.lock
+probe/*_fids.json
+probe/heavy*.json
+probe/large*.json
+probe/l19_url.json
+probe/manual50*.json
+probe/race*.json
+# solver 调试截图产物
+solver/*.png

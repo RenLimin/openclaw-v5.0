@@ -14,10 +14,11 @@
 - VERIFICATION=PENDING：真实成功返回结构尚未实测（当前被 -28092 挡），解封后首跑需人工核对。
 """
 import json, time, os, sys, random, hashlib, datetime, urllib.request, argparse, tarfile, fcntl
+from pathlib import Path
 import websocket
 
 CDP = "http://127.0.0.1:18800"
-ASSET = "/Users/bangcle/.openclaw/workspace/L3-business/webdisk-kb-capture"
+ASSET = str(Path(__file__).resolve().parents[1])
 # 路径口径：默认走项目内 manifest（真值所在），均可用环境变量覆盖
 MANIFEST = os.environ.get("WD_MANIFEST") or os.path.join(ASSET, "manifest", "all_files_v6.json")
 DL = os.environ.get("WD_DL_DIR") or "/tmp/openclaw/downloads"   # 实测 Chrome default_directory（Browser.setDownloadBehavior 在 headless 下不生效）

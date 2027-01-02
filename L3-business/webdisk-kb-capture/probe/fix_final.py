@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import json,glob,os,tarfile,hashlib,collections
-ROOT='/Users/bangcle/.openclaw/workspace/L3-business/webdisk-kb-capture'
+from pathlib import Path
+ROOT=str(Path(__file__).resolve().parents[1])
 DL='/tmp/openclaw/downloads'; FILES=ROOT+'/downloads/files'
 idx={}
 def load_tar(t):

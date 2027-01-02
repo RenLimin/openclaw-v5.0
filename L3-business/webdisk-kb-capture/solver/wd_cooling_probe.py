@@ -9,10 +9,11 @@
 状态/日志落在资产目录 probe/（/tmp 可能被清），断点持久。
 """
 import json, time, os, sys, shlex, urllib.request, datetime
+from pathlib import Path
 import websocket
 
 CDP = "http://127.0.0.1:18800"
-ASSET = "/Users/bangcle/.openclaw/workspace/L3-business/webdisk-kb-capture"
+ASSET = str(Path(__file__).resolve().parents[1])
 STATE = os.path.join(ASSET, "probe", "state.json")
 LOGF = os.path.join(ASSET, "probe", "probe.log")
 UNBLOCKED_FLAG = os.path.join(ASSET, "probe", "UNBLOCKED.flag")

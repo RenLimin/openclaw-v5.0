@@ -817,6 +817,24 @@ capabilities:
     notes: "BaseRepository/HealthProfile/Checkup。LEV-07 命名注记：L3 业务健康（个人档案/体检），与 L2 skill-system-health-check（系统健康）同名不同域，LEV-17 由 health-management 改名而来"
     supersedes: []
 
+  - id: webdisk-kb-capture
+    domain: capture
+    lifecycle: stable
+    version: v1.0.0
+    name: 微盘知识库采集（webdisk 下载链）
+    layer: L3
+    authority: authoritative
+    interfaces: [webdisk, download, capture, kb]
+    runtime_binding: path_cli
+    native_deps: [python3, websocket]
+    entry:
+      - "python3 L3-business/webdisk-kb-capture/solver/wd_cooling_probe.py --check  # 解封探针（需 probe/UNBLOCKED.flag）"
+    notes: "企微微盘空间资料自动下载 → 产品知识库。逆向真实下载链（diskfile/batch_down）；风控窗口短且不规则，解封后自动续传（探针联动）。probe/solver 状态产物（JSON/lock/png）不入库，运行时重新生成；下载原始文件在 downloads/（3.2G，gitignore）。VERIFICATION=已打通（2026-12-24 实测）"
+    scheduling: on_demand
+    health:
+      - "python3 -m pytest L3-business/webdisk-kb-capture/tests/test_webdisk_sanity.py -q"
+    supersedes: []
+
   - id: office-business
     domain: document
     lifecycle: stable

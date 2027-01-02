@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2027-01-02 19:54 UTC+08:00
+最后生成：2027-01-02 22:28 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../architecture/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -331,8 +331,8 @@ _自建技能总计: 32 个（L2: 13, L3: 8, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `950810a1` |
-| Commit 数 | 1345 |
+| HEAD | `988164f2` |
+| Commit 数 | 1363 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -497,7 +497,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 > 维护：`L2-infra/components/config/capability-registry/registry.yaml`
 > 门禁：pre-commit `--check --staged`（重复家族脚本命中即阻断并指出权威入口）
 
-**共 117 项能力**（更新于 2026-12-29）
+**共 118 项能力**（更新于 2026-12-29）
 
 | 能力 ID | 名称 | 类型 | 层 | 权威入口 |
 |---|---|---|---|---|
@@ -540,6 +540,7 @@ python3 L2-infra/components/config/capability-registry/capability_registry.py --
 | `finance-engine` | 财务引擎（记账/贷款/保险） | — | L3 | `python3 -c "from finance_engine import *; print('OK')"` |
 | `personal-health-engine` | 健康引擎（评分/生命体征） | — | L3 | `python3 -c "from personal_health_engine import *; print('OK')"` |
 | `personal-health-management` | 健康管理（档案/体检/仓储） | — | L3 | `python3 -c "from personal_health_management import *; print('OK')"` |
+| `webdisk-kb-capture` | 微盘知识库采集（webdisk 下载链） | — | L3 | `python3 L3-business/webdisk-kb-capture/solver/wd_cooling_probe.py --check  # 解封探针（需 probe/UNB...` |
 | `office-business` | 办公业务（模板/角色/知识库） | — | L3 | `cat L3-business/components/office-business/templates/index.json \| python3 -m json.tool` |
 | `bangcle-contract` | 合同智能审查（contractctl） | workflow | L4 | `python3 L4-proprietary/components/bangcle-contract/cli/contractctl.py --help` |
 | `bangcle-ppt` | Bangcle PPT 模板系统 | — | L4 | `node L4-proprietary/components/bangcle-ppt/pptx-automizer/build_final.cjs` |
