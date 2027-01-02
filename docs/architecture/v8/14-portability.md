@@ -233,4 +233,5 @@ flowchart LR
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
+| v8.1 | 2027-01-02 | 架构全景图落盘化：`--emit-architecture-view --architecture-view-output`（标记区间替换，生成物不手工合并，幂等）；总纲 §2 图由生成器重出（W7-D） |
 | v8.0 | 2027-01-01 | 初版：两树模型 + manifest/lockfile + runbook + 凭据槽位 + 守卫集 + 跨系统投影 + drill |

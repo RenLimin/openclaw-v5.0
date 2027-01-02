@@ -12,7 +12,7 @@
 - **A 级**（升格宪法）：C-05 批量截断 / C-06 index 共享 / C-07 镜像单向 / C-08 结论三连证
 - **B 级**（留本篇索引）：C-09 会话误杀 / C-10 .doc 假象 / C-11 定时接线 / C-12 PATH / C-13 口径分裂 / C-14 重启升级 / C-15 Node 运行时升级+重启恢复语义 / C-16 隔离测试
 
-> ⚠️ **分级对账（REVIEW m1，待 owner 拍板）**：v8.0 宪法口径 S=C-01~04 / A=C-05~08 / B=C-09~16（15 篇为 8 条精简宪法）；但现行权威源 `INCIDENT-REDLINES-index-v1.0.md` v1.1 中 **C-09 物理位于 §2 A 级段**、**C-16 标题标「A 级：数据完整性」**（虽物理位于 §3 B 段）——权威源自身不一致。v8.0 落位（W6，L3 变更）前须 owner 裁决 C-09/C-16 最终分级，并同步修订 REDLINES；在裁决前本设计不擅自降级任何红线。
+> ⚠️ **分级对账（REVIEW m1，待 owner 拍板）**：v8.0 宪法口径 S=C-01~04 / A=C-05~08 / B=C-09~16（15 篇为 8 条精简宪法）；但现行权威源 `INCIDENT-REDLINES-index-v1.0.md` v1.1 中 **C-09 物理位于 §2 A 级段**、**C-16 标题标「A 级：数据完整性」**（虽物理位于 §3 B 段）——权威源自身不一致。**W7 审计（2027-01-02）复核确认未改分级**：裁决前本设计不擅自降级任何红线（C-09/C-16 不在 W7-C 授权范围）。
 - **6 大根因类**：单一事实源 / 隔离不彻底 / 凭据边界 / 验收最后一公里 / 文档漂移 / 硬编码
 - **48h 运维复盘**（EXP-20261003）：cron isolated / 僵尸 subagent / 凭据独立备份 / AGENTS.md 瘦身
 - **DEFECT-LEDGER**：29 份 VERIFICATION + 4 组件缺陷 + 34 脚本归并
@@ -24,7 +24,7 @@
 | 类别 | 沉淀位置 | 说明 |
 |---|---|---|
 | 事故红线 | `AGENTS.md`（事故段落；红线口径以 `INCIDENT-REDLINES-index` C-01~C-16 为准） | 路径假象 / 抽取假象 / force-add / 定时接线 / git index / 隔离测试 / 报表截断等 |
-| 架构决策 | `docs/architecture/adr/`（41 篇唯一权威目录，40 编号，023 双份） | 每项重大决策的上下文/选择/后果 |
+| 架构决策 | `docs/architecture/adr/`（43 篇唯一权威目录，41 编号，023 双份） | 每项重大决策的上下文/选择/后果 |
 | 资产台账 | `docs/architecture/01-asset-inventory.md` + `registry.yaml` | 全量资产 + 能力台账 |
 | 评估编号集 | `reports/system-inventory/`（LEV / V5 / V6；V7 预留） | 历轮评估的编号整改项 |
 | 方法论 | `BUILD-RULES-asset-construction-v2.0.md` / `RULES-MAP-system-norms-v1.0.md` | FDE/Ontology/Harness 三支柱 + 规则族 |

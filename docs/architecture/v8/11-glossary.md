@@ -29,6 +29,9 @@
 | **生命周期** | draft / stable / deprecated / archived（registry 强制四选一） |
 | **编号集** | LEV（10 份，`reports/system-inventory/LEV-*.md`）；V5（`13-…v5.2 固定模板`）；V6（`14-…v6.0 固定模板`）；**V7 为预留前缀，尚无 V7 报告**；R1–R7（owner 决策项） |
 | **加载优先级** | 官方 Skills 加载顺序 1–7（1 最高） |
+| **运行时适配例外（ADR 例外）** | 满足 ADR-041 四条件的 L4→L2 sys.path/进程外调用（无业务语义/有 ADR/进 allowlist/有消除路径）；命中计层扫描 `exceptions`，审计可见不静默（01 §2.1） |
+| **生成视图** | 由 registry/脚本生成的文档图/清单（如 §2 系统全景图、system-manifest），标记区间由生成器重出、不手工合并（B4/D4） |
+| **层扫描** | `w7_layer_audit.py` 对 L2–L4 自建代码的跨层依赖扫描：未登记硬违规 exit 1，ADR 例外单独计数 |
 
 ---
 

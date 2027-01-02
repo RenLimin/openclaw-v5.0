@@ -23,6 +23,7 @@
 | 可移植（v8.0） | 两树复制 · manifest · 中性投影 | `14-portability.md` |
 | 工程纪律（v8.0） | 16 红线 S/A/B + 架构家族自适用 | `15-constitution.md` · `13-lessons-index.md` · 08 §4.8 |
 | 规则冲突治理（v8.0） | 优先级仲裁 + 机器识别 | `rule_conflict_check.py`（08 §4.7） |
+| 分层契约（v8.0/W7-C） | 层扫描守卫 + ADR 例外登记 | `w7_layer_audit.py`（硬违规 exit 1）· ADR-041 · 01 §2.1 例外条款 |
 | 统一错误契约 | 信封 code/message/stage/evidence | error-handler（L1） |
 | 运行时守护 | 重启安全 · 压缩守护 · 看门狗 | gateway-watchdog · compaction-gate（plist，§5.6 继承） |
 
