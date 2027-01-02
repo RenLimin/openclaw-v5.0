@@ -58,16 +58,16 @@
 
 ## 3. 生命周期收口（W7-D05/D06）
 
-### 3.1 2 个 draft —— 技术已完成，转 stable 是发布决策（**owner 裁决**）
+### 3.1 2 个 draft —— 已转 stable（2027-01-02 owner W7-C sign-off）
 
-- `customer-project-register`（CPR）：**190 passed / 3 skipped**；`cdi.use_cpr` 三态 flag 默认 off，on 需 owner 二次授权。draft = 门控未开，非未完工。
-- `skill-custom-asset-assessment`：self_test 全过，已产出 v6.0 固定模板报告。
-- 建议：owner 确认后转 stable（或保留 draft 直至首次正式投产）。**本轮不擅改**。
+owner 2027-01-02 12:40 webchat「按你的建议全部推进」= stage-2 sign-off，两资产已置 `lifecycle: stable`：
+- `customer-project-register`（CPR）：转 stable 前复验 **190 passed / 3 skipped**（3 skip 均为 `CPR_RUN_LIVE=1` opt-in 真实外部冲烟，已逐条复核为设计内跳过）；`cpr/health.py` OK。**`cdi.use_cpr` 运行时三态 flag 仍默认 off**（独立安全门，不随 stable 自动开）。已在 VERIFICATION-v1.0.md 留 Stage-2 记录。
+- `skill-custom-asset-assessment`：self_test 全过；release-gate.yaml 补 `stable_signoff` 指纹 + promoted_from_head；self_test 的 FDE 断言已从 draft 分支联动改为 stable+signoff 分支（fail-closed 保持）。
 
-### 3.2 8 个 deprecated（清退方案，**本轮只登记不删除**）
+### 3.2 8 个 deprecated —— 物理归档终态已达成，无需删除（2027-01-02 核实）
 
 ones-export / ones-auth / script-output-compressor / script-self-audit / script-session-ctx-watch / session-isolation-sharing / cissp-learning / bdms-revenue-analysis-legacy。
-需逐个确认：调度/入口无残留 → 归档或删除。删除属不可逆，单列 owner 确认。
+核实结论：8 个的 entry 已全部落在 `.deprecated/` 目录（L2 `L2-infra/{scripts,components}/.deprecated/`、L4 `L4-proprietary/components/.deprecated/`），registry 已标 deprecated —— **归档终态已达成**。删除属不可逆，且归档不影响调度/入口，保留即为正确终态，不再做物理删除。
 
 ## 4. 调度健康（W7-D10）
 

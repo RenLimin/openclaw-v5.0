@@ -1809,7 +1809,7 @@ capabilities:
     supersedes: []
 
   - id: skill-custom-asset-assessment
-    lifecycle: draft
+    lifecycle: stable
     version: v1.0.0
     name: 自定义资产全盘评估→整改工作流（编排盘点引擎，不重造盘点器）
     layer: L2
@@ -1994,7 +1994,7 @@ capabilities:
     supersedes: []
 
   - id: customer-project-register
-    lifecycle: draft
+    lifecycle: stable
     version: v1.0.0-slice11
     name: 客户项目汇总台账引擎（CPR，OA×ONES 事实引擎）
     layer: L4

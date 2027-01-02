@@ -6,6 +6,7 @@
 service: custom-asset-assessment
 # 本能力为 L2 治理技能（CLI/文档资产，无 Web UI），release_gate 仅表达 FDE 两阶段门禁，
 # 不要求路由/模板对账；registry entry 同步声明 release_gate_exempt（无 Web UI 理由）。
+web_ui: false  # L0 模板/路由门显式豁免（纯 CLI/文档技能，无 Web 层，release_gate DESIGN 已注明）
 
 gate:
   kind: fde-two-stage
@@ -25,3 +26,11 @@ gate:
 audit:
   signoff: "owner Limin Ren, 2026-12-31 23:48 (BUILD 授权)"
   design_head: "94d24344"
+  # stage-2 stable 提升（仅 owner 可触发，fail-closed）：
+  # 2027-01-02 12:40 owner webchat「按你的建议全部推进」明确授权两个 draft 转 stable（W7-C 裁决项）。
+  stable_signoff: "owner Limin Ren, 2027-01-02 12:40 (W7-C: draft→stable stage-2 sign-off, webchat)"
+  promoted_from_head: "9f4322d9"
+  promotion_basis:
+    - "self_test.sh 全过（固定模板/registry/health/门禁/归档/mermaid 图谱均 PASS）"
+    - "VERIFICATION-v1.0.md 验收记录齐备"
+    - "DESIGN-v1.0.md §6 R1-R6 owner 已拍板"

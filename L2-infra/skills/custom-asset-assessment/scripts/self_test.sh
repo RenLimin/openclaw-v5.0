@@ -45,10 +45,12 @@ else
   fail=1
 fi
 
-if grep -A30 'id: skill-custom-asset-assessment' "$REGISTRY" | grep -q 'lifecycle: draft'; then
-  echo "[PASS] registry lifecycle=draft（FDE 未验收前不得 stable，R5 )"
+# FDE 两阶段门禁（R5）：stage-2 owner sign-off 后 lifecycle=stable 且 release-gate 必须留 sign-off 指纹。
+if grep -A30 'id: skill-custom-asset-assessment' "$REGISTRY" | grep -q 'lifecycle: stable' \
+   && grep -q 'stable_signoff' "$RELEASE_GATE"; then
+  echo "[PASS] registry lifecycle=stable 且 release-gate 留 owner stage-2 sign-off（R5 两阶段已闭环）"
 else
-  echo "[FAIL] registry lifecycle 未显式声明为 draft（未验收不得 stable )"
+  echo "[FAIL] lifecycle 非 stable 或 release-gate 缺 stable_signoff 指纹（未 sign-off 不得 stable，fail-closed）"
   fail=1
 fi
 
