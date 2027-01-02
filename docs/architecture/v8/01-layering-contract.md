@@ -69,10 +69,12 @@ L1 → 任何上层              (禁止 — 反向依赖)
 **不适用例外**：带业务语义的穿透（如合同本体语义 → L2 ai-kb）必须走 L3 端口，
 只能**过渡登记**且明确 L3 建设待办（ADR-041 cat1 / C7）。
 
-例外三类（ADR-041）：
-- cat1 合同本体语义（过渡，待 L3 `contract-management` ontology 端口）
-- cat2 纯通用能力（中期可选：打包为可安装包消除 sys.path）
-- cat3 进程外 CLI / 治理薄入口 / 测试夹具
+例外分类（ADR-202701-041，2027-01-02 状态）：
+- ~~cat1 合同本体语义（过渡，待 L3 `contract-management` ontology 端口）~~ **C7 已消除**（`ontology_runtime` 端口，2 处登记移除）
+- cat2 纯通用能力：**C8 已补打包定义**（pyproject + 双通道降级），彻底消除待环境 `pip install -e`
+- cat3 进程外 CLI / 治理薄入口 / 测试夹具（11 处，allowlist）
+
+当前例外 **15 处**（cat2 4 + cat3 11；C7 消 cat1 2 处、C9 将 browser 两处收敛为单点）。
 
 层扫描器（`tasks/in-progress/task-20270101-001/research/w7_layer_audit.py`）：
 未登记的跨层硬违规 → exit 1；ADR 例外单独计数。新增例外必须同时改 ADR 与例外表。
