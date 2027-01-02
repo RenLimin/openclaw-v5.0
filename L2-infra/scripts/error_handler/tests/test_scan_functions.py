@@ -104,6 +104,18 @@ class ScanFileRefTest(unittest.TestCase):
         api_key_format_error。
     """
 
+    def setUp(self):
+        # W8-B：被测函数用 expanduser("~/.openclaw/openclaw.json")，依赖真实 HOME。
+        # 固定真实主目录（uid 反查），使测试不受外层 HOME 覆盖影响。
+        import pwd
+        self._patcher = unittest.mock.patch.dict(
+            os.environ, {"HOME": pwd.getpwuid(os.getuid()).pw_dir}
+        )
+        self._patcher.start()
+
+    def tearDown(self):
+        self._patcher.stop()
+
     def test_ref_layer_without_path_resolves(self):
         """引用层（无 path）→ 经定义层解析出真实文件路径"""
         res = _resolve_file_ref(

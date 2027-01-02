@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 import re
 import subprocess
 import sys
@@ -20,6 +21,16 @@ COMP_DIR = Path(__file__).resolve().parent.parent
 GENERATOR = COMP_DIR / "gen_asset_inventory.py"
 
 MINIMAL_PATH = "/usr/bin:/bin:/usr/sbin:/sbin"
+
+
+def _real_home() -> str:
+    """真实用户主目录（从 uid 反查，不依赖外层 HOME 环境变量）。
+
+    W8-B：测试隔离要求不受外层 HOME 覆盖影响（否则 Path.home() 指向
+    临时目录 → 生成器读不到 ~/.openclaw 配置 → 误报降级）。
+    """
+    import pwd
+    return pwd.getpwuid(os.getuid()).pw_dir
 
 
 def _load_module():
@@ -38,7 +49,7 @@ def test_resolve_bin_finds_openclaw_without_path():
     mod = _load_module()
     import os
 
-    env = {"PATH": MINIMAL_PATH, "HOME": os.environ.get("HOME", "/Users/bangcle")}
+    env = {"PATH": MINIMAL_PATH, "HOME": _real_home()}
     script = (
         "import importlib.util,os;"
         f"spec=importlib.util.spec_from_file_location('g',{str(GENERATOR)!r});"
@@ -65,7 +76,7 @@ def test_no_degradation_under_minimal_path():
     """最小 PATH 下生成器不得产出「数据源不可用」。"""
     import os
 
-    env = {"PATH": MINIMAL_PATH, "HOME": os.environ.get("HOME", "/Users/bangcle")}
+    env = {"PATH": MINIMAL_PATH, "HOME": _real_home()}
     r = subprocess.run(
         [sys.executable, str(GENERATOR), "--stdout"],
         capture_output=True,
