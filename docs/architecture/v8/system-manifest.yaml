@@ -1,7 +1,7 @@
 # system-manifest.yaml（生成物，不手写；手写视为漂移）
 schema: system-manifest/v1
 generated_from: L2-infra/components/config/capability-registry/capability_registry.py
-generated_at: 2027-01-02T13:14:29+0800
+generated_at: 2027-01-02T22:38:55+0800
 baseline:
   architecture_version: '8.0'
 components:
@@ -379,6 +379,15 @@ components:
   scheduling: on_demand
   entry:
   - python3 -c "from personal_health_management import *; print('OK')"
+- id: webdisk-kb-capture
+  name: 微盘知识库采集（webdisk 下载链）
+  layer: L3
+  lifecycle: stable
+  path: L3-business/webdisk-kb-capture/solver
+  scheduling: on_demand
+  entry:
+  - 'python3 L3-business/webdisk-kb-capture/solver/wd_cooling_probe.py --check  #
+    解封探针（需 probe/UNBLOCKED.flag）'
 - id: office-business
   name: 办公业务（模板/角色/知识库）
   layer: L3
