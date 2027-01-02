@@ -1450,19 +1450,10 @@ def collect_contract_items_export(
     json_path = out_dir / f"contract_items_{month}_export_raw.json"
 
     from playwright.sync_api import sync_playwright
-    try:
-        from browser_session import BrowserBatch
-    except ImportError:
-        import sys
-        from pathlib import Path as _P
-        sys.path.insert(0, str(_P(__file__).resolve().parents[7] / "L2-infra" / "components" / "browser-automation" / "scripts"))
-        from browser_session import BrowserBatch
+    # W7-C/C9：browser_session 导入回退 + adapter factory 收敛到单点 _browser_batch
+    from ._browser_batch import make_batch
 
-    # W7-C：依赖反转——browser_session 不再 import bdms，adapter 经 factory 注入
-    # （同仓 bdms src 已在 collector 运行环境 path；取 BrowserAdapter 类作为工厂）
-    from bdms.modules.integration.adapters.browser_adapter import BrowserAdapter as _BdmsAdapter
-
-    batch = BrowserBatch(adapter_factory=_BdmsAdapter)
+    batch = make_batch()
     adapter = batch.acquire()
     if adapter is None:
         print("[OA-ITEMS-EXPORT] ❌ 无法获取批处理会话（Chrome/CDP/单飞）")
@@ -1734,20 +1725,11 @@ def collect_months_batch(months: list[str], export_dir: Optional[str] = None,
     Returns:
         成功的采集结果列表
     """
-    try:
-        from browser_session import BrowserBatch
-    except ImportError:
-        # 回退：同仓 L2 脚本（相对导入）
-        import sys
-        from pathlib import Path as _P
-        sys.path.insert(0, str(_P(__file__).resolve().parents[7] / "L2-infra" / "components" / "browser-automation" / "scripts"))
-        from browser_session import BrowserBatch
-
-    # W7-C：adapter 经 factory 注入（同仓 bdms src 已在运行环境 path）
-    from bdms.modules.integration.adapters.browser_adapter import BrowserAdapter as _BdmsAdapter
+    # W7-C/C9：browser_session 导入回退 + adapter factory 收敛到单点 _browser_batch
+    from ._browser_batch import make_batch
 
     results: list[dict] = []
-    batch = BrowserBatch(adapter_factory=_BdmsAdapter)
+    batch = make_batch()
     adapter = batch.acquire()
     try:
         for i, month in enumerate(months):

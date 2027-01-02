@@ -756,20 +756,11 @@ def collect_all_batch(export_dir: Optional[str] = None) -> list[str]:
     Returns:
         导出的文件路径列表
     """
-    try:
-        from browser_session import BrowserBatch
-    except ImportError:
-        # 回退：同仓 L2 脚本（相对导入）
-        import sys
-        from pathlib import Path as _P
-        sys.path.insert(0, str(_P(__file__).resolve().parents[7] / "L2-infra" / "components" / "browser-automation" / "scripts"))
-        from browser_session import BrowserBatch
-
-    # W7-C：adapter 经 factory 注入（同仓 bdms src 已在运行环境 path）
-    from bdms.modules.integration.adapters.browser_adapter import BrowserAdapter as _BdmsAdapter
+    # W7-C/C9：browser_session 导入回退 + adapter factory 收敛到单点 _browser_batch
+    from ._browser_batch import make_batch
 
     results: list[str] = []
-    batch = BrowserBatch(adapter_factory=_BdmsAdapter)
+    batch = make_batch()
     adapter = batch.acquire()
     try:
         for i, f in enumerate(FILTERS):

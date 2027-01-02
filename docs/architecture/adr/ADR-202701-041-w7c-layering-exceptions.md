@@ -38,7 +38,7 @@ W7-C 已消除/修正三类：
 | 位置 | L2 目标 | 类别 |
 |---|---|---|
 | bangcle-contract/contract_review/digitize.py:110 | ocr-digitalization/scripts | OCR 通用引擎 |
-| delivery-center oa_collector.py:1458,1739 / ones_collector.py:765 | browser-automation/scripts | 浏览器批处理 |
+| delivery-center `collectors/_browser_batch.py`（C9 已收敛） | browser-automation/scripts | 浏览器批处理（单点桥，三处调用已收） |
 | customer-delivery-intelligence/runner/docx_bridge.py:14 | office-generation/src | Office 渲染引擎 |
 | customer-project-register/cpr/render/check.py:18 | prompts/tools/check_answer_contract.py | 答案校验 CLI（进程外） |
 
@@ -69,7 +69,7 @@ W7-C 已消除/修正三类：
 
 - C7：L3 contract-management 补 `ontology_runtime` 端口，消除类别1的 4 处 bridge 穿透
 - C8：ocr_engine / office-generation 打包为可安装包（消除 sys.path 手法）
-- C9：delivery-center 三处 collector 重复回退块抽共用 `_browser_batch.py`（L4 内部收敛）
+- ~~C9：delivery-center 三处 collector 重复回退块抽共用 `_browser_batch.py`（L4 内部收敛）~~ **✅ 2027-01-02 完成**：单点 `_browser_batch.py`（`make_batch()`/`load_browser_batch()`），三处调用收敛，穿透 3 处→1 处（allowlist 同步迁移），delivery-center 测试 252 passed；最终消除待 C8 打包
 
 ## 签名
 

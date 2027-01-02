@@ -77,10 +77,8 @@ _ADR041: dict[str, tuple[set[str], str, str]] = {
     # cat2：纯通用能力
     "L4-proprietary/components/bangcle-contract/contract_review/digitize.py": (
         {"L2"}, "cat2", "OCR 通用引擎（ocr-digitalization，无业务语义）"),
-    "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/oa_collector.py": (
-        {"L2"}, "cat2", "browser 批处理通用能力（待 C9 抽共用 _browser_batch）"),
-    "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/ones_collector.py": (
-        {"L2"}, "cat2", "browser 批处理通用能力（待 C9 抽共用 _browser_batch）"),
+    "L4-proprietary/components/delivery-center/src/delivery_center/v1/collectors/_browser_batch.py": (
+        {"L2"}, "cat2", "browser 批处理通用能力单点桥（C9 三处已收敛，待 C8 打包消除）"),
     "L4-proprietary/components/customer-delivery-intelligence/runner/docx_bridge.py": (
         {"L2"}, "cat2", "Office 渲染引擎（office-generation，待 C8 打包）"),
     "L4-proprietary/components/customer-project-register/cpr/render/check.py": (
