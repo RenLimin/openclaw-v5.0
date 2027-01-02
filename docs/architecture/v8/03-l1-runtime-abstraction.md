@@ -160,7 +160,7 @@ flowchart LR
 |---|---|---|---|
 | **OpenClaw** | `AGENTS.md`（本体） | 中性总纲直读 | 无（源） |
 | **Claude Code** | `CLAUDE.md` | 首行 `@AGENTS.md` import | 无（import 优先于 symlink） |
-| **Codex CLI** | `AGENTS.md` | 中性总纲直读（受 32KiB 预算约束） | 超限 → 规则分级（常驻内联 + 按需引用） |
+| **Codex CLI** | `codex/AGENTS.md`（分级入口，生成物） | `sync-adapters.py` 程序化抽取常驻核心段（导航/速查/重复规则/Memory/铁律/红线/工具/交付/反馈/安全提交） | 27KiB ≤ 32KiB 预算；其余段按需引用 AGENTS.md 本体 |
 | **Gemini CLI** | `settings.json` | `context.fileName: ["AGENTS.md"]` | **勿同时列 GEMINI.md**（防双载） |
 | **WorkBuddy** | `instructions.md` | 自定义指令文本投影 | 私有 frontmatter 字段（待实测） |
 | **Cursor** | `.cursor/rules/*.mdc` | 章节拆分 | 原生直读 |

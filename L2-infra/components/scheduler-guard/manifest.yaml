@@ -122,6 +122,7 @@ entries:
   plist: /Users/bangcle/Library/LaunchAgents/com.bdms.bclass-daily.plist
   schedule: 每天 06:30
   status: scheduled
+  allowed_exit_codes: [2]
   note: 2026-12-08 补齐调度落地——B类SLA(K6/K7/K15)每日采集+重算（ONES GraphQL 直连，禁用环境代理；cutoff=今天，幂等复用同日批次；cookie 失效显式 exit 2 交 error-scan）
 - script: /Users/bangcle/.openclaw/workspace/L4-proprietary/components/product-kb/scripts/oa_sync_pipeline.sh
   plist: /Users/bangcle/Library/LaunchAgents/ai.openclaw.oa-sync.plist

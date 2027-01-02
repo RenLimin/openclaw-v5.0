@@ -9,6 +9,7 @@ import sys
 import os
 import subprocess
 from datetime import datetime
+from pathlib import Path
 
 # 切换到 workspace 根目录
 _WS = Path(__file__).resolve().parents[4]  # cron/daily-summary-delivery.py → workspace

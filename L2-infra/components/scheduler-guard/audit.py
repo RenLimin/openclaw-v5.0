@@ -245,10 +245,21 @@ def load_scheduled_intents(registry_path: Path | None = None) -> list[dict]:
 
 
 def _script_in_component(script: str, component: str) -> bool:
-    """脚本绝对路径是否位于 .../components/<component>/ 下。"""
-    parts = Path(script).parts
-    for i, seg in enumerate(parts):
-        if seg == "components" and i + 1 < len(parts) and parts[i + 1] == component:
+    """脚本是否归属该资产组件（宽松匹配，兼容多布局）。
+
+    背景（2027-01-02）：原实现只认 `.../components/<component>/`，
+    漏掉 `L2-infra/scripts/<component>/` 与 `L2-infra/scripts/<component>.py`
+    布局（system-full-audit / maintenance 均如此）→ 误报 intent_not_wired。
+    现按「路径任一段命中组件名，或文件名去掉扩展名后等于组件名」判定，
+    并对 `-`/`_` 归一（system_full_audit.py ↔ system-full-audit）。
+    """
+    norm = lambda s: s.replace("-", "_").lower()
+    p = Path(script)
+    comp = norm(component)
+    if norm(p.stem) == comp:
+        return True
+    for seg in p.parts:
+        if norm(seg) == comp:
             return True
     return False
 
@@ -310,6 +321,7 @@ def find_failed_jobs(manifest: dict | None = None, loaded: dict | None = None) -
     manifest = load_manifest() if manifest is None else manifest
     loaded = get_loaded_jobs() if loaded is None else loaded
     problems = []
+    self_label = "ai.openclaw.scheduler-guard"
     for entry in manifest.get("entries", []):
         if entry.get("status") != "scheduled":
             continue
@@ -317,6 +329,11 @@ def find_failed_jobs(manifest: dict | None = None, loaded: dict | None = None) -
         plist_path = entry.get("plist") or ""
         label = Path(plist_path).stem if plist_path else ""
         if not label:
+            continue
+        # 自指排除（2027-01-02）：audit.py 自身的上次退出码就是本次运行的退出码，
+        # 拿它当输入会自锁（本次 exit1 → 下次必报自己 → 永久红）。
+        # 自指判定权归 audit 自身运行结果（见 main 末尾自愈重置），不在此处报。
+        if label == self_label:
             continue
         job = loaded.get(label)
         if not job:
@@ -328,6 +345,14 @@ def find_failed_jobs(manifest: dict | None = None, loaded: dict | None = None) -
         if str(job.get("pid", "-")).strip() != "-":
             continue
         if last_exit in ("-", "", "0"):
+            continue
+        # 设计内退出码白名单（manifest allowed_exit_codes）：
+        # 如 bclass_daily cookie 失效显式 exit 2 交 error-scan，非故障。
+        try:
+            allowed = [str(c) for c in (entry.get("allowed_exit_codes") or [])]
+        except Exception:
+            allowed = []
+        if last_exit in allowed:
             continue
         problems.append({
             "script": entry["script"],
@@ -484,6 +509,20 @@ def main():
         if r["note"]:
             print(f"   备注: {r['note']}")
         print()
+
+    # --- 自愈：本次运行成功则重置自身 label 的 last_exit ---
+    # 背景（2027-01-02）：audit 的上次退出码会留在 launchctl 状态里，
+    # 自身 exit1 会让下一轮 failed_jobs 自锁误报。成功运行后 kickstart -k 自身，
+    # 把 last_exit 归零；失败则不动（保留真故障信号）。
+    if not blocking and not args.json:
+        try:
+            subprocess.run(
+                ["launchctl", "kickstart", "-k", f"gui/{os.getuid()}/ai.openclaw.scheduler-guard"],
+                capture_output=True, timeout=15,
+            )
+            print("✅ 自愈：已重置 ai.openclaw.scheduler-guard 的 last_exit")
+        except Exception as e:
+            print(f"⚠️  自愈 kickstart 失败（不影响门禁结果）: {e}")
 
     if args.fix:
         print("=" * 60)

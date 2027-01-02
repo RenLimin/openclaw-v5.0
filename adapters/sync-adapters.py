@@ -37,7 +37,7 @@ AGENTS_SKILLS_DST = REPO_ROOT / ".agents" / "skills"
 # 各系统入口定义（03 §8.2 映射表）
 ENTRIES = {
     "claude": {"path": REPO_ROOT / "CLAUDE.md", "kind": "import"},
-    # codex 直读 AGENTS.md 本体（中性总纲），不生成入口文件——生成器绝不写源文件
+    "codex": {"path": REPO_ROOT / "codex" / "AGENTS.md", "kind": "section"},
     "gemini": {"path": REPO_ROOT / "gemini" / "settings.json", "kind": "json"},
     "workbuddy": {"path": REPO_ROOT / "workbuddy" / "instructions.md", "kind": "text"},
     "cursor": {"path": REPO_ROOT / ".cursor" / "rules" / "AGENTS.mdc", "kind": "section"},
@@ -57,21 +57,62 @@ def generate_claude() -> str:
 
 
 def generate_codex() -> str:
-    """Codex CLI 直读 AGENTS.md 本体（受 32KiB 预算约束）。
+    """Codex 分级入口 codex/AGENTS.md（≤32KiB，程序化抽取常驻核心段）。
 
-    生成器绝不写源文件（AGENTS.md 是中性总纲本体）；这里返回空串表示
-    「无独立入口」，仅记录降级声明供 --check 汇报。
+    背景（2027-01-02）：AGENTS.md 本体 89KiB > Codex 32KiB 预算，
+    此前仅输出降级声明。现按 03 §8.2「常驻内联 + 按需引用」落地分级：
+    - 常驻：导航/规范速查/重复规则/Memory/开发铁律/红线/工具策略/交付验收/反馈规范/安全提交
+    - 按需：其余事故案例与专题段（列引用清单，不复制正文）
+    抽取是**程序化**的（按段标题切源文件），不手抄，保证与源一致。
     """
-    return ""  # 无独立入口：Codex 直读 AGENTS.md
+    lines = AGENTS_MD.read_text(encoding="utf-8").split("\n")
+
+    def find(prefix: str) -> int:
+        for i, l in enumerate(lines):
+            if l.startswith(prefix):
+                return i
+        raise ValueError(f"段未找到: {prefix}")
+
+    # 常驻段（标题, 结束标题）——按源文件实际标题锚定
+    core = [
+        ("## v8.0 架构导航", "## 子进程执行规范"),          # 导航+速查+重复规则
+        ("## Memory", "## 开发流程铁律"),                  # Memory
+        ("## 开发流程铁律", "## Red Lines"),               # 铁律
+        ("## Red Lines", "## Existing Solutions Preflight"),  # 红线
+        ("## 工具策略", "## 长任务隔离"),                  # 工具策略
+        ("## 交付验收方法", "## Agent 反馈规范"),           # 交付验收 7 步
+        ("## Agent 反馈规范", "## 交付质量反馈闭环"),       # 反馈规范
+        ("## 统一安全提交规则", "## 会话清理红线"),         # 统一安全提交
+    ]
+    body: list[str] = []
+    for start, end in core:
+        a, b = find(start), find(end)
+        body.extend(lines[a:b])
+
+    header = (
+        "# Codex 入口（生成物，勿手改）\n"
+        "# 由 adapters/sync-adapters.py 从 AGENTS.md 程序化抽取常驻核心段生成。\n"
+        "# 完整规则单点：仓库根 AGENTS.md（本文件为 Codex 32KiB 预算分级视图）。\n"
+        "# 按需引用（未内联）：事故案例全文 / 长任务隔离 / 网络代理 / GitHub 凭据链路 /\n"
+        "#   异常自动处置 / Heartbeats / 资产检索前置 / skill-sync 镜像 / 会话清理 等，\n"
+        "#   见 AGENTS.md 对应 ## 段。\n"
+    )
+    return header + "\n" + "\n".join(body).rstrip() + "\n"
 
 
 def generate_codex_declaration() -> str:
-    """Codex 降级声明（供 --check 输出，不写盘）"""
-    size = AGENTS_MD.stat().st_size
-    kb = size / 1024
-    if size > 32768:
-        return f"[degrade] Codex: AGENTS.md {kb:.0f}KiB > 32KiB 预算——需规则分级（常驻内联 + 按需引用），见 03 §8.2"
-    return f"Codex: 直读 AGENTS.md（{kb:.0f}KiB，预算内）"
+    """Codex 分级入口健康声明（供 --check 输出，不写盘）。
+
+    2027-01-02：AGENTS.md 本体 89KiB 超 32KiB，已落地分级入口 codex/AGENTS.md。
+    声明改为校验**分级入口体积**是否 ≤32KiB（而非本体），并披露按需引用段。
+    """
+    path = REPO_ROOT / "codex" / "AGENTS.md"
+    if not path.is_file():
+        return "[degrade] Codex: 分级入口 codex/AGENTS.md 不存在（需 --write 生成）"
+    kb = path.stat().st_size / 1024
+    if path.stat().st_size > 32768:
+        return f"[degrade] Codex: 分级入口 {kb:.0f}KiB > 32KiB——需精简常驻段，见 03 §8.2"
+    return f"Codex: 分级入口 codex/AGENTS.md（{kb:.0f}KiB，预算内；本体 89KiB 按需引用）"
 
 
 def generate_gemini() -> str:
@@ -125,10 +166,12 @@ def main() -> int:
 
     drift = []
 
-    # 0) Codex 降级声明（直读 AGENTS.md 本体，不生成独立入口）
+    # 0) Codex 分级声明（校验分级入口体积，不阻断）
     codex_decl = generate_codex_declaration()
     if codex_decl.startswith("[degrade]"):
         drift.append(codex_decl[10:])
+    else:
+        print(codex_decl)
 
     # 1) 各系统入口
     for name, ent in ENTRIES.items():
