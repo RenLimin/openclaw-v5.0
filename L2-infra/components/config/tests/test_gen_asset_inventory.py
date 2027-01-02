@@ -112,7 +112,7 @@ def test_resolve_cmd_under_minimal_path():
     """最小 PATH 下解析结果同样可执行（不依赖 PATH 命中）。"""
     import os
 
-    env = {"PATH": MINIMAL_PATH, "HOME": os.environ.get("HOME", "/Users/bangcle")}
+    env = {"PATH": MINIMAL_PATH, "HOME": _real_home()}
     script = (
         "import importlib.util;"
         f"spec=importlib.util.spec_from_file_location('g',{str(GENERATOR)!r});"
