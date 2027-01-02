@@ -102,6 +102,13 @@ ones-export / ones-auth / script-output-compressor / script-self-audit / script-
 L3→上层 0；待确认 0。扫描器守卫：未登记硬违规 exit 1。
 
 **后续待办（需 L3 建设窗口 / owner）**：
-- C7：L3 contract-management 补 `ontology_runtime` 薄端口，消除 cat1 的 2 处 bridge 穿透
-- C8：ocr_engine / office-generation 打包为可安装包，消除 cat2 sys.path
-- C9：delivery-center 三处 collector 重复回退块抽共用 `_browser_batch.py`（L4 内部收敛）
+- ~~C7：L3 contract-management 补 `ontology_runtime` 薄端口，消除 cat1 的 2 处 bridge 穿透~~ **✅ 2027-01-02 完成**（提交 5ff77285）
+- ~~C8：ocr_engine / office-generation 打包为可安装包，消除 cat2 sys.path~~ **✅ 2027-01-02 完成（打包定义+双通道）**（提交 6a625fa9）
+- ~~C9：delivery-center 三处 collector 重复回退块抽共用 `_browser_batch.py`（L4 内部收敛）~~ **✅ 2027-01-02 完成**（提交 c82acbad）
+
+**新增待决策（2027-01-02 发现，未擅改）**：
+- **[D-20270102-01] CDI `classify_cdi_obligations` 无信号 fail-closed 缺陷**（基线既有，非 W7-C 引入）：
+  `bdms/.../ones_supplement.py:68 _description_method` 的 `_DESC_PERIOD_KW` 含泛词「服务」，
+  导致「咨询服务」等一次性服务被推断为「时段法」（low），而测试 `test_classify_no_signal_fail_closed`
+  期望 unknown/fail-closed。**触及收入确认语义（财务/确收视角）**，按红线不擅改，待 owner 裁决：
+  收紧关键词（如「持续服务/运维/订阅」）vs 承认弱信号推断。stash 验证确认与 C7/C8/C9 无关。
