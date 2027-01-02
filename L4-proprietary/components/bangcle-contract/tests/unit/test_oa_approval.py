@@ -270,7 +270,7 @@ def test_remark_r3_section_and_contract_gate(form):
         path.write_text(_render_contract_review_md(
             "TEST-1", cr, str(CONTRACT_TXT)), encoding="utf-8")
         r = subprocess.run([sys.executable,
-                            "/Users/bangcle/.openclaw/workspace/L2-infra/prompts/tools/check_answer_contract.py",
+                            str(REPO_ROOT / "L2-infra" / "prompts" / "tools" / "check_answer_contract.py"),
                             str(path)], capture_output=True, text=True)
         assert r.returncode == 0, r.stdout + r.stderr
 

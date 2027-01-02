@@ -28,21 +28,7 @@ from typing import Any, Dict, Optional
 # （顶层执行，保证 ai_kb.ontology / repository / L3 均可导入）
 # ---------------------------------------------------------------
 
-def _ensure_paths() -> None:
-    here = os.path.dirname(os.path.abspath(__file__))          # .../ontology_bridge
-    comp = os.path.dirname(os.path.dirname(here))              # .../bangcle-contract
-    l4_components = os.path.dirname(comp)                      # .../components
-    root = os.path.abspath(os.path.join(l4_components, "..", ".."))  # workspace root
-    paths = [
-        comp,
-        os.path.join(root, "L2-infra", "components", "ai-knowledge-base"),
-        os.path.join(root, "L3-business", "components", "contract-management"),
-    ]
-    for p in paths:
-        if os.path.isdir(p) and p not in sys.path:
-            sys.path.insert(0, p)
-
-
+from ._paths import _ensure_paths
 _ensure_paths()
 
 from ai_kb.ontology import (  # noqa: E402

@@ -26,20 +26,7 @@ from typing import Any, Dict, List, Optional, Tuple
 # sys.path 注入（L4 组件根 + L2 ai-kb + L3 contract-management）
 # ---------------------------------------------------------------
 
-def _ensure_paths() -> None:
-    """把组件根 / L2 ai-kb / L3 contract-management 加入 sys.path（幂等）。"""
-    here = os.path.dirname(os.path.abspath(__file__))          # .../contract_review/ontology_bridge
-    comp = os.path.dirname(os.path.dirname(here))              # .../bangcle-contract
-    l4_components = os.path.dirname(comp)                      # .../components
-    root = os.path.abspath(os.path.join(l4_components, "..", ".."))  # workspace root
-    paths = [
-        comp,
-        os.path.join(root, "L2-infra", "components", "ai-knowledge-base"),
-        os.path.join(root, "L3-business", "components", "contract-management"),
-    ]
-    for p in paths:
-        if os.path.isdir(p) and p not in sys.path:
-            sys.path.insert(0, p)
+from ._paths import _ensure_paths  # noqa: F401（模块级注入）
 
 
 # ---------------------------------------------------------------

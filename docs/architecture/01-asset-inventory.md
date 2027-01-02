@@ -4,7 +4,7 @@
 > 生成器：`scripts/gen_asset_inventory.py` · 触发：git pre-commit hook
 > 手动重生成：`python3 scripts/gen_asset_inventory.py`
 
-最后生成：2027-01-02 13:41 UTC+08:00
+最后生成：2027-01-02 14:17 UTC+08:00
 
 本清单是 [系统架构文档](./00-system-architecture.md) 的附件，按 4 层架构组织（层级定义见 [ADR-202608-001](../architecture/adr/ADR-202608-001-four-layer-architecture.md)）。
 
@@ -237,7 +237,7 @@ _自建技能总计: 32 个（L2: 13, L3: 8, L4: 11, 根目录: 0）_
 
 | 类别 | 数量 | 来源 |
 |---|---|---|
-| ADR（架构决策记录，唯一权威目录） | 42 | `docs/architecture/adr/` |
+| ADR（架构决策记录，唯一权威目录） | 43 | `docs/architecture/adr/` |
 | EXP（经验卡片） | 32 | `docs/knowledge-base/**` |
 | 模板 | 4 | `docs/knowledge-base/templates/` |
 
@@ -287,6 +287,7 @@ _自建技能总计: 32 个（L2: 13, L3: 8, L4: 11, 根目录: 0）_
 | [`ADR-202612-038-pdl-cpr-l3-l4-split`](../architecture/adr/ADR-202612-038-pdl-cpr-l3-l4-split.md) | accepted |
 | [`ADR-202612-039-knowledge-system-reconciliation`](../architecture/adr/ADR-202612-039-knowledge-system-reconciliation.md) | accepted |
 | [`ADR-202701-040-architecture-v8-0`](../architecture/adr/ADR-202701-040-architecture-v8-0.md) | — |
+| [`ADR-202701-041-w7c-layering-exceptions`](../architecture/adr/ADR-202701-041-w7c-layering-exceptions.md) | — |
 
 ### 经验卡片清单
 
@@ -330,8 +331,8 @@ _自建技能总计: 32 个（L2: 13, L3: 8, L4: 11, 根目录: 0）_
 | 项 | 值 |
 |---|---|
 | Remote | https://github.com/RenLimin/openclaw-v5.0.git |
-| HEAD | `008e8e69` |
-| Commit 数 | 1338 |
+| HEAD | `394fef30` |
+| Commit 数 | 1339 |
 
 **不入版本控制**（见 `.gitignore`）：`MEMORY.md` · `memory/` · `skills/` · `business/*/logs/`
 
@@ -391,7 +392,7 @@ _自建技能总计: 32 个（L2: 13, L3: 8, L4: 11, 根目录: 0）_
 
 | 组件 | Python 模块 | 文档 | 测试 | 路径 |
 |---|---|---|---|---|
-| `bangcle-contract` | 156 | 77 | 3 | `L4-proprietary/components/bangcle-contract` |
+| `bangcle-contract` | 157 | 77 | 3 | `L4-proprietary/components/bangcle-contract` |
 | `bangcle-ppt` | 32 | 0 | 6 | `L4-proprietary/components/bangcle-ppt` |
 | `bdms` | 195 | 34 | 54 | `L4-proprietary/components/bdms` |
 | `cissp-trainer` | 24 | 0 | 9 | `L4-proprietary/components/cissp-trainer` |

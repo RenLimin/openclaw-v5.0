@@ -86,11 +86,22 @@ ones-export / ones-auth / script-output-compressor / script-self-audit / script-
 
 **完成度缺口已清零：组件 0 无测 / skill 0 无测 / 文档 0 缺失。**
 
-## 6. W7-C 裁决清单（不擅动）
+## 6. W7-C 裁决与执行结果（owner 2027-01-02 12:40 授权「全部推进」）
 
-- C1：web-common 上收 L3 + 6 个 L4 Web 应用改经 L3（重构）。
-- C2：browser/ocr/aikb 的 L4 sys.path 穿透改 L3 端口（重构）。
-- C3：browser_session.py 的 BrowserAdapter 下沉 L1/L2（架构倒置修复）。
-- C4：2 个 draft 是否转 stable。
-- C5：8 个 deprecated 是否归档/删除。
-- C6（既有）：C-09/C-16 安全级别仍待 owner 明示。
+| 裁决项 | 结果 | 提交 |
+|---|---|---|
+| C4：2 draft → stable（skill-custom-asset-assessment / customer-project-register） | ✅ 完成（109 stable / 0 draft / 8 deprecated；`cdi.use_cpr` 仍默认 off） | 66c7590 |
+| C5：8 deprecated | ✅ 保持归档终态（物理已在 `.deprecated/`，无调度/探针），**不删除** | — |
+| C3：BrowserAdapter 架构倒置（唯一 L2→L4） | ✅ 依赖反转：L2 BrowserPort 端口 + L4 factory 注入，消除硬编码 bdms sys.path | 129cae7f |
+| C1：web-common 上收 L3 + 6 个 L4 app 改经 L3 | ✅ 移动 110 文件，registry/system-manifest/文档联动；静态资源 200 实测 | 008e8e69 + 394fef30 |
+| C2：剩余 L4→L2 sys.path 穿透 | ✅ 分类处置：ontology_bridge 四份收敛单点；硬编码绝对路径修相对；其余纯通用能力走 ADR-041 allowlist | ADR-202701-041 |
+| C6（既有）：C-09/C-16 安全级别 | ⏸ 不在本轮授权，待 owner 明示 | — |
+
+**层扫描终态（w7_layer_audit.py）**：硬违规 **0**；ADR-041 例外 19 条
+（cat1 合同本体语义 2 过渡 / cat2 纯通用能力 6 / cat3 进程外 CLI·治理入口·测试夹具 11）；
+L3→上层 0；待确认 0。扫描器守卫：未登记硬违规 exit 1。
+
+**后续待办（需 L3 建设窗口 / owner）**：
+- C7：L3 contract-management 补 `ontology_runtime` 薄端口，消除 cat1 的 2 处 bridge 穿透
+- C8：ocr_engine / office-generation 打包为可安装包，消除 cat2 sys.path
+- C9：delivery-center 三处 collector 重复回退块抽共用 `_browser_batch.py`（L4 内部收敛）
