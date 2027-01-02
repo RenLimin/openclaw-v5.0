@@ -5,7 +5,7 @@
 set -euo pipefail
 
 # 项目根目录
-ROOT_DIR="/Users/bangcle/.openclaw/workspace"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 TEST_DIR="${ROOT_DIR}/L3-business/components/web-common/tests/visual"
 
 # 默认不更新基准图

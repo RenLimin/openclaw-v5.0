@@ -6,7 +6,7 @@
 import sys
 import os
 import pytest
-sys.path.insert(0, os.path.abspath('/Users/bangcle/.openclaw/workspace/L3-business/components/web-common/tests/visual'))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 from base import VisualTestBase
 
 
@@ -14,7 +14,7 @@ class TestExamplePage(VisualTestBase):
     """示例测试：测试一个本地 HTML 文件"""
 
     # 这里用本地文件测试，file:// URL
-    url = "file:///Users/bangcle/.openclaw/workspace/L3-business/components/web-common/examples/demo.html"
+    url = "file://" + os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../examples/demo.html"))
     viewport = (1440, 900)
     threshold = 0.001  # 0.1% 差异容忍
     # mask_selectors = [".dynamic-content"]  # 如果有动态内容，在这里加选择器
