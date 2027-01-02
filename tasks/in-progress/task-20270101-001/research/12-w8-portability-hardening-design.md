@@ -64,10 +64,13 @@ W7 解决了「层与层之间的 import 拓扑」，但层扫描器留下的 **
   - web-common 视觉测试 7 文件 → `f3966c64`
   - L4 skills self_test 3 + reports 盘点脚本 2 → `0e4cd764`
   - 保留（判定非债）：plist launchd 绝对路径、setup_agents 配置生成值、deploy_readiness 检查器功能、样本输入字符串、backups 冻结归档。
-- **W8-C（需 owner 裁决）**：
-  - webdisk-kb-capture 身份裁决（补登记+测试 vs 归档，见 D-2）；
-  - C8 环境侧 `pip install -e office-engine/ocr-engine`（PEP 668，见 D-3）；
-  - 完整 fresh-machine S0–S10 盲跑（需空白 macOS 用户 + sudo + 凭据，见 D-4）。
+- **W8-C（需 owner 裁决）** ✅ D-2=D-3 已裁决并执行（2027-01-02 晚）：
+  - **D-2=A** webdisk-kb-capture 补登记收口完成：registry L3 条目 + DESIGN.md + sanity 测试（4 用例）+ 6 文件去硬编码 + 68 产物脱管 → `dd6a3ab9`
+  - **D-3=B** office-engine `pip install -e . --break-system-packages --no-build-isolation` 已装（editable 指向 src），组件 65 测试全过；系统 Python 被污染（owner 拍板 B，可接受）
+  - **D-4** 待环境：本机非空机无法完整 S0-S10（已登记 blocked 待办，deadline 2027-01-31）；可选项=本机隔离用户半盲跑（局限：测不到空机安装耗时段）。
+    - **半盲跑子集已跑（2027-01-02 晚）**：隔离 clone（/tmp/w8-drill，HEAD=dd6a3ab9）→ registry validate 复现「hooks 未装」失败 → install-hooks.sh 修复 → 8 条 health 全过；manifest_reconcile 发现 D-2=A 遗漏（manifest 未重生成）→ 已修 `d52ba5a0`。验证了 runbook S3 修复路径 + S9 对账。
+  - D-5（probe 处置）随 D-2 已收口：probe 代码保留、产物脱管
+  - D-6（plist）维持 B；D-7（副产物）低优先待续
 
 ## 4. 机器验收口径（候选 D11–D14，承接 W7-D01…D10）
 
